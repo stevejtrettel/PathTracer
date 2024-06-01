@@ -13,11 +13,11 @@ void buildLights(){
     float intensity;
 
     //----------- LIGHT 1 -------------------------
-    light.center=vec3(-7,8,2);
-    light.radius=1.;
+    light.center=vec3(-12,8,2);
+    light.radius=1.5;
 
-    color= vec3(0.9);
-    intensity=100.;
+    color= vec3(1);
+    intensity=60.;
 
     light.mat=makeLight(color,intensity);
 
