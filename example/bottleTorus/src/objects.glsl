@@ -2,12 +2,10 @@
 // OBJECTS OF THE SCENE
 //-------------------------------------------------
 
-#include ../../../src/glsl/objects/shapes/bottleTorus.glsl
-#include ../../../src/glsl/objects/multiMaterial/bottleTorusClearcoat.glsl
+#include ../../../glsl/objects/shapes/bottleTorus.glsl
 
 //set the names of objects contained in the scene
 BottleTorus donut;
-BottleTorusClearcoat layerDonut;
 
 void buildObjects(){
 
@@ -36,18 +34,6 @@ void buildObjects(){
     donut.mat.isotropicScatter=extra3;
     donut.mat.roughness=0.0;
 
-
-
-
-
-
-    layerDonut.inner=donut;
-    layerDonut.outer=donut;
-
-    layerDonut.outer.thickness=0.3;
-    layerDonut.outer.mat=makeGlass(vec3(0.),1.4);
-    layerDonut.outer.mat.specularChance=0.05;
-
 }
 
 
@@ -72,7 +58,7 @@ float trace_Objects( Vector tv ){
 float sdf_Objects( Vector tv ){
 
     float dist=maxDist;
-    dist=min( dist, sdf(tv, layerDonut) );
+    dist=min( dist, sdf(tv, donut) );
 
     return dist;
 }
@@ -81,7 +67,7 @@ float sdf_Objects( Vector tv ){
 
 //used in subsurface scattering: right now we keep scattering if we are inside of this object!
 bool inside_Object( Vector tv ){
-    return inside(tv,layerDonut);
+    return inside(tv,donut);
 }
 
 
@@ -93,7 +79,7 @@ bool inside_Object( Vector tv ){
 //put multiple copies of "setData"; one for each object in the scene.
 
 void setData_Objects(inout Path path){
-    setData(path, layerDonut);
+    setData(path, donut);
 }
 
 
