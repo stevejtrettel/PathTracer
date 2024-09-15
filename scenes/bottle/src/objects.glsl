@@ -2,7 +2,7 @@
 // OBJECTS OF THE SCENE
 //-------------------------------------------------
 
-#include ../../../glsl/objects/compound/bottle.glsl;
+#include ../../../glsl/objects/shapes/bottle.glsl;
 #include ../../../glsl/objects/multiMaterial/liquorBottle.glsl;
 
 //set the names of objects contained in the scene

@@ -1,22 +1,20 @@
 
 //----------------------------------------------------------------------------------------------
-// ADJUSTABLE VARIETY:
-// ALL THAT NEEDS TO BE CHANGED IS THE FUNCTION SURF: THE REST AUTOMATICALLY UPDATES FROM THIS
+// ADJUSTABLE VARIETY IN SPHERICAL BOUNDING BOX:
+// before including this file need to provide TWO functions:
+// T var_Eqn(T x, T y, T z)
+// float var_bBox( vec3 pos )
 //----------------------------------------------------------------------------------------------------
 
-T varEqn(T x, T z, T y){
-    return Labs7(x,y,z);
-    //return enneper(z,x,-y);
-    //return mobiusStripVariety(z,-x,-y);
-}
 
-
+//use the variety equation to compute gradient and value
+//for use in the raymarch
 vec4 var_Data( vec3 p ){
 
     //Compute gradient.
-    T vx = varEqn( T(p.x, 1.), T(p.y, 0.), T(p.z, 0.) );
-    T vy = varEqn( T(p.x, 0.), T(p.y, 1.), T(p.z, 0.) );
-    T vz = varEqn( T(p.x, 0.), T(p.y, 0.), T(p.z, 1.) );
+    T vx = var_Eqn( T(p.x, 1.), T(p.y, 0.), T(p.z, 0.) );
+    T vy = var_Eqn( T(p.x, 0.), T(p.y, 1.), T(p.z, 0.) );
+    T vz = var_Eqn( T(p.x, 0.), T(p.y, 0.), T(p.z, 1.) );
     vec3 grad = vec3(vx.y,vy.y,vz.y);
 
     //the value of the function is automatically computed in each of the above:
@@ -25,33 +23,20 @@ vec4 var_Data( vec3 p ){
     return vec4(grad,val);
 }
 
-
-
-//----------------------------------------------------------------------------------------------------
-// Can also choose the bounding box
-//----------------------------------------------------------------------------------------------------
-
-
-
-
-
-
-
-
-
-
-
 //-------------------------------------------------
 // Building a variety that is thick
 // ------------------------------------------------
 
 struct Variety{
+    //the bounding sphere
     vec3 center;
-    float size;
-    float inside;
-    float outside;
-    float boundingSphere;
+    //smoothing between bounding box and variety
     float smoothing;
+    //scale of the variety on the inside
+    float scale;
+    //thickness.x = inside thickness, thickness.y = outside thickness
+    vec2 thickness;
+    //the material
     Material mat;
 };
 
@@ -61,54 +46,20 @@ float distR3( vec3 p, Variety var ){
 
     //normalize position
     vec3 pos = p - var.center;
-    float rad = length(pos);
-    vec3 scaledPos = var.size*pos;
+    vec3 scaledPos = var.scale * pos;
 
     //get the distance estimate
     vec4 data = var_Data(scaledPos);
     float val = data.w;
-    float gradLength = length(data.xyz)*var.size;
+    float gradLength = length(data.xyz) * var.scale;
     float dist = DE(val, gradLength);
 
     //adjust to account for thickness of surface
-    dist=abs(dist+var.inside)-var.inside-var.outside;
-
-
-    //    //    stuff for slicing into bits:
-    //        float sliceThickness=0.1;//6.29/70.;
-    //        float sliceGap = 0.3;//6.29/35.;
-    //        float height = pos.y+2.;
-    //        //atan(pos.z,pos.x)+3.14;
-    //        //pos.z+3.68;
-    //    //    float height2 = pos.x+3.68;
-    //    //    float height3 = pos.y+3.68;
-    //        float sphDist = abs(height)-sliceThickness;
-    //        for(int i=0; i<45; i++){
-    //            height -= sliceGap;
-    //    //        height2 -= sliceGap;
-    //    //        height3 -= sliceGap;
-    //            sphDist = min(sphDist, abs(height)-sliceThickness);
-    //    //        sphDist = min(sphDist, abs(height2)-sliceThickness);
-    //    //        sphDist = min(sphDist, abs(height3)-sliceThickness);
-    //        }
-    //        //cut with slices
-    //        dist = smax(dist,sphDist,var.smoothing);
-    //
-
-
-
+    //thickness.x = inside, thickness.y = outisde
+    dist=abs(dist+var.thickness.x)-var.thickness.x-var.thickness.y;
 
     // //bounding sphere
-    //float bboxDist = rad-var.boundingSphere;
-
-    // //bounding cylinder
-       // float bboxDist = length(pos.xz)-var.boundingSphere;
-        //bboxDist = max(bboxDist, abs(pos.z)-4.5);
-
-    //bounding box
-   // vec3 q = abs(pos) - vec3(var.boundingSphere);
-    vec3 q = abs(pos-vec3(0,0,0)) - vec3(5,4,5);
-    float bboxDist =  length(max(q,0.0)) + min(max(q.x,max(q.y,q.z)),0.0);
+    float bboxDist = var_bBox(pos);
 
     //adjust for the bounding box
     dist = smax(dist,bboxDist,var.smoothing);
@@ -120,25 +71,7 @@ float distR3( vec3 p, Variety var ){
 
 
 float distR3( Vector tv, Variety var ){
-
     float dist = distR3(tv.pos,var);
-
-    //    //normalize position
-    //    vec3 pos = tv.pos - var.center;
-    //    float rad = length(pos);
-    //    pos *= var.size;
-    //
-    //    //get the distance estimate
-    //    vec4 data = var_Data(pos);
-    //    float val = data.w;
-    //    float gradLength = length(data.xyz)/var.size;
-    //    float dist = DE(val, gradLength);
-    //
-    //    //adjust to account for thickness of surface
-    //    dist=abs(dist+var.inside)-var.inside-var.outside;
-    //    //adjust for the bounding box
-    //    dist = smax(dist,rad-var.boundingSphere,var.smoothing);
-
     return dist;
 }
 
@@ -196,28 +129,3 @@ void setData( inout Path path, Variety var ){
         setObjectInAir(path.dat, side, normal, mat);
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
