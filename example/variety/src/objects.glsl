@@ -5,7 +5,7 @@
 
 //need to choose a variety equation from our list!
 T var_Eqn(T x, T y, T z){
-    return gyroid(x,y,z);
+    return romanSurfaceVar(x,y,z);
 }
 
 float var_bBox(vec3 pos){
