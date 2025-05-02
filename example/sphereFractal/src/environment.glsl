@@ -19,7 +19,7 @@ void buildEnvironment(){
     float lightIntensity;
 
     //----------- LIGHT 1 -------------------------
-    light.center=vec3(0,8,0);
+    light.center=vec3(-10,5,-5);
     light.radius=1.5;
     lightColor= vec3(0.9);
     lightIntensity=50.;
