@@ -5,7 +5,9 @@
 
 //need to choose a variety equation from our list!
 T var_Eqn(T x, T y, T z){
-    return romanSurfaceVar(x,y,z);
+   // return goldman(x,y,z);
+    //return romanSurfaceVar(x,y,z);
+    return cayleyNodalCubic(x,y,z);
 }
 
 float var_bBox(vec3 pos){
@@ -26,14 +28,16 @@ void buildObjects(){
 
     var.center=vec3(-2,1.5,-2);
     var.smoothing =0.065;
-    var.scale=10.;
+    var.scale=5.;
     var.thickness = vec2(0.0075,0.0);
 
     var.mat=makeGlass(30.*pinkScatter,1.5,0.99);
     var.mat.refractionChance=0.;
     var.mat.subSurface=true;
-    var.mat.meanFreePath=0.2*extra2;
-    var.mat.isotropicScatter=extra;
+    var.mat.meanFreePath=0.1;
+    //0.2*extra2;
+    var.mat.isotropicScatter=0.7;
+    //extra;
     var.mat.roughness=0.7;
 
 }
