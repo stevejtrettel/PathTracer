@@ -60,10 +60,10 @@ float conicTubeDist(vec3 pos, Conic2D c, float radius) {
 // ============================================
 
 // Cubic surface data (C[20], PAIR_LINES, CONIC_LINES, EXCEPTIONAL_LINES)
-#include ../../cubicSurface/src/scene3d.glsl
+#include ./scene3d.glsl
 
 // Plate data (POINTS, PLANE_LINES, PLANE_CONICS)
-#include ../../cubicPlane/src/scene2d.glsl
+#include ./scene2d.glsl
 
 
 // ============================================
@@ -112,11 +112,18 @@ float sceneBBox(vec3 pos) {
 }
 
 // Box bounding for plate group (lines + conics clipped to plate)
-const float PLATE_RADIUS = 2.0;
+const float PLATE_RADIUS = 1.2;
 
 float plateBBox(vec3 pos) {
     vec2 d = abs(pos.xz) - vec2(PLATE_RADIUS);
     return max(d.x, d.y);
+}
+
+// 3D bounding box for entire plate group (early exit in sdf_Objects)
+float plateGroupBBox(vec3 pos) {
+    vec3 d = abs(pos) - vec3(PLATE_RADIUS, 0.15, PLATE_RADIUS);
+    vec3 q = max(d, 0.0);
+    return length(q) + min(max(d.x, max(d.y, d.z)), 0.0);
 }
 
 
@@ -128,6 +135,20 @@ float _cachedBBox;
 float _cachedVal;
 vec3  _cachedGrad;
 vec3  _cachedPos;
+
+// XZ rotation for the surface group (controlled by extra slider)
+mat2 xzRot;
+mat2 xzRotInv;
+
+vec3 rotXZ(vec3 p) {
+    vec2 r = xzRot * p.xz;
+    return vec3(r.x, p.y, r.y);
+}
+
+vec3 unrotXZ(vec3 p) {
+    vec2 r = xzRotInv * p.xz;
+    return vec3(r.x, p.y, r.y);
+}
 
 
 // ============================================
@@ -173,10 +194,17 @@ PlanarConics planarConics;
 // ============================================
 
 // Offsets to position the two groups side by side
-const vec3 SURFACE_POS = vec3(-3, 0, 0);
-const vec3 PLATE_POS   = vec3(3.5, -2.4, 0);
+const vec3 SURFACE_POS = vec3(3.5, 0, 0);
+const vec3 PLATE_POS   = vec3(-1, -2.4, 0);
+
 
 void buildObjects() {
+
+    // XZ rotation from extra slider (0→2π)
+    float angle = extra * 6.2832;
+    float ca = cos(angle), sa = sin(angle);
+    xzRot = mat2(ca, sa, -sa, ca);
+    xzRotInv = mat2(ca, -sa, sa, ca);
 
     // === SURFACE GROUP (left) ===
 
@@ -184,46 +212,46 @@ void buildObjects() {
     surface.scale = 1.0;
     surface.thickness = vec2(0.01, 0.0);
     surface.smoothing = 0.05;
-    surface.mat = makeGlass(vec3(0.5, 0.3, 0.1), 1.5, 0.95);
+    surface.mat =makeGlass(2.*vec3(0.3, 0.05, 0.2), 1.5, 0.95);
 
     pairLines.center = SURFACE_POS;
     pairLines.radius = 0.02;
-    pairLines.mat = makeMetal(vec3(0.55), 0.8, 0.1);
+    pairLines.mat = makeMetal(vec3(0.4), 0.3, 0.4);
 
     conicLines.center = SURFACE_POS;
     conicLines.radius = 0.02;
-    conicLines.mat = makeMetal(vec3(0.2, 0.45, 0.9), 0.8, 0.1);
+    conicLines.mat = makeMetal(vec3(0.1, 0.2, 0.7), 0.3, 0.4);
 
     exceptionalLines.center = SURFACE_POS;
     exceptionalLines.radius = 0.02;
-    exceptionalLines.mat = makeMetal(vec3(0.9, 0.25, 0.2), 0.8, 0.1);
+    exceptionalLines.mat = makeMetal(vec3(0.7, 0.1, 0.1), 0.3, 0.4);
 
     ring.center = SURFACE_POS;
-    ring.radius = 0.01;
+    ring.radius = 0.05;
     ring.scale = surface.scale;
-    ring.mat = makeMetal(vec3(0.1), 0.6, 0.2);
+    ring.mat = makeMetal(vec3(0.1), 0.3, 0.4);
 
     // === PLATE GROUP (right, sitting on floor) ===
 
     plate.center = PLATE_POS;
     plate.sides = vec3(PLATE_RADIUS, 0.05, PLATE_RADIUS);
     plate.rounded = 0.02;
-    plate.mat = makeGlass(vec3(0.5, 0.3, 0.1), 1.5, 0.95);
+    plate.mat = makeGlass(vec3(0.3, 0.05, 0.2), 1.5, 0.95);
 
     checkers.center = PLATE_POS;
-    checkers.cylRadius = 0.08;
-    checkers.cylHeight = 0.03;
-    checkers.rounding = 0.01;
-    checkers.yOffset = 0.08;
-    checkers.mat = makeMetal(vec3(0.9, 0.25, 0.2), 0.8, 0.1);
+    checkers.cylRadius = 0.06;
+    checkers.cylHeight = 0.02;
+    checkers.rounding = 0.008;
+    checkers.yOffset = 0.07;
+    checkers.mat = makeMetal(vec3(0.7, 0.1, 0.1), 0.3, 0.4);
 
     plateLines.center = PLATE_POS + vec3(0, 0.05, 0);
-    plateLines.radius = 0.025;
-    plateLines.mat = makeMetal(vec3(0.55), 0.8, 0.1);
+    plateLines.radius = 0.02;
+    plateLines.mat = makeMetal(vec3(0.4), 0.3, 0.4);
 
     planarConics.center = PLATE_POS + vec3(0, 0.05, 0);
-    planarConics.radius = 0.025;
-    planarConics.mat = makeMetal(vec3(0.2, 0.45, 0.9), 0.8, 0.1);
+    planarConics.radius = 0.02;
+    planarConics.mat = makeMetal(vec3(0.1, 0.2, 0.7), 0.3, 0.4);
 }
 
 
@@ -242,8 +270,8 @@ float sdf_Objects(Vector tv) {
     float dist = maxDist;
 
     // --- Surface group (sphere bbox, with caching) ---
-    vec3 surfPos = tv.pos - surface.center;
-    _cachedBBox = sceneBBox(surfPos);
+    vec3 surfPos = rotXZ(tv.pos - surface.center);
+    _cachedBBox = sceneBBox(surfPos);   // sphere: rotation-invariant
     _cachedPos = surfPos;
 
     if (_cachedBBox <= 0.0) {
@@ -260,28 +288,48 @@ float sdf_Objects(Vector tv) {
         dist = min(dist, _cachedBBox);
     }
 
-    // --- Plate group ---
-    dist = min(dist, sdf(tv, plate));
-    dist = min(dist, sdf(tv, checkers));
-    dist = min(dist, sdf(tv, plateLines));
-    dist = min(dist, sdf(tv, planarConics));
+    // --- Plate group (3D bbox early exit, skip if already close to surface) ---
+    if (dist > 0.001) {
+        vec3 plateLocal = tv.pos - PLATE_POS;
+        float plateGroupDist = plateGroupBBox(plateLocal);
+        if (plateGroupDist <= 0.0) {
+            dist = min(dist, sdf(tv, plate));
+            dist = min(dist, sdf(tv, checkers));
+            dist = min(dist, sdf(tv, plateLines));
+            dist = min(dist, sdf(tv, planarConics));
+        } else {
+            dist = min(dist, plateGroupDist);
+        }
+    }
 
     return dist;
 }
 
 bool inside_Object(Vector tv) {
-    return inside(tv, surface) || inside(tv, plate);
+    Vector rotTV = Vector(rotXZ(tv.pos - SURFACE_POS) + SURFACE_POS, tv.dir);
+    return inside(rotTV, surface) || inside(tv, plate);
 }
 
 void setData_Objects(inout Path path) {
-    // Surface group
+    // Rotate query point into surface-local frame
+    Vector origTV = path.tv;
+    path.tv.pos = rotXZ(path.tv.pos - SURFACE_POS) + SURFACE_POS;
+
+    // Surface group (evaluated in rotated frame)
     setData(path, surface);
     setData(path, pairLines);
     setData(path, conicLines);
     setData(path, exceptionalLines);
     setData(path, ring);
 
-    // Plate group
+    // Un-rotate the normal back to world space
+    path.dat.normal.dir = unrotXZ(path.dat.normal.dir);
+    path.dat.normal.pos = origTV.pos;
+
+    // Restore original tv for plate group
+    path.tv = origTV;
+
+    // Plate group (no rotation)
     setData(path, plate);
     setData(path, checkers);
     setData(path, plateLines);
