@@ -26,10 +26,6 @@ export {location};
 //objects.glsl / environment.glsl.
 export const params = [
     { name: 'ior', label: 'Index of Refraction', min: 1.0, max: 2.5, step: 0.001, value: 1.5 },
-];
-
-//named GUI knobs (converted from scratch)
-export const params = [
     { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5 },
 ];
 
