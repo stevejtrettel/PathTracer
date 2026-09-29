@@ -1,7 +1,8 @@
 import Panel from "./gui/Panel.js";
-import {el, control, toggle, button, numberField, select, section, collapsible, setEnabled, isTypingTarget} from "./gui/widgets.js";
+import {el, control, toggle, button, buttonRow, segmented, numberField, select, section, collapsible, setEnabled, isTypingTarget} from "./gui/widgets.js";
 import {serializeKnobs, serializeUiParams, withValues, toUniformValue} from "./shaderData/knobs.js";
 import {cameraKnobs, renderKnobs, scratchKnobs, debugKnobs, engineKnobs} from "./shaderData/engineKnobs.js";
+import Denoise from "./denoise/Denoise.js";
 
 
 // camera keybindings, for the static Help map (mirrors js/KeyControls.js)
@@ -40,12 +41,14 @@ class UI{
     constructor(pathtracer){
 
         //single-key shortcuts: X saves an image (S is the camera pitch-down key),
-        //P pauses / resumes. Skipped while typing in a field, so the letters
-        //still type normally; a held key's auto-repeat fires only once.
+        //P pauses / resumes, V flips between the raw and the denoised picture.
+        //Skipped while typing in a field, so the letters still type normally; a
+        //held key's auto-repeat fires only once.
         window.addEventListener('keydown', (e) => {
             if(e.repeat || isTypingTarget(document.activeElement)) return;
             if(e.key === 'x' || e.key === 'X') pathtracer.saveImage();
             if(e.key === 'p' || e.key === 'P') pathtracer.paused = !pathtracer.paused;
+            if(e.key === 'v' || e.key === 'V') pathtracer.denoise.flip();
         });
 
         //engine-owned knobs, with per-scene values pulled from settings.uiParams
@@ -175,24 +178,6 @@ class UI{
         copyBtn.dataset.label = 'Copy Pose';
         cam.append(copyBtn);
 
-        //--- Debug: cheap one-shot preview + diagnostic lenses (see debugPass.glsl) ---
-        const dbg = panel.tab('Debug');
-        const modeKnob  = dbgKnobs.find((k) => k.name === 'uDebugMode');
-        const scaleKnob = dbgKnobs.find((k) => k.name === 'dbgHeatScale');
-        //focus peaking (mode 8) lives in the Camera tab with the lens controls.
-        dbg.append(select('Mode', [
-            ['Off (path trace)', 0],
-            ['Lit Preview',      7],
-            ['Albedo',           6],
-            ['Normals',          1],
-            ['Depth',            4],
-            ['Cost Heatmap',     2],
-            ['DE Quality',       3],
-            ['Overstep',         5],
-            ['Bound Shells',     9],
-        ], this.values.uDebugMode, wire(modeKnob)));
-        dbg.append(control(scaleKnob, wire(scaleKnob)));   // heatmap step scale
-
         //--- Render: quality + live image ---
         const ren = panel.tab('Render');
         for(let k of renKnobs) ren.append(control(k, wire(k)));   // maxBounces
@@ -227,15 +212,60 @@ class UI{
         ren.append(pauseBtn);
         ren.append(numberField('Stop At (spp, 0 = never)', pathtracer.stopAt,
             (v) => { pathtracer.stopAt = Math.max(0, Math.round(v)); }));
-        const refreshSpp = () => {
-            let n = Math.floor(pathtracer.frameCount);
-            let state = pathtracer.paused ? ' · paused'
-                      : pathtracer.holding ? ' · done'
+        //"1000 spp · paused" — shared with the Denoise tab
+        const sppText = () => {
+            let state = pathtracer.denoise.busy ? ' · denoising'
+                      : pathtracer.paused       ? ' · paused'
+                      : pathtracer.holding      ? ' · done'
                       : '';
-            spp.textContent = `${n} spp${state}`;
+            return `${Math.floor(pathtracer.frameCount)} spp${state}`;
+        };
+        const refreshSpp = () => {
+            spp.textContent = sppText();
             pauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
         };
         ren.append(button('Reset Samples', () => pathtracer.reset()));
+
+        //--- Denoise: Open Image Denoise over the paused picture (js/denoise/) ---
+        //One button per version of the picture: Raw, and a denoised one per model.
+        //Picking a model pauses the render and makes it (the first time: guide
+        //images, then the network); after that switching is instant. Resume goes
+        //back to the live render and drops them.
+        const dz = pathtracer.denoise;
+        const den = panel.tab('Denoise');
+        const denSpp = el('div', 'gui-pose');
+        const denPause = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
+        den.append(denSpp, buttonRow(denPause, button('Restart', () => pathtracer.reset())));
+
+        den.append(section('Show'));
+        const views = segmented([['Raw', 'raw'], ...Object.entries(Denoise.models).map(([name, m]) => [m.short, name])],
+            (name) => dz.show(name));
+        const denInfo = el('div', 'gui-pose');
+        den.append(views, denInfo);
+
+        //"run N samples, then denoise" (like Auto Save): pauses once at N, with
+        //the model last picked
+        den.append(section('Auto Denoise'));
+        den.append(toggle({label: 'Auto Denoise', value: dz.auto},
+            (on) => { dz.auto = on; }));
+        den.append(numberField('At (spp)', dz.autoAt,
+            (v) => { dz.autoAt = Math.max(1, Math.round(v)); }));
+
+        //the guide images' settings, to compare while we try it out
+        const denAdv = collapsible('Advanced');
+        den.append(denAdv);
+        denAdv.body.append(numberField('Guide Samples', dz.guideSamples,
+            (v) => dz.setGuideSamples(Math.max(1, Math.round(v)))));
+        denAdv.body.append(select('Sky Albedo', [['Sky Colour', 'sky'], ['Black', 'black'], ['White', 'white']],
+            dz.guideSky, (v) => dz.setGuideSky(v)));
+
+        const refreshDenoise = () => {
+            denSpp.textContent = sppText();
+            denPause.textContent = pathtracer.paused ? 'Resume' : 'Pause';
+            denInfo.textContent = Denoise.supported ? dz.status : 'needs WebGPU, which this browser lacks';
+            views.mark((name) => dz.stateOf(name));
+            setEnabled(views, Denoise.supported);
+        };
 
         //--- Export: produce files ---
         const exp = panel.tab('Export');
@@ -300,6 +330,7 @@ class UI{
         const refreshUI = () => {
             refreshPose();
             refreshSpp();
+            refreshDenoise();
             refreshHd();
             requestAnimationFrame(refreshUI);
         };
@@ -314,12 +345,31 @@ class UI{
             pathtracer.startHDRender(s.w, s.h, hd.spp, {maxTile: hd.maxTile, tile: hd.tile});
         }));
 
+        //--- Debug: cheap one-shot preview + diagnostic lenses (see debugPass.glsl) ---
+        const dbg = panel.tab('Debug');
+        const modeKnob  = dbgKnobs.find((k) => k.name === 'uDebugMode');
+        const scaleKnob = dbgKnobs.find((k) => k.name === 'dbgHeatScale');
+        //focus peaking (mode 8) lives in the Camera tab with the lens controls.
+        dbg.append(select('Mode', [
+            ['Off (path trace)', 0],
+            ['Lit Preview',      7],
+            ['Albedo',           6],
+            ['Normals',          1],
+            ['Depth',            4],
+            ['Cost Heatmap',     2],
+            ['DE Quality',       3],
+            ['Overstep',         5],
+            ['Bound Shells',     9],
+        ], this.values.uDebugMode, wire(modeKnob)));
+        dbg.append(control(scaleKnob, wire(scaleKnob)));   // heatmap step scale
+
         //--- Help: static keybinding map ---
         const help = panel.tab('Help');
 
         help.append(section('Panel'));
         let panelKeys = el('div', 'gui-keys');
         for(let [k, d] of [['H', 'show / hide panel'], ['X', 'save image'], ['P', 'pause / resume'],
+                           ['V', 'flip raw / denoised'],
                            ['= / −', 'nudge selected slider']]){
             panelKeys.append(el('span', 'key', k), el('span', 'desc', d));
         }

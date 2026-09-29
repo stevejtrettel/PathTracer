@@ -207,6 +207,17 @@ class ComputeShader {
 
     getData(){ return this.data; }
 
+    //the last-drawn target (what getData() returns) read back as floats: RGBA,
+    //rows bottom-first as GL stores them. Waits for the GPU to finish drawing it.
+    read(){
+        let gl = this.gl, t = this.b;
+        let px = new Float32Array(t.w * t.h * 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+        gl.readPixels(0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, px);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return px;
+    }
+
     setSize(res){
         let gl = this.gl;
         this.res = res;

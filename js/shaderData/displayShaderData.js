@@ -11,6 +11,13 @@ let  displayShaderData = {
         accTex: {
             value: null
         },
+        //a denoised image, drawn instead of accTex while showDenoised (set by js/denoise/Denoise.js)
+        denoisedTex: {
+            value: null
+        },
+        showDenoised: {
+            value: false
+        },
         //the exposure knob (pass: 'display'): set by PathTracer from settings
         exposure: {
             value: 1

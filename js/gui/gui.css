@@ -259,6 +259,36 @@
 }
 .gui-btn:hover { background: rgba(110, 168, 254, 0.22); border-color: #6ea8fe; }
 
+/* buttons side by side (buttonRow) */
+.gui-btn-row { display: flex; gap: 6px; }
+.gui-btn-row .gui-btn { flex: 1; width: auto; }
+
+/* segment buttons (segmented): one joined row. States (row.mark):
+   .ready = there is something to show, .working = being made, .on = showing */
+.gui-seg { display: flex; margin: 6px 0; }
+.gui-seg-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 2px;
+  font: inherit;
+  font-size: 11px;
+  color: #8a8a8a;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left-width: 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gui-seg-btn:first-child { border-left-width: 1px; border-radius: 5px 0 0 5px; }
+.gui-seg-btn:last-child  { border-radius: 0 5px 5px 0; }
+.gui-seg-btn:hover   { color: #eaeaea; background: rgba(110, 168, 254, 0.12); }
+.gui-seg-btn.ready   { color: #eaeaea; }
+.gui-seg-btn.working { color: #eaeaea; animation: gui-pulse 1s ease-in-out infinite alternate; }
+.gui-seg-btn.on      { color: #fff; background: rgba(110, 168, 254, 0.3); box-shadow: inset 0 0 0 1px #6ea8fe; }
+@keyframes gui-pulse { from { background: rgba(110, 168, 254, 0.06); } to { background: rgba(110, 168, 254, 0.24); } }
+
 /* camera pose readout */
 .gui-pose {
   padding: 4px 0;

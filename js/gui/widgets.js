@@ -289,6 +289,34 @@ function numberField(label, value, onChange){
     return row;
 }
 
+// buttons side by side, sharing the row's width equally
+function buttonRow(...buttons){
+    let row = el('div', 'gui-btn-row');
+    row.append(...buttons);
+    return row;
+}
+
+// a row of segment buttons, one per option ([label, value]); clicking one calls
+// onPick(value). row.mark(stateOf) restyles every button from stateOf(value):
+// 'on', 'working', 'ready' or '' (see gui.css .gui-seg-btn).
+function segmented(options, onPick){
+    let row = el('div', 'gui-seg');
+    let buttons = new Map();
+    for(let [label, value] of options){
+        let b = el('button', 'gui-seg-btn', label);
+        b.addEventListener('click', () => onPick(value));
+        row.append(b);
+        buttons.set(value, b);
+    }
+    row.mark = (stateOf) => {
+        for(let [value, b] of buttons){
+            let state = stateOf(value);
+            b.className = state ? `gui-seg-btn ${state}` : 'gui-seg-btn';
+        }
+    };
+    return row;
+}
+
 // a dropdown. options is an array of [label, value] pairs; onChange receives
 // the selected value (any type — the option's DOM value is its index, so null
 // and floats survive). `value` preselects the matching option.
@@ -348,5 +376,5 @@ function collapsible(title){
 
 //(slider/colorPicker/xyPad are exported as public widget surface even though
 //UI.js reaches them only through control())
-export {el, control, slider, toggle, choice, colorPicker, xyPad, button, numberField, select, section, collapsible,
+export {el, control, slider, toggle, choice, colorPicker, xyPad, button, buttonRow, segmented, numberField, select, section, collapsible,
         setEnabled, isTypingTarget, fitAspect};

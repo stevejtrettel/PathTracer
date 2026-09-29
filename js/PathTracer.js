@@ -3,6 +3,7 @@ import KeyControls from "./KeyControls.js";
 import OrbitControls from "./OrbitControls.js";
 import {fitAspect} from "./gui/widgets.js";
 import {parseHDR} from "./hdr.js";
+import Denoise from "./denoise/Denoise.js";
 
 
 //while the camera is moving the live view traces at (at most) this fraction of
@@ -97,6 +98,9 @@ class PathTracer{
         //the gl context existed, so build it here from the scene's sky descriptor
         //(1x1 white until an image loads — see buildSky / _makeSkyTexture).
         this.tracer.updateUniforms({sky: this._makeSkyTexture(shaders.tracer.sky)});
+
+        //denoised versions of the paused picture (js/denoise/Denoise.js)
+        this.denoise = new Denoise(this, shaders.accumulate);
 
         //mouse orbit (adapted from the PathTracerGLSL repo): drag orbits the
         //look-point, pinch dollies. Writes the same position/facing the keyboard
@@ -221,7 +225,7 @@ class PathTracer{
     //is the live view on hold (paused, or done at stopAt samples)?
     get holding(){
         if(this.hd && this.hd.active) return false;
-        return this.paused || (this.stopAt > 0 && this.frameCount >= this.stopAt);
+        return this.paused || this.denoise.busy || (this.stopAt > 0 && this.frameCount >= this.stopAt);
     }
 
 
@@ -230,11 +234,15 @@ class PathTracer{
         this.handleInput();
 
         //on hold: nothing new to trace, but redraw the last average (so display-
-        //time knobs like exposure still apply)
+        //time knobs like exposure still apply). A denoise in progress makes its
+        //guide images here, a frame at a time.
         if(this.holding){
+            this.denoise.step();
             this.display.renderToScreen();
             return;
         }
+        //tracing again: the paused picture, and anything denoised from it, is gone
+        this.denoise.release();
         //the hold just ended with a size change still waiting: apply it, from scratch
         if(this.scalePending){
             this._applyScale();
@@ -251,6 +259,7 @@ class PathTracer{
         this.accumulate.render();
         this.accumulate.updateUniforms({accTex: this.accumulate.getData()} );
         this.display.updateUniforms({accTex: this.accumulate.getData()} );
+        this.denoise.afterFrame();   //"denoise at N"
 
         //display it
          this.display.renderToScreen();
@@ -291,6 +300,8 @@ class PathTracer{
     reset(){
         this.tracer.updateUniforms({frameNumber:0});
         this.accumulate.updateUniforms({frameNumber:0});
+        //a new average: anything denoised from the old one is stale
+        this.denoise.restart();
     }
 
 
@@ -307,7 +318,8 @@ class PathTracer{
             let month = date.getMonth() + 1;
             let hour = String(date.getHours()).padStart(2, '0');
             let minute = String(date.getMinutes()).padStart(2, '0');
-            name = `${this.frameCount}spp pathtrace ${month}-${day}-${hour}${minute}`;
+            let kind = this.denoise.showing !== 'raw' ? ` denoised ${this.denoise.showing}` : '';
+            name = `${this.frameCount}spp${kind} pathtrace ${month}-${day}-${hour}${minute}`;
         }
 
         return new Promise((resolve) => {

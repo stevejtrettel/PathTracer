@@ -3,6 +3,11 @@
 uniform vec3 iResolution;
 uniform sampler2D accTex;
 uniform float exposure;   //applied here, to the average: changing it needs no re-render
+//a denoised version of the paused average (js/denoise/Denoise.js), drawn in its
+//place while showDenoised. Same size and units as accTex, so everything below
+//applies unchanged.
+uniform sampler2D denoisedTex;
+uniform bool showDenoised;
 
 void mainImage( out vec4 fragColor, in vec2 fragCoord )
 {
@@ -10,7 +15,8 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord )
     //sample the accumulated image with normalized coordinates:
     //if the accumulation texture is smaller than the screen (preview mode),
     //it stretches to fill (pixelated, since the texture uses NearestFilter)
-    vec3 color = texture(accTex, fragCoord / iResolution.xy).rgb;
+    vec2 uv = fragCoord / iResolution.xy;
+    vec3 color = showDenoised ? texture(denoisedTex, uv).rgb : texture(accTex, uv).rgb;
 
     color *= exposure;
 
