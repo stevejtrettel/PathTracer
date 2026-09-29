@@ -35,7 +35,7 @@
 /* the panel body: hidden until .open */
 .gui-panel {
   display: none;
-  width: 240px;
+  width: 330px;
   margin-top: 6px;
   background: rgba(20, 20, 22, 0.72);
   backdrop-filter: blur(10px);
@@ -67,8 +67,13 @@
   border-bottom-color: #6ea8fe;
 }
 
-/* tab bodies */
-.gui-body { display: none; padding: 8px 10px; }
+/* tab bodies: a long tab scrolls inside the window instead of running off it */
+.gui-body {
+  display: none;
+  padding: 8px 10px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
 .gui-body.active { display: block; }
 
 /* a knob / control row: [ label · widget · value ] */
@@ -79,7 +84,7 @@
   padding: 4px 0;
 }
 .knob-label {
-  flex: 0 0 82px;
+  flex: 0 0 130px;
   color: #b6b6b6;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -95,6 +100,7 @@
 /* slider: thin track + moving dot */
 .knob-range {
   flex: 1;
+  min-width: 0;          /* else its built-in width pushes the value off the panel */
   -webkit-appearance: none;
   appearance: none;
   height: 3px;
@@ -140,6 +146,11 @@
 .knob-selected .knob-range { background: rgba(110, 168, 254, 0.5); }
 
 .knob-check { margin-left: auto; accent-color: #6ea8fe; cursor: pointer; }
+
+/* a checkbox or a number field needs little room: its label takes the rest,
+   so long labels ("Stop At (spp, 0 = never)") read in full */
+.knob-toggle .knob-label, .knob-numrow .knob-label { flex: 1 1 auto; }
+.knob-numrow .knob-num { flex: 0 0 80px; }
 
 /* color knob: native swatch */
 .knob-color {

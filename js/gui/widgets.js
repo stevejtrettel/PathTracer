@@ -163,7 +163,7 @@ function slider(knob, onChange){
 
 // bool knob:  [ label · checkbox ]
 function toggle(knob, onChange){
-    let row = el('div', 'knob');
+    let row = el('div', 'knob knob-toggle');
     let label = el('label', 'knob-label', knob.label ?? knob.name);
     row.append(label);
 
@@ -271,7 +271,7 @@ function button(label, action){
 // a cleared or non-numeric field restores the last good value instead of
 // committing NaN.
 function numberField(label, value, onChange){
-    let row = el('div', 'knob');
+    let row = el('div', 'knob knob-numrow');
     row.append(el('label', 'knob-label', label));
 
     let input = el('input', 'knob-num');
