@@ -21,7 +21,11 @@
 //   albedo  in [0,1]            (the tracer's guide modes clamp it)
 //   normal  mapped to [0,1]     (0.5 + 0.5 n; the sky is the zero normal, 0.5)
 //
-// Loaded on first use: oidn-web itself, then one model file per model picked.
+// Nothing heavy outlives a run. Each run builds the network from its model's
+// bytes, makes its own buffers, and frees both when it ends: oidn-web's working
+// memory alone is hundreds of MB to a few GB (see TILE_SIZE). Between runs only
+// the device and the model files' bytes (0.6-7.7 MB each) are kept; rebuilding
+// a network from them costs ~20 ms.
 
 
 //the models, all "HDR with albedo + normal guides". The clean-guide ones expect
@@ -34,7 +38,19 @@ const MODELS = {
     clean:       { label: 'Clean Guides',       short: 'Clean',    file: 'rt_hdr_calb_cnrm.tza' },       //1.8 MB
     cleanLarge:  { label: 'Clean Guides Large', short: 'Large',    file: 'rt_hdr_calb_cnrm_large.tza' }, //7.7 MB
 };
+//(the model files are not in git: they come from the oidn-web repo's weights/)
 const MODEL_DIR = '/assets/oidn/';
+
+//the largest tile the network runs on, in pixels a side. oidn-web runs square
+//tiles: an image that fits runs as one square of its longer side, a bigger one
+//as several squares of this size. Its working memory follows the square's area
+//(Standard ~300 bytes a pixel: 1280 ~0.5 GB, 1920 ~1.1 GB, 2560 ~2 GB, for the
+//length of a run). Bigger tiles are faster, since every tile adds an
+//overlapping border. Measured on an M2, Standard: 1920x1080 1.3 s at 1920 and
+//up, 1.5 s at 1280; 2560x1600 2.4 s at 2560, 3.1 s at 1280 (oidn-web's own
+//adaptive ~500 px tiles: 2.8 s and 5.2 s). The overlap is half the network's
+//reach, so tile size is not meant to change the image (not yet checked).
+const TILE_SIZE = 2560;
 
 
 //OIDN's auto-exposure (oidn-web's avgLogLum, from OIDN's cpu_autoexposure):
@@ -48,6 +64,14 @@ function autoExposure(px){
     return 0.18 / Math.pow(2, total / (px.length / 4));
 }
 
+//scale the colour of an RGBA array by s, in place (alpha untouched)
+function scaleColor(px, s){
+    for(let i = 0; i < px.length; i += 4){
+        px[i] *= s; px[i + 1] *= s; px[i + 2] *= s;
+    }
+    return px;
+}
+
 
 class OIDN {
 
@@ -57,19 +81,17 @@ class OIDN {
     static get models(){ return MODELS; }
 
     constructor(){
-        this.device  = null;      //one GPUDevice, shared by every model
+        this.device = null;         //one GPUDevice for every run
         this.adapterInfo = null;
-        this.unets   = {};        //model name -> promise of a UNet (loaded once)
-        this.buffers = null;      //{bytes, color, albedo, normal, staging}, reused while the size holds
-        this.current = null;      //the latest run's {cancelled, abort}, for cancel()
+        this.weights = {};          //model name -> promise of its file's bytes
+        this.current = null;        //the latest run's {cancelled}, for cancel()
         this.lastRun = Promise.resolve();   //settles once the latest run is over (see run)
     }
 
-    //end the latest run: it resolves to null
+    //the latest run resolves to null. It still finishes its GPU work (a tile
+    //half-done can't be freed from under it), then frees everything as usual.
     cancel(){
-        if(!this.current) return;
-        this.current.cancelled = true;
-        this.current.abort?.();
+        if(this.current) this.current.cancelled = true;
     }
 
     //the device, with the same limits oidn-web asks for itself (large storage
@@ -94,62 +116,39 @@ class OIDN {
         });
         this.adapterInfo = adapter.info;
         //a lost device (driver reset, tab backgrounded too long) is gone for good:
-        //forget it and every model on it, so the next run starts over
+        //the next run asks for a new one
         this.device.lost.then((info) => {
             console.warn(`denoiser: WebGPU device lost (${info.message})`);
-            this.device = null; this.unets = {}; this.buffers = null;
+            this.device = null;
         });
         return this.device;
     }
 
-    //a model's network, loading oidn-web and the weights the first time
-    _unet(model){
+    //a model file's bytes, fetched the first time. A missing file is named
+    //plainly: the files are not in git, and oidn-web would only report a failed
+    //parse. (Vite answers a missing file with its index page, hence the type check.)
+    _weights(model){
         if(!MODELS[model]) throw new Error(`denoiser: no model '${model}'`);
-        this.unets[model] ??= (async () => {
-            let device = await this._device();
-            let {initUNetFromURL} = await import('oidn-web');
-            //Tiles: oidn-web by default shrinks them toward ~16 ms of GPU work each,
-            //which suits denoising beside a live render; ours holds the render, so
-            //fewer, bigger tiles are simply faster (every tile adds an overlapping
-            //border). Up to 2560 px an image goes through whole; past that, a few
-            //large tiles — a whole 4K image ran erratically (short of GPU memory).
-            //Measured on an M2 (Standard): 1080p 2.8 → 1.3 s, 1600p 5.2 → 2.4 s,
-            //4K ~10 → 5.7 s.
-            return initUNetFromURL(MODEL_DIR + MODELS[model].file,
-                {device, adapterInfo: this.adapterInfo},
-                {aux: true, hdr: true, precision: 'auto', dynamicTile: false, maxTileSize: 2560});
-        })();
-        //a failed load is not cached: the next press tries again
-        this.unets[model].catch(() => { delete this.unets[model]; });
-        return this.unets[model];
-    }
-
-    //the three input buffers and the read-back buffer, remade when the size changes.
-    //Inputs are STORAGE (oidn-web reads them), COPY_DST (we write them) and COPY_SRC
-    //(its first tile seeds the output with the raw colour by copying the input).
-    _buffersFor(bytes){
-        if(this.buffers && this.buffers.bytes === bytes) return this.buffers;
-        if(this.buffers){ for(let k of ['color', 'albedo', 'normal', 'staging']) this.buffers[k].destroy(); }
-        let d = this.device;
-        let input = () => d.createBuffer({size: bytes,
-            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC});
-        this.buffers = {
-            bytes,
-            color: input(), albedo: input(), normal: input(),
-            staging: d.createBuffer({size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST}),
-        };
-        return this.buffers;
+        let url = MODEL_DIR + MODELS[model].file;
+        this.weights[model] ??= fetch(url).then((res) => {
+            if(!res.ok || (res.headers.get('content-type') ?? '').includes('text/html')){
+                throw new Error(`model file ${url} is missing (it is not in git: copy it from the oidn-web repo's weights/ into public${MODEL_DIR})`);
+            }
+            return res.arrayBuffer();
+        });
+        //a failed fetch is not kept: the next try fetches again
+        this.weights[model].catch(() => { delete this.weights[model]; });
+        return this.weights[model];
     }
 
     //denoise one image. color/albedo/normal: Float32Array, RGBA, width*height*4
     //(none of them is changed). Resolves to the denoised colour in the same
     //layout and units as `color`, or to null if cancel() ended it.
     //onProgress(done, total) reports tiles as they finish.
-    //Runs never overlap: they share the buffers, and a cancelled run can still
-    //be finishing its last tile when the next one is asked for — so each run
-    //starts only once the one before it is over.
+    //Runs never overlap: a cancelled run is still finishing its GPU work when the
+    //next one is asked for, so each run starts once the one before it is over.
     run(opts){
-        let job = {cancelled: false, abort: null};
+        let job = {cancelled: false};
         this.current = job;
         let result = this.lastRun.then(() => job.cancelled ? null : this._run(opts, job));
         this.lastRun = result.then(() => {}, () => {});   //over, however it ended
@@ -157,48 +156,51 @@ class OIDN {
     }
 
     async _run({color, albedo, normal, width, height, model = 'standard', onProgress}, job){
-        let unet   = await this._unet(model);
+        let weights = await this._weights(model);
+        let device  = await this._device();
+        let {initUNetFromBuffer} = await import('oidn-web');
         if(job.cancelled) return null;
-        let device = this.device;
-        let bytes  = width * height * 16;
-        let buf    = this._buffersFor(bytes);
 
-        let scale = autoExposure(color);
-        let scaled = new Float32Array(color.length);
-        for(let i = 0; i < color.length; i += 4){
-            scaled[i] = color[i] * scale; scaled[i + 1] = color[i + 1] * scale; scaled[i + 2] = color[i + 2] * scale;
-            scaled[i + 3] = color[i + 3];
-        }
-        device.queue.writeBuffer(buf.color,  0, scaled);
-        device.queue.writeBuffer(buf.albedo, 0, albedo);
-        device.queue.writeBuffer(buf.normal, 0, normal);
+        let unet = null, buffers = [];
+        try {
+            unet = await initUNetFromBuffer(weights, {device, adapterInfo: this.adapterInfo},
+                {aux: true, hdr: true, precision: 'auto', dynamicTile: false, maxTileSize: TILE_SIZE});
 
-        //the output buffer is oidn-web's own, reused by its next run: copy it out
-        //to ours straight away
-        let out = await new Promise((resolve, reject) => {
-            let abort = unet.tileExecute({
-                color:  {data: buf.color,  width, height},
-                albedo: {data: buf.albedo, width, height},
-                normal: {data: buf.normal, width, height},
+            //inputs are STORAGE (oidn-web reads them), COPY_DST (written here) and
+            //COPY_SRC (its first tile seeds the output by copying the colour input)
+            let bytes = width * height * 16;
+            let buffer = (usage) => { let b = device.createBuffer({size: bytes, usage}); buffers.push(b); return b; };
+            let input = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+            let colorBuf = buffer(input), albedoBuf = buffer(input), normalBuf = buffer(input);
+            let staging = buffer(GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST);
+
+            let scale = autoExposure(color);
+            device.queue.writeBuffer(colorBuf,  0, scaleColor(color.slice(), scale));
+            device.queue.writeBuffer(albedoBuf, 0, albedo);
+            device.queue.writeBuffer(normalBuf, 0, normal);
+
+            let out = await new Promise((resolve, reject) => unet.tileExecute({
+                color:  {data: colorBuf,  width, height},
+                albedo: {data: albedoBuf, width, height},
+                normal: {data: normalBuf, width, height},
                 progress: (_out, _tileData, _tile, i, n) => onProgress?.(i + 1, n),
                 done:  (o) => resolve(o.data),
                 error: reject,
-            });
-            job.abort = () => { abort(); resolve(null); };
-        });
-        if(!out || job.cancelled) return null;
+            }));
+            if(job.cancelled) return null;
 
-        let enc = device.createCommandEncoder();
-        enc.copyBufferToBuffer(out, 0, buf.staging, 0, bytes);
-        device.queue.submit([enc.finish()]);
-        await buf.staging.mapAsync(GPUMapMode.READ, 0, bytes);
-        let result = new Float32Array(buf.staging.getMappedRange(0, bytes).slice(0));
-        buf.staging.unmap();
-
-        for(let i = 0; i < result.length; i += 4){
-            result[i] /= scale; result[i + 1] /= scale; result[i + 2] /= scale;
+            //the output buffer is oidn-web's own and goes with the network: copy it out
+            let enc = device.createCommandEncoder();
+            enc.copyBufferToBuffer(out, 0, staging, 0, bytes);
+            device.queue.submit([enc.finish()]);
+            await staging.mapAsync(GPUMapMode.READ, 0, bytes);
+            let result = new Float32Array(staging.getMappedRange(0, bytes).slice(0));
+            staging.unmap();
+            return scaleColor(result, 1 / scale);
+        } finally {
+            unet?.dispose();
+            for(let b of buffers) b.destroy();
         }
-        return result;
     }
 }
 

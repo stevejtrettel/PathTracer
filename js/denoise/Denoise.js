@@ -8,9 +8,9 @@
 //   the guide images — the tracer in a guide mode (debugPass.glsl), averaged
 //     over guideSamples camera samples in a spare accumulator (normals, then
 //     albedo), so the colour average is never touched. Made once per picture
-//     and shared by every model.
-//   the results — one GL texture per model, kept while the picture stands, so
-//     switching between Raw and the models is instant.
+//     and shared by every model; the accumulator is freed once they are read.
+//   the results — one half-float GL texture per model, kept while the picture
+//     stands, so switching between Raw and the models is instant.
 //   `wanted` — what was picked last ('raw' or a model name), and `showing` —
 //     what the display draws. They differ only while `wanted` is being made;
 //     everything settles toward `wanted` (see _settle).
@@ -44,7 +44,7 @@ class Denoise {
         this.pathtracer = pathtracer;
         this.accShader = accShader;
         this.net = null;            //OIDN, made on first use
-        this.guideAcc = null;       //spare accumulator, made on first use
+        this.guideAcc = null;       //spare accumulator, only while guides are being made
 
         //settings (the guide ones change through setGuideSamples / setGuideSky)
         this.guideSamples = 64;     //camera samples averaged into each guide image
@@ -129,7 +129,7 @@ class Denoise {
     //the render is tracing again, so the paused picture is gone. Runs every live
     //frame: a no-op unless there is something to drop.
     release(){
-        if(this.color || this.job || this.showing !== 'raw') this._dropPicture();
+        if(this.color || this.job || this.error || this.showing !== 'raw') this._dropPicture();
     }
 
     _dropPicture(){
@@ -140,11 +140,17 @@ class Denoise {
 
     _dropGuides(){
         if(this.job){ this.net?.cancel(); this.job = null; }
+        this._freeGuideAcc();
         this.wanted = 'raw';
         this._draw('raw');
         for(let r of Object.values(this.results)) this.pathtracer.gl.deleteTexture(r.tex);
         this.results = {};
         this.guides = null;
+    }
+
+    _freeGuideAcc(){
+        this.guideAcc?.dispose();
+        this.guideAcc = null;
     }
 
     //---- making a result ---------------------------------------------------------
@@ -200,12 +206,13 @@ class Denoise {
             return;
         }
         this.guides = {normal: job.normal, albedo: g.read()};
+        this._freeGuideAcc();
         job.phase = 'network';
         this._runNetwork(job);
     }
 
     async _runNetwork(job){
-        let pathtracer = this.pathtracer, gl = pathtracer.gl;
+        let pathtracer = this.pathtracer;
         let w = pathtracer.accumulate.b.w, h = pathtracer.accumulate.b.h;
         let start = performance.now();
         try {
@@ -216,15 +223,7 @@ class Denoise {
             });
             if(this.job !== job) return;   //cancelled: the picture changed underneath it
             if(!out) throw new Error('the network run was cancelled');
-
-            let tex = gl.createTexture();
-            gl.bindTexture(gl.TEXTURE_2D, tex);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, out);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            this.results[job.model] = {tex, secs: (performance.now() - start) / 1000};
+            this.results[job.model] = {tex: this._texture(out, w, h), secs: (performance.now() - start) / 1000};
         } catch(err){
             if(this.job !== job) return;
             console.error(err);
@@ -233,6 +232,22 @@ class Denoise {
         }
         this.job = null;
         this._settle();   //shows it, or makes the next pick, or stays on what was picked since
+    }
+
+    //a result as a half-float texture: half the memory of full float, and plenty
+    //for display. Half float tops out at 65504, so values are clamped to it first
+    //(a hotter one would be stored as infinity).
+    _texture(px, w, h){
+        for(let i = 0; i < px.length; i++) if(px[i] > 65504) px[i] = 65504;
+        let gl = this.pathtracer.gl;
+        let tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, px);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        return tex;
     }
 
     //---- Auto Denoise --------------------------------------------------------------

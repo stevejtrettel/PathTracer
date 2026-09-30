@@ -218,6 +218,19 @@ class ComputeShader {
         return px;
     }
 
+    //free the GPU side: the render targets and the program. The pass can't be
+    //used after this (a pass only needed for a while: Denoise's guide accumulator).
+    dispose(){
+        let gl = this.gl;
+        for(let t of new Set([this.a, this.b])){
+            if(!t) continue;
+            gl.deleteFramebuffer(t.fbo);
+            gl.deleteTexture(t.tex);
+        }
+        gl.deleteProgram(this.program);
+        this.a = this.b = this.data = null;
+    }
+
     setSize(res){
         let gl = this.gl;
         this.res = res;
