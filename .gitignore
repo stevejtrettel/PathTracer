@@ -8,6 +8,9 @@ render-tests/*
 !render-tests/baselines/
 !render-tests/scenegen/
 !render-tests/energy/
+!render-tests/denoise/
+render-tests/denoise/.vite/
+public/assets/oidn/
 
 # scratch output from reviews/experiments (comparison images, one-off scripts)
 audit/

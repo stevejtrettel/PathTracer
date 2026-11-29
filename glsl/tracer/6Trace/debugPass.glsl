@@ -16,7 +16,8 @@
 //   BOUND SHELLS (9): the object macro makes each bounded object return its bound, so
 //     marching sdf_Scene hits the bounding volumes — see their true size/shape.
 //   DENOISER GUIDES (10-13): not lenses — the normal and albedo images the denoiser
-//     is given; js/denoise/Denoise.js sets these itself.
+//     is given, followed through mirrors and glass (guideBounce); js/denoise/
+//     Denoise.js sets these itself.
 //
 // (colours pass through the display stage's ACES tonemap + gamma like any frame.)
 
@@ -108,6 +109,60 @@ bool dbgMarch(Vector tv, out vec3 hitPos, out int steps, out float total, out bo
 }
 
 
+// DENOISER GUIDES: what the eye sees at a pixel, in the network's terms. OIDN
+// asks for the surface seen THROUGH mirrors and glass, not the glass itself, so
+// a guide ray follows the path the light would: each bounce runs the real
+// scatter(), and a reflection or a crossing carries on to the next surface,
+// tinted as the light is (Beer's law, metal colour, thin-surface tint). Where
+// glass both reflects and transmits, scatter's Fresnel-weighted choice makes the
+// average the Fresnel blend OIDN asks for. The path stops at the first DIFFUSE
+// event (that surface's colour and normal), at the entry to a scattering
+// interior (white: the walk has no colour to name, OIDN's fallback), or at the
+// sky (the sky's albedo rule, mode 11-13).
+//   A reflection or crossing at a ROUGH surface is a blend. A mirror's or clear
+// glass's detail is in what it shows, but through rough glass or off rough
+// metal that is a blur the colour image already carries, and the detail left is
+// the object's own shape. So the rougher the surface, the more often the path
+// stops on it, with its own normal and OIDN's albedo for it: a metal's (an
+// opaque surface's) reflectance colour, and white for rough glass. Averaged over
+// the guide samples, chrome and clear glass are all followed, rough gold all
+// gold. (Measured: following a 0.02 chrome ball kept the reflected stonework;
+// following 0.25 gold facets or a 0.3 frosted cube softened their edges.)
+// Called once per bounce after stepForward; true means `guide` holds the answer.
+//(path.light is the tint so far: debugPass starts it white, and nothing here
+//adds light — the guide frames are their own frames, so the colour's random
+//numbers are untouched.)
+bool guideBounce(int mode, inout Path path, out vec3 guide){
+    //captured (an event horizon) or lost to fog roulette: nothing seen
+    if(!path.keepGoing){ guide = mode == 10 ? vec3(0.5) : vec3(0.); return true; }
+    updateFromVolume(path);
+    if(path.dat.isSky || path.dat.hit == ID_NONE){
+        vec3 sky = mode == 11 ? vec3(0.) : mode == 12 ? vec3(1.) : clamp(getSky(path.tv.dir), 0., 1.);
+        guide = mode == 10 ? vec3(0.5) : clamp(path.light*sky, 0., 1.);
+        return true;
+    }
+    //before scatter: light aiming may weight a diffuse bounce's throughput,
+    //and that weight is about sampling, not colour
+    vec3 tint = path.light;
+    //(and before scatter whitens the specular colour toward grazing)
+    vec3 n = path.dat.normal.dir, diffuse = path.dat.surf.diffuse;
+    vec3 own = path.dat.surf.transmit == 0. ? path.dat.surf.specular : vec3(1.);
+    //(an unrendered surface is passed straight through: never stop on it)
+    float stopHere = path.dat.render ? smoothstep(0.05, 0.3, path.dat.surf.roughness) : 0.;
+    scatter(path);
+    if(path.type == 1 || path.subSurface){
+        guide = mode == 10 ? 0.5 + 0.5*n : clamp(tint*(path.subSurface ? vec3(1.) : diffuse), 0., 1.);
+        return true;
+    }
+    if(stopHere > 0. && randomFloat() < stopHere){
+        guide = mode == 10 ? 0.5 + 0.5*n : clamp(tint*own, 0., 1.);
+        return true;
+    }
+    updateFromSurface(path);
+    return false;
+}
+
+
 vec3 debugPass(int mode, Path path){
     Vector cam = path.tv;              // camera ray (dir preserved through stepForward)
 
@@ -127,25 +182,28 @@ vec3 debugPass(int mode, Path path){
 
     //--- SURFACE modes: the real first-hit pipeline. stepForward does the (bounded)
     //    raytrace + raymarch and fills path.dat with the real material + normal.
-    //    (The denoiser guides share this one stepForward call: a second call site
-    //    changed how the GPU compiler laid out the whole tracer, and with it the
-    //    samples of some ordinary renders.)
+    //    (The denoiser guides share this one stepForward call, looping it once
+    //    per bounce: a second call site changed how the GPU compiler laid out the
+    //    whole tracer, and with it the samples of some ordinary renders.)
     if(mode == 1 || mode == 4 || mode == 6 || mode == 7 || mode == 8 || mode >= 10){
-        stepForward(path);
         //DENOISER GUIDES (10 normals, 11-13 albedo): the images the denoiser is
-        //given beside the colour (js/denoise/). The same first hit as modes 1
-        //and 6, in the network's terms: normals mapped to [0,1], albedo clamped to
-        //[0,1], the sky as the zero normal (0.5), and no diagnostic paint. The
-        //engine averages them over the render's own jittered, lens-sampled camera
-        //rays, so edges and depth of field line up with the colour. What the sky's
-        //albedo should be is on trial: 11 black, 12 white, 13 the sky's own colour
-        //(looked up along the ray as it left, which curved light may have bent).
-        if(mode >= 10){
-            bool none = path.dat.isSky || path.dat.hit == ID_NONE;
-            if(mode == 10){ return none ? vec3(0.5) : 0.5 + 0.5*path.dat.normal.dir; }
-            if(!none){ return clamp(path.dat.surf.diffuse, 0., 1.); }
-            return mode == 11 ? vec3(0.) : mode == 12 ? vec3(1.) : clamp(getSky(path.tv.dir), 0., 1.);
+        //given beside the colour (js/denoise/), followed through mirrors and
+        //glass by guideBounce, in the network's terms: normals mapped to [0,1],
+        //albedo clamped to [0,1], the sky as the zero normal (0.5), and no
+        //diagnostic paint. The engine averages them over the render's own
+        //jittered, lens-sampled camera rays, so edges and depth of field line up
+        //with the colour. What the sky's albedo should be is on trial: 11 black,
+        //12 white, 13 the sky's own colour (looked up along the ray as it left,
+        //which curved light may have bent). A path still going after maxBounces
+        //is a surface nobody can name: white, with the zero normal.
+        path.light = vec3(1.);   //the tint (spectral's weight is about sampling)
+        for(int b = 0; b < (mode >= 10 ? maxBounces : 1); b++){
+            pathBounce = b;
+            stepForward(path);
+            vec3 guide;
+            if(mode >= 10 && guideBounce(mode, path, guide)){ return guide; }
         }
+        if(mode >= 10){ return mode == 10 ? vec3(0.5) : clamp(path.light, 0., 1.); }
         if(path.dat.isSky){
             return (mode == 7 || mode == 8) ? getSky(cam.dir) : vec3(0.02);   // lit/focus show sky
         }

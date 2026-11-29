@@ -12,6 +12,7 @@ uniform vec3 skyColor2;   //gradient bottom
 uniform mat3 facing;
 uniform vec3 location;
 uniform float frameNumber;
+uniform float sampleSeed; //independent sequences for quality references; 0 normally
 
 //camera/render/scratch knob uniforms (aperture, fov, exposure, maxBounces,
 //scratch1..4, uDebugMode, ...) are generated from the knob lists and injected
@@ -20,6 +21,10 @@ uniform float frameNumber;
 uniform bool renderPanel;
 uniform float numPanels;
 uniform float panelToRender;
+//Arbitrary HD windows, including denoising overlap, in final-image pixels.
+uniform bool renderWindow;
+uniform vec2 imageResolution;
+uniform vec2 imageOffset;
 
 
 //-------------------------------------------------

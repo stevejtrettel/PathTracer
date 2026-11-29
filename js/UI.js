@@ -47,7 +47,7 @@ class UI{
         window.addEventListener('keydown', (e) => {
             if(e.repeat || isTypingTarget(document.activeElement)) return;
             if(e.key === 'x' || e.key === 'X') pathtracer.saveImage();
-            if(e.key === 'p' || e.key === 'P') pathtracer.paused = !pathtracer.paused;
+            if((e.key === 'p' || e.key === 'P') && !pathtracer.rendering) pathtracer.paused = !pathtracer.paused;
             if(e.key === 'v' || e.key === 'V') pathtracer.denoise.flip();
         });
 
@@ -242,6 +242,7 @@ class UI{
             (name) => dz.show(name));
         const denInfo = el('div', 'gui-pose');
         den.append(views, denInfo);
+        den.append(el('div', 'gui-pose', 'Clean / Large expect clean guides; compare fine detail with Raw.'));
 
         //"run N samples, then denoise" (like Auto Save): pauses once at N, with
         //the model last picked
@@ -271,6 +272,9 @@ class UI{
         const exp = panel.tab('Export');
 
         exp.append(button('Save Image', () => pathtracer.saveImage()));
+        exp.append(button('Denoise & Save Print', () => pathtracer.denoiseAndSave()));
+        exp.append(button('Save Raw HDR (PFM)', () => pathtracer.saveLinear()));
+        exp.append(el('div', 'gui-pose', 'Print saves a 16-bit sRGB PNG, raw and denoised HDR masters, and settings.'));
         saveButtons(exp);
 
         //one unified autosave for the live view
@@ -284,7 +288,8 @@ class UI{
         //view's aspect (so the output matches whatever you've framed on screen).
         //planHD tiles it into a square grid, each tile saved as it finishes.
         exp.append(section('HD Render'));
-        let hd = { fix: 'w', size: window.innerWidth * 2, spp: 1000, maxTile: 4000, tile: 0 };
+        let hd = { fix: 'w', size: window.innerWidth * 2, spp: 1000, maxTile: 4000, tile: 0,
+            denoise: true, format: 'png16', inputScale: 0 };
 
         const fullSize = () => {
             let h = pathtracer.canvas.height || 1;
@@ -301,9 +306,11 @@ class UI{
         }));
         exp.append(sizeRow);
         exp.append(numberField('Samples', hd.spp, (v) => hd.spp = v));
+        exp.append(toggle({label: 'Denoise HD', value: hd.denoise}, on => hd.denoise = on));
+        exp.append(select('PNG Format', [['16-bit sRGB', 'png16'], ['8-bit display', 'png8']], hd.format, v => hd.format = v));
         exp.append(button('Start HD Render', () => {
             let s = fullSize();
-            pathtracer.startHDRender(s.w, s.h, hd.spp, {maxTile: hd.maxTile});
+            pathtracer.startHDRender(s.w, s.h, hd.spp, {...hd, tile: undefined});
         }));
 
         //live progress / plan readout (derived full size + tiling)
@@ -318,11 +325,13 @@ class UI{
                 let pr = pathtracer.tracer.material.uniforms.panelToRender.value;
                 let fn = Math.floor(pathtracer.frameCount);
                 let eta = progress.eta === null ? '' : ` · ${fmtDuration(progress.eta)} left`;
-                hdInfo.textContent = `tile ${pr + 1}/${pathtracer.hd.N} · ${fn}/${pathtracer.hd.spp} spp${eta}`;
+                hdInfo.textContent = `tile ${pr + 1}/${pathtracer.hd.N} · ${progress.phase === 'trace' ? `${fn}/${pathtracer.hd.spp} spp${eta}` : progress.phase}`;
             } else {
                 let s = fullSize();
-                let p = pathtracer.planHD(s.w, s.h, hd.maxTile);
-                hdInfo.textContent = `${s.w}×${s.h} · ${p.root}×${p.root} · ${p.tileW}×${p.tileH} tiles`;
+                try {
+                    let p = pathtracer.planHD(s.w, s.h, hd.maxTile, hd.denoise);
+                    hdInfo.textContent = pathtracer.exportError || `${s.w}×${s.h} · ${p.root}×${p.root} · up to ${p.tileW}×${p.tileH} tiles`;
+                } catch(err){ hdInfo.textContent = err.message; }
             }
         };
 
@@ -340,9 +349,10 @@ class UI{
         exp.append(adv);
         adv.body.append(numberField('Max Tile', hd.maxTile, (v) => hd.maxTile = v));
         adv.body.append(numberField('Tile #',   hd.tile,    (v) => hd.tile = v));
+        adv.body.append(numberField('Input Scale (0 = auto)', hd.inputScale, v => hd.inputScale = v));
         adv.body.append(button('Re-render Tile', () => {
             let s = fullSize();
-            pathtracer.startHDRender(s.w, s.h, hd.spp, {maxTile: hd.maxTile, tile: hd.tile});
+            pathtracer.startHDRender(s.w, s.h, hd.spp, {...hd, tile: hd.tile});
         }));
 
         //--- Debug: cheap one-shot preview + diagnostic lenses (see debugPass.glsl) ---

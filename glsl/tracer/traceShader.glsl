@@ -22,7 +22,8 @@ vec3 newFrame(vec2 fragCoord ){
     // initialize the random number seed from pixel and frame
     //(HD tiles pass their tile number: they see tile-local fragCoords and each
     //restarts frameNumber, so without it every tile would repeat the others' noise)
-    initRandom(fragCoord, frameNumber, renderPanel ? uint(panelToRender) + 1u : 0u);
+    if(renderWindow){ initRandom(fragCoord + imageOffset, frameNumber, uint(sampleSeed)); }
+    else { initRandom(fragCoord, frameNumber, uint(sampleSeed) + (renderPanel ? uint(panelToRender) + 1u : 0u)); }
 
     //spectral rendering: this ray's wavelength. Random across the visible band when
     //the spectral toggle is on; a fixed mid-wavelength (no shift, neutral tint) when
@@ -77,4 +78,3 @@ void main() {
     vec3 pixel = newFrame(gl_FragCoord.xy);
     gl_FragColor=vec4(pixel, 1.);
 }
-

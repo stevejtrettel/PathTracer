@@ -4,6 +4,9 @@ import OrbitControls from "./OrbitControls.js";
 import {fitAspect} from "./gui/widgets.js";
 import {parseHDR} from "./hdr.js";
 import Denoise from "./denoise/Denoise.js";
+import {MODEL_REVISION, autoExposure} from "./denoise/OIDN.js";
+import HDRender, {planHD} from "./export/HDRender.js";
+import {downloadBlob, encodePFM, encodeImage, stitchPNG16} from "./export/images.js";
 
 
 //while the camera is moving the live view traces at (at most) this fraction of
@@ -17,6 +20,9 @@ class PathTracer{
     constructor(shaders, settings, res={x:window.innerWidth,y:window.innerHeight}) {
 
         this.settings = settings;
+        this.revision = 0;
+        this.exportError = '';
+        this.download = downloadBlob; //one boundary for downloads (also used by tests)
 
         //set up for autosave (live view)
         this.autoSave = false;
@@ -224,7 +230,7 @@ class PathTracer{
 
     //is the live view on hold (paused, or done at stopAt samples)?
     get holding(){
-        if(this.hd && this.hd.active) return false;
+        if(this.hd && this.hd.active) return this.hd.phase !== 'trace';
         return this.paused || this.denoise.busy || (this.stopAt > 0 && this.frameCount >= this.stopAt);
     }
 
@@ -259,45 +265,55 @@ class PathTracer{
         this.accumulate.render();
         this.accumulate.updateUniforms({accTex: this.accumulate.getData()} );
         this.display.updateUniforms({accTex: this.accumulate.getData()} );
-        this.denoise.afterFrame();   //"denoise at N"
+        const finished = this.denoise.afterFrame();   //completion for this exact picture
 
         //display it
          this.display.renderToScreen();
 
-         //if autosave is enabled: save when asked
-        if(this.autoSave){
-            if(this.frameCount % this.autoSaveSPP == 0){
-                this.saveImage();
-            }
-        }
-
-        //HD tile render: render each tile to `spp` samples, save it, advance;
-        //restore the view size when the whole grid is done (see startHDRender)
-        if(this.hd && this.hd.active){
-            let hd = this.hd;
-            hd.samplesDone++;   //for the ETA (see hdProgress)
-            let pr = this.tracer.material.uniforms.panelToRender.value;
-            if(pr < hd.stopAfter){
-                if(this.frameCount >= hd.spp){
-                    //the shader lays panel pr out at x = floor(pr/root) from the LEFT
-                    //and y = pr % root from the BOTTOM (camera.glsl panelFragCoord);
-                    //name tiles by row from the TOP and column from the left, the
-                    //way they are stitched
-                    let col = Math.floor(pr / hd.root), row = hd.root - 1 - (pr % hd.root);
-                    let saved = this.saveImage(`hd_${hd.spp}spp_${hd.root}x${hd.root}_r${row}c${col}`);
-                    hd.tiles.push(saved.then((blob) => ({row, col, blob})));
-                    this.tracer.material.uniforms.panelToRender.value = pr + 1;
-                    this.reset();
-                }
-            } else {
-                //a whole grid (not a one-tile re-render) also gets stitched
-                if(hd.stopAfter === hd.N && hd.start === 0 && hd.N > 1){ this._stitchHD(hd); }
-                this.stopHDRender();
-            }
+        if(this.hd?.active){ this.hd.afterFrame(); return; }
+        if(this.autoSave && this.autoSaveSPP > 0 && this.frameCount % this.autoSaveSPP === 0){
+            if(finished){
+                finished.then(result => this.saveFinished(result)).catch(err => this._exportFailed(err));
+            } else this.saveImage();
         }
     }
 
+    _exportFailed(err){
+        if(err.name !== 'AbortError') this.exportError = err.message;
+    }
+
+    async denoiseAndSave(){
+        if(this.rendering) return;
+        this.exportError = '';
+        const exposure = this.display.material.uniforms.exposure.value;
+        try { await this.saveFinished(await this.denoise.finish(), 'png16', exposure); }
+        catch(err){ this._exportFailed(err); }
+    }
+
+    async saveFinished({snapshot, pixels, model}, format = 'png16', exposure = snapshot.metadata.exposure){
+        const name = `${snapshot.spp}spp_${snapshot.width}x${snapshot.height}_denoised_${model}`;
+        const blob = await encodeImage(pixels, snapshot.width, snapshot.height, format, exposure);
+        //Don't save an old camera after a reset while encoding.
+        if(snapshot !== this.denoise.snapshot) throw new DOMException('The rendered picture changed', 'AbortError');
+        this.download(encodePFM(snapshot.color, snapshot.width, snapshot.height), name + '_raw.pfm');
+        this.download(blob, name + '.png');
+        this.download(encodePFM(pixels, snapshot.width, snapshot.height), name + '.pfm');
+        this.download(new Blob([JSON.stringify({...snapshot.metadata, model, format,
+            guideSamples: this.denoise.guideSamples, guideSky: this.denoise.guideSky, exposure,
+            inputScale: autoExposure(snapshot.color), oidnWeb: '0.4.0', modelRevision: MODEL_REVISION}, null, 2)],
+            {type: 'application/json'}), name + '.json');
+        return blob;
+    }
+
+    saveLinear(){
+        if(this.frameCount < 1 || this.rendering) return;
+        const snapshot = this.denoise.capture();
+        this.download(encodePFM(snapshot.color, snapshot.width, snapshot.height), `${snapshot.spp}spp_raw.pfm`);
+    }
+
+
     reset(){
+        this.revision++;
         this.tracer.updateUniforms({frameNumber:0});
         this.accumulate.updateUniforms({frameNumber:0});
         //a new average: anything denoised from the old one is stale
@@ -325,7 +341,7 @@ class PathTracer{
         return new Promise((resolve) => {
             this.canvas.toBlob((blob) => {
                 if(!blob){ console.error(`saveImage: could not encode ${name}.png`); resolve(null); return; }
-                downloadBlob(blob, name + '.png');
+                this.download(blob, name + '.png');
                 resolve(blob);
             }, 'image/png');
         });
@@ -337,80 +353,54 @@ class PathTracer{
     //cap a canvas at ~16k px a side / ~268M px) nothing is lost but convenience.
     async _stitchHD(hd){
         try {
-            let tiles = (await Promise.all(hd.tiles)).filter((t) => t.blob);
+            let tiles = hd.tiles;
+            const suffix = hd.denoise ? '_denoised_' + hd.model : '';
+            if(hd.format === 'png16'){
+                const blob = await stitchPNG16(tiles, hd.width, hd.height, () => !hd.active);
+                if(hd.active) this.download(blob, `hd_${hd.spp}spp_${hd.width}x${hd.height}${suffix}.png`);
+                return;
+            }
             let canvas = document.createElement('canvas');
-            canvas.width  = hd.root * hd.tileW;
-            canvas.height = hd.root * hd.tileH;
+            canvas.width  = hd.width;
+            canvas.height = hd.height;
             let g = canvas.getContext('2d');
             if(!g) throw new Error(`a ${canvas.width}×${canvas.height} canvas is too large for this browser`);
             for(let t of tiles){
                 let bmp = await createImageBitmap(t.blob);
-                g.drawImage(bmp, t.col * hd.tileW, t.row * hd.tileH);
+                g.drawImage(bmp, t.x, t.y);
                 bmp.close();
             }
             let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
             if(!blob) throw new Error(`could not encode a ${canvas.width}×${canvas.height} image`);
-            downloadBlob(blob, `hd_${hd.spp}spp_${canvas.width}x${canvas.height}.png`);
+            if(hd.active) this.download(blob, `hd_${hd.spp}spp_${canvas.width}x${canvas.height}${suffix}.png`);
         } catch(err){
-            console.error(`HD stitch failed (the tiles themselves were saved): ${err.message ?? err}`);
+            if(err.name !== 'AbortError') this.exportError = `Stitch failed; individual tiles are saved: ${err.message ?? err}`;
         }
     }
 
 
-    //plan a square √N tiling of a finalW×finalH image so each tile is <= maxTile
-    //and (when possible) >= minTile. Tiles share the final image's aspect ratio.
-    planHD(finalW, finalH, maxTile=4000, minTile=1000){
-        //Max Tile comes from a free number field: 0 / negative / NaN made root
-        //infinite (and the loop below never ended). A tile can't exceed the GPU's
-        //texture limit either.
-        if(!(maxTile > 0)) maxTile = 4000;
-        maxTile = Math.min(maxTile, this.maxTextureSize);
-        let maxDim = Math.max(finalW, finalH);
-        let root = Math.max(1, Math.ceil(maxDim / maxTile));
-        while(root > 1 && maxDim / root < minTile) root--;   //don't go below minTile
-        return {
-            root:  root,
-            N:     root * root,
-            tileW: Math.round(finalW / root),
-            tileH: Math.round(finalH / root),
-        };
+    //Plan a square grid within the requested tile size and memory limits.
+    //Integer boundaries cover the exact final dimensions, including odd sizes.
+    planHD(finalW, finalH, maxTile = 4000, denoise = false){
+        return planHD(finalW, finalH, maxTile, denoise, this.maxTextureSize);
     }
 
-
-    //begin an HD tile render: split the final image into a √N grid, render each
-    //tile to `spp` samples and save it (advancing automatically). Each tile is
-    //saved as it finishes, so a crash mid-render only loses the current tile.
-    //opts.tile renders ONLY that one tile (recovery); opts.maxTile caps tile px.
-    startHDRender(finalW, finalH, spp, opts={}){
-        if(this.rendering) return;   //already rendering: ignore a second start
-        //the inputs come from free number fields
-        finalW = Math.max(1, Math.round(finalW) || 1);
-        finalH = Math.max(1, Math.round(finalH) || 1);
-        spp    = Math.max(1, Math.round(spp) || 1);
-        let plan = this.planHD(finalW, finalH, opts.maxTile);
-        let start = (opts.tile != null) ? Math.min(Math.max(Math.round(opts.tile) || 0, 0), plan.N - 1) : 0;
-
-        //(set before resize: tiles always render at full scale, see _applyScale;
-        //the live view is re-fitted to the window when the render ends)
-        this.rendering = true;
-        this.moving = false;
-        this.resize({x: plan.tileW, y: plan.tileH});
-        this.tracer.updateUniforms({numPanels: plan.N, panelToRender: start, renderPanel: true});
-        this.reset();
-
-        this.hd = {
-            active:    true,
-            root:      plan.root,
-            N:         plan.N,
-            tileW:     plan.tileW,
-            tileH:     plan.tileH,
-            spp:       spp,
-            start:     start,
-            stopAfter: (opts.tile != null) ? start + 1 : plan.N,
-            tiles:     [],   //promises of {row, col, blob}, for the stitch
-            startTime:   performance.now(),   //for the ETA (hdProgress)
-            samplesDone: 0,
-        };
+    startHDRender(finalW, finalH, spp, opts = {}){
+        if(this.rendering) return;
+        this.exportError = '';
+        try {
+            if(![finalW, finalH, spp].every(v => Number.isFinite(v) && v > 0)){
+                throw new Error('Width, height and samples must be positive finite numbers');
+            }
+            const hd = new HDRender(this, Math.max(1, Math.round(finalW)), Math.max(1, Math.round(finalH)), Math.max(1, Math.round(spp)), opts);
+            this.rendering = true; this.moving = false;
+            this.hd = hd;
+            //Fail missing assets/adapters before spending hours rendering tiles.
+            hd.initialize().catch(err => {
+                if(!hd.active) return;
+                this.exportError = err.message; this.stopHDRender();
+            });
+        } catch(err){ this.exportError = err.message; this.stopHDRender(); }
     }
 
     //progress of the running HD render: samples done / total, and an ETA in
@@ -421,7 +411,7 @@ class PathTracer{
         let total = hd.spp * (hd.stopAfter - hd.start);
         let secs  = (performance.now() - hd.startTime) / 1000;
         let eta   = hd.samplesDone > 0 ? secs / hd.samplesDone * (total - hd.samplesDone) : null;
-        return {done: hd.samplesDone, total, eta};
+        return {done: hd.samplesDone, total, eta: hd.phase === 'trace' ? eta : null, phase: hd.phase};
     }
 
     //end an HD render: on natural completion (all tiles saved) OR user cancel.
@@ -429,10 +419,16 @@ class PathTracer{
     //Safe to call when idle (no-op).
     stopHDRender(){
         if(!this.rendering) return;
-        if(this.hd) this.hd.active = false;
+        if(this.hd){ this.hd.active = false; this.hd.tiles = []; }
+        this.hd = null;
         this.rendering = false;
-        this.tracer.updateUniforms({renderPanel: false, panelToRender: 0});
-        this.fitToWindow();
+        this.paused = false;
+        this.denoise.restart();
+        this.tracer.updateUniforms({renderPanel: false, renderWindow: false, panelToRender: 0});
+        //The completed tile must not become the first sample of the live view,
+        //including when the window happens to have the same dimensions.
+        this.resize(fitAspect(this.aspect));
+        this.reset();
     }
 
     //res is the canvas size (the traced size follows from it: see _applyScale)
@@ -515,18 +511,6 @@ class PathTracer{
 
 
 
-}
-
-
-//trigger a browser download of a blob
-function downloadBlob(blob, filename){
-    let url = URL.createObjectURL(blob);
-    let link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    link.click();
-    //revoking straight away can cancel the download in some browsers
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 

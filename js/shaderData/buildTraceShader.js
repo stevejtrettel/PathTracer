@@ -152,6 +152,7 @@ let buildTraceShader= function(sceneData, settings){
         frameNumber: {
             value: 0
         },
+        sampleSeed: {value: 0},
 
         //environment the ray sees on escape (see buildSky above). The texture is
         //built by PathTracer once the gl context exists; null until then.
@@ -191,6 +192,9 @@ let buildTraceShader= function(sceneData, settings){
         renderPanel: {
             value: false,
         },
+        renderWindow: {value: false},
+        imageResolution: {value: {x: 1, y: 1}},
+        imageOffset: {value: {x: 0, y: 0}},
         numPanels: {
             value: 1,
         },
@@ -213,4 +217,3 @@ let buildTraceShader= function(sceneData, settings){
 }
 
 export default buildTraceShader;
-

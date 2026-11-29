@@ -88,6 +88,14 @@ vec2 tilePixel(Film film, vec2 pixel){
 //mapping, which divides by sqrt(tiles): jitter added after it would spread each
 //HD-tile pixel over sqrt(tiles) output pixels (a box blur).
 vec2 filmPoint(Film film, vec2 pixel, vec2 jitter){
+    if(renderWindow){
+        //Do the offset in integers: shader optimizers may reassociate float
+        //additions across jitter, changing entire glass paths between windows.
+        vec2 imagePixel = vec2(ivec2(pixel) + ivec2(imageOffset)) + vec2(0.5);
+        vec2 point = ((imagePixel + jitter)/imageResolution)*2.0 - 1.0;
+        point.y /= imageResolution.x/imageResolution.y;
+        return point;
+    }
     pixel += jitter;
     if(film.tiled){ pixel = tilePixel(film, pixel); }
 

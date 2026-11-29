@@ -43,6 +43,8 @@ jobs:
         run: node scripts/gen.mjs --equations
       - name: Generator edge cases
         run: node scripts/gen.mjs --checks
+      - name: Print encoders, tile geometry and async failure contract
+        run: npm run test:export
 
   scenes:
     runs-on: ubuntu-latest
