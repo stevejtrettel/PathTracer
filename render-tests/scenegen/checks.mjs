@@ -116,17 +116,20 @@ export default [
         shape: variety({eqn: 'x^2 + y^2 + z^2 - 1 + (r - 1)^5', params: {r: 0.5}})}),
      check: (c) => has(c, '(E_R - 1.0)*pow(abs(E_R - 1.0), 4.0)')},
 
-    //---- a scattering interior written in raw GLSL -----------------------
-    //an authored body setting mfp used to compile the medium walk OUT: the
-    //interior silently rendered as clear glass
-    {name: 'authored subsurface body', build: () => scene({objects: [object('w', {
-        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-        material: glsl`
-            Material m = defaultMaterial();
-            m.surf.transmit = 1.0;
-            m.interior.mfp  = 0.1;
-            return m;
-        `})]}),
+    //---- a material body written by hand ---------------------------------
+    //the generator cannot read it, so it must assume the interior might
+    //scatter and compile the walk in. (It used to search the text for an mfp
+    //assignment: this body sets one through a helper, which that search missed
+    //— the walk was compiled OUT and the interior rendered as clear glass.)
+    {name: 'hand-written body compiles the walk', build: () => scene({
+        glsl: [glsl`Medium milky(){ Medium m = defaultMedium(); m.mfp = 0.1; return m; }`],
+        objects: [object('w', {at: [0, 0, 0], shape: lib.sphere({radius: 1}),
+            material: glsl`
+                Material m = defaultMaterial();
+                m.surf.transmit = 1.0;
+                m.interior      = milky();
+                return m;
+            `})]}),
      check: (c, s) => has(c, 'bool insideOf(int id, vec3 p)')
                    ?? ((s.defines ?? []).includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE define')
                    //its interior is read off the body: no second copy to write
