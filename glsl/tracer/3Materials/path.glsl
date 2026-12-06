@@ -33,7 +33,7 @@ struct LocalData{
     Vector  normal;   //facing the incident ray
 
     bool    isSky;    //transport outcome; owned by stepForward/odeMarch, not by the hit
-    bool    render;   //false: pass straight through (unrendered material)
+    bool    render;   //false: nothing claimed this landing — pass straight through
 };
 
 

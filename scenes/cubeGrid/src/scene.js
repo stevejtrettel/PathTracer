@@ -13,8 +13,8 @@
 // bars are lamps and which are metal — one sdf evaluation, several looks.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {sphereLight, gloss} from '../../../js/presets/index.js';
+import {scene, object, lib, glsl, knob, choose} from '../../../js/scenegen/index.js';
+import {sphereLight, gloss, metal, light} from '../../../js/presets/index.js';
 
 
 //--- the skyline -------------------------------------------------------
@@ -41,6 +41,23 @@ const groundTint = [0.055, 0.052, 0.06];
 
 
 export default scene({
+
+    //the colours of the bars. cell = (id, height fraction, up the bar, district swell)
+    glsl: [glsl`
+        //the palette rides the district, nudged by the cell's own id
+        vec3 barPalette(vec4 cell){
+            float t = mix(cell.w, cell.x, 0.3) + ${paletteShift};
+            return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
+        }
+
+        //painted bars: low blocks read darker than towers, and every bar shades
+        //down toward its base
+        vec3 barPaint(vec4 cell){
+            vec3 c = barPalette(cell)*mix(0.5, 1.0, cell.y);
+            return mix(0.62*c, c, cell.z);
+        }
+    `],
+
     objects: [
 
         object('city', {
@@ -54,30 +71,16 @@ export default scene({
                 seed:      citySeed,
             }),
             //cellData = (id, height fraction, up the bar, district swell)
-            material: glsl`
-                float id    = cellData.x;
-                float f     = cellData.y;
-                float up    = cellData.z;
-                float swell = cellData.w;
-
-                //the palette rides the district, nudged by the cell's own id
-                float t = mix(swell, id, 0.3) + ${paletteShift};
-                vec3  c = 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
-
+            material: choose(
                 //a handful of bars are lamps, standing where the towers are
-                if(id > 1.0 - ${lampChance}){
-                    return makeLight(mix(c, vec3(1.0), 0.15), ${lampPower}*(0.35 + f));
-                }
+                [glsl`cellData.x > 1.0 - ${lampChance}`,
+                    light({emit: glsl`(${lampPower}*(0.35 + cellData.y))*mix(barPalette(cellData), vec3(1.0), 0.15)`})],
                 //a few more are bare metal
-                if(id < ${metalChance}){
-                    return makeMetal(mix(c, vec3(0.86, 0.88, 0.92), 0.35), 1.0, ${barRough});
-                }
-                //the rest: low blocks read darker than towers, and every bar
-                //shades down toward its base
-                c *= mix(0.5, 1.0, f);
-                c  = mix(0.62*c, c, up);
-                return makeGloss(c, 0.06, ${barRough});
-            `,
+                [glsl`cellData.x < ${metalChance}`,
+                    metal({specular: glsl`mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35)`, roughness: barRough})],
+                //the rest are painted
+                gloss({diffuse: glsl`barPaint(cellData)`, gloss: 0.06, roughness: barRough}),
+            ),
         }),
 
         //the plain the block stands on: analytic, so no ray ever marches at it

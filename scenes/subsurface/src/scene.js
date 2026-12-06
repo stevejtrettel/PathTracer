@@ -1,7 +1,7 @@
 //=====================================================================
 // SUBSURFACE — three balls, testing the medium walk and nested regions.
 //
-// The scattering scene: makeSubsurface anywhere -> the emitter derives
+// The scattering scene: a subsurface material anywhere -> the emitter derives
 // SCENE_SUBSURFACE (compiling the medium walk in) and emits inside_/insideOf.
 // The core declares `nestedIn: 'shell'`, which is the ONE fact the emitter
 // cannot infer — it yields the exclusion term in inside_shell and validates

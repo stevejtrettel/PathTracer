@@ -9,6 +9,7 @@
 // js/presets/materials.js.
 //
 //   material({surf:{...}, interior:{...}})   make a bundle from real struct fields
+//   choose([condition, bundle], ..., bundle)  pick a bundle by a condition
 //   withSurface / withMedium / named          merge / label a bundle
 //   matKind / isMat                           how the emitter reads a bundle
 //   absorbFor                                 the one GLSL-expression helper
@@ -95,6 +96,56 @@ export function matIsMedium(m){
 }
 
 
+//---------------------------------------------------------------- choices
+
+//CHOOSE between materials by a condition:
+//
+//    choose([glsl`faceData == ROOM_CEILING`, light({...})],
+//           [glsl`faceData == ROOM_FLOOR`,   matte({...})],
+//           matte({...}))                       //the last one: none of the above
+//
+//Each condition is a glsl`` bool expression — it may read q (the local point)
+//and the shape's data outputs (faceData, cellData, ...). The first that holds
+//picks its material. Emitted as a plain if-chain, each branch one ordinary
+//bundle body. A branch may itself be a choose().
+//
+//A branch may have an interior (glass, subsurface): its Medium fields are
+//written into its own branch, and the object's medium_<name> — used when the
+//object is the far side of a hit — reads the interior off the chosen material,
+//so both follow the same conditions. The one thing a branch may not be is a
+//curved-light medium (an ior that varies with position).
+export function choose(...args){
+    if(args.length < 2){
+        throw new Error('scenegen: choose() takes [condition, material] pairs and then a final material '
+            + '(the one used when no condition holds)');
+    }
+    const otherwise = args[args.length - 1];
+    const cases = args.slice(0, -1).map((c, i) => {
+        if(!Array.isArray(c) || c.length !== 2 || !isGlsl(c[0])){
+            throw new Error(`scenegen: choose(): argument ${i + 1} must be a [glsl\`condition\`, material] pair`);
+        }
+        return {cond: c[0], mat: c[1]};
+    });
+    for(const m of [...cases.map(c => c.mat), otherwise]){
+        if(!isMat(m) && !isChoice(m)){
+            throw new Error('scenegen: choose(): every branch must be a material bundle (or another choose())'
+                + (Array.isArray(m) ? ' — the last argument is the fallback material, not a pair' : ''));
+        }
+    }
+    return {__choice: true, cases, otherwise};
+}
+
+export function isChoice(x){
+    return !!(x && x.__choice === true);
+}
+
+//every bundle a choice can come out as
+export function choiceLeaves(x){
+    if(!isChoice(x)) return [x];
+    return [...x.cases.flatMap(c => choiceLeaves(c.mat)), ...choiceLeaves(x.otherwise)];
+}
+
+
 //---------------------------------------------------------------- merges
 
 export function withSurface(base, fields){
@@ -154,9 +205,9 @@ export function materialInfo(){
         '  kind: matKind (sets mfp -> subsurface; transmit+interior -> volume; else surface)',
         '',
         'named materials are PRESETS over these — js/presets/materials.js:',
-        '  archetypes: matte, gloss, metal, plastic, glass, subsurface, light, glow, withCoat',
-        '  looks:      terracotta, tile, rubber, carPaint, mirror, gold..chrome,',
-        '              liquid, honey, diamond, neon, soapFilm, oilSlick,',
+        '  archetypes: matte, gloss, metal, plastic, glass, subsurface, light, glow',
+        '  looks:      terracotta, rubber, mirror, gold..chrome,',
+        '              liquid, honey, diamond, neon,',
         '              jade, porcelain, wax, milk, marble',
     ].join('\n');
 }

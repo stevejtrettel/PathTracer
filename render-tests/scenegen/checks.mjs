@@ -11,9 +11,9 @@
 // Each case was a real bug — the comment says what used to happen.
 //-------------------------------------------------
 
-import {scene, object, group, lib, knob, glsl, material, variety, varieties,
+import {scene, object, group, lib, knob, glsl, material, choose, variety, varieties,
         round, shell, displace, carve} from '../../js/scenegen/index.js';
-import {matte, fbm2Height} from '../../js/presets/index.js';
+import {matte, glass, fbm2Height} from '../../js/presets/index.js';
 
 const clay = () => matte({diffuse: [0.7, 0.7, 0.7]});
 const one  = (name, spec) => scene({objects: [object(name, {at: [0, 0, 0], material: clay(), ...spec})]});
@@ -121,7 +121,12 @@ export default [
     //interior silently rendered as clear glass
     {name: 'authored subsurface body', build: () => scene({objects: [object('w', {
         at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-        material: glsl`return makeWax(vec3(0.9, 0.8, 0.6));`})]}),
+        material: glsl`
+            Material m = defaultMaterial();
+            m.surf.transmit = 1.0;
+            m.interior.mfp  = 0.1;
+            return m;
+        `})]}),
      check: (c, s) => has(c, 'bool insideOf(int id, vec3 p)')
                    ?? ((s.defines ?? []).includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE define')},
 
@@ -131,4 +136,29 @@ export default [
         shape: carve(lib.cubeGrid({spacing: 1, barHalf: 0.3, bevel: 0.05, height: 3, clumpFreq: 0.1,
                                    jitter: 0.5, contrast: 2, seed: 7, tiles: [3, 3]}), {seed: 2})}),
      check: (c) => has(c, 'CG_SEED2')},
+
+    //---- choose(): a material picked by a condition ----------------------
+    //emitted as a plain if-chain of bundle bodies, q supplied for the condition
+    {name: 'choose between two surfaces', build: () => one('a', {shape: lib.sphere({radius: 1}),
+        material: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], matte({diffuse: [0, 0, 1]}))}),
+     check: (c) => has(c, 'vec3 q = p - A_P;') ?? has(c, 'if(q.y > 0.0){')
+                ?? (count(c, 'Material m = defaultMaterial();') === 2 ? null : 'expected two bundle bodies')},
+    //a branch with an interior: its Medium fields go in the branch, and
+    //medium_ reads the interior off the chosen material
+    {name: 'choose, a branch with an interior', build: () => one('a', {shape: lib.sphere({radius: 1}),
+        material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]}))}),
+     check: (c) => has(c, 'm.interior.ior') ?? has(c, 'return material_a(p, n).interior;')},
+    {name: 'choose, a curved-light branch', build: () => one('a', {shape: lib.sphere({radius: 1}),
+        material: choose([glsl`q.y > 0.0`, graded()], matte({diffuse: [0, 0, 1]}))}),
+     throws: /a curved-light medium cannot be one branch of a choice/},
+    {name: 'choose, the fallback missing', build: () => one('a', {shape: lib.sphere({radius: 1}),
+        material: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], [glsl`q.y < 0.0`, matte({diffuse: [0, 0, 1]})])}),
+     throws: /the last argument is the fallback material, not a pair/},
+
+    //---- the shape's own data in a bundle value --------------------------
+    //only authored bodies used to get faceData; a bundle naming it emitted an
+    //undeclared identifier
+    {name: 'shape data in a bundle value', build: () => one('a', {shape: lib.room({halfSize: [1, 1, 1]}),
+        material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})}),
+     check: (c) => has(c, 'int faceData = roomFaceData(q, A_HALFSIZE);')},
 ];

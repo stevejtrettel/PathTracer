@@ -16,7 +16,7 @@
 //=====================================================================
 
 import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';
-import {room, sphereLight, gloss} from '../../../js/presets/index.js';
+import {room, sphereLight, gloss, matte} from '../../../js/presets/index.js';
 
 
 //the row across the frame, 14 units ahead of the camera (the focus distance)
@@ -47,7 +47,7 @@ export default scene({
         object('floor', {
             at:       [0.0, -0.049, -6.0],
             shape:    lib.box({halfSize: [16.0, 0.05, 22.0]}),
-            material: glsl`return makeMatte(mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1));`,
+            material: matte({diffuse: glsl`mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1)`}),
         }),
 
         sphereLight({name: 'key', at: [-6.0, 10.0, 4.0], radius: 1.5, power: 160}),

@@ -15,9 +15,9 @@
 // a transformation, not an alias. Look-level param names are still being
 // settled; the archetypes are the fixed point.)
 //
-// Ported from the legacy glsl/tracer/3Materials/presets.glsl (kept for
-// hand-written GLSL callers until the variety scene and demo branch migrate).
-// Tuning reference: demos/presets.
+// This is where materials are defined: GLSL holds only the model (the
+// Surface and Medium structs, glsl/tracer/3Materials/material.glsl). Looks
+// that vary over the surface are in materialFields.js.
 //-------------------------------------------------
 
 import {material, withSurface, named, absorbFor, checkArgs} from '../scenegen/index.js';
@@ -47,7 +47,7 @@ export function metal(spec){
                                            gloss: spec.gloss ?? 1, roughness: spec.roughness}}));
 }
 
-//PHYSICAL shiny-opaque: the interior index alone supplies the coat via the
+//PHYSICAL shiny-opaque: the interior index alone supplies the reflection via the
 //Fresnel gate; the interior is never entered (no transmit), so this stays a
 //surface. ior is required — a typical dielectric index is a look, not a default.
 export function plastic(spec){
@@ -66,14 +66,15 @@ export function glass(spec){
 
 //glass whose interior scatters: setting mfp is what compiles the walk in.
 //transmit = 1 structurally — light enters the surface.
-//surfaceBlur (optional, default 0) adds a scattering skin at the surface — see
-//the Medium struct in glsl/tracer/3Materials/material.glsl
+//scatterAtSurface (optional, default 0) adds a thin scattering skin over the
+//interior: the milk on a deep-coloured body. What it models and what it leaves
+//out is written up in glsl/tracer/6Trace/mediumWalk.glsl
 export function subsurface(spec){
-    checkArgs('subsurface', spec, ['absorb', 'ior', 'mfp', 'blur'], ['surfaceBlur']);
+    checkArgs('subsurface', spec, ['absorb', 'ior', 'mfp', 'blur'], ['scatterAtSurface']);
     return named('subsurface', material({surf: {transmit: 1},
                                          interior: {ior: spec.ior, absorb: spec.absorb,
                                                     mfp: spec.mfp, blur: spec.blur,
-                                                    ...(spec.surfaceBlur !== undefined ? {surfaceBlur: spec.surfaceBlur} : {})}}));
+                                                    ...(spec.scatterAtSurface !== undefined ? {scatterAtSurface: spec.scatterAtSurface} : {})}}));
 }
 
 //surface emission. `emit` is the real field (radiance); compose power*colour
@@ -89,12 +90,6 @@ export function glow(spec){
     return named('glow', material({surf: {transmit: 1}, interior: {emit: spec.emit}}));
 }
 
-//a white Fresnel lacquer over any base: car paint, wet stone, varnish
-export function withCoat(base, {coat = 1, coatRoughness = 0} = {}){
-    return withSurface(base, {coat, coatRoughness});
-}
-
-
 //======== LOOKS — specializations with tuned values =======================
 // a direct-to-field look uses the real field name; an absorbFor look takes a
 // perceptual `tint`
@@ -105,17 +100,9 @@ export function withCoat(base, {coat = 1, coatRoughness = 0} = {}){
 export const terracotta = ({diffuse = [0.71, 0.38, 0.26]} = {}) =>
     named('terracotta', gloss({diffuse, gloss: 0.03, roughness: 0.5}));
 
-//glazed ceramic: a crisp white Fresnel glaze over flat pigment
-export const tile = ({diffuse, glazeRoughness = 0}) =>
-    named('tile', withCoat(matte({diffuse}), {coatRoughness: glazeRoughness}));
-
 //soft wide highlight over deep pigment
 export const rubber = ({diffuse}) =>
     named('rubber', gloss({diffuse, gloss: 0.04, roughness: 0.6}));
-
-//a polished clear coat over rough metal flake
-export const carPaint = ({specular, flakeRoughness = 0.4}) =>
-    named('carPaint', withCoat(metal({specular, roughness: flakeRoughness})));
 
 export const mirror = ({specular = [1, 1, 1]} = {}) =>
     named('mirror', metal({specular, roughness: 0}));
@@ -161,16 +148,6 @@ export const diamond = ({tint = [1, 1, 1]} = {}) =>
 //a glowing gas filling the shape
 export const neon = ({emit}) =>
     named('neon', glow({emit}));
-
-//a soap film: a THIN surface (use on a sheet) whose reflectance is thin-film
-//interference — `film` thickness in nm, ~150-700 is the visible sweet spot
-export const soapFilm = ({film}) =>
-    material({surf: {transmit: 1, film}}, 'soapFilm');
-
-//a thin oily coating over an opaque base: iridized highlights (oil ~1.45)
-export const oilSlick = ({diffuse, film}) =>
-    named('oilSlick', withSurface(matte({diffuse}), {film, filmIOR: 1.45}));
-
 
 //------ subsurface ---------------------------------------------------------
 // interior mfp (dense -> dilute) x surface finish (rough = waxy, smooth = stone)

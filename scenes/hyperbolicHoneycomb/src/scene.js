@@ -14,7 +14,7 @@
 //=====================================================================
 
 import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {sphereLight} from '../../../js/presets/index.js';
+import {sphereLight, gloss} from '../../../js/presets/index.js';
 
 
 //how deep toward the ideal boundary the honeycomb resolves (~20 snappy preview)
@@ -36,6 +36,28 @@ const lineWidth = 0.0015*2.22972;
 
 
 export default scene({
+
+    //the colour of each part of the honeycomb. floorCell = (checker cell, distance
+    //to the nearest chamber wall); a cell < 0 means the boundary fold never resolved
+    glsl: [glsl`
+        vec3 honeycombColor(int region, vec2 floorCell){
+            if(region == HC_FLOOR){
+                vec3 f = floorCell.x < 0.0 ? ${{colLine}}
+                       : (floorCell.x < 0.5 ? ${{colFloor1}} : ${{colFloor2}});
+                float aa = 0.5*${lineWidth};
+                return mix(f, ${{colLine}}, 1.0 - smoothstep(${lineWidth} - aa, ${lineWidth} + aa, floorCell.y));
+            }
+
+            vec3 c = ${{colSegA}};
+            if(region == HC_SEG_B)  c = ${{colSegB}};
+            if(region == HC_SEG_C)  c = ${{colSegC}};
+            if(region == HC_SEG_D)  c = ${{colSegD}};
+            if(region == HC_VERTEX) c = ${{colVertex}};
+            if(region == HC_FACE)   c = ${{colFace}};
+            return c;
+        }
+    `],
+
     objects: [
 
         object('honey', {
@@ -44,26 +66,9 @@ export default scene({
             at:    [0.0, 0.0, 0.0],
             shape: lib.hyperbolicHoneycomb({iterations: foldDepth}),
 
-            //regionData + floorData are injected because this body reads them
-            material: glsl`
-                if(regionData == HC_FLOOR){
-                    //floorData = (checker cell, distance to nearest chamber wall);
-                    //cell < 0 means the boundary fold never resolved
-                    vec3 f = floorData.x < 0.0 ? ${{colLine}}
-                           : (floorData.x < 0.5 ? ${{colFloor1}} : ${{colFloor2}});
-                    float aa = 0.5*${lineWidth};
-                    f = mix(f, ${{colLine}}, 1.0 - smoothstep(${lineWidth} - aa, ${lineWidth} + aa, floorData.y));
-                    return makeGloss(f, 0.2, 0.15);
-                }
-
-                vec3 c = ${{colSegA}};
-                if(regionData == HC_SEG_B)  c = ${{colSegB}};
-                if(regionData == HC_SEG_C)  c = ${{colSegC}};
-                if(regionData == HC_SEG_D)  c = ${{colSegD}};
-                if(regionData == HC_VERTEX) c = ${{colVertex}};
-                if(regionData == HC_FACE)   c = ${{colFace}};
-                return makeGloss(c, 0.2, 0.15);
-            `,
+            //regionData + floorData are the shape's own data, supplied because
+            //this names them. One finish everywhere; only the colour varies
+            material: gloss({diffuse: glsl`honeycombColor(regionData, floorData)`, gloss: 0.2, roughness: 0.15}),
         }),
 
         //warm key light, where the Shadertoy preset put its spot

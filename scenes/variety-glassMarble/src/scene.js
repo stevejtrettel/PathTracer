@@ -15,9 +15,9 @@
 // is that it is already short to write.
 //=====================================================================
 
-import {scene, object, sheet, lib, knob, glsl, absorbFor,
+import {scene, object, sheet, lib, knob, absorbFor,
         variety, varieties, clip} from '../../../js/scenegen/index.js';
-import {room, sphereLight, glass} from '../../../js/presets/index.js';
+import {room, sphereLight, glass, gloss} from '../../../js/presets/index.js';
 
 
 const veilScale  = knob('veilScale', {label: 'Veil Scale', min: 0.5, max: 6.0, step: 0.01, value: 2.2});
@@ -33,8 +33,8 @@ export default scene({
             at:    [0.0, 1.5, 0.0],
             shape: clip(variety(varieties.enneper, {scale: veilScale}),
                         {to: lib.sphere({radius: 1.15}), blend: 0.04}),
-            front: glsl`makeGloss(${frontColor}, ${veilGloss}, 0.2)`,
-            back:  glsl`makeGloss(${backColor}, ${veilGloss}, 0.2)`,
+            front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.2}),
+            back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.2}),
         }),
 
         object('marble', {

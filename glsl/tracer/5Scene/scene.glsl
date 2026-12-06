@@ -121,13 +121,13 @@ void setData_Scene(inout Path path){
     //---- (d) refill -----------------------------------------------------
     //the object we are on always supplies the Surface, and (unless it is a sheet)
     //one of the two media, so it needs its full Material. The far object is only
-    //ever a Medium — which also keeps a stochastic mixMaterial from being sampled
+    //ever a Medium — which also keeps a stochastic choice of material from being sampled
     //and thrown away.
     Material m = materialOf(hit, p, n, front);
 
     path.dat.hit    = hit;
     path.dat.surf   = m.surf;
-    path.dat.render = m.render;
+    path.dat.render = true;
 
     if(leaving){ path.dat.normal = negate(n); }
     else       { path.dat.normal = n;         }

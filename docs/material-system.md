@@ -11,6 +11,11 @@ structs, the event tree, the medium walk, constructors, presets, and the
 fields layer are all live in `glsl/tracer/3Materials/`. This doc is the
 design record; the code is the source of truth.
 
+> **December 2026: the coat tier and thin film were removed.** Everything below
+> about `coat`, `coatRoughness`, `film` and `filmIOR` (idea 4, the COAT row of
+> the event tree, the thin-film extension) is history. A lacquer is now a
+> layer of glass: a body nested in a clear shell (`scenes/bottleTorusClearcoat`).
+
 > TL;DR — four ideas, in dependency order:
 > **(1) One microfacet per event**: roughness = jitter the normal once,
 > then run *deterministic* Fresnel/reflect/refract off the jittered normal.
@@ -88,7 +93,7 @@ struct Medium {                   // consumed ALONG a segment
     vec3  emit;                   // volume emission,  1/length
     float mfp;                    // scatter mean free path (maxDist = ballistic)
     float blur;                   // phase width: 0 = forward, 1 = isotropic
-    float surfaceBlur;            // extra scatter at the surface on entering the walk
+    float scatterAtSurface;       // a thin scattering skin over the interior (mediumWalk.glsl)
                                   // (a scattering skin); = blur is the pre-Sep-2026 walk
 };
 

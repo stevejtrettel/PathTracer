@@ -67,7 +67,7 @@ void absorbEmit(inout Path path, float dl){
 //boundary (leaving it ON the surface, still inside) or dies. Applying Beer's
 //law per step makes throughput decay with depth, so roulette culls rays the
 //medium would have absorbed anyway — unbiased, only wasted deep-ray work saved.
-void walkInterior(inout Path path, float mfp, float blur, float surfaceBlur){
+void walkInterior(inout Path path, float mfp, float blur, float scatterAtSurface){
 
     int scatterSteps=1000;
     float depth=0.;
@@ -83,13 +83,25 @@ void walkInterior(inout Path path, float mfp, float blur, float surfaceBlur){
     //this medium has any volume interaction
     bool volumeActive = length(path.medium.absorb) > 1e-4 || length(path.medium.emit) > 1e-4;
 
-    //SURFACE BLUR: one extra scatter right at the boundary, before the first
-    //flight — a thin scattering skin over the uniform interior, which sends
-    //some light straight back out near where it came in, barely absorbed (the
-    //milky sheen). 0 = none. surfaceBlur = blur reproduces the old
-    //scatter-first walk exactly (same random draws, same order).
-    if(surfaceBlur > 0.){
-        temp=vNormalize(mix(temp, randomVector(temp.pos), surfaceBlur*surfaceBlur));
+    //THE SKIN: a material with two length scales — a body light travels deep
+    //into (the colour) under a thin layer that turns light around almost at
+    //once (the milk: foam on beer, the sheen on the Kleinian glass). One uniform
+    //medium has one scale, so the skin is modelled separately, as a layer thin
+    //enough that light scatters in it AT MOST ONCE: the direction is mixed with
+    //a random one right at the boundary, before the first flight. What then
+    //heads back out leaves with little or no path inside — white near the
+    //normal, pale where it skims under the surface first — and the rest walks
+    //the body as usual. scatterAtSurface = 0 is no skin.
+    //
+    //What this leaves out, knowingly:
+    //  - it acts on the way IN only (each entry, including after an internal
+    //    reflection); a real skin would scatter light on the way out too
+    //  - it is a mixing weight like blur, not a probability or a thickness
+    //  - the skin has no absorption and no thickness of its own
+    //(scatterAtSurface = blur reproduces the walk as it was before Sep 2026, when
+    //every leg scattered before flying — same random draws, same order.)
+    if(scatterAtSurface > 0.){
+        temp=vNormalize(mix(temp, randomVector(temp.pos), scatterAtSurface*scatterAtSurface));
     }
 
     for (int i = 0; i < scatterSteps; i++){
@@ -148,11 +160,11 @@ void mediumWalk(inout Path path){
     //interface, whose "beyond" is the outside world.
     float mfp =path.medium.mfp;
     float blur=path.medium.blur;
-    float surfaceBlur=path.medium.surfaceBlur;
+    float scatterAtSurface=path.medium.scatterAtSurface;
 
     for(int walkTry = 0; walkTry < 32; walkTry++){
 
-        walkInterior(path, mfp, blur, surfaceBlur);
+        walkInterior(path, mfp, blur, scatterAtSurface);
         if(!path.keepGoing){ return; }   //absorbed or stuck inside
 
         //interface data at the exit point: the leg ends just inside the
@@ -167,7 +179,11 @@ void mediumWalk(inout Path path){
         float exitRough2 = path.dat.surf.roughness*path.dat.surf.roughness;
         Vector facet = sampleFacet(path.tv, path.dat.normal, exitRough2);
 
-        float F = FresnelReflectAmount(iorRatio(path.dat), path.tv, facet, 0., 1.);
+        //an index-MATCHED exit (foam into the liquid under it) reflects nothing:
+        //Schlick's grazing term does not vanish at ratio 1, so skip it there,
+        //exactly as scatter() does
+        float ratio = iorRatio(path.dat);
+        float F = (ratio != 1.) ? FresnelReflectAmount(ratio, path.tv, facet, 0., 1.) : 0.;
         if(randomFloat() < F){
             //trapped by internal reflection. Past 8 tries, wind the path down with
             //roulette (unbiased: survivors are boosted) instead of killing it —
@@ -188,7 +204,7 @@ void mediumWalk(inout Path path){
         else{
             //leave: refract at the exit (the physical bend, blurred by the
             //facet), enter the outside medium, and push off the surface
-            path.tv = vRefract(path.tv, facet, iorRatio(path.dat));
+            path.tv = vRefract(path.tv, facet, ratio);
             if(vDot(path.tv, path.dat.normal) > 0.){ path.tv = vReflect(path.tv, path.dat.normal); }
             path.medium = path.dat.back;
             path.region = path.dat.backID;

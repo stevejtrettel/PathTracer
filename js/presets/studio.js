@@ -6,8 +6,8 @@
 // these exist — presets import FROM the generator, never the reverse.
 //-------------------------------------------------
 
-import {object, knob, glsl, lib} from '../scenegen/index.js';
-import {light} from './materials.js';
+import {object, knob, glsl, lib, choose} from '../scenegen/index.js';
+import {light, matte} from './materials.js';
 
 
 //open-air fog: the medium of region ID_NONE (mfp = scatter mean free path,
@@ -51,11 +51,11 @@ export function room({center, half, knobs = {}} = {}){
     const k = (name, defaults) => knob(name, {...defaults, ...(knobs[name] ?? {})});
 
     const slate = [0.1006, 0.1194, 0.1412];      //the default wall colour, everywhere
-    k('roomLight',  {label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5});
-    k('floorColor', {type: 'color', label: 'Floor',      value: slate});
-    k('warmColor',  {type: 'color', label: 'Left Wall',  value: slate});
-    k('coolColor',  {type: 'color', label: 'Right Wall', value: slate});
-    k('wallColor',  {type: 'color', label: 'Walls',      value: slate});
+    const roomLight  = k('roomLight',  {label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5});
+    const floorColor = k('floorColor', {type: 'color', label: 'Floor',      value: slate});
+    const warmColor  = k('warmColor',  {type: 'color', label: 'Left Wall',  value: slate});
+    const coolColor  = k('coolColor',  {type: 'color', label: 'Right Wall', value: slate});
+    const wallColor  = k('wallColor',  {type: 'color', label: 'Walls',      value: slate});
     //(no Wall Roughness: the walls are matte — with no gloss and no index step
     //there is no reflection for a roughness to blur, so that knob did nothing)
 
@@ -64,14 +64,15 @@ export function room({center, half, knobs = {}} = {}){
         shape: lib.room({halfSize: half}),
         comment: 'the room SOLID is everything outside the box, so its interior is open air and\n'
                + 'regionAt() returns ID_NONE there',
-        //faceData is a shape DATA output (room.glsl): the emitter injects it,
-        //baking in the room's own halfSize — no re-passing (docs/shape-data.md)
-        material: glsl`
-            if(faceData == ROOM_CEILING){ return makeLight(vec3(1.0), roomLight); }
-            if(faceData == ROOM_FLOOR)  { return makeMatte(floorColor); }
-            if(faceData == ROOM_LEFT)   { return makeMatte(warmColor); }
-            if(faceData == ROOM_RIGHT)  { return makeMatte(coolColor); }
-            return makeMatte(wallColor);
-        `,
+        //faceData is a shape DATA output (room.glsl): the emitter supplies it to
+        //any value or condition that names it (docs/shape-data.md). The ceiling
+        //is the light; every other wall is matte.
+        material: choose(
+            [glsl`faceData == ROOM_CEILING`, light({emit: glsl`${roomLight}*vec3(1.0)`})],
+            [glsl`faceData == ROOM_FLOOR`,   matte({diffuse: floorColor})],
+            [glsl`faceData == ROOM_LEFT`,    matte({diffuse: warmColor})],
+            [glsl`faceData == ROOM_RIGHT`,   matte({diffuse: coolColor})],
+            matte({diffuse: wallColor}),
+        ),
     });
 }

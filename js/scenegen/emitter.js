@@ -18,7 +18,7 @@
 
 import {pad, commentLines, indent} from './fmt.js';
 import {isGlsl, resolveGlsl, bodyText, qLine, valueText} from './glslTag.js';
-import {isMat, matKind, matIsMedium, SURF_FIELDS, MEDIUM_FIELDS, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
+import {isMat, isChoice, choiceLeaves, matKind, matIsMedium, SURF_FIELDS, MEDIUM_FIELDS, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
 import {planNode, knobFor} from './plan.js';
 
 
@@ -179,15 +179,45 @@ function assignLines(lhs, types, fields){
 //localPoint gives `q` its value, but only when a field expression reads it — a
 //bundle field may be a glsl`` expression of the local point (the foam gradient),
 //exactly as an interior IOR may be (the curved-media field).
-function bundleBody(m, interiorFrom, localPoint){
+function bundleCore(m, interiorFrom){
     const stamp = m.name ? `      //${m.name}` : '';
     const lines = [`    Material m = defaultMaterial();${stamp}`];
     if(interiorFrom) lines.push(`    m.interior = ${interiorFrom};`);
     if(Object.keys(m.surf).length) lines.push(assignLines('m.surf', SURF_TYPES, m.surf));
     if(!interiorFrom && Object.keys(m.interior).length) lines.push(assignLines('m.interior', MEDIUM_TYPES, m.interior));
     lines.push('    return m;');
-    const body = lines.join('\n');
+    return lines.join('\n');
+}
+
+function bundleBody(m, interiorFrom, localPoint){
+    const body = bundleCore(m, interiorFrom);
     return qLine(body, localPoint) + body;
+}
+
+//a choose() as statements: an if-chain, each branch one ordinary bundle body
+//(its interior fields, if any, written in the branch), the last material
+//falling through.
+function choiceCore(x, name){
+    if(isChoice(x)){
+        const branches = x.cases.map(c =>
+            `    if(${resolveGlsl(c.cond)}){\n${indent(choiceCore(c.mat, name), 4)}\n    }`);
+        return [...branches, choiceCore(x.otherwise, name)].join('\n');
+    }
+    if(matIsMedium(x)){
+        throw new Error(`scenegen: '${name}': a choose() branch${x.name ? ` (${x.name})` : ''} has an ior that `
+            + `varies with position — a curved-light medium cannot be one branch of a choice`);
+    }
+    return bundleCore(x, null);
+}
+
+//what an emitted material or medium body needs declared above it: q, when the
+//text reads it, and any of the shape's data outputs it names (faceData,
+//cellData, ...) — each injected with the object's own consts baked in
+//(docs/shape-data.md). The data call reads q, so q comes with it.
+function localsFor(text, r){
+    const data = (r.dataOutputs ?? []).filter(d => new RegExp(`\\b${d.inject}\\b`).test(text));
+    const qL   = (/\bq\b/.test(text) || data.length) ? `    vec3 q = ${r.localPoint};\n` : '';
+    return qL + data.map(d => `    ${d.type} ${d.inject} = ${d.call};\n`).join('');
 }
 
 function materialFns(r){
@@ -217,6 +247,20 @@ function materialFns(r){
              + `Medium ${medName}(vec3 p){ return defaultMedium(); }`;
     }
 
+    //a CHOICE between bundles: one function, an if-chain of bundle bodies
+    if(isChoice(r.material)){
+        const body = choiceCore(r.material, r.name);
+        //the interior follows the choice: read it off the chosen material, so
+        //medium_ can never disagree with material_ about which branch holds
+        const hasInterior = choiceLeaves(r.material).some(m => Object.keys(m.interior).length > 0);
+        const medFn = hasInterior
+            ? `Medium ${medName}(vec3 p){\n    Vector n = Vector(p, vec3(0.0));\n    return ${matName}(p, n).interior;\n}`
+            : `Medium ${medName}(vec3 p){ return defaultMedium(); }`;
+        return comment
+             + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}\n`
+             + medFn;
+    }
+
     //a BUNDLE: each value emitted exactly once, factored on the model's seam —
     //Medium fields in medium_, Surface fields in material_, which composes
     //m.interior = medium_<name>(p). (docs/generator.md §5)
@@ -224,8 +268,9 @@ function materialFns(r){
     if(isMat(m)){
         const kind = matKind(m);
         if(kind === 'surface'){
+            const body = bundleCore(m, null);
             return comment
-                 + `Material ${matName}(vec3 p, inout Vector n){\n${bundleBody(m, null, r.localPoint)}\n}\n`
+                 + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}\n`
                  + `Medium   ${pad(medName, matName.length)}(vec3 p){ return defaultMedium(); }`;
         }
         //real interior: medium_ first (material_ calls it). Its fields may vary
@@ -233,11 +278,12 @@ function materialFns(r){
         const medAssign = assignLines('m', MEDIUM_TYPES, m.interior);
         const medFn = `Medium ${medName}(vec3 p){\n`
             + `    Medium m = defaultMedium();\n`
-            + qLine(medAssign, r.localPoint)
+            + localsFor(medAssign, r)
             + medAssign + '\n'
             + `    return m;\n}`;
+        const body = bundleCore(m, `${medName}(p)`);
         return comment + medFn + '\n'
-             + `Material ${matName}(vec3 p, inout Vector n){\n${bundleBody(m, `${medName}(p)`, r.localPoint)}\n}`;
+             + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}`;
     }
 
     //a FIELD: an authored body. In scope: p (world), q (local), n, plus any

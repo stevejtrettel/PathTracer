@@ -15,7 +15,7 @@
 //=====================================================================
 
 import {scene, object, lib, glsl, knob, carve} from '../../../js/scenegen/index.js';
-import {room, sphereLight} from '../../../js/presets/index.js';
+import {room, sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 
 const erosion = knob('erosion', {label: 'Erosion',      min: 0.0, max: 1.0, step: 0.005, value: 0.85});
@@ -40,11 +40,11 @@ export default scene({
             shape: carve(lib.sphere({radius: 1.9}), eaten(0.0)),
             //the crevices are where the material should darken; with no data
             //channel yet, the local point does the job by hand
-            material: glsl`
-                float grain = fbm(6.0*q);
-                vec3  col   = mix(${{ironCol}}, ${{stoneCol}}, smoothstep(0.35, 0.7, grain));
-                return makeGloss(col, 0.02, mix(0.75, 0.45, grain));
-            `,
+            material: gloss({
+                diffuse:   glsl`mix(${{ironCol}}, ${{stoneCol}}, smoothstep(0.35, 0.7, fbm(6.0*q)))`,
+                gloss:     0.02,
+                roughness: glsl`mix(0.75, 0.45, fbm(6.0*q))`,
+            }),
         }),
 
         //a carved BOX: IQ's own case, and the one that shows the flat faces
@@ -52,10 +52,11 @@ export default scene({
         object('block', {
             at:    [1.4, 1.7, -0.6],
             shape: carve(lib.box({halfSize: [1.6, 1.6, 1.6]}), eaten(17.0)),
-            material: glsl`
-                float grain = fbm(5.0*q);
-                return makeGloss(mix(${{stoneCol}}, vec3(0.72, 0.70, 0.66), grain), 0.03, 0.5);
-            `,
+            material: gloss({
+                diffuse:   glsl`mix(${{stoneCol}}, vec3(0.72, 0.70, 0.66), fbm(5.0*q))`,
+                gloss:     0.03,
+                roughness: 0.5,
+            }),
         }),
 
         //a carved BOTTLE: a shape with no business being erodible, eroded anyway
@@ -67,10 +68,10 @@ export default scene({
                 neckRadius: 0.3,  neckHeight: 1.0,
                 thickness:  0.1,  rounded: 0.1, smoothJoin: 0.3, bump: 1.0,
             }), eaten(93.0)),
-            material: glsl`
-                float grain = fbm(8.0*q);
-                return makeMetal(mix(${{copperCol}}, vec3(0.75, 0.55, 0.35), grain), 1.0, mix(0.45, 0.2, grain));
-            `,
+            material: metal({
+                specular:  glsl`mix(${{copperCol}}, vec3(0.75, 0.55, 0.35), fbm(8.0*q))`,
+                roughness: glsl`mix(0.45, 0.2, fbm(8.0*q))`,
+            }),
         }),
 
         sphereLight({

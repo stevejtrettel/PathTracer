@@ -25,7 +25,7 @@ export {emit} from './emitter.js';
 
 //the material PRIMITIVES only — every named material is a preset over these
 //in js/presets/materials.js (material() is the escape hatch for raw fields)
-export {material, withSurface, withMedium, named,
+export {material, choose, withSurface, withMedium, named,
         absorbFor, matKind, matIsMedium, checkArgs, materialInfo} from './materials.js';
 
 //content (room, sphereLight, the field presets) lives in js/presets/ —

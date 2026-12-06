@@ -1,17 +1,14 @@
 //-------------------------------------------------
-// MATERIAL FIELDS — the authoring library (docs/material-fields.md)
-// three layers, all scene-facing:
-//   1. NOISE     — one canonical hash/noise/fbm (no more per-scene copies)
-//   2. PATTERNS  — scalar masks in [0,1] with artistic knobs; compose smoothly
-//                  (mix colors/params by t) or stochastically (mixMaterial)
-//   3. FIELDS    — Material-valued functions of LOCAL position, composing the
-//                  presets with the patterns
-// The authoring idiom is the setData followup (demo: demos/fields):
-//   setData(path, obj);
-//   if( at(path.tv, obj) ){
-//       vec3 p = toLocal(obj.frame, path.tv.pos);
-//       (superseded: material fields are now the object's material_ function)
-//   }
+// NOISE AND PATTERNS — the math that material values are built from
+//
+//   1. NOISE     — one canonical hash / value noise / fbm / worley
+//   2. PATTERNS  — scalar masks in [0,1] with artistic knobs (veins, rings,
+//                  patches, speckle, drainage, damascusBands)
+//
+// Pure functions of a point: no Material appears in this file. A material is
+// defined in JS, and reads these in its values — `diffuse: mix(a, b, veins(q,
+// 3.5, 4.0))`. The looks built from them (marble, rust, lapis, ...) are the
+// presets in js/presets/materialFields.js.
 //-------------------------------------------------
 
 
@@ -117,159 +114,15 @@ float speckle(vec3 p, float freq, float density){
 }
 
 //height gradient with noisy wobble: 0 at the top (y=h1), 1 at the bottom
-//(y=h0) — soap-film drainage, sediment, dust settling
+//(y=h0) — drainage, sediment, dust settling
 float drainage(vec3 p, float h0, float h1){
     float t = clamp((h1 - p.y)/(h1 - h0), 0., 1.);
     return clamp(t + 0.15*(fbm(2.5*p)-0.5), 0., 1.);
 }
 
-
-//------ 3 · material fields ------------------------------------------------
-
-//veined marble: ivory stone, rough slate veins, polish fading on the veins
-Material marbleField(vec3 p, float freq, float polish){
-    float v = veins(p, freq, 4.);
-    return makeGloss( mix(vec3(0.93,0.90,0.85), vec3(0.25,0.30,0.42), v),
-                      polish*(1.-0.7*v),
-                      mix(0.02, 0.4, v) );
-}
-Material marbleField(vec3 p){ return marbleField(p, 3.5, 0.25); }
-
-//weathered metal: a warm matte rust crust eats the base metal. The mask is
-//deterministic; the per-ray blend is stochastic (mixMaterial) — accumulation
-//converges the crust edges smoothly, weight-free.
-Material rustField(vec3 p, Material metal, float weathering){
-    Material rust = makeGloss( mix(vec3(0.58,0.26,0.09), vec3(0.32,0.13,0.05), fbm(9.*p)),
-                               0.02, 0.6 );
-    return mixMaterial(metal, rust, patches(p, 4.0, weathering));
-}
-
-//verdigris on copper/bronze — same skeleton, colder crust
-Material patinaField(vec3 p, Material metal, float weathering){
-    Material verdigris = makeGloss( mix(vec3(0.32,0.72,0.58), vec3(0.19,0.52,0.44), fbm(7.*p)),
-                                    0.03, 0.5 );
-    return mixMaterial(metal, verdigris, patches(p+vec3(3.7), 4.5, weathering));
-}
-
-//wood: ring-darkened tone, late wood slightly rougher. The log axis (local y)
-//is OFFSET from the object center — like a board cut off-center from the log —
-//so any surface sweeps ACROSS the ring shells; a centered axis leaves a
-//sphere's face at nearly constant radius, i.e. inside one band: no grain.
-//Reorient the grain via the object's frame.
-Material woodField(vec3 p, vec3 tone){
-    float r = rings(p + vec3(1.4, 0., 0.5), 2.5, 4.);
-    return makeGloss( tone*mix(1.0, 0.55, r), 0.06, mix(0.15, 0.35, r) );
-}
-Material woodField(vec3 p){ return woodField(p, vec3(0.58,0.34,0.18)); }
-
-//polished granite: mottled greys with dark flecks
-Material graniteField(vec3 p){
-    vec3 base = mix(vec3(0.55,0.53,0.50), vec3(0.34,0.33,0.36), fbm(6.*p));
-    vec3 col  = mix(base, vec3(0.10), 0.8*speckle(p, 24., 0.3));
-    return makeGloss(col, 0.15, 0.12);
-}
-
-//soap-film drainage: thickness swells toward the bottom of the bubble.
-//p in units of the bubble radius (pass p/radius); base = nominal thickness nm
-float bubbleThickness(vec3 p, float base){
-    return base*mix(0.35, 1.8, drainage(p, -1., 1.));
-}
-
-
-//------ 3b · the second batch (demos/fields2 + fields3) --------------------
-
-//lapis lazuli: deep blue stone flecked with pyrite — the speckle picks REAL
-//gold via the stochastic mix
-Material lapisField(vec3 p){
-    vec3 blue = mix(vec3(0.06,0.12,0.42), vec3(0.10,0.20,0.55), fbm(5.*p));
-    Material stone = makeGloss(blue, 0.15, 0.1);
-    return mixMaterial(stone, makeGold(0.3), 0.8*speckle(p, 14., 0.12));
-}
-
-//damascus steel: forge-folded bands — heavily warped sheets alternating two
-//steels; the domain warp is what makes it read as forged
-Material damascusField(vec3 p){
+//forge-folded bands: heavily warped sheets alternating 0 and 1 — the domain
+//warp is what makes it read as forged (damascus steel)
+float damascusBands(vec3 p){
     vec3 q = fieldWarp(2.*p, 1.2);
-    float band = 0.5 + 0.5*sin(9.*q.x + 4.*fbm(3.*q));
-    vec3 steel = mix(vec3(0.35,0.36,0.38), vec3(0.62,0.63,0.66), band);
-    return makeMetal(steel, 1., mix(0.12, 0.3, band));
-}
-
-//pearl: thin-film iridescence over a milky subsurface body (nacre); the film
-//thickness wanders gently so the sheen shifts across the surface
-Material pearlField(vec3 p){
-    Material m = makeMilk();
-    m.surf.film = 320. + 140.*fbm(3.*p + vec3(2.2));
-    m.surf.filmIOR = 1.6;
-    return m;
-}
-
-//oil slick: rainbow film whose thickness pools and swirls over a dark base
-Material oilSlickField(vec3 p, vec3 baseColor){
-    Material m = makeOilSlick(baseColor, 0.);
-    m.surf.film = 250. + 450.*fbm(4.*p);
-    return m;
-}
-
-//lava: cooled crust plates with molten light in the cracks — the first
-//EMISSION field (surf.emit varying over the surface)
-Material lavaField(vec3 p, float heat){
-    float crack = worleyEdge(p, 3.);
-    float glow  = smoothstep(0.25, 0.05, crack);
-    Material rock = makeGloss(vec3(0.09,0.08,0.08), 0.03, 0.5);
-    rock.surf.emit = heat*glow*mix(vec3(1.0,0.15,0.), vec3(1.0,0.55,0.05), fbm(6.*p));
-    return rock;
-}
-
-//wet line: dry base above the waterline, wet below — wet = a clear coat plus
-//darkened albedo (coat as a FIELD)
-Material wetLineField(vec3 p, Material base, float level){
-    float wet = smoothstep(level+0.05, level-0.05, p.y + 0.1*fbm(4.*p));
-    Material wetted = withCoat(base, 1., 0.);
-    wetted.surf.diffuse *= 0.45;
-    return mixMaterial(base, wetted, wet);
-}
-
-//agate: banded translucent stone — warped rings driving the INTERIOR absorb
-//(the first field to vary a Medium property)
-Material agateField(vec3 p){
-    float band = rings(fieldWarp(p, 0.6) + vec3(0.9, 0., 0.4), 3.5, 2.);
-    vec3 tint  = mix(vec3(0.75,0.45,0.28), vec3(0.92,0.86,0.78), band);
-    Material m = makeSubsurface(absorbFor(tint, 0.35), 1.5, 0.08, 1.);
-    m.surf.roughness = 0.05;
-    return m;
-}
-
-//dust settling on upward faces (amount 0-1); works on any base
-Material dustField(vec3 p, Material base, float amount){
-    Material dust = makeMatte(vec3(0.52,0.48,0.42));
-    return mixMaterial(base, dust, amount*drainage(p, 1., -1.));
-}
-
-//snow cap: porcelain snow settling on the top of any base
-Material snowCapField(vec3 p, Material base, float amount){
-    return mixMaterial(base, makePorcelain(), amount*drainage(p, 0.9, -0.3));
-}
-
-//lichen: two crusts at different scales over any base
-Material lichenField(vec3 p, Material base){
-    Material sage = makeGloss(vec3(0.55,0.62,0.42), 0.02, 0.7);
-    Material gold = makeGloss(vec3(0.75,0.55,0.25), 0.02, 0.7);
-    Material m = mixMaterial(base, sage, patches(p, 5., 0.35));
-    return mixMaterial(m, gold, 0.7*patches(p+vec3(8.1), 9., 0.2));
-}
-
-//planet: glossy ocean, matte continents, polar ice. p in units of the radius
-Material planetField(vec3 p){
-    Material ocean = makeGloss(vec3(0.03,0.10,0.22), 0.08, 0.02);
-    Material land  = makeMatte(mix(vec3(0.20,0.30,0.12), vec3(0.45,0.36,0.22), fbm(6.*p)));
-    Material m = mixMaterial(ocean, land, smoothstep(0.48, 0.53, fbm(2.2*p + vec3(7.7))));
-    return mixMaterial(m, makeMatte(vec3(0.92)), smoothstep(0.68, 0.8, abs(p.y) + 0.08*fbm(5.*p)));
-}
-
-//smudged glass: fingerprints and haze modulating ONLY the roughness
-Material smudgeField(vec3 p, float IOR){
-    Material m = makeGlass(vec3(0.), IOR);
-    m.surf.roughness = 0.35*patches(p, 6., 0.35);
-    return m;
+    return 0.5 + 0.5*sin(9.*q.x + 4.*fbm(3.*q));
 }
