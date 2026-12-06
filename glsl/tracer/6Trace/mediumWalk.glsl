@@ -172,18 +172,22 @@ void mediumWalk(inout Path path){
         //ray, and iorRatio = n_inside/n_outside (TIR-capable)
         setData_Scene(path);
 
-        //the boundary has the surface's FINISH: strike a facet of it, shared
-        //by the Fresnel test and both outcomes. This is what separates matte
-        //subsurface (wax, clay — rough exit) from polished (jade, porcelain,
-        //marble — mirror-smooth exit) with the same interior.
+        //the boundary has the surface's FINISH: its roughness blurs the
+        //direction on either outcome, exactly as at any surface (scatter.glsl).
+        //This is what separates matte subsurface (wax, clay — rough exit) from
+        //polished (jade, porcelain, marble — mirror-smooth exit) with the same
+        //interior. dat.normal faces the arriving ray, so it points inward.
         float exitRough2 = path.dat.surf.roughness*path.dat.surf.roughness;
-        Vector facet = sampleFacet(path.tv, path.dat.normal, exitRough2);
+        Vector inwardDir = path.dat.normal;   //only read when the exit is rough
+        if(exitRough2 > 0.){
+            inwardDir = vNormalize(add(path.dat.normal, randomVector(path.tv.pos)));
+        }
 
         //an index-MATCHED exit (foam into the liquid under it) reflects nothing:
         //Schlick's grazing term does not vanish at ratio 1, so skip it there,
         //exactly as scatter() does
         float ratio = iorRatio(path.dat);
-        float F = (ratio != 1.) ? FresnelReflectAmount(ratio, path.tv, facet, 0., 1.) : 0.;
+        float F = (ratio != 1.) ? FresnelReflectAmount(ratio, path.tv, path.dat.normal, 0., 1.) : 0.;
         if(randomFloat() < F){
             //trapped by internal reflection. Past 8 tries, wind the path down with
             //roulette (unbiased: survivors are boosted) instead of killing it —
@@ -195,17 +199,16 @@ void mediumWalk(inout Path path){
                 if(!path.keepGoing){ return; }
             }
             //reflect back inside and keep walking; the exit data's reflect
-            //side IS the interior (aboveHorizon keeps the bounce inward)
-            path.tv = aboveHorizon(vReflect(path.tv, facet), path.dat.normal);
+            //side IS the interior
+            path.tv = vNormalize(mix(vReflect(path.tv, path.dat.normal), inwardDir, exitRough2));
             nudge(path.tv, path.dat.normal, 5.*GEO_EPS);
             path.medium = path.dat.front;
             path.region = path.dat.frontID;
         }
         else{
             //leave: refract at the exit (the physical bend, blurred by the
-            //facet), enter the outside medium, and push off the surface
-            path.tv = vRefract(path.tv, facet, ratio);
-            if(vDot(path.tv, path.dat.normal) > 0.){ path.tv = vReflect(path.tv, path.dat.normal); }
+            //finish), enter the outside medium, and push off the surface
+            path.tv = vNormalize(mix(vRefract(path.tv, path.dat.normal, ratio), negate(inwardDir), exitRough2));
             path.medium = path.dat.back;
             path.region = path.dat.backID;
             nudge(path.tv, path.dat.normal, -5.*GEO_EPS);

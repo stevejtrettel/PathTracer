@@ -1,7 +1,7 @@
 # The material system
 
 The design of the material model: the Surface/Medium split, the event tree,
-one microfacet per event, and the interior walk. Written in July 2026 as a
+and the interior walk. Written in July 2026 as a
 plan, executed that month (checkpoint 3587709), and kept as the design record.
 The code is the source of truth; **the section just below says where the code
 now differs from the plan.**
@@ -50,9 +50,18 @@ What a reader needs to know before the plan below:
 - **One sampling weight exists**, against §1's "no weights anywhere": a diffuse
   bounce may aim at a sphere light (`3Materials/aimLights.glsl`), with a toggle
   on the Render tab.
-- Everything else below stands as written: the microfacet (§4), multi-bounce
-  specular (§6b), the interior walk with Fresnel at the boundary (§5), the
-  ambient medium.
+- **Roughness is the original blend, not a microfacet** (§4 and the
+  multi-bounce of §6b were built in July and removed in December). The mirror
+  reflection, or the refraction, is blended toward the diffuse direction on its
+  own side of the surface by roughness²; Fresnel sees the true normal. The
+  microfacet bought richer rough metals, bright edges on ground glass and
+  softer grazing highlights, but it was the root of about half of `scatter()`:
+  the facet sampler, the re-bounce loop, two horizon fixes and a second blend
+  to force matte at roughness 1. Side by side on a roughness sweep and six
+  scenes, the blend looked fine, so the simple version won.
+- What still stands as written below: the Surface/Medium split with Fresnel
+  from the two media (§2), the interior walk with Fresnel at the boundary
+  (§5), the grazing whitening of a metal's colour, the ambient medium.
 
 ---
 

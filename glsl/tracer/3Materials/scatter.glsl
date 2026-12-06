@@ -6,13 +6,16 @@
 //     ├─ TRANSMIT  cross into the medium beyond         P = (1-F)·transmit
 //     └─ DIFFUSE   cosine hemisphere (dense-interior shortcut)
 //
-// One microfacet per event (§4): the normal is jittered ONCE by the roughness
-// and Fresnel/reflect/refract all run deterministically off the jittered
-// normal — the jitter distribution IS the material definition, so there are no
-// sampling weights anywhere. The lobe probabilities ARE the lobes' energy
-// fractions (F comes from the interface's index ratio, floored by the artistic
-// gloss knob), so the throughput only ever picks up tints in updateFromSurface.
-// Dividing by a probability here would double-count lobe energy.
+// ROUGHNESS is a blur of the outgoing direction: the mirror reflection (or the
+// refraction) is blended toward the diffuse direction on its own side of the
+// surface by roughness². At 0 the surface is a mirror, at 1 it is matte. The
+// blend of two directions on one side of the surface stays on that side, so
+// nothing needs correcting afterwards. Fresnel always sees the true normal.
+//
+// The lobe probabilities ARE the lobes' energy fractions (F comes from the
+// interface's index ratio, floored by the artistic gloss knob), so the
+// throughput only ever picks up tints in updateFromSurface. Dividing by a
+// probability here would double-count lobe energy.
 //
 // The ONE exception: the diffuse lobe may aim its direction at a sphere light
 // (aimLights.glsl), which costs a single closed-form weight on the throughput —
@@ -20,42 +23,12 @@
 //-------------------------------------------------
 
 
-//an orthonormal tangent pair for n (branch on the dominant axis for stability)
+//an orthonormal tangent pair for n (branch on the dominant axis for stability);
+//aimLights.glsl lays out its cone sample in it
 void tangentFrame(vec3 n, out vec3 t1, out vec3 t2){
     vec3 a = abs(n.x) > 0.9 ? vec3(0,1,0) : vec3(1,0,0);
     t1 = normalize(cross(n, a));
     t2 = cross(n, t1);
-}
-
-//the microfacet: GAUSSIAN-distributed slopes (the naive Beckmann). Peaked at
-//the smooth normal with soft tails, so a light's reflection reads as a bright
-//core with falloff — a uniform-direction jitter instead gives a plateau of
-//tilts, which renders as a flat DISK of highlight with a hard edge. The 1/2
-//compensates reflection's angle-doubling, keeping the roughness knob near the
-//old model's visual scale.
-//A facet tilted away from the incident ray can't physically be struck: mirror
-//it about the normal axis (same tilt, opposite azimuth), falling back to the
-//smooth normal if it still faces away.
-Vector sampleFacet(Vector incident, Vector normal, float rough2){
-    if(rough2 < 1e-5){ return normal; }
-
-    vec3 t1; vec3 t2;
-    tangentFrame(normal.dir, t1, t2);
-    vec2 slope = 0.5*rough2*randomGaussian2D();
-    Vector m = Vector(normal.pos, normalize(normal.dir + slope.x*t1 + slope.y*t2));
-
-    if(vDot(incident, m) >= 0.){
-        m = vNormalize(sub(multiplyScalar(2.*vDot(m, normal), normal), m));
-        if(vDot(incident, m) >= 0.){ m = normal; }
-    }
-    return m;
-}
-
-//keep an outgoing reflection above the geometric surface: mirror a ray that
-//dipped below the horizon back across the surface plane.
-Vector aboveHorizon(Vector v, Vector normal){
-    if(vDot(v, normal) < 0.){ return vReflect(v, normal); }
-    return v;
 }
 
 
@@ -78,11 +51,7 @@ void scatter( inout Path path ){
     Surface surf=path.dat.surf;
     Vector normal=path.dat.normal;
 
-    //the microfacet this event strikes — shared by the Fresnel probability and
-    //the reflect/refract directions (that coupling is the model: soft jittered
-    //grazing highlights, facet-TIR ground-glass edges)
     float rough2=surf.roughness*surf.roughness;
-    Vector facet=sampleFacet(path.tv, normal, rough2);
 
     //---- the probabilities -------------------------------------------------
     //base Fresnel runs only for a gloss floor or a real index step: an
@@ -92,7 +61,7 @@ void scatter( inout Path path ){
     float ratio=iorRatio(path.dat);
     float F=0.;
     if(surf.gloss!=0. || ratio!=1.){
-        F=FresnelReflectAmount(ratio, path.tv, facet, surf.gloss, 1.);
+        F=FresnelReflectAmount(ratio, path.tv, normal, surf.gloss, 1.);
     }
     float probSpecular=F;
     float probTransmit=(1.-F)*surf.transmit;
@@ -100,8 +69,8 @@ void scatter( inout Path path ){
     //surface reflects everything (total internal reflection) but the frosted
     //part (1 - transmit) still scatters. Without this, light the frost threw
     //into a steep angle inside the glass could never be scattered back out.
-    float cosF=-vDot(path.tv, facet);
-    bool insideTIR = path.dat.frontID == path.dat.hit && ratio > 1. && ratio*ratio*(1.-cosF*cosF) > 1.;
+    float cosI=clamp(-vDot(path.tv, normal), 0., 1.);
+    bool insideTIR = path.dat.frontID == path.dat.hit && ratio > 1. && ratio*ratio*(1.-cosI*cosI) > 1.;
     if(insideTIR && surf.transmit > 0.){
         probSpecular=surf.transmit;
         probTransmit=0.;
@@ -120,55 +89,37 @@ void scatter( inout Path path ){
 
     if(random < probSpecular){
 
-        //SPECULAR: the reflection carries the surface's specular colour (a
-        //metal's F0) head-on and whitens toward total reflection at grazing —
-        //per-channel Schlick against the struck facet. A no-op for
-        //white-specular materials; this is what makes gold gold.
+        //SPECULAR: reflect, blurred toward diffuse by the roughness
         path.type=2;
         path.medium=path.dat.front;
         path.region=path.dat.frontID;
         path.subSurface=false;
 
-        float cosI=clamp(-vDot(path.tv, facet), 0., 1.);
-        float gz=pow(1.-cosI, 5.);
-        path.dat.surf.specular=mix(path.dat.surf.specular, vec3(1.), gz);
+        //the tint this event picks up (in updateFromSurface) is the surface's
+        //specular colour head-on, whitening toward grazing — per-channel
+        //Schlick. A no-op for white-specular materials; it is what makes a
+        //metal go white edge-on.
+        path.dat.surf.specular=mix(path.dat.surf.specular, vec3(1.), pow(1.-cosI, 5.));
 
-        newDir=vReflect(path.tv, facet);
-        //MULTI-BOUNCE (§6b): a reflection that dips below the horizon struck
-        //the side of a groove — let it strike another facet (picking up the
-        //tint again) instead of mirroring it out. Rough metals SATURATE
-        //instead of graying. Bounded; mirrored out if still trapped.
-        for(int k=0; k<3; k++){
-            if(vDot(newDir, normal) >= 0.){ break; }
-            path.light *= path.dat.surf.specular;
-            newDir=vReflect(newDir, sampleFacet(newDir, normal, rough2));
-        }
-        newDir=aboveHorizon(newDir, normal);
-        //CONVERGE TO DIFFUSE: as roughness -> 1 the facet picture hands the
-        //direction to the cosine hemisphere — a maximally rough surface is
-        //matte. rough^4 leaves the peaked highlight untouched at low/mid
-        //roughness.
-        newDir=vNormalize(mix(newDir, diffuseDir, rough2*rough2));
+        newDir=vReflect(path.tv, normal);
+        newDir=vNormalize(mix(newDir, diffuseDir, rough2));
 
     }
 
     else if(random < probSpecular+probTransmit){
 
-        //TRANSMIT: cross into the medium beyond, refracting through the same
-        //facet the Fresnel saw (facet-TIR cannot reach this branch — the same
-        //facet fed F, which returns 1 under TIR and forces the specular tier).
+        //TRANSMIT: cross into the medium beyond, refracting, blurred toward
+        //the diffuse direction on the far side by the roughness (rough glass;
+        //at roughness 1, translucent paper). Total internal reflection cannot
+        //reach this branch: Fresnel returns 1 there, which is all specular.
         //If that medium scatters, the walk runs next (pathTrace/mediumWalk).
         path.type=3;
         path.medium=path.dat.back;
         path.region=path.dat.backID;
         path.subSurface=(path.dat.back.mfp < 0.99*maxDist);
 
-        newDir=vRefract(path.tv, facet, ratio);
-        //an extreme facet tilt can refract back above the geometric horizon:
-        //mirror it below
-        if(vDot(newDir, normal) > 0.){ newDir=vReflect(newDir, normal); }
-        //converge to Lambert TRANSMISSION at roughness 1 (translucent paper)
-        newDir=vNormalize(mix(newDir, negate(diffuseDir), rough2*rough2));
+        newDir=vRefract(path.tv, normal, ratio);
+        newDir=vNormalize(mix(newDir, negate(diffuseDir), rough2));
 
     }
 
