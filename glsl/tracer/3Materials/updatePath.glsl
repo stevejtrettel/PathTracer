@@ -27,10 +27,10 @@ void updateFromVolume(inout Path path){
 }
 
 
-//light given off by the surface just hit. Added BEFORE scatter(): the lobe choice
-//can change the throughput (a rough metal's multi-bounce tints it) and a
-//transmit into a scattering interior skips updateFromSurface entirely, and
-//neither should touch what the surface itself emits toward us.
+//light given off by the surface just hit. Added BEFORE scatter(): a diffuse
+//bounce aimed at a light weights the throughput, and a transmit into a
+//scattering interior skips updateFromSurface entirely, and neither should
+//touch what the surface itself emits toward us.
 void emitFromSurface(inout Path path){
     if(path.dat.render && length(path.dat.surf.emit)>0.001){
         path.pixel += path.light * path.dat.surf.emit;

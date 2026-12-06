@@ -19,7 +19,7 @@ struct Surface{
     vec3  emit;           //surface emission
     vec3  transmitTint;   //tint on crossing — white for volumes (Beer owns color);
                           //set it on THIN surfaces (lampshades, leaves)
-    float roughness;      //microfacet jitter, shared by all base lobes
+    float roughness;      //blur of the reflected / transmitted direction toward diffuse
     float gloss;          //artistic Fresnel floor (0 = fully physical)
     float transmit;       //fraction of non-reflected light that crosses
 };
