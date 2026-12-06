@@ -1,9 +1,9 @@
 # Shape data outputs: geometry-produced data for material coloring
 
 A shape can expose **data outputs** — named functions of the local point, beyond
-its distance — and a material colors by reading them. The emitter injects each
-one into the material body with the object's own parameters baked in, exactly the
-way it injects `q`. The palette that maps the data to a colour stays authored (it
+its distance — and a material colors by reading them. The emitter supplies each
+one to the material function with the object's own parameters baked in, exactly
+the way it supplies `q`. The palette that maps the data to a colour stays authored (it
 is art); only the *channel* is mechanised.
 
 This is not a new *kind* of thing — the room already did it ad-hoc (`roomFace`
@@ -33,38 +33,50 @@ float <stem>Distance(vec3 p, int iterations, …){ … }         // required, as
 vec4  <stem>OrbitTrapData(vec3 q, int iterations){ … }        // the Data suffix IS the marker
 ```
 
-Scene material — reads the injected name, maps it however it likes:
+Scene material — a value names it, and maps it however it likes. The palette
+is a small function in the scene; the material's value calls it:
 ```js
-material: glsl`
-    vec3 c = base + strength*(X*orbitTrapData.x + Y*orbitTrapData.y + …);
-    return makeGloss(c, 0.2, 0.05);
-`   // orbitTrapData is injected because the body reads it; the palette is yours
+glsl: [glsl`
+    vec3 trapColor(vec3 trap){
+        float t = clamp(0.5 + 0.5*trap.y, 0.0, 1.0);
+        return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
+    }
+`],
+...
+material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.1}),
 ```
 
 Emitted:
 ```glsl
 Material material_klein(vec3 p, inout Vector n){
     vec3 q = p - KLEIN_P;
-    vec4 orbitTrapData = kleinianSpiralOrbitTrapData(q, KLEIN_ITERATIONS);  // injected, params baked
-    vec3 c = base + strength*(X*orbitTrapData.x + …);
-    return makeGloss(c, 0.2, 0.05);
+    vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, KLEIN_OFFSET, …);  // supplied, params baked
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = trapColor(orbitTrapData);
+    m.surf.roughness = 0.1;
+    m.surf.gloss     = 0.15;
+    return m;
 }
 ```
 
-The injection fires only when the body references the name (the `qLine` rule), so
-scenes that don't use data are byte-identical.
+It is supplied only when a value or a `choose` condition names it (the `qLine`
+rule), so scenes that don't use data are byte-identical.
 
 ## The `int` / region-id variant is the same channel
 
 The hyperbolic honeycombs tag a point with which chamber it landed in. That is a
-`regionData` output (`int <stem>RegionData(vec3 q, …)`), coloured by an authored
-switch — the **room pattern**, one mechanism for every id-based material:
+`regionData` output (`int <stem>RegionData(vec3 q, …)`). Two ways to use an id,
+one mechanism for every id-based material:
 ```js
-material: glsl`
-    if(regionData == SEG_A){ return makeGloss(COL_A, …); }
-    if(regionData == FLOOR){ return makeGloss(floorTint(q), …); }
-    …
-`
+//one material, the id picks a VALUE (hyperbolicHoneycomb)
+material: gloss({diffuse: glsl`honeycombColor(regionData, floorData)`, gloss: 0.2, roughness: 0.15}),
+
+//the id picks the MATERIAL (the room)
+material: choose(
+    [glsl`faceData == ROOM_CEILING`, light({...})],
+    [glsl`faceData == ROOM_FLOOR`,   matte({...})],
+    matte({...}),
+),
 ```
 
 ## `roomFace` is migrated onto this
@@ -95,7 +107,7 @@ Not a fractal one-off — the space is broad and leans toward the variety bucket
 | inject `…Data` when the body reads it | `qLine` (inject `q` on reference) |
 | bake the object's consts into the call | `indexField_<name>(p − LENS_P)` (curved media) |
 | catalogue parses the fn, params ⊆ Distance | `<stem>Bound` parsing |
-| palette authored, data injected | rock/marble authored material + a field |
+| palette authored, data supplied | a material value calling a scene function or a `field()` |
 
 ## What is NOT touched
 
@@ -114,6 +126,5 @@ clean injected name.
    author palettes over `orbitTrapData` / `regionData`.
 3. **Deferred** — the spiral's engine-const override; fractal-DE marching stability.
 
-Later, `…Data` references could also be allowed inside *bundle* field expressions
-(the beer-foam `q`-in-bundle mechanism), so a `subsurface({diffuse: glsl\`…curvatureData…\`})`
-works — but authored bodies cover every current case.
+**Done, December 2026:** `…Data` names work inside bundle values and `choose`
+conditions, which is now the only way scenes use them — the examples above.

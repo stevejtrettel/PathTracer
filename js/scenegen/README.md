@@ -34,7 +34,7 @@ the standard room) is a preset: plain JS you import.
 | `catalogue.js` | `glsl/shapes/*.glsl` parsed into builders (`lib.sphere({...})`); no companion JS files, the .glsl signatures ARE the metadata |
 | `combinators.js` | the shape wrappers (eleven): `displace`, `repLim`, `carve`, `accrete`, `mirror`, `radial`, `round`, `shell`, `clip`, `subtract`, plus the authored `modifier()` escape hatch |
 | `fields.js` | `field()` — ONE kind: an authored GLSL function + declared `{gradBound, range}` (required only to displace) |
-| `materials.js` | the material PRIMITIVES only: `material({surf, interior})` (the escape hatch — a `{surf, interior}` bundle from raw struct fields), `withSurface`/`withMedium`/`named` merges, `matKind` (from set-fields), `absorbFor`, `checkArgs`. Names NO material — every named material (archetypes + looks) is a preset in `js/presets/materials.js` |
+| `materials.js` | the material PRIMITIVES only: `material({surf, interior})` (the escape hatch — a `{surf, interior}` bundle from raw struct fields), `choose()` (pick a bundle by a condition), `withSurface`/`withMedium`/`named` merges, `matKind` (from set-fields), `absorbFor`, `checkArgs`. Names NO material — every named material (archetypes + looks) is a preset in `js/presets/materials.js` |
 | `knobs.js` | `knob()` — self-registering tunables, drained by scene() |
 | `glslTag.js` | the ``glsl`` `` tag + `valueText` (the one rule for interpolating values into authored GLSL) + `bodyText`/`qLine` (the rules every authored body goes through) |
 | `fmt.js` | number/vector formatting (shortest float32-exact decimal, `X.0` rule), dedent/indent/pad, the reserved-identifier check |
@@ -44,8 +44,8 @@ the standard room) is a preset: plain JS you import.
 **Content lives elsewhere** — `js/scenegen/` is assembly only. Scene presets
 (`room()`, `sphereLight()`, the field presets holding the noise gradient
 bounds) are plain JS over this public surface in [`js/presets/`](../presets/);
-GLSL content is parsed from `glsl/shapes/` (shapes) and
-`glsl/tracer/3Materials/` (materials). Presets import FROM scenegen, never
+GLSL content is parsed from `glsl/shapes/` (shapes); the material model's
+field names are parsed from `glsl/tracer/3Materials/material.glsl`. Presets import FROM scenegen, never
 the reverse.
 
 ## Tools

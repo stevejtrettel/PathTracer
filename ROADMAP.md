@@ -1,6 +1,6 @@
 # Project state & open items
 
-State as of August 2026 (branch `scene-builder`). The big refactors are **done**; this
+State as of December 2026. The big refactors are **done**; this
 file is a record of what's in place plus the genuinely open items. For how to run or
 write a scene, see `readme.md`; per-system design docs live in `docs/`.
 
@@ -9,7 +9,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Raw-WebGL2 harness.** three.js fully removed; renderer in `js/ComputeShader.js`,
   math vendored into `js/math/`. (`docs/webgl-migration.md`)
 - **Scene generator.** Scenes are declarative `src/scene.js` descriptions; the GLSL
-  scene chunk is emitted by `js/scenegen/`, all 46 scenes converted, hand-written
+  scene chunk is emitted by `js/scenegen/`, all 49 scenes generated, hand-written
   scene GLSL deleted. Byte-exact goldens in `render-tests/goldens/` gate the emitter
   (`node scripts/gen.mjs --goldens`). (`docs/scene-authoring.md`, `docs/generator.md`)
 - **Shape library.** `glsl/objects/` deleted; `glsl/shapes/` is a two-layer library —
@@ -18,10 +18,15 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Modifier chains.** Stacking wrappers `mirror/radial/repLim/round/shell/clip/
   subtract/carve/accrete/displace` + the authored `modifier()` escape hatch.
   (`docs/shape-modifiers.md` §10.5 as-built, `docs/authored-modifiers.md`)
-- **Materials as JS value bundles.** Vocabulary in `glsl/tracer/3Materials/`, named
-  materials in `js/presets/materials.js`; Surface+Medium structs, microfacet
-  scatter tree, pure-Fresnel glass, material data as fields. (`docs/material-system.md`,
-  `docs/material-fields.md`)
+- **Materials defined only in JS.** GLSL holds the model (`Surface` + `Medium`
+  structs, `3Materials/material.glsl`) and the math (noise and patterns,
+  `fields.glsl`); every material is a JS bundle, emitted as `defaultMaterial()` +
+  field assignments. Values may be expressions of the local point; `choose()` picks a
+  material by a condition. Named materials in `js/presets/materials.js`, varying
+  looks in `js/presets/materialFields.js` (`scenes/materialFields` shows them). The
+  GLSL constructors, `presets.glsl`, thin film and the coat lobe were removed in
+  December 2026. (`docs/material-system.md`, `docs/material-fields.md`,
+  `docs/generator.md` §5)
 - **Marching.** Over-relaxed sphere tracing + adaptive cone epsilon only; per-scene
   constants. (`docs/marching.md`)
 - **Curved-light transport.** ODE media (graded-index optics, black holes) via
