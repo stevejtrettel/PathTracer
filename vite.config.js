@@ -6,12 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
-// `npm run build/preview <name>` sets SCENE (+ SCENE_ROOT = scenes |
-// demos/materials | demos/objects); then vite's root becomes that scene's folder
-// so its index.html is THE entry and the output flattens straight into
-// dist/<name>/. With no SCENE (dev), root is the project and vite serves the
-// whole array — scenes/ (art) and demos/<kind>/ (reference tests); open
-// /scenes/<name>/ or /demos/<kind>/<name>/ for a specific one; / is the gallery.
+// `npm run build/preview <name>` sets SCENE; then vite's root becomes that
+// scene's folder so its index.html is THE entry and the output flattens straight
+// into dist/<name>/. With no SCENE (dev), root is the project and vite serves
+// every scene: open /scenes/<name>/ for one; / is the gallery.
 const SCENE_ROOTS = ['scenes'];   // legacy/ is deliberately excluded: not built, not crawled
 
 const scene = process.env.SCENE;
@@ -83,7 +81,7 @@ export default defineConfig({
     build:     scene ? { outDir: path.join(projectRoot, 'dist', scene), emptyOutDir: true } : {},
     server:    { fs: { allow: [projectRoot] } },                    // a scene page imports ../../js
     //scope dev dep-scanning to the real scene pages, so it doesn't crawl (and
-    //choke on) the archived pre-refactor pages in final/ (which still import three).
-    optimizeDeps: scene ? undefined : { entries: ['index.html', 'scenes/*/index.html', 'demos/*/*/index.html'] },
+    //choke on) the archived pages in legacy/, which do not compile.
+    optimizeDeps: scene ? undefined : { entries: ['index.html', 'scenes/*/index.html'] },
     plugins:   [glsl(), saveSettingsPlugin()],
 });

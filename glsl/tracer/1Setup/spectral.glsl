@@ -40,7 +40,7 @@ vec3 spectralWeight(float t){
 // wavelength-dependent refractive index — a linear approximation of Cauchy
 // dispersion. Blue (waveLength -> 1) bends more, red (-> 0) less; the mid
 // wavelength (0.5) is the base index, so a mid-wavelength ray OR dispersion == 0
-// returns baseIOR exactly. Apply only to MATERIAL indices in setImpactData; the
+// returns baseIOR exactly. Apply only to MATERIAL indices (iorRatio, path.glsl); the
 // air side (a literal 1.0) is left undispersed.
 //
 // The shift scales with the material's REFRACTIVITY (baseIOR - 1), as physical

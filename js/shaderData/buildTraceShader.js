@@ -126,8 +126,7 @@ let buildTraceShader= function(sceneData, settings){
 
     //scene-injected compile-time switches: settings.defines = ['NAME', ...] each
     //become a #define at the very TOP of the shader — above every tracer chunk —
-    //so gated engine code compiled BEFORE the scene chunk (e.g. scatterPath.glsl's
-    //MICROFACET_ROUGHNESS) can see them. The scene-hook pattern (#ifndef SCENE_…
+    //so gated engine code compiled BEFORE the scene chunk can see them. The scene-hook pattern (#ifndef SCENE_…
     //in 6Trace) covers hooks AFTER the scene chunk; this covers the ones before.
     let defineList = settings.defines ?? [];
     let defineBlock = defineList.length

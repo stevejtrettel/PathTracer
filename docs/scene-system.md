@@ -11,7 +11,7 @@ For emission detail see [generator.md](generator.md); for materials see
 Scenes are authored in JS (`src/scene.js`) and the **generator**
 (`js/scenegen/`, built July 2026) emits the GLSL at page load. The generator
 emits only glue and structure; all math lives in hand-written libraries. Every
-non-variety scene in `scenes/` runs this way. Authoring guide:
+scene in `scenes/` runs this way. Authoring guide:
 [scene-authoring.md](scene-authoring.md); emitter contract and schema:
 [generator.md](generator.md).
 
@@ -71,6 +71,8 @@ never write interface case-analysis.
   `path.region`), and compiled out entirely unless the scene declares
   `SCENE_SUBSURFACE`.
 - Everything else (raymarch, scatter, spectral, ODE/curved transport) is unchanged.
+- No `Material` is ever built in GLSL by hand: each object's material function
+  is generated from a JS bundle ([generator.md](generator.md) §5).
 
 ---
 
@@ -115,10 +117,11 @@ whole subsystems away. See [generator.md](generator.md) §3.
 ## The library (`glsl/shapes/`, math only)
 
 Plain functions of a point and some floats — no structs, no `Frame`, no
-`Material`. Ported so far: `sphere`, `room`, `cocktailGlass`, `variety`. The old
-struct-based `glsl/objects/` library is retired to `legacy/` and ported per shape
-as scenes need it. `glsl/objects/computations.glsl` keeps the generic operators
-(`opRepLim`, `smax`, `bBox`, `bCyl`, `cylinderDist`).
+`Material`. Two layers: the always-compiled vocabulary (primitives and the
+`op*` operators, `glsl/shapes/_vocabulary.glsl`) and the catalogue (models,
+fractals, tilings, vendor shapes, varieties), included only when a scene names
+it. [shape-library.md](shape-library.md) is the authority. The old struct-based
+`glsl/objects/` library is gone; what was not ported lives in `legacy/`.
 
 Varieties are the one new kind: authored as an equation `T eqn(T,T,T)` (dual
 numbers), from which the generator emits a four-line gradient evaluator
@@ -129,8 +132,8 @@ into a distance, `varietyShell` thickens a surface into a volume.
 
 ## The spec: eight scenes
 
-Each pins down one thing. All except `variety` are generated from
-`src/scene.js` (variety keeps hand-written GLSL until the variety pass).
+Each pins down one thing. All are generated from `src/scene.js`; the variety
+case is `scenes/variety-barth`.
 
 | scene | pins down |
 |---|---|
@@ -141,35 +144,16 @@ Each pins down one thing. All except `variety` are generated from
 | `subsurface` | the medium walk; nested regions; non-air/non-air interface; `SCENE_SUBSURFACE` |
 | `transform` | rotation + non-uniform scale with no normal fixup (chain rule); a lattice as one object |
 | `sheet` | surface trace; front/back materials; index-matched crossing; image sky |
-| `variety` | equation → sdf; the signed-sdf / abs-at-marcher idiom; surface vs volume as one flag |
+| `variety-barth` | equation → sdf; the signed-sdf / abs-at-marcher idiom; surface vs volume as one flag |
 
 All eight run. `transform` and `glassball` confirmed ~120 fps; `cocktail` matches
 its legacy twin once lighting is equalised (wall albedo drives path length).
 
 ---
 
-## Where we are / next
+## Where we are
 
-1. **Done:** engine rewrite; the eight scenes; `glsl/shapes/` started; `legacy/`
-   holding 52 old scenes + demos (excluded from the build); the **generator**
-   (`js/scenegen/`) with all seven non-variety scenes converted to
-   `src/scene.js` descriptions and their hand-written references retired to
-   git history. Design rules settled: explicit descriptions / formulaic
-   generator, knowledge in presets, authored GLSL references nothing magical
-   (generator.md §5).
-2. **Next: port `legacy/` scene by scene**, non-variety first — each port
-   grows the shapes catalogue and the preset shelf, never core machinery. The
-   eight cover most patterns, but these are unproven and will extend the system:
-   - **varieties at scale** (14 legacy scenes) — mostly covered by `variety`
-   - **tracer hooks** — `indexField` (blackhole ×3, luneburg), ambient fog; clean
-     `#define` contracts, probably easy
-   - **orbit-trap materials** (apollonian, kleinian ×3, honeycomb ×2) — material
-     depends on iteration state; five of these currently don't compile (they write
-     the removed `path.dat.surfDiffuse`)
-   - **cubic scenes** — one polynomial + gradient shared across five objects,
-     hierarchical bounds, a non-uniform stretch
-   - **non-orientable sheets** — a Möbius band has no consistent front; declares
-     one `Surface`, ignores `front`
-
-The camera in every new scene is a rough guess; the author flies each one and
-saves it (see [[pathtracer-working-style]] — framing is a by-eye call).
+Every scene in `scenes/` is generated from a `src/scene.js` description; no
+scene GLSL is hand-written. `legacy/` holds the old scenes and demos that were
+not ported (excluded from the build). Current state and open items:
+[ROADMAP.md](../ROADMAP.md).
