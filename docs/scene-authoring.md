@@ -212,7 +212,7 @@ sees:
 |---|---|---|
 | `sdf:` (group) | `p`, `q`, region names as out params | statements assigning regions |
 | `bound:` | `p`, `q` | one expression |
-| `material:` | `p`, `q`, `inout Vector n` | statements returning a `Material` |
+| `material:` | `p`, `q`, `inout Vector n` | statements returning a `Material` — a last resort, see §6 |
 | `medium:` | `p` | statements returning a `Medium` |
 | field function | takes `vec3 q` | a complete function |
 
@@ -224,7 +224,7 @@ it rotation-invariant, as the transform scene does). On a plain or displaced
 node the two coincide.
 
 Interpolation `${...}` accepts knobs, fields, numbers, `[x,y,z]` vectors,
-material constructors, and nested fragments. It is **required for fields**
+and nested fragments. It is **required for fields**
 (that's how the emitter learns the dependency) and optional for knobs (they
 are global uniforms). To keep folded constants readable in the output, name
 them — `${{latticeHalf}}` (JS shorthand) emits `/*latticeHalf*/vec3(...)`:
@@ -271,18 +271,44 @@ interior field → volume; otherwise surface. Kind does two jobs silently —
 `medium_` carries a real interior only for volume/subsurface, and any
 subsurface material derives `SCENE_SUBSURFACE` (compiling the medium walk in).
 
-A **material field** is an authored body instead — sampled fresh at every hit.
-It writes the struct directly, or calls the legacy `make*` constructors still
-compiled into every shader (retained for authored GLSL and the not-yet-ported
-legacy scenes):
+**A value need not be a constant.** It may be a GLSL expression of the
+object's local point `q`, sampled fresh at every hit — that is all a *material
+field* is ([material-fields.md](material-fields.md)):
 
 ```js
-material: glsl`
-    float h = ${rockHeight}(q);
-    ...
-    return makeGloss(col, 0.02, mix(0.7, 0.32, w));
-`,
+material: gloss({
+    diffuse:   glsl`mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), ${rockTone}(q))`,
+    gloss:     0.02,
+    roughness: glsl`mix(0.70, 0.32, ${rockTone}(q))`,
+}),
 ```
+
+An expression may call the noise and pattern functions in
+`3Materials/fields.glsl` (`fbm`, `veins`, `patches`, ...), a `field()` or a
+function from the scene's `glsl:` block when the computation wants a name, and
+the shape's own data (`faceData`, `cellData`, ... — supplied to any value that
+names it, [shape-data.md](shape-data.md)).
+
+When different parts of the surface are different MATERIALS, `choose` picks one
+by a condition; it is emitted as a plain `if` chain of ordinary bundle bodies:
+
+```js
+material: choose(
+    [glsl`cellData.x > 1.0 - ${lampChance}`, light({emit: glsl`...`})],
+    [glsl`cellData.x < ${metalChance}`,      metal({specular: glsl`...`, roughness: barRough})],
+    gloss({diffuse: glsl`barPaint(cellData)`, gloss: 0.06, roughness: barRough}),   //none of the above
+),
+```
+
+`mixMaterial(a, b, t)` is the random version (material `b` with probability
+`t`), and `js/presets/materialFields.js` is a library of looks built this way:
+marble, wood, rust over any metal, dust on anything
+(`scenes/materialFields` shows them all).
+
+No GLSL builds a material: every object's generated function only sets the
+struct's own fields. A hand-written `material:` body (statements returning a
+`Material`, starting from `defaultMaterial()`) is still accepted as a last
+resort, but no scene needs one.
 
 **Knobs** are live GUI controls, declared at their point of use and usable
 wherever a number goes:
@@ -403,7 +429,8 @@ in `js/presets/` (one file per domain, own index) —
 surface, never the reverse. When a pattern repeats across ports, make it a
 preset — never new core machinery. Named *materials* are ordinary presets
 too — the archetypes (`matte`…`glow`) and their specializations alike, one
-flat space in `js/presets/materials.js` over the `material()` primitive (see
+flat space in `js/presets/materials.js` over the `material()` primitive, and
+the looks that vary over a surface in `js/presets/materialFields.js` (see
 §6, §11).
 
 ## 11 · When you write new GLSL
@@ -416,7 +443,8 @@ The extension contract — what each kind of addition requires:
 | a shared helper file | a `glsl/shapes/` file topped with `//@noshape` | yes — reference it with `uses: [lib.<stem>]`; calling it as a shape is an error |
 | a named material (terracotta, honey, …) or a new archetype | nothing in GLSL — it's *values* | a function returning a bundle in `js/presets/materials.js` — over an archetype (`gloss`, `glass`, …), or over `material()` for a new archetype |
 | a new material *capability* (a field the model lacks) | the field on the `Surface`/`Medium` struct in `material.glsl` + its handling in the tracer | nothing in scenegen — `SURF_FIELDS`/`MEDIUM_FIELDS` are parsed from the struct, so `material({...})` accepts the new field automatically; add an archetype preset if it deserves a name. Genuine model surgery, rare by design |
-| a noise / field function | the function in `3Materials/fields.glsl` (derive its gradient bound in a comment there) | a field preset in `js/presets/fields.js` declaring `{gradBound, range}` — the bound is human math, it cannot be parsed |
+| a look that varies over the surface (rust, marble, …) | nothing in GLSL, unless it needs a new pattern function (next row) | a preset in `js/presets/materialFields.js`: a bundle whose values are expressions of `q`, or a `choose`/`mixMaterial` between bundles |
+| a noise / pattern / field function | the function in `3Materials/fields.glsl` (derive its gradient bound in a comment there, if it will displace) | to DISPLACE with it, a field preset in `js/presets/fields.js` declaring `{gradBound, range}` — the bound is human math, it cannot be parsed. To read it in a material value, nothing |
 | an operator (`op...`) | `glsl/shapes/ops/` (vocabulary, always compiled) | yes — authored bodies see it; to make it a first-class `shape:` modifier, see the next row |
 | a shape modifier | the `op...` as above, its bound effect (and divisor, if distorting) derived in its comment | a short combinator in `js/scenegen/combinators.js` + an `index.js` export — the derivations are human math, *declared* there, never parsed. Recipe: `shape-modifiers.md` §11 |
 | a one-off modifier experiment | nothing — `modifier(base, {expr: glsl\`…\`, bound})` right in the scene | yes, but the declared bound is your promise (`authored-modifiers.md`); promote it per the row above when it earns a name |

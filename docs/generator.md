@@ -363,8 +363,8 @@ Settled in the scene-builder design discussion:
   *many sdfs, one material model*: sdfs are genuinely different CODE (many
   hand-written GLSL files), but a material is a point in the parameter space
   of ONE fixed model — values, not code. So GLSL keeps only the MODEL
-  (`Surface`/`Medium`/`Material` structs + defaults, `absorbFor` — real math,
-  `mixMaterial` — needs `randomFloat`), and every named material is a JS
+  (`Surface`/`Medium`/`Material` structs + defaults, and `absorbFor` — real
+  math), and every named material is a JS
   function returning a bundle of field values. It is ONE FLAT SPACE of presets
   over a single primitive `material({surf, interior})` (the escape hatch, in
   `js/scenegen/`, the analogue of authored `glsl\`\`` for sdfs): the archetypes
@@ -392,18 +392,28 @@ Settled in the scene-builder design discussion:
     merges (`withSurface(gold({roughness: 0.3}), {gloss: 0.9})`). A bundle reused across objects
     is one JS binding emitted per object, stamped `/*name*/` — derived
     repetition, not a sync hazard.
-  - Authored material BODIES may write the struct directly
-    (`m.surf.roughness = mix(...)`) OR call the `make*` constructors, which are
-    RETAINED (legacy) in `material.glsl` — rock's material field and the room
-    preset still call `makeGloss`/`makeLight` today. **The constructors can't
-    leave GLSL yet**: `material.glsl` and `presets.glsl` are engine-global
-    (`#include`d into every shader), `presets.glsl` calls `make*`, and the
-    hand-written variety scene plus a dozen legacy object files
-    (`objects/varieties/*`, `polytopes/`, `environments/roomBox`,
-    `3Materials/fields.glsl`) call them too. So the constructors delete only as
-    part of the legacy port (variety pass + object-library migration), not as
-    a quick edit — the GLSL model reaches "structs + `absorbFor` + `mixMaterial`
-    only" when its last non-JS caller ports.
+  - **A value may be an expression** (December 2026): a `glsl\`\`` fragment of
+    the local point `q`, written straight into the assignment. It may call the
+    noise and pattern functions (`3Materials/fields.glsl`), a `field()`, a
+    scene `glsl:` helper, and the shape's data outputs (`faceData`,
+    `cellData`, ... — the emitter supplies any that a value or condition names,
+    exactly as it supplies `q`). This is all a material field is
+    ([material-fields.md](material-fields.md)).
+  - **`choose([cond, bundle], ..., bundle)`** picks a material by a GLSL bool
+    condition, emitted as a plain `if` chain of ordinary bundle bodies. A
+    branch may be another `choose`, and may have an interior — then `medium_`
+    is emitted as `return material_<name>(p, n).interior;`, so it cannot
+    disagree with `material_` about which branch holds. A random condition is
+    the stochastic mix: `mixMaterial(a, b, t)` (a preset, in
+    `js/presets/materialFields.js`) is `choose` on `randomFloat() < t`.
+  - **The GLSL constructors are gone** (December 2026). `make*`, the GLSL
+    named looks (`presets.glsl`), the GLSL material fields and the GLSL
+    `mixMaterial` were deleted once the room, the scenes with computed
+    materials and the field library were written as bundles. The model reached
+    what this section set out: `material.glsl` is the structs, their defaults
+    and `absorbFor`; `fields.glsl` is noise and patterns. An authored
+    `material:` body is still accepted (statements returning a `Material`,
+    from `defaultMaterial()`), as a last resort no scene uses.
 - **Curved-light media.** A medium is an OBJECT whose interior `ior` is a
   position-varying `glsl\`\`` field (not a scene key). The emitter derives the
   per-region hooks (`isMedium`, `indexFieldOf`, `SCENE_HAS_MEDIA`) and force-marches
@@ -414,10 +424,9 @@ Settled in the scene-builder design discussion:
   `scene()` rejects unknown top-level keys so it stays held.
 
 Built since: the presets API (`js/presets/` — `room()`, `sphereLight()`, the
-field presets, and every named material as a flat space of bundle-presets over
-`material()`). Still open, deliberately: the variety builder (§6 — design it
-against the 14 legacy variety scenes, carefully), which is also when the GLSL
-`make*` constructors finally delete. Annotation grammar is now just `//@shape`
+field presets, every named material as a flat space of bundle-presets over
+`material()`, and the material fields). Still open, deliberately: the variety
+builder (§6 — design it against the 14 legacy variety scenes, carefully). Annotation grammar is now just `//@shape`
 and `//@noshape`.
 
 ---

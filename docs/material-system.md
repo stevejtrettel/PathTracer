@@ -1,20 +1,62 @@
-# The material system: a concrete plan
+# The material system
 
-A ground-up rethink of the naive material model. Phase 1 is the **mechanism**
-— the event tree and the Surface/Medium split — chosen to span the widest
-range of physically-correct-looking effects while staying categorical.
-Naming, constructors, and presets are consequences and come later (§7).
-Companions: [material-fields.md](material-fields.md),
-[curved-light-blackhole.md](curved-light-blackhole.md).
-Status: **implemented** (July 2026, checkpoint 3587709) — Surface/Medium
-structs, the event tree, the medium walk, constructors, presets, and the
-fields layer are all live in `glsl/tracer/3Materials/`. This doc is the
-design record; the code is the source of truth.
+The design of the material model: the Surface/Medium split, the event tree,
+one microfacet per event, and the interior walk. Written in July 2026 as a
+plan, executed that month (checkpoint 3587709), and kept as the design record.
+The code is the source of truth; **the section just below says where the code
+now differs from the plan.**
 
-> **December 2026: the coat tier and thin film were removed.** Everything below
-> about `coat`, `coatRoughness`, `film` and `filmIOR` (idea 4, the COAT row of
-> the event tree, the thin-film extension) is history. A lacquer is now a
-> layer of glass: a body nested in a clear shell (`scenes/bottleTorusClearcoat`).
+Companions: [material-fields.md](material-fields.md) (materials that vary over
+a surface), [generator.md](generator.md) §5 (how a scene's material becomes
+GLSL), [curved-light-blackhole.md](curved-light-blackhole.md).
+
+## As built (December 2026)
+
+What a reader needs to know before the plan below:
+
+- **The model is two structs**, in `glsl/tracer/3Materials/material.glsl`:
+
+  ```glsl
+  struct Surface{ vec3 diffuse, specular, emit, transmitTint;
+                  float roughness, gloss, transmit; };
+  struct Medium { float ior; vec3 absorb, emit;
+                  float mfp, blur, scatterAtSurface; };
+  struct Material{ Surface surf; Medium interior; };
+  ```
+
+  That file holds the structs, their defaults and `absorbFor`, and nothing else.
+- **Materials are defined only in JS**, as bundles of values for those fields,
+  and emitted as `defaultMaterial()` + assignments (generator.md §5). The GLSL
+  constructors (`makeMatte` … `makeLight`, `withCoat`), the GLSL named looks
+  (`presets.glsl`) and the GLSL material fields that §7 and §9 mention were
+  ported to JS presets and deleted. Named materials: `js/presets/materials.js`;
+  varying looks: `js/presets/materialFields.js`.
+- **The event tree has three tiers**: specular, transmit, diffuse. **The coat
+  tier was removed**, and with it `coat` and `coatRoughness`. A lacquer is a
+  layer of glass: a body nested in a clear shell (`scenes/bottleTorusClearcoat`),
+  which gets the interfaces right from inside and under liquid, where the lobe
+  did not.
+- **Thin film was removed** (`film`, `filmIOR`): it was built after this plan,
+  as the "future drop-in" of §3.
+- **`scatterAtSurface`** (was `surfaceBlur`) is one extra scatter as light
+  enters a walk: a scattering skin over a deep-coloured body, thin enough that
+  light scatters in it at most once. Written up in `6Trace/mediumWalk.glsl`.
+- **`Material` has no `render` flag.** It lives on the hit data, set false only
+  for a landing no object claims.
+- **Interfaces are classified, not set by hand.** `interaction.glsl` and its
+  `setObjectInAir` / `setMaterialInterface` / `applyMaterial` wrappers (§9) are
+  gone; `5Scene/scene.glsl` works out both sides of every interface from the
+  objects' sdfs ([scene-system.md](scene-system.md)).
+- **One sampling weight exists**, against §1's "no weights anywhere": a diffuse
+  bounce may aim at a sphere light (`3Materials/aimLights.glsl`), with a toggle
+  on the Render tab.
+- Everything else below stands as written: the microfacet (§4), multi-bounce
+  specular (§6b), the interior walk with Fresnel at the boundary (§5), the
+  ambient medium.
+
+---
+
+## The plan (July 2026)
 
 > TL;DR — four ideas, in dependency order:
 > **(1) One microfacet per event**: roughness = jitter the normal once,
@@ -82,7 +124,7 @@ struct Surface {                  // consumed AT an interface, per event
     float roughness;              // microfacet jitter — shared by ALL base lobes
     float transmit;               // fraction of non-reflected light that crosses
     vec3  transmitTint;           // tint on crossing (white; for THIN surfaces — lampshades)
-    float coat;                   // 0 = none, 1 = full clearcoat (fixed n=1.5)
+    float coat;                   // (removed Dec 2026, with coatRoughness)
     float coatRoughness;
     vec3  emit;
 };

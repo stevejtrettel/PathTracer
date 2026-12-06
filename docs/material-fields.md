@@ -1,138 +1,141 @@
 # Material fields
 
-How material data stops being a constant and becomes a *field* — a function of
-position (and, for free, wavelength) supplied by the scene. Companion to
-[curved-light-blackhole.md](curved-light-blackhole.md), whose `indexField` was
-the first field in this family.
+How a material stops being a constant and becomes a *field*: something that
+varies over the surface of an object. As built, December 2026. (This file
+replaces an older note describing the pre-rewrite `applyMaterial` idiom; git
+history has it.)
 
-> TL;DR — two mechanisms, both scene-owned, both zero-cost when unused:
-> **(1) surface fields**: in `setData_Objects`, sample a `Material` at the hit
-> point and hand it to `applyMaterial(path, mat)`
-> (now `setData_Scene` in [scene.glsl](../glsl/tracer/5Scene/scene.glsl)) — every
-> field of `Material` (albedo, roughness, specularity, emission, IOR…) can vary
-> over the surface. **(2) volume fields**: `indexField(p)` + the bounded-medium
-> contract, exactly as before, except the `return 1.;` boilerplate is gone —
-> the engine supplies that default; a medium scene `#define SCENE_INDEX_FIELD`s
-> above its real one. Demo: [scenes/luneburg](../scenes/luneburg) (the original
-> `scenes/marble` demo was retired in the materials overhaul).
+Companions: [material-system.md](material-system.md) (the model),
+[scene-authoring.md](scene-authoring.md) §6 (how a scene writes a material),
+[shape-data.md](shape-data.md) (the shape's own data),
+[curved-light-scenegen.md](curved-light-scenegen.md) (the one *volume* field).
 
-## The taxonomy
+---
 
-Material data divides by *where the tracer consumes it*:
+## The one idea
 
-- **Surface data** — consumed once, at a hit point: `diffuseColor`,
-  `specularColor`, `roughness`, `surfaceEmit`, the scatter chances, the
-  interface `IOR`. Making these spatial is cheap and exact: sample the field at
-  the hit and run the ordinary machinery on the sampled values.
+A material is defined in JS, as a bundle of values for the model's fields
+(`diffuse`, `roughness`, `absorb`, ...). **A value does not have to be a
+constant.** It may be a short GLSL expression of the object's local point `q`:
 
-- **Volume data** — consumed *along a segment*: the refractive index `n(x)`,
-  absorption, volume emission, scatter density. A single sample cannot
-  represent a varying field; it must be **integrated**. `indexField` is our
-  one volume field so far, and it needed its own integrator
-  ([odeMarch.glsl](../glsl/tracer/6Trace/odeMarch.glsl)). Spatially varying
-  absorption/scatter would be the next member (per-step Beer accumulation or
-  Woodcock tracking) — designed-for but not built.
+```js
+material: gloss({
+    diffuse:   glsl`mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q))`,
+    gloss:     0.03,
+    roughness: 0.55,
+})
+```
 
-**Wavelength is an orthogonal axis, not a third kind.** Under spectral
-dispersion every ray carries a global `waveLength`
-([spectral.glsl](../glsl/tracer/1Setup/spectral.glsl)); any scene-written field
-function may read it. A wavelength-dependent albedo needs no new machinery —
-the hero-wavelength accumulation already integrates the spectrum.
-
-## Surface fields: `applyMaterial`
-
-The scene's `setData_Objects` already runs at the hit point with full path
-state — it is the natural (and, in GLSL, the *only* clean) place to vary a
-material: there are no function pointers, so "attach a color function to this
-object" cannot be expressed in the object API without macro contortions, and a
-macro hook would be type-level when variation is naturally per-instance.
-
-Instead the pattern is a **followup**: let the standard `setData` do geometry
-and the flat base material, then resample and reapply:
+The generator writes that expression straight into the object's material
+function, so it is sampled fresh at every hit:
 
 ```glsl
-void setData_Objects(inout Path path){
-    setData(path, ball);
-    if( at(path.tv, ball) ){
-        vec3 p = toLocal(ball.frame, path.tv.pos);   // local: pattern rides with the object
-        Material m = ball.mat;
-        m.diffuseColor = grainColor(p);
-        m.roughness    = grainRough(p);
-        applyMaterial(path, m);
-    }
+Material material_rock(vec3 p, inout Vector n){
+    vec3 q = p - ROCK_P;
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
+    m.surf.roughness = 0.55;
+    m.surf.gloss     = 0.03;
+    return m;
 }
 ```
 
-`applyMaterial(path, mat)` re-runs `setObjectInAir` with the freshly sampled
-material and the normal/side the standard `setData` already computed — so
-two-sidedness, the flipped normal, IOR ratios, dispersion (`iorAt`), and the
-volume handoff (`refractAbsorb` etc.) all stay in engine code. The scene never
-touches `LocalData` fields directly (the fragile pre-`applyMaterial` version of
-this pattern — overriding `path.dat.surfDiffuse` by hand — knew too much about
-which field which ray type reads).
+That is the whole mechanism. Nothing builds a material in GLSL: the generated
+function only ever sets the struct's own fields.
 
-Two conventions:
+`q` is the object's own local frame, so a pattern rides the object when it is
+moved, rotated or scaled.
 
-- **Sample in local coordinates** (`toLocal(obj.frame, path.tv.pos)`) so the
-  pattern moves/scales with the object. Use world position deliberately when
-  the pattern should be pinned to the world instead.
-- **Start from `obj.mat`** and override only what varies — the base material
-  keeps carrying everything you didn't make spatial.
+## What a value may read
 
-Implementation notes: `setObjectInAir` records `dat.side` (−1 inside, +1
-outside — same convention as `setSurfaceInMat`; the field existed but was never
-written before this). `applyMaterial` recovers the geometric normal from the
-stored back-facing one and calls `setObjectInAir` again. It covers the
-object-in-air case; multi-material objects (glass shells, liquids) build their
-interfaces with `setMaterialInterface` directly in their custom `setData`s and
-can resample the same way before calling it — a dedicated helper can be added
-if a scene ever wants a varying material *behind* an interface.
+- **`q`**, the local point.
+- **Knobs**, by interpolation (`${polish}`) or by name. They are uniforms.
+- **The math library** in `glsl/tracer/3Materials/fields.glsl`, which holds
+  only pure functions of a point:
+  - noise: `fbm`, `fbm2`, `valueNoise`, `worley`, `worleyEdge`, `fieldWarp`
+  - patterns, each a mask in [0,1]: `veins`, `rings`, `patches`, `speckle`,
+    `drainage`, `damascusBands`
+- **A named function declared in the scene**, when the computation is more
+  than one expression or is read by several values. Two forms, both existing
+  scene features:
+  - a `field()` for a `float` of `q` (the rock's `rockTone`, read by both its
+    colour and its roughness)
+  - a function in the scene's `glsl:` block for anything else (a colour, or
+    something that takes the shape's data: `cubeGrid`'s `barPalette`)
+- **The shape's own data** (`faceData`, `cellData`, `orbitTrapData`, ...). A
+  value or condition that names one gets it supplied, with the object's own
+  parameters baked in. See [shape-data.md](shape-data.md).
 
-## Volume fields: the scene-hook contract
+A sub-expression used by several values is written out in each. It is evaluated
+once per hit, not once per march step, so the cost is small; give it a name
+(above) when it is long.
 
-`indexField` established the pattern: an **optional scene-supplied function
-with an engine default**, consumed by the tracer. Previously the default lived
-as boilerplate in every scene (`float indexField(vec3 p){ return 1.; }` ×
-~50 files). Now the engine owns the default, guarded the same way
-`IN_MEDIUM_REGION` always was:
+## Choosing between materials
 
-```glsl
-// in odeMarch.glsl (compiled after the scene chunk — include order is what
-// makes scene-defined hooks visible to the tracer)
-#ifndef SCENE_INDEX_FIELD
-float indexField(vec3 p){ return 1.; }
-#endif
+When different parts of a surface are different *materials*, not one material
+with varying values, use `choose`:
+
+```js
+material: choose(
+    [glsl`faceData == ROOM_CEILING`, light({emit: glsl`${roomLight}*vec3(1.0)`})],
+    [glsl`faceData == ROOM_FLOOR`,   matte({diffuse: floorColor})],
+    matte({diffuse: wallColor}),              //the last one: none of the above
+)
 ```
 
-A scene with no medium says nothing. A medium scene announces its field:
+Each condition is a GLSL bool expression; the first that holds picks its
+material. It is emitted as a plain `if` chain, each branch one ordinary block of
+assignments. A branch may itself be a `choose`, and may have an interior (glass,
+subsurface): the object's `medium_` function reads the interior off whichever
+material was chosen. A branch may not be a curved-light medium.
 
-```glsl
-#define SCENE_INDEX_FIELD
-float indexField(vec3 p){ ... }               // the smooth field
-#define IN_MEDIUM_REGION(p) inLens(p)         // bounded media only (see below)
-```
+### Stochastic mixtures
 
-The full bounded-medium contract (smooth field continued past the wall, the
-geometric gate, the dynamic-IOR wall) is unchanged — see
-[curved-light-blackhole.md](curved-light-blackhole.md).
+A condition may be random. `mixMaterial(a, b, t)` is `choose` with the condition
+`randomFloat() < t`: the hit is material `b` with probability `t`, else `a`.
+The probability *is* the coverage fraction, so the blend is energy-correct with
+no weights, and accumulation converges the edge smoothly. With `t` a pattern
+mask this gives rust eating a metal, dust settling on anything, flecks of real
+gold in lapis.
 
-### The hook family
+## The library of looks
 
-All scene-supplied hooks the tracer knows about, in one place:
+`js/presets/materialFields.js` holds named varying looks, each a preset
+returning a bundle or a choice:
 
-| hook | kind | default | opt-in |
-|---|---|---|---|
-| `indexField(vec3 p)` | volume (integrated by `odeMarch`) | `1.` (no medium) | `#define SCENE_INDEX_FIELD` + definition |
-| `IN_MEDIUM_REGION(p)` | gate for bounded media | `true` (unbounded) | `#define IN_MEDIUM_REGION(p) …` |
+| preset | what it is |
+|---|---|
+| `marbleField({freq, polish})` | ivory stone, rough slate veins |
+| `woodField({tone})` | ring-darkened grain |
+| `graniteField()` | mottled greys with dark flecks |
+| `lapisField()` | blue stone flecked with gold |
+| `agateField()` | banded translucent stone (varies the interior's `absorb`) |
+| `damascusField()` | forge-folded bands of two steels |
+| `rustField({metal, weathering})` | a rust crust over any metal |
+| `patinaField({metal, weathering})` | verdigris over copper or bronze |
+| `lavaField({heat})` | dark crust, molten light in the cracks (varies `emit`) |
+| `smudgeField({ior})` | glass with smudges (varies only `roughness`) |
+| `dustField({base, amount})` | dust on upward faces of any base |
+| `snowCapField({base, amount})` | porcelain snow on top of any base |
+| `lichenField({base})` | two crusts at different scales |
+| `planetField({radius})` | ocean, continents, polar ice |
 
-Future volume fields (`absorbField`, `emitField`, `scatterField`) should join
-this table with the same shape: engine default under `#ifndef SCENE_…`, scene
-defines the macro plus the function. Adding a hook never touches existing
-scenes.
+`scenes/materialFields` shows every one on a sphere, and is their test: nothing
+else in the gallery uses them.
 
-## What deliberately did not change
+## Adding one
 
-`Material`, `Path`, `LocalData` layout (only the dead `side` field is now
-written), `scatterPath`, `updatePath`, the object API macros, and every
-multi-material `setData`. Scenes that use no fields compile to byte-identical
-shaders (the sweep was verified with a full before/after render-test pass).
+- **A new pattern** (math): a function in `fields.glsl`, beside the others.
+- **A new look**: a preset in `materialFields.js` over the archetypes in
+  `materials.js`. Nothing in GLSL and nothing in the generator.
+
+## Volume fields
+
+Everything above is sampled once, at a hit. Data consumed *along* a ray is a
+different problem, and exactly one such field exists: a refractive index that
+varies with position, which the ODE marcher integrates
+([curved-light-scenegen.md](curved-light-scenegen.md)). An interior's other
+values (`absorb`, `mfp`, `blur`) may be written as expressions of `q`, but the
+tracer reads them once, where the ray enters, and holds them for the whole
+segment or walk. They vary over the *surface* of the object, not through its
+depth.
