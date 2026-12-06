@@ -220,6 +220,12 @@ function localsFor(text, r){
     return qL + data.map(d => `    ${d.type} ${d.inject} = ${d.call};\n`).join('');
 }
 
+//an interior read off the material function itself: for a material whose
+//body the emitter cannot split into Surface and Medium halves (a choice, a
+//hand-written body). medium_ then cannot disagree with material_.
+const mediumFromMaterial = (medName, matName) =>
+    `Medium ${medName}(vec3 p){\n    Vector n = Vector(p, vec3(0.0));\n    return ${matName}(p, n).interior;\n}`;
+
 function materialFns(r){
     const matName = `material_${r.name}`;
     const medName = `medium_${r.name}`;
@@ -254,7 +260,7 @@ function materialFns(r){
         //medium_ can never disagree with material_ about which branch holds
         const hasInterior = choiceLeaves(r.material).some(m => Object.keys(m.interior).length > 0);
         const medFn = hasInterior
-            ? `Medium ${medName}(vec3 p){\n    Vector n = Vector(p, vec3(0.0));\n    return ${matName}(p, n).interior;\n}`
+            ? mediumFromMaterial(medName, matName)
             : `Medium ${medName}(vec3 p){ return defaultMedium(); }`;
         return comment
              + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}\n`
@@ -286,20 +292,18 @@ function materialFns(r){
              + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}`;
     }
 
-    //a FIELD: an authored body. In scope: p (world), q (local), n, plus any
-    //shape-data output the body reads (<name>Data), injected with the object's
-    //consts baked in (docs/shape-data.md). q is emitted whenever the body reads q
-    //OR a data output is injected (the data call reads q).
+    //a HAND-WRITTEN body: the material function itself, the form every other
+    //kind of material is generated into. In scope: p (world), q (local), n,
+    //plus any shape-data output the body reads (<name>Data), supplied with the
+    //object's consts baked in (docs/shape-data.md). Its interior is whatever
+    //it sets on m.interior — medium_ reads it off this same function.
     const body  = bodyText(m);
     const data  = (r.dataOutputs ?? []).filter(d => new RegExp(`\\b${d.inject}\\b`).test(body));
     const qL    = (/\bq\b/.test(body) || data.length) ? `    vec3 q = ${r.localPoint};\n` : '';
     const dataL = data.map(d => `    ${d.type} ${d.inject} = ${d.call};\n`).join('');
     const matFn = `${comment}Material ${matName}(vec3 p, inout Vector n){\n${qL}${dataL}${indent(body, 4)}\n}`;
 
-    if(!r.medium){
-        return matFn + `\nMedium ${medName}(vec3 p){ return defaultMedium(); }`;
-    }
-    return matFn + `\nMedium ${medName}(vec3 p){\n${indent(bodyText(r.medium), 4)}\n}`;
+    return matFn + '\n' + mediumFromMaterial(medName, matName);
 }
 
 function materialsSection(regions){

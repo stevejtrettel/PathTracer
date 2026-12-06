@@ -128,7 +128,14 @@ export default [
             return m;
         `})]}),
      check: (c, s) => has(c, 'bool insideOf(int id, vec3 p)')
-                   ?? ((s.defines ?? []).includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE define')},
+                   ?? ((s.defines ?? []).includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE define')
+                   //its interior is read off the body: no second copy to write
+                   ?? has(c, 'return material_w(p, n).interior;')},
+    //the separate medium: body is gone; say where the interior goes now
+    {name: 'a separate medium: body', build: () => scene({objects: [object('w', {
+        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
+        material: glsl`return defaultMaterial();`, medium: glsl`return defaultMedium();`})]}),
+     throws: /there is no separate medium: any more/},
 
     //---- a modifier's const beside a shape parameter's -------------------
     //carve's SEED and cubeGrid's seed both claimed CG_SEED: declared twice
