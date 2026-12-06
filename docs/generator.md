@@ -411,9 +411,14 @@ Settled in the scene-builder design discussion:
     `mixMaterial` were deleted once the room, the scenes with computed
     materials and the field library were written as bundles. The model reached
     what this section set out: `material.glsl` is the structs, their defaults
-    and `absorbFor`; `fields.glsl` is noise and patterns. An authored
-    `material:` body is still accepted (statements returning a `Material`,
-    from `defaultMaterial()`), as a last resort no scene uses.
+    and `absorbFor`; `fields.glsl` is noise and patterns.
+  - **The hand-written body is the basic form.** `material: glsl\`...\`` —
+    statements returning a `Material`, from `defaultMaterial()` — is the
+    material function itself, which the emitter names and places, supplying
+    `q` and shape data. A bundle is that body generated one assignment per
+    value, and `choose` is it with an `if` chain: both are specializations of
+    the hand-written form, kept because the emitter can read them (kind,
+    interior, lights) where it can only pattern-match authored text.
 - **Curved-light media.** A medium is an OBJECT whose interior `ior` is a
   position-varying `glsl\`\`` field (not a scene key). The emitter derives the
   per-region hooks (`isMedium`, `indexFieldOf`, `SCENE_HAS_MEDIA`) and force-marches
