@@ -70,6 +70,14 @@ export default {
     glass:         one(ball, () => glass({absorb: CLEAR, ior: 1.5})),
     glassAnalytic: one(() => lib.sphere({radius: 1.0}), () => glass({absorb: CLEAR, ior: 1.5})),
     diamond:       one(ball, () => glass({absorb: CLEAR, ior: 2.4})),
+    //a material function written by hand: its interior (the ior the exit
+    //needs) is read off the body, not written a second time
+    handWritten:   one(ball, () => glsl`
+        Material m = defaultMaterial();
+        m.surf.transmit = 1.0;
+        m.interior.ior  = 1.5;
+        return m;
+    `),
     roughGlass:    one(ball, () => material({surf: {transmit: 1.0, roughness: 0.4}, interior: {ior: 1.5}})),
     frosted:       one(ball, () => glass({absorb: CLEAR, ior: 1.5, transmit: 0.5})),
     frostedCube:   one(() => lib.box({halfSize: [0.7, 0.7, 0.7]}), () => glass({absorb: CLEAR, ior: 1.5, transmit: 0.5})),

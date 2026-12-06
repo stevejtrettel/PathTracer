@@ -45,10 +45,20 @@ function checkUses(name, uses){
 }
 
 
-const OBJECT_KEYS = new Set(['at', 'scale', 'rotate', 'shape', 'material', 'medium', 'bound', 'uses', 'comment', 'nestedIn']);
+const OBJECT_KEYS = new Set(['at', 'scale', 'rotate', 'shape', 'material', 'bound', 'uses', 'comment', 'nestedIn']);
+
+//medium: was a second body, for the interior of a hand-written material. A
+//material now supplies its own interior, so say where it went
+function checkNoMedium(where, spec){
+    if('medium' in spec){
+        throw new Error(`scenegen: ${where}: there is no separate medium: any more — a material supplies its `
+            + `own interior (a bundle's interior fields, or m.interior.* in a hand-written body)`);
+    }
+}
 
 export function object(name, spec){
     checkName('object', name);
+    checkNoMedium(`object('${name}')`, spec);
     for(const key of Object.keys(spec)){
         if(!OBJECT_KEYS.has(key)){
             throw new Error(`scenegen: object('${name}'): unknown key '${key}' (have: ${[...OBJECT_KEYS].join(', ')})`);
@@ -64,7 +74,7 @@ export function object(name, spec){
 
 
 const GROUP_KEYS  = new Set(['at', 'sdf', 'consts', 'regions', 'bound', 'uses', 'comment']);
-const REGION_KEYS = new Set(['material', 'medium', 'comment', 'nestedIn']);
+const REGION_KEYS = new Set(['material', 'comment', 'nestedIn']);
 
 //one AUTHORED evaluation feeding several region slots (+ the shared bound):
 //the sdf body assigns each region name directly, with q (local) in scope and
@@ -88,6 +98,7 @@ export function group(name, spec){
     }
     for(const [rname, region] of Object.entries(spec.regions)){
         checkName(`group('${name}') region`, rname);
+        checkNoMedium(`group('${name}').${rname}`, region);
         for(const key of Object.keys(region)){
             if(!REGION_KEYS.has(key)){
                 throw new Error(`scenegen: group('${name}').${rname}: unknown key '${key}' (have: ${[...REGION_KEYS].join(', ')})`);

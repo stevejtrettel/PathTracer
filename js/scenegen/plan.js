@@ -359,31 +359,24 @@ function buildChain(node, c){
 //rotate/scale), `toLocal_<name>(p)` for a transformed one. A domain fold
 //does NOT change it: materials read the UNFOLDED point (docs/shape-modifiers.md).
 function makeRegion(name, spec, localPoint){
-    //a bundle DERIVES its medium — an explicit medium: goes with an authored
-    //material body, never with a bundle (one source of truth per material)
-    if((isMat(spec.material) || isChoice(spec.material)) && spec.medium){
-        throw new Error(`scenegen: '${name}': a bundle material derives its own medium — `
-            + `remove medium: (authored material bodies may still pair with an authored medium)`);
-    }
     return {
         name, NAME: name.toUpperCase(), localPoint, sheet: false,
         material: spec.material,
-        medium:   spec.medium ?? null,
         comment:  spec.comment ?? null,
         nestedIn: spec.nestedIn ?? null,
         scatters: isChoice(spec.material) ? choiceLeaves(spec.material).some(m => matKind(m) === 'subsurface')
                 : isMat(spec.material) ? matKind(spec.material) === 'subsurface'
-                                       : authoredScatters(spec.material, spec.medium),
+                                       : authoredScatters(spec.material),
     };
 }
 
-//does an AUTHORED material/medium body give its region a scattering interior?
+//does a HAND-WRITTEN material body give its region a scattering interior?
 //A bundle says so structurally (matKind); authored GLSL can only be read, for
 //an mfp assignment. Missing it compiled the medium walk out of the shader, so
 //the interior silently became clear glass.
 const SCATTERING_GLSL = /\.mfp\s*=[^=]/;
-function authoredScatters(material, medium){
-    return [material, medium].some(x => isGlsl(x) && SCATTERING_GLSL.test(resolveGlsl(x)));
+function authoredScatters(material){
+    return isGlsl(material) && SCATTERING_GLSL.test(resolveGlsl(material));
 }
 
 
@@ -502,8 +495,8 @@ function planObject(node, forceMarch, seenFns){
     //(node.comment belongs to the sdf; region comments come from group specs)
     const region = (node.__node === 'sheet')
         ? {name, NAME, localPoint: local, sheet: true, front: node.front, back: node.back,
-           medium: null, comment: null, nestedIn: null, scatters: false}
-        : makeRegion(name, {material: node.material, medium: node.medium, nestedIn: node.nestedIn}, local);
+           comment: null, nestedIn: null, scatters: false}
+        : makeRegion(name, {material: node.material, nestedIn: node.nestedIn}, local);
 
     //shape-data outputs available to this region's material: <name>Data injected
     //with the object's own consts baked in (docs/shape-data.md). The call reads q
