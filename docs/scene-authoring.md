@@ -212,7 +212,7 @@ sees:
 |---|---|---|
 | `sdf:` (group) | `p`, `q`, region names as out params | statements assigning regions |
 | `bound:` | `p`, `q` | one expression |
-| `material:` | `p`, `q`, `inout Vector n` | statements returning a `Material` — a last resort, see §6 |
+| `material:` | `p`, `q`, `inout Vector n` | statements returning a `Material` — the basic form, see §6 |
 | `medium:` | `p` | statements returning a `Medium` |
 | field function | takes `vec3 q` | a complete function |
 
@@ -305,10 +305,24 @@ material: choose(
 marble, wood, rust over any metal, dust on anything
 (`scenes/materialFields` shows them all).
 
-No GLSL builds a material: every object's generated function only sets the
-struct's own fields. A hand-written `material:` body (statements returning a
-`Material`, starting from `defaultMaterial()`) is still accepted as a last
-resort, but no scene needs one.
+**The basic form underneath all of this is the material function itself.**
+Every object ends up with one GLSL function, `material_<name>`, that returns a
+`Material`, and you may always write its body by hand:
+
+```js
+material: glsl`
+    Material m = defaultMaterial();
+    m.surf.diffuse   = someColour(q);
+    m.surf.roughness = 0.3;
+    return m;
+`,
+```
+
+The generator names it, places it, and supplies `q` and any shape data the
+body reads. A bundle is that same body written for you, one assignment per
+value; `choose` is that same body with an `if` chain. Reach for the hand-written
+form when a material is easier to say as code than as values. (If its interior
+is not air, give the interior too, as a `medium:` body returning a `Medium`.)
 
 **Knobs** are live GUI controls, declared at their point of use and usable
 wherever a number goes:
