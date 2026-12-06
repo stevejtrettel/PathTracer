@@ -9,27 +9,31 @@
 //=====================================================================
 
 import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {sphereLight} from '../../../js/presets/index.js';
+import {sphereLight, gloss} from '../../../js/presets/index.js';
 
 
 const morph = knob('morph', {label: 'Morph (inversion r²)', min: 0.9, max: 1.3, step: 0.001, value: 1.2});
 
 
 export default scene({
+
+    //the palette: a white/red base with cyan accents carved out by the orbit trap
+    glsl: [glsl`
+        vec3 trapColor(vec4 trap){
+            float c0   = pow(clamp(trap.w, 0.0, 1.0), 2.0);
+            vec3  col1 = mix(vec3(1.0), vec3(0.4, 0.0, 0.0), clamp(3.5*trap.y, 0.0, 1.0));
+            vec3  col0 = c0 * vec3(0.0, 1.0, 1.0);
+            return clamp(col1 - col0, 0.0, 1.0);
+        }
+    `],
+
     objects: [
 
         object('gasket', {
             at:    [0.0, 0.0, 0.0],
             shape: lib.apollonian({r2: morph}),
-            //orbitTrapData is injected (the shape exposes it); the palette is ours
-            //— a white/red base with cyan accents carved out by the trap
-            material: glsl`
-                float c0   = pow(clamp(orbitTrapData.w, 0.0, 1.0), 2.0);
-                vec3  col1 = mix(vec3(1.0), vec3(0.4, 0.0, 0.0), clamp(3.5*orbitTrapData.y, 0.0, 1.0));
-                vec3  col0 = c0 * vec3(0.0, 1.0, 1.0);
-                vec3  c    = clamp(col1 - col0, 0.0, 1.0);
-                return makeGloss(c, 0.15, 0.1);
-            `,
+            //orbitTrapData is the shape's own data, supplied because this names it
+            material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.1}),
         }),
 
         sphereLight({at: [-3.4, 0.56, -2.0], radius: 0.6, color: [1.0, 0.9, 0.7], power: 24}),

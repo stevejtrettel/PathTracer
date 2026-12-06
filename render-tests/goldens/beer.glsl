@@ -239,11 +239,11 @@ Material material_cup(vec3 p, inout Vector n){
 Medium medium_drink(vec3 p){
     Medium m = defaultMedium();
     vec3 q = p - BEER_P;
-    m.ior         = 1.2;
-    m.absorb      = 2.5*vec3(0.03, 0.15, 0.9);
-    m.mfp         = 0.1*(1.0 + 3.0*exp(-pow(abs((q.y - 1.53846154)/0.4), 10.0)));
-    m.blur        = foam(q);
-    m.surfaceBlur = foam(q);
+    m.ior              = 1.2;
+    m.absorb           = 2.5*vec3(0.03, 0.15, 0.9);
+    m.mfp              = 0.1*(1.0 + 3.0*exp(-pow(abs((q.y - 1.53846154)/0.4), 10.0)));
+    m.blur             = foam(q);
+    m.scatterAtSurface = foam(q);
     return m;
 }
 Material material_drink(vec3 p, inout Vector n){
@@ -265,11 +265,29 @@ Medium   medium_light  (vec3 p){ return defaultMedium(); }
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, ROOM_HALFSIZE);
-    if(faceData == ROOM_CEILING){ return makeLight(vec3(1.0), roomLight); }
-    if(faceData == ROOM_FLOOR)  { return makeMatte(floorColor); }
-    if(faceData == ROOM_LEFT)   { return makeMatte(warmColor); }
-    if(faceData == ROOM_RIGHT)  { return makeMatte(coolColor); }
-    return makeMatte(wallColor);
+    if(faceData == ROOM_CEILING){
+        Material m = defaultMaterial();      //light
+        m.surf.emit = roomLight*vec3(1.0);
+        return m;
+    }
+    if(faceData == ROOM_FLOOR){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = floorColor;
+        return m;
+    }
+    if(faceData == ROOM_LEFT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = warmColor;
+        return m;
+    }
+    if(faceData == ROOM_RIGHT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = coolColor;
+        return m;
+    }
+    Material m = defaultMaterial();      //matte
+    m.surf.diffuse = wallColor;
+    return m;
 }
 Medium medium_room(vec3 p){ return defaultMedium(); }
 

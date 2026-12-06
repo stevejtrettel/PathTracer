@@ -19,7 +19,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   subtract/carve/accrete/displace` + the authored `modifier()` escape hatch.
   (`docs/shape-modifiers.md` §10.5 as-built, `docs/authored-modifiers.md`)
 - **Materials as JS value bundles.** Vocabulary in `glsl/tracer/3Materials/`, named
-  materials in `js/presets/materials.js`; Surface+Medium structs, coat/microfacet
+  materials in `js/presets/materials.js`; Surface+Medium structs, microfacet
   scatter tree, pure-Fresnel glass, material data as fields. (`docs/material-system.md`,
   `docs/material-fields.md`)
 - **Marching.** Over-relaxed sphere tracing + adaptive cone epsilon only; per-scene

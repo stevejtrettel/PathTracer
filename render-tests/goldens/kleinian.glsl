@@ -107,6 +107,12 @@ vec3 kleinianOrbitTrapData(vec3 q, float kleinR, float kleinI, int iterations, v
 }
 
 
+vec3 trapColor(vec3 trap){
+    float t = clamp(0.5 + 0.5*trap.y, 0.0, 1.0);
+    return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
+}
+
+
 //--- the objects, in declaration order (= containment priority, inner to outer)
 const int ID_KLEIN = 0;
 const int ID_LIGHT = 1;
@@ -169,11 +175,13 @@ Vector normal_light(vec3 p){
 Material material_klein(vec3 p, inout Vector n){
     vec3 q = p - KLEIN_P;
     vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, KLEIN_OFFSET, KLEIN_BOX, KLEIN_INVERSIONCENTER, KLEIN_INVERSIONRADIUS, KLEIN_SIZE, KLEIN_FOLD);
-    float t = clamp(0.5 + 0.5*orbitTrapData.y, 0.0, 1.0);
-    vec3  c = 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
-    return makeGloss(c, 0.15, 0.1);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = trapColor(orbitTrapData);
+    m.surf.roughness = 0.1;
+    m.surf.gloss     = 0.15;
+    return m;
 }
-Medium medium_klein(vec3 p){ return defaultMedium(); }
+Medium   medium_klein  (vec3 p){ return defaultMedium(); }
 
 Material material_light(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light

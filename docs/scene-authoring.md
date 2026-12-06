@@ -253,7 +253,7 @@ material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5})   //trans
 material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, mfp: waxDensity, blur: waxBlur})
 material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})     //specular is the F0
 material: gold({roughness: 0.3})                                          //a look: a preset over metal
-material: withCoat(gold({roughness: 0.3}))                               //modifiers merge fields into a base
+material: withSurface(gold({roughness: 0.3}), {gloss: 0.9})                            //modifiers merge fields into a base
 ```
 
 The one primitive is `material({surf: {...}, interior: {...}})` — the escape

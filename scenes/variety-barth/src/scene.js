@@ -18,9 +18,9 @@
 // it; it had been broken since the roomFace->roomFaceData migration.)
 //=====================================================================
 
-import {scene, sheet, lib, knob, glsl,
+import {scene, sheet, lib, knob,
         variety, varieties, clip} from '../../../js/scenegen/index.js';
-import {room, sphereLight} from '../../../js/presets/index.js';
+import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
 //the equation's internal zoom: how much of the sextic fits inside the ball
@@ -38,8 +38,8 @@ export default scene({
             at:    [0.0, 1.9, -1.2],
             shape: clip(variety(varieties.barthSextic, {scale: varScale, view: 'affine'}),
                         {to: lib.sphere({radius: 1.9}), blend: 0.06}),
-            front: glsl`makeGloss(${frontColor}, ${sheetGloss}, 0.2)`,
-            back:  glsl`makeGloss(${backColor}, ${sheetGloss}, 0.2)`,
+            front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.2}),
+            back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.2}),
         }),
 
         sphereLight({

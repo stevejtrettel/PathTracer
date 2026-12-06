@@ -378,11 +378,29 @@ Medium   medium_key  (vec3 p){ return defaultMedium(); }
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, ROOM_HALFSIZE);
-    if(faceData == ROOM_CEILING){ return makeLight(vec3(1.0), roomLight); }
-    if(faceData == ROOM_FLOOR)  { return makeMatte(floorColor); }
-    if(faceData == ROOM_LEFT)   { return makeMatte(warmColor); }
-    if(faceData == ROOM_RIGHT)  { return makeMatte(coolColor); }
-    return makeMatte(wallColor);
+    if(faceData == ROOM_CEILING){
+        Material m = defaultMaterial();      //light
+        m.surf.emit = roomLight*vec3(1.0);
+        return m;
+    }
+    if(faceData == ROOM_FLOOR){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = floorColor;
+        return m;
+    }
+    if(faceData == ROOM_LEFT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = warmColor;
+        return m;
+    }
+    if(faceData == ROOM_RIGHT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = coolColor;
+        return m;
+    }
+    Material m = defaultMaterial();      //matte
+    m.surf.diffuse = wallColor;
+    return m;
 }
 Medium medium_room(vec3 p){ return defaultMedium(); }
 

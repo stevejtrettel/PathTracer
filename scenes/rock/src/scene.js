@@ -9,8 +9,8 @@
 // the trace routing (displaced -> marched).
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, displace} from '../../../js/scenegen/index.js';
-import {room, sphereLight, fbm2Height} from '../../../js/presets/index.js';
+import {scene, object, lib, glsl, knob, field, displace} from '../../../js/scenegen/index.js';
+import {room, sphereLight, fbm2Height, gloss} from '../../../js/presets/index.js';
 
 
 //--- knobs: declared once, shared by geometry and colour --------------
@@ -23,6 +23,16 @@ const tintDepth = knob('tintDepth', {label: 'Colour follows Height', min: 0, max
 //    for a custom function.
 const rockHeight = fbm2Height('rockHeight', rockFreq);
 
+//--- the tone: 0 in the valleys, 1 on the peaks — the height field again, with a
+//    little grain, and tintDepth dialling how closely colour follows height
+const rockTone = field(glsl`
+    float rockTone(vec3 q){
+        float t     = clamp(${rockHeight}(q) + 0.5, 0.0, 1.0);
+        float grain = fbm(9.0*q);
+        return clamp(mix(0.5, smoothstep(0.3, 0.72, t), ${tintDepth}) + 0.12*(grain-0.5), 0.0, 1.0);
+    }
+`);
+
 
 export default scene({
     objects: [
@@ -31,21 +41,13 @@ export default scene({
             at:    [0.0, 2.3, 0.0],
             shape: displace(lib.sphere({radius: 2.0}), {by: rockHeight, amp: rockAmp}),
 
-            //THE CORRELATION: h is the same value that moved this piece of
-            //surface — valleys dark iron red and rough, peaks pale and worn
-            material: glsl`
-                float h = ${rockHeight}(q);
-                float t = clamp(h + 0.5, 0.0, 1.0);
-
-                float grain = fbm(9.0*q);
-                float w = clamp(mix(0.5, smoothstep(0.3, 0.72, t), ${tintDepth}) + 0.12*(grain-0.5), 0.0, 1.0);
-
-                vec3 valley = vec3(0.40, 0.13, 0.07);
-                vec3 peak   = vec3(0.80, 0.76, 0.70);
-                vec3 col    = mix(valley, peak, w);
-
-                return makeGloss(col, 0.02, mix(0.70, 0.32, w));
-            `,
+            //THE CORRELATION: rockTone reads the same height that moved this piece
+            //of surface — valleys dark iron red and rough, peaks pale and worn
+            material: gloss({
+                diffuse:   glsl`mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), ${rockTone}(q))`,
+                gloss:     0.02,
+                roughness: glsl`mix(0.70, 0.32, ${rockTone}(q))`,
+            }),
         }),
 
         sphereLight({

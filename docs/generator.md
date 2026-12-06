@@ -389,7 +389,7 @@ Settled in the scene-builder design discussion:
     dissolve.
   - Composition is data: everything named is a preset, and specialization is
     just calling one (`honey` → `liquid` → `glass` → `material`); modifiers are
-    merges (`withCoat(gold({roughness: 0.3}))`). A bundle reused across objects
+    merges (`withSurface(gold({roughness: 0.3}), {gloss: 0.9})`). A bundle reused across objects
     is one JS binding emitted per object, stamped `/*name*/` — derived
     repetition, not a sync hazard.
   - Authored material BODIES may write the struct directly

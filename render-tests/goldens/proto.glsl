@@ -111,6 +111,10 @@ float rockHeight(vec3 q){
     return fbm2(2.5*q) - 0.5;
 }
 
+float veining(vec3 q){
+    return veins(q, 3.5, 4.0);
+}
+
 
 //---------------------------------------------------------------------
 // the region sdfs
@@ -240,16 +244,23 @@ Material material_drink(vec3 p, inout Vector n){
 
 Material material_marble(vec3 p, inout Vector n){
     vec3 q = p - MARBLE_P;
-    return marbleField(q, 3.5, polish);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), veining(q));
+    m.surf.roughness = mix(0.02, 0.4, veining(q));
+    m.surf.gloss     = polish*(1.0 - 0.7*veining(q));
+    return m;
 }
-Medium medium_marble(vec3 p){ return defaultMedium(); }
+Medium   medium_marble  (vec3 p){ return defaultMedium(); }
 
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
-    vec3 tone = mix(vec3(0.38,0.35,0.32), vec3(0.55,0.52,0.47), fbm(4.0*q));
-    return makeGloss(tone, 0.03, 0.55);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
+    m.surf.roughness = 0.55;
+    m.surf.gloss     = 0.03;
+    return m;
 }
-Medium medium_rock(vec3 p){ return defaultMedium(); }
+Medium   medium_rock  (vec3 p){ return defaultMedium(); }
 
 Material material_lamp(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
@@ -261,11 +272,29 @@ Medium   medium_lamp  (vec3 p){ return defaultMedium(); }
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, ROOM_HALFSIZE);
-    if(faceData == ROOM_CEILING){ return makeLight(vec3(1.0), roomLight); }
-    if(faceData == ROOM_FLOOR)  { return makeMatte(floorColor); }
-    if(faceData == ROOM_LEFT)   { return makeMatte(warmColor); }
-    if(faceData == ROOM_RIGHT)  { return makeMatte(coolColor); }
-    return makeMatte(wallColor);
+    if(faceData == ROOM_CEILING){
+        Material m = defaultMaterial();      //light
+        m.surf.emit = roomLight*vec3(1.0);
+        return m;
+    }
+    if(faceData == ROOM_FLOOR){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = floorColor;
+        return m;
+    }
+    if(faceData == ROOM_LEFT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = warmColor;
+        return m;
+    }
+    if(faceData == ROOM_RIGHT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = coolColor;
+        return m;
+    }
+    Material m = defaultMaterial();      //matte
+    m.surf.diffuse = wallColor;
+    return m;
 }
 Medium medium_room(vec3 p){ return defaultMedium(); }
 

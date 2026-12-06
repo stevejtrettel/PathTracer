@@ -34,7 +34,7 @@
 
 import {fnum, fvec2, fvec3, fvec4, indent, pad, commentLines} from './fmt.js';
 import {isGlsl, resolveGlsl, bodyText, qLine} from './glslTag.js';
-import {isMat, matKind} from './materials.js';
+import {isMat, isChoice, choiceLeaves, matKind} from './materials.js';
 import {planVariety} from './varieties.js';
 
 
@@ -361,7 +361,7 @@ function buildChain(node, c){
 function makeRegion(name, spec, localPoint){
     //a bundle DERIVES its medium — an explicit medium: goes with an authored
     //material body, never with a bundle (one source of truth per material)
-    if(isMat(spec.material) && spec.medium){
+    if((isMat(spec.material) || isChoice(spec.material)) && spec.medium){
         throw new Error(`scenegen: '${name}': a bundle material derives its own medium — `
             + `remove medium: (authored material bodies may still pair with an authored medium)`);
     }
@@ -371,17 +371,17 @@ function makeRegion(name, spec, localPoint){
         medium:   spec.medium ?? null,
         comment:  spec.comment ?? null,
         nestedIn: spec.nestedIn ?? null,
-        scatters: isMat(spec.material) ? matKind(spec.material) === 'subsurface'
+        scatters: isChoice(spec.material) ? choiceLeaves(spec.material).some(m => matKind(m) === 'subsurface')
+                : isMat(spec.material) ? matKind(spec.material) === 'subsurface'
                                        : authoredScatters(spec.material, spec.medium),
     };
 }
 
 //does an AUTHORED material/medium body give its region a scattering interior?
-//A bundle says so structurally (matKind); authored GLSL can only be read: an
-//mfp assignment, or a GLSL constructor that sets one. Missing it compiled the
-//medium walk out of the shader, so the interior silently became clear glass —
-//reading generously only ever compiles the walk in when it is not needed.
-const SCATTERING_GLSL = /\.mfp\s*=[^=]|\bmake(?:Subsurface|Jade|Porcelain|Wax|Milk|Marble)\s*\(/;
+//A bundle says so structurally (matKind); authored GLSL can only be read, for
+//an mfp assignment. Missing it compiled the medium walk out of the shader, so
+//the interior silently became clear glass.
+const SCATTERING_GLSL = /\.mfp\s*=[^=]/;
 function authoredScatters(material, medium){
     return [material, medium].some(x => isGlsl(x) && SCATTERING_GLSL.test(resolveGlsl(x)));
 }

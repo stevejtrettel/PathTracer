@@ -59,7 +59,7 @@ export default scene({
                             blur:   glsl`${foam}(q)`,
                             //the head's froth scatters right at its surface: a skin
                             //as strong as the foam's own blur
-                            surfaceBlur: glsl`${foam}(q)`,
+                            scatterAtSurface: glsl`${foam}(q)`,
                         }),
                         {roughness: glsl`0.6*${foam}(q)`}),
                 },

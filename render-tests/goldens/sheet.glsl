@@ -3,17 +3,6 @@
 //=====================================================================
 
 
-Material sheetFace(vec3 tint, float gloss){
-    Material m;
-    initMat(m);
-    m.surf.transmit     = 1.0;
-    m.surf.transmitTint = tint;
-    m.surf.gloss        = gloss;
-    m.surf.roughness    = 0.04;
-    return m;
-}
-
-
 //--- the objects, in declaration order (= containment priority, inner to outer)
 const int ID_BUBBLE = 0;
 const int ID_BALL   = 1;
@@ -68,8 +57,20 @@ Vector normal_ball(vec3 p){
 //---------------------------------------------------------------------
 
 Material material_bubble(vec3 p, inout Vector n, bool front){
-    if(front){ return sheetFace(frontTint, sheetGloss); }
-    return sheetFace(backTint, sheetGloss);
+    if(front){
+        Material m = defaultMaterial();
+        m.surf.transmitTint = frontTint;
+        m.surf.roughness    = 0.04;
+        m.surf.gloss        = sheetGloss;
+        m.surf.transmit     = 1.0;
+        return m;
+    }
+    Material m = defaultMaterial();
+    m.surf.transmitTint = backTint;
+    m.surf.roughness    = 0.04;
+    m.surf.gloss        = sheetGloss;
+    m.surf.transmit     = 1.0;
+    return m;
 }
 Medium medium_bubble(vec3 p){ return defaultMedium(); }
 

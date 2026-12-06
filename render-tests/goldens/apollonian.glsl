@@ -59,6 +59,14 @@ float apollonianBound(vec3 p){
 }
 
 
+vec3 trapColor(vec4 trap){
+    float c0   = pow(clamp(trap.w, 0.0, 1.0), 2.0);
+    vec3  col1 = mix(vec3(1.0), vec3(0.4, 0.0, 0.0), clamp(3.5*trap.y, 0.0, 1.0));
+    vec3  col0 = c0 * vec3(0.0, 1.0, 1.0);
+    return clamp(col1 - col0, 0.0, 1.0);
+}
+
+
 //--- the objects, in declaration order (= containment priority, inner to outer)
 const int ID_GASKET = 0;
 const int ID_LIGHT  = 1;
@@ -123,13 +131,13 @@ Vector normal_light(vec3 p){
 Material material_gasket(vec3 p, inout Vector n){
     vec3 q = p - GASKET_P;
     vec4 orbitTrapData = apollonianOrbitTrapData(q, morph);
-    float c0   = pow(clamp(orbitTrapData.w, 0.0, 1.0), 2.0);
-    vec3  col1 = mix(vec3(1.0), vec3(0.4, 0.0, 0.0), clamp(3.5*orbitTrapData.y, 0.0, 1.0));
-    vec3  col0 = c0 * vec3(0.0, 1.0, 1.0);
-    vec3  c    = clamp(col1 - col0, 0.0, 1.0);
-    return makeGloss(c, 0.15, 0.1);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = trapColor(orbitTrapData);
+    m.surf.roughness = 0.1;
+    m.surf.gloss     = 0.15;
+    return m;
 }
-Medium medium_gasket(vec3 p){ return defaultMedium(); }
+Medium   medium_gasket  (vec3 p){ return defaultMedium(); }
 
 Material material_light(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light

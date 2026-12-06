@@ -24,7 +24,7 @@
 //=====================================================================
 
 import {scene, object, clip, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {room, sphereLight, hypercube, sixteenCell} from '../../../js/presets/index.js';
+import {room, sphereLight, hypercube, sixteenCell, gloss} from '../../../js/presets/index.js';
 
 
 const spin      = knob('spin',      {label: 'S³ Spin',       min: -180, max: 180,  step: 1,     value: -90});
@@ -38,11 +38,13 @@ const HYPER_EDGE   = [0.4, 0.4, 0.4];
 const DUAL_VERTEX  = [0.12, 0.42, 0.5];
 const DUAL_EDGE    = [0.22, 0.3, 0.34];
 
-//one material body, reused: partData says which part of the wireframe was hit
-const wireframe = (vertexColor, edgeColor) => glsl`
-    if(partData == P4_VERTEX){ return makeGloss(${vertexColor}, 0.2, 0.2); }
-    return makeGloss(${edgeColor}, 0.2, 0.2);
-`;
+//one material, reused: partData (the shape's own data) says which part of the
+//wireframe was hit, and only the colour depends on it
+const wireframe = (vertexColor, edgeColor) => gloss({
+    diffuse:   glsl`(partData == P4_VERTEX) ? ${vertexColor} : ${edgeColor}`,
+    gloss:     0.2,
+    roughness: 0.2,
+});
 
 
 export default scene({

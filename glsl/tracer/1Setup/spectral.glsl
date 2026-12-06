@@ -46,7 +46,7 @@ vec3 spectralWeight(float t){
 // The shift scales with the material's REFRACTIVITY (baseIOR - 1), as physical
 // dispersion does (Cauchy's B term grows with n): dense glass separates colours
 // strongly, weak media weakly, and a material with baseIOR == 1 — no refractive
-// interface at all, the initMat default — disperses not at all, continuously
+// interface at all, the defaultMedium() index — disperses not at all, continuously
 // rather than as a special case. This also makes it impossible for n(λ) to dip
 // below 1 (for dispersion < 1, the shift is at most a fraction of n-1), which
 // matters: a constant shift once pushed plain diffuse materials' red-end index

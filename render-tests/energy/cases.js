@@ -28,7 +28,7 @@
 //-------------------------------------------------
 
 import {scene, object, sheet, lib, glsl, material} from '../../js/scenegen/index.js';
-import {matte, glass, metal, gloss, plastic, subsurface, withCoat, fog} from '../../js/presets/index.js';
+import {matte, glass, metal, gloss, plastic, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
 const CLEAR = [0.0, 0.0, 0.0];
@@ -64,9 +64,7 @@ export default {
     matteAnalytic: one(() => lib.sphere({radius: 1.0}), () => matte({diffuse: WHITE})),
     gloss:         one(ball, () => gloss({diffuse: WHITE, gloss: 0.3, roughness: 0.4})),
     plastic:       one(ball, () => plastic({diffuse: WHITE, roughness: 0.3, ior: 1.5})),
-    clearcoat:     one(ball, () => withCoat(matte({diffuse: WHITE}), {coat: 1.0, coatRoughness: 0.3})),
     roughMirror:   one(ball, () => metal({specular: WHITE, roughness: 0.5})),
-    thinFilm:      one(ball, () => material({surf: {transmit: 1.0, film: 400.0}})),
 
     //---- glass: refraction, total internal reflection, frost ------------
     glass:         one(ball, () => glass({absorb: CLEAR, ior: 1.5})),
@@ -84,9 +82,17 @@ export default {
                          material: glass({absorb: CLEAR, ior: 2.0}), nestedIn: 'shell'}),
         object('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.4})}),
     ]),
-    soapSheet:     furnace(() => [sheet('bubble', {at: [0, 0, 0], shape: ball(),
-        front: material({surf: {transmit: 1.0, film: 400.0}}),
-        back:  material({surf: {transmit: 1.0, film: 400.0}})})]),
+    //a lacquer is a layer of glass: an opaque body (index-matched to the
+    //layer, so only the outer face reflects) nested in a clear shell
+    lacquered:     furnace(() => [
+        object('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.8, 0.8, 0.8]}),
+                         material: plastic({diffuse: WHITE, roughness: 0.3, ior: 1.5}), nestedIn: 'shell'}),
+        object('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.5})}),
+    ]),
+    //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing
+    glossSheet:    furnace(() => [sheet('bubble', {at: [0, 0, 0], shape: ball(),
+        front: material({surf: {transmit: 1.0, gloss: 0.3}}),
+        back:  material({surf: {transmit: 1.0, gloss: 0.3}})})]),
     luneburgLens:  one(() => lib.sphere({radius: 1.0}),
                        () => glass({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`, absorb: glsl`vec3(0.0)`})),
     //(noisy: past 8 internal reflections the walk continues by roulette, whose

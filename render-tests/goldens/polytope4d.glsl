@@ -367,18 +367,24 @@ Vector normal_room(vec3 p){
 Material material_hyper(vec3 p, inout Vector n){
     vec3 q = p - HYPER_P;
     int partData = polytope4DPartData(q, HYPER_TYPE, HYPER_COORDS, vertexRad, edgeRad, HYPER_SPINAXIS, spin);
-    if(partData == P4_VERTEX){ return makeGloss(vec3(0.6, 0.1, 0.1), 0.2, 0.2); }
-    return makeGloss(vec3(0.4), 0.2, 0.2);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = (partData == P4_VERTEX) ? vec3(0.6, 0.1, 0.1) : vec3(0.4);
+    m.surf.roughness = 0.2;
+    m.surf.gloss     = 0.2;
+    return m;
 }
-Medium medium_hyper(vec3 p){ return defaultMedium(); }
+Medium   medium_hyper  (vec3 p){ return defaultMedium(); }
 
 Material material_dual(vec3 p, inout Vector n){
     vec3 q = p - DUAL_P;
     int partData = polytope4DPartData(q, DUAL_TYPE, DUAL_COORDS, vertexRad, edgeRad, DUAL_SPINAXIS, spin);
-    if(partData == P4_VERTEX){ return makeGloss(vec3(0.12, 0.42, 0.5), 0.2, 0.2); }
-    return makeGloss(vec3(0.22, 0.3, 0.34), 0.2, 0.2);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = (partData == P4_VERTEX) ? vec3(0.12, 0.42, 0.5) : vec3(0.22, 0.3, 0.34);
+    m.surf.roughness = 0.2;
+    m.surf.gloss     = 0.2;
+    return m;
 }
-Medium medium_dual(vec3 p){ return defaultMedium(); }
+Medium   medium_dual  (vec3 p){ return defaultMedium(); }
 
 Material material_key(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
@@ -390,11 +396,29 @@ Medium   medium_key  (vec3 p){ return defaultMedium(); }
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, ROOM_HALFSIZE);
-    if(faceData == ROOM_CEILING){ return makeLight(vec3(1.0), roomLight); }
-    if(faceData == ROOM_FLOOR)  { return makeMatte(floorColor); }
-    if(faceData == ROOM_LEFT)   { return makeMatte(warmColor); }
-    if(faceData == ROOM_RIGHT)  { return makeMatte(coolColor); }
-    return makeMatte(wallColor);
+    if(faceData == ROOM_CEILING){
+        Material m = defaultMaterial();      //light
+        m.surf.emit = roomLight*vec3(1.0);
+        return m;
+    }
+    if(faceData == ROOM_FLOOR){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = floorColor;
+        return m;
+    }
+    if(faceData == ROOM_LEFT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = warmColor;
+        return m;
+    }
+    if(faceData == ROOM_RIGHT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = coolColor;
+        return m;
+    }
+    Material m = defaultMaterial();      //matte
+    m.surf.diffuse = wallColor;
+    return m;
 }
 Medium medium_room(vec3 p){ return defaultMedium(); }
 

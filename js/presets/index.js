@@ -16,8 +16,14 @@ export {fiveCell, hypercube, sixteenCell, twentyFourCell,
         oneHundredTwentyCell, sixHundredCell} from './polytopes.js';
 //materials: the archetypes (the model's canonical menu) and their looks, all
 //presets over the scenegen primitives
-export {matte, gloss, metal, plastic, glass, subsurface, light, glow, withCoat,
-        terracotta, tile, rubber, carPaint, mirror,
+export {matte, gloss, metal, plastic, glass, subsurface, light, glow,
+        terracotta, rubber, mirror,
         gold, copper, brass, bronze, silver, aluminum, iron, chrome,
-        liquid, honey, diamond, neon, soapFilm, oilSlick,
+        liquid, honey, diamond, neon,
         jade, porcelain, wax, milk, marble} from './materials.js';
+
+//material fields: looks that vary over the surface, built from the noise and
+//pattern functions in glsl/tracer/3Materials/fields.glsl
+export {mixMaterial, marbleField, woodField, graniteField, lapisField, agateField,
+        damascusField, rustField, patinaField, lavaField, smudgeField,
+        dustField, snowCapField, lichenField, planetField} from './materialFields.js';

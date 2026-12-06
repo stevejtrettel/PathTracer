@@ -99,11 +99,12 @@ int roomFaceData(vec3 p, vec3 halfSize){
 
 
 //--- the objects, in declaration order (= containment priority, inner to outer)
-const int ID_DONUT = 0;
-const int ID_LIGHT = 1;
-const int ID_ROOM  = 2;
+const int ID_DONUT   = 0;
+const int ID_LACQUER = 1;
+const int ID_LIGHT   = 2;
+const int ID_ROOM    = 3;
 
-const int N_OBJ = 3;
+const int N_OBJ = 4;
 float gSDF[N_OBJ];
 
 
@@ -116,6 +117,15 @@ const float DONUT_BASE      = 0.3;
 const float DONUT_FLARE     = 6.0;
 const float DONUT_SMOOTHING = 2.75;
 const float DONUT_THICKNESS = 0.08;
+
+const vec3  LACQUER_P         = vec3(0.0, 1.0, 0.0);
+const float LACQUER_OUTER     = 2.0;
+const float LACQUER_INNER     = 1.2;
+const float LACQUER_HEIGHT    = 2.5;
+const float LACQUER_BASE      = 0.3;
+const float LACQUER_FLARE     = 6.0;
+const float LACQUER_SMOOTHING = 2.75;
+const float LACQUER_THICKNESS = 0.3;
 
 const vec3  LIGHT_P      = vec3(-12.0, 8.0, 2.0);
 const float LIGHT_RADIUS = 1.5;
@@ -130,6 +140,10 @@ const vec3 ROOM_HALFSIZE = vec3(14.25, 8.25, 15.0);
 
 float sdf_donut(vec3 p){
     return bottleTorusDistance(p - DONUT_P, DONUT_OUTER, DONUT_INNER, DONUT_HEIGHT, DONUT_BASE, DONUT_FLARE, DONUT_SMOOTHING, DONUT_THICKNESS);
+}
+
+float sdf_lacquer(vec3 p){
+    return bottleTorusDistance(p - LACQUER_P, LACQUER_OUTER, LACQUER_INNER, LACQUER_HEIGHT, LACQUER_BASE, LACQUER_FLARE, LACQUER_SMOOTHING, LACQUER_THICKNESS);
 }
 
 float sdf_light(vec3 p){
@@ -150,6 +164,7 @@ float sdf_room(vec3 p){
 //---------------------------------------------------------------------
 
 bool inside_donut(vec3 p){ return sdf_donut(p) < 0.0; }
+bool inside_lacquer(vec3 p){ return sdf_lacquer(p) < 0.0 && sdf_donut(p) >= 0.0; }
 bool inside_light(vec3 p){ return sdf_light(p) < 0.0; }
 bool inside_room(vec3 p){ return sdf_room(p) < 0.0; }
 
@@ -162,6 +177,10 @@ float bound_donut(vec3 p){
     return bottleTorusBound(p - DONUT_P, DONUT_OUTER, DONUT_INNER, DONUT_HEIGHT, DONUT_THICKNESS);
 }
 
+float bound_lacquer(vec3 p){
+    return bottleTorusBound(p - LACQUER_P, LACQUER_OUTER, LACQUER_INNER, LACQUER_HEIGHT, LACQUER_THICKNESS);
+}
+
 
 //---------------------------------------------------------------------
 // the normals — the 4-tap of each region's own sdf, in world coordinates
@@ -172,6 +191,12 @@ Vector normal_donut(vec3 p){
     vec2 k = vec2(1.0,-1.0)*0.5773;
     return Vector(p, normalize( k.xyy*sdf_donut(p + k.xyy*NRM_E) + k.yyx*sdf_donut(p + k.yyx*NRM_E)
                               + k.yxy*sdf_donut(p + k.yxy*NRM_E) + k.xxx*sdf_donut(p + k.xxx*NRM_E) ));
+}
+
+Vector normal_lacquer(vec3 p){
+    vec2 k = vec2(1.0,-1.0)*0.5773;
+    return Vector(p, normalize( k.xyy*sdf_lacquer(p + k.xyy*NRM_E) + k.yyx*sdf_lacquer(p + k.yyx*NRM_E)
+                              + k.yxy*sdf_lacquer(p + k.yxy*NRM_E) + k.xxx*sdf_lacquer(p + k.xxx*NRM_E) ));
 }
 
 Vector normal_light(vec3 p){
@@ -204,10 +229,22 @@ Medium medium_donut(vec3 p){
 Material material_donut(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //subsurface
     m.interior = medium_donut(p);
-    m.surf.roughness     = 0.0;
-    m.surf.transmit      = 1.0;
-    m.surf.coat          = 1.0;
-    m.surf.coatRoughness = 0.0;
+    m.surf.roughness = 0.0;
+    m.surf.transmit  = 1.0;
+    return m;
+}
+
+Medium medium_lacquer(vec3 p){
+    Medium m = defaultMedium();
+    m.ior    = 1.4;
+    m.absorb = vec3(0.0);
+    return m;
+}
+Material material_lacquer(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //glass
+    m.interior = medium_lacquer(p);
+    m.surf.gloss    = 0.05;
+    m.surf.transmit = 1.0;
     return m;
 }
 
@@ -221,11 +258,29 @@ Medium   medium_light  (vec3 p){ return defaultMedium(); }
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, ROOM_HALFSIZE);
-    if(faceData == ROOM_CEILING){ return makeLight(vec3(1.0), roomLight); }
-    if(faceData == ROOM_FLOOR)  { return makeMatte(floorColor); }
-    if(faceData == ROOM_LEFT)   { return makeMatte(warmColor); }
-    if(faceData == ROOM_RIGHT)  { return makeMatte(coolColor); }
-    return makeMatte(wallColor);
+    if(faceData == ROOM_CEILING){
+        Material m = defaultMaterial();      //light
+        m.surf.emit = roomLight*vec3(1.0);
+        return m;
+    }
+    if(faceData == ROOM_FLOOR){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = floorColor;
+        return m;
+    }
+    if(faceData == ROOM_LEFT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = warmColor;
+        return m;
+    }
+    if(faceData == ROOM_RIGHT){
+        Material m = defaultMaterial();      //matte
+        m.surf.diffuse = coolColor;
+        return m;
+    }
+    Material m = defaultMaterial();      //matte
+    m.surf.diffuse = wallColor;
+    return m;
 }
 Medium medium_room(vec3 p){ return defaultMedium(); }
 
@@ -248,21 +303,24 @@ float trace_room(Vector tv){
 //---------------------------------------------------------------------
 
 void sdfAll(vec3 p){
-    gSDF[ID_DONUT] = sdf_donut(p);
-    gSDF[ID_LIGHT] = sdf_light(p);
-    gSDF[ID_ROOM ] = sdf_room(p);
+    gSDF[ID_DONUT  ] = sdf_donut(p);
+    gSDF[ID_LACQUER] = sdf_lacquer(p);
+    gSDF[ID_LIGHT  ] = sdf_light(p);
+    gSDF[ID_ROOM   ] = sdf_room(p);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_DONUT){ return inside_donut(p); }
-    if(id == ID_LIGHT){ return inside_light(p); }
-    if(id == ID_ROOM ){ return inside_room(p); }
+    if(id == ID_DONUT  ){ return inside_donut(p); }
+    if(id == ID_LACQUER){ return inside_lacquer(p); }
+    if(id == ID_LIGHT  ){ return inside_light(p); }
+    if(id == ID_ROOM   ){ return inside_room(p); }
     return false;                //ID_NONE: open air
 }
 
 Vector normalOf(int id, vec3 p){
-    if(id == ID_DONUT){ return normal_donut(p); }
-    if(id == ID_LIGHT){ return normal_light(p); }
+    if(id == ID_DONUT  ){ return normal_donut(p); }
+    if(id == ID_LACQUER){ return normal_lacquer(p); }
+    if(id == ID_LIGHT  ){ return normal_light(p); }
     return normal_room(p);
 }
 
@@ -270,15 +328,17 @@ Vector normalOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_DONUT){ return material_donut(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_DONUT  ){ return material_donut(p, n); }
+    if(id == ID_LACQUER){ return material_lacquer(p, n); }
+    if(id == ID_LIGHT  ){ return material_light(p, n); }
     return material_room(p, n);
 }
 
 Medium mediumOf(int id, vec3 p){
-    if(id == ID_DONUT){ return medium_donut(p); }
-    if(id == ID_LIGHT){ return medium_light(p); }
-    if(id == ID_ROOM ){ return medium_room(p); }
+    if(id == ID_DONUT  ){ return medium_donut(p); }
+    if(id == ID_LACQUER){ return medium_lacquer(p); }
+    if(id == ID_LIGHT  ){ return medium_light(p); }
+    if(id == ID_ROOM   ){ return medium_room(p); }
     return defaultMedium();      //ID_NONE: open air
 }
 
@@ -295,6 +355,9 @@ float sdf_Scene(Vector tv){
 
     float b_donut = bound_donut(p);
     d = min(d, (b_donut > BOUND_MARGIN) ? b_donut : sdf_donut(p));
+
+    float b_lacquer = bound_lacquer(p);
+    d = min(d, (b_lacquer > BOUND_MARGIN) ? b_lacquer : max(sdf_lacquer(p), -sdf_donut(p)));
 
     return d;
 }

@@ -286,6 +286,24 @@ vec2 hyperbolicHoneycombFloorData(vec3 q, int iterations){
 }
 
 
+vec3 honeycombColor(int region, vec2 floorCell){
+    if(region == HC_FLOOR){
+        vec3 f = floorCell.x < 0.0 ? /*colLine*/vec3(0.72, 0.55, 0.3)
+               : (floorCell.x < 0.5 ? /*colFloor1*/vec3(0.34, 0.13, 0.09) : /*colFloor2*/vec3(0.06, 0.25, 0.28));
+        float aa = 0.5*0.00334458;
+        return mix(f, /*colLine*/vec3(0.72, 0.55, 0.3), 1.0 - smoothstep(0.00334458 - aa, 0.00334458 + aa, floorCell.y));
+    }
+
+    vec3 c = /*colSegA*/vec3(0.55, 0.24, 0.13);
+    if(region == HC_SEG_B)  c = /*colSegB*/vec3(0.08, 0.38, 0.4);
+    if(region == HC_SEG_C)  c = /*colSegC*/vec3(0.06, 0.18, 0.2);
+    if(region == HC_SEG_D)  c = /*colSegD*/vec3(0.46, 0.32, 0.18);
+    if(region == HC_VERTEX) c = /*colVertex*/vec3(0.76, 0.66, 0.5);
+    if(region == HC_FACE)   c = /*colFace*/vec3(0.4, 0.4, 0.65);
+    return c;
+}
+
+
 //--- the objects, in declaration order (= containment priority, inner to outer)
 const int ID_HONEY = 0;
 const int ID_LIGHT = 1;
@@ -342,25 +360,13 @@ Material material_honey(vec3 p, inout Vector n){
     vec3 q = p - HONEY_P;
     int regionData = hyperbolicHoneycombRegionData(q, foldDepth);
     vec2 floorData = hyperbolicHoneycombFloorData(q, foldDepth);
-    if(regionData == HC_FLOOR){
-        //floorData = (checker cell, distance to nearest chamber wall);
-        //cell < 0 means the boundary fold never resolved
-        vec3 f = floorData.x < 0.0 ? /*colLine*/vec3(0.72, 0.55, 0.3)
-               : (floorData.x < 0.5 ? /*colFloor1*/vec3(0.34, 0.13, 0.09) : /*colFloor2*/vec3(0.06, 0.25, 0.28));
-        float aa = 0.5*0.00334458;
-        f = mix(f, /*colLine*/vec3(0.72, 0.55, 0.3), 1.0 - smoothstep(0.00334458 - aa, 0.00334458 + aa, floorData.y));
-        return makeGloss(f, 0.2, 0.15);
-    }
-
-    vec3 c = /*colSegA*/vec3(0.55, 0.24, 0.13);
-    if(regionData == HC_SEG_B)  c = /*colSegB*/vec3(0.08, 0.38, 0.4);
-    if(regionData == HC_SEG_C)  c = /*colSegC*/vec3(0.06, 0.18, 0.2);
-    if(regionData == HC_SEG_D)  c = /*colSegD*/vec3(0.46, 0.32, 0.18);
-    if(regionData == HC_VERTEX) c = /*colVertex*/vec3(0.76, 0.66, 0.5);
-    if(regionData == HC_FACE)   c = /*colFace*/vec3(0.4, 0.4, 0.65);
-    return makeGloss(c, 0.2, 0.15);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = honeycombColor(regionData, floorData);
+    m.surf.roughness = 0.15;
+    m.surf.gloss     = 0.2;
+    return m;
 }
-Medium medium_honey(vec3 p){ return defaultMedium(); }
+Medium   medium_honey  (vec3 p){ return defaultMedium(); }
 
 Material material_light(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light

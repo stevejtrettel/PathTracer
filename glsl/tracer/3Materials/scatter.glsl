@@ -2,9 +2,8 @@
 // SCATTER — the event tree  (docs/material-system.md §3)
 //
 //     r ~ U[0,1)
-//     ├─ COAT      white reflection off the lacquer     P = coat·schlick(1.5)
-//     ├─ SPECULAR  tinted reflection (F0 whitening)     P = (1-Pc)·F
-//     ├─ TRANSMIT  cross into the medium beyond         P = (1-Pc)(1-F)·transmit
+//     ├─ SPECULAR  tinted reflection (F0 whitening)     P = F
+//     ├─ TRANSMIT  cross into the medium beyond         P = (1-F)·transmit
 //     └─ DIFFUSE   cosine hemisphere (dense-interior shortcut)
 //
 // One microfacet per event (§4): the normal is jittered ONCE by the roughness
@@ -59,21 +58,6 @@ Vector aboveHorizon(Vector v, Vector normal){
     return v;
 }
 
-//reflectance of a thin film (index nf, thickness d in nm): two-beam Airy
-//interference between the front- and back-boundary reflections. Under hero-
-//wavelength spectral this ray's waveLength picks out one λ, and accumulation
-//integrates the rainbow; with spectral off (λ pinned mid-band) the bands are
-//angle-only. d = 0 gives R = 0 — a vanishing film reflects nothing.
-float thinFilmReflect(float cosI, float nf, float d){
-    float sin2 = (1. - cosI*cosI)/(nf*nf);          //Snell: angle inside the film
-    float cosF = sqrt(max(1. - sin2, 0.));
-    float r0 = (nf - 1.)/(nf + 1.);  r0 *= r0;      //one boundary's reflectance
-    float R  = r0 + (1. - r0)*pow(1. - cosI, 5.);
-    float lambda = mix(700., 380., waveLength);     //this ray's wavelength, nm
-    float phi = 4.*PI*nf*d*cosF/lambda;             //optical path difference
-    return clamp(2.*R*(1. - cos(phi)) / (1. + R*R - 2.*R*cos(phi)), 0., 1.);
-}
-
 
 //diffuse bounces may aim at the sphere lights (forward only; see the file)
 #include aimLights.glsl
@@ -81,7 +65,7 @@ float thinFilmReflect(float cosI, float nf, float d){
 
 void scatter( inout Path path ){
 
-    //unrendered materials: pass straight through into the medium beyond
+    //a landing nothing claimed: pass straight through into the medium beyond
     if(!path.dat.render){
         path.type=3;
         path.medium=path.dat.back;
@@ -101,10 +85,6 @@ void scatter( inout Path path ){
     Vector facet=sampleFacet(path.tv, normal, rough2);
 
     //---- the probabilities -------------------------------------------------
-    float probCoat=0.;
-    if(surf.coat>0.){
-        probCoat=surf.coat*FresnelReflectAmount(1./1.5, path.tv, normal, 0., 1.);
-    }
     //base Fresnel runs only for a gloss floor or a real index step: an
     //index-MATCHED interface (IOR == 1, e.g. the Luneburg rim or a thin surface)
     //is physically reflectionless, and Schlick's x^5 grazing term does not
@@ -114,15 +94,8 @@ void scatter( inout Path path ){
     if(surf.gloss!=0. || ratio!=1.){
         F=FresnelReflectAmount(ratio, path.tv, facet, surf.gloss, 1.);
     }
-    //a thin film REPLACES the base Fresnel: interference decides the specular
-    //share. On a thin surface (IOR ratio 1) it is the only reflectance; over
-    //an opaque base it iridizes the highlights (oil slick on asphalt).
-    if(surf.film>0.){
-        float cosI=clamp(-vDot(path.tv, facet), 0., 1.);
-        F=thinFilmReflect(cosI, surf.filmIOR, surf.film);
-    }
-    float probSpecular=(1.-probCoat)*F;
-    float probTransmit=(1.-probCoat)*(1.-F)*surf.transmit;
+    float probSpecular=F;
+    float probTransmit=(1.-F)*surf.transmit;
     //FROSTED GLASS, FROM INSIDE, PAST THE CRITICAL ANGLE: the clear part of the
     //surface reflects everything (total internal reflection) but the frosted
     //part (1 - transmit) still scatters. Without this, light the frost threw
@@ -130,7 +103,7 @@ void scatter( inout Path path ){
     float cosF=-vDot(path.tv, facet);
     bool insideTIR = path.dat.frontID == path.dat.hit && ratio > 1. && ratio*ratio*(1.-cosF*cosF) > 1.;
     if(insideTIR && surf.transmit > 0.){
-        probSpecular=(1.-probCoat)*surf.transmit;
+        probSpecular=surf.transmit;
         probTransmit=0.;
     }
     //diffuse takes the remainder
@@ -145,25 +118,7 @@ void scatter( inout Path path ){
     Vector diffuseDir=vNormalize(add(normal, Vector(path.tv.pos, unitVec3From(dirSample))));
     Vector newDir;
 
-    if(random < probCoat){
-
-        //COAT: a white reflection off the lacquer's own facet. Reuses type=2,
-        //so make the specular tint white — the coat has no color of its own.
-        path.type=2;
-        path.medium=path.dat.front;
-        path.region=path.dat.frontID;
-        path.subSurface=false;
-
-        path.dat.surf.specular=vec3(1.);
-
-        float coatRough2=surf.coatRoughness*surf.coatRoughness;
-        Vector coatFacet=sampleFacet(path.tv, normal, coatRough2);
-        newDir=aboveHorizon(vReflect(path.tv, coatFacet), normal);
-        newDir=vNormalize(mix(newDir, diffuseDir, coatRough2*coatRough2));
-
-    }
-
-    else if(random < probCoat+probSpecular){
+    if(random < probSpecular){
 
         //SPECULAR: the reflection carries the surface's specular colour (a
         //metal's F0) head-on and whitens toward total reflection at grazing —
@@ -197,7 +152,7 @@ void scatter( inout Path path ){
 
     }
 
-    else if(random < probCoat+probSpecular+probTransmit){
+    else if(random < probSpecular+probTransmit){
 
         //TRANSMIT: cross into the medium beyond, refracting through the same
         //facet the Fresnel saw (facet-TIR cannot reach this branch — the same

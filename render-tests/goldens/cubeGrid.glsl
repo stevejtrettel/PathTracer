@@ -118,6 +118,20 @@ vec4 cubeGridCellData(vec3 q, float spacing, float height,
 }
 
 
+//the palette rides the district, nudged by the cell's own id
+vec3 barPalette(vec4 cell){
+    float t = mix(cell.w, cell.x, 0.3) + paletteShift;
+    return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
+}
+
+//painted bars: low blocks read darker than towers, and every bar shades
+//down toward its base
+vec3 barPaint(vec4 cell){
+    vec3 c = barPalette(cell)*mix(0.5, 1.0, cell.y);
+    return mix(0.62*c, c, cell.z);
+}
+
+
 //--- the objects, in declaration order (= containment priority, inner to outer)
 const int ID_CITY   = 0;
 const int ID_GROUND = 1;
@@ -200,28 +214,24 @@ Vector normal_light(vec3 p){
 Material material_city(vec3 p, inout Vector n){
     vec3 q = p - CITY_P;
     vec4 cellData = cubeGridCellData(q, CITY_SPACING, towerHeight, districtSize, cellJitter, heightPower, citySeed);
-    float id    = cellData.x;
-    float f     = cellData.y;
-    float up    = cellData.z;
-    float swell = cellData.w;
-
-    //the palette rides the district, nudged by the cell's own id
-    float t = mix(swell, id, 0.3) + paletteShift;
-    vec3  c = 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
-
-    //a handful of bars are lamps, standing where the towers are
-    if(id > 1.0 - lampChance){
-        return makeLight(mix(c, vec3(1.0), 0.15), lampPower*(0.35 + f));
+    if(cellData.x > 1.0 - lampChance){
+        Material m = defaultMaterial();      //light
+        m.surf.emit = (lampPower*(0.35 + cellData.y))*mix(barPalette(cellData), vec3(1.0), 0.15);
+        return m;
     }
-    //a few more are bare metal
-    if(id < metalChance){
-        return makeMetal(mix(c, vec3(0.86, 0.88, 0.92), 0.35), 1.0, barRough);
+    if(cellData.x < metalChance){
+        Material m = defaultMaterial();      //metal
+        m.surf.diffuse   = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
+        m.surf.specular  = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
+        m.surf.roughness = barRough;
+        m.surf.gloss     = 1.0;
+        return m;
     }
-    //the rest: low blocks read darker than towers, and every bar
-    //shades down toward its base
-    c *= mix(0.5, 1.0, f);
-    c  = mix(0.62*c, c, up);
-    return makeGloss(c, 0.06, barRough);
+    Material m = defaultMaterial();      //gloss
+    m.surf.diffuse   = barPaint(cellData);
+    m.surf.roughness = barRough;
+    m.surf.gloss     = 0.06;
+    return m;
 }
 Medium medium_city(vec3 p){ return defaultMedium(); }
 

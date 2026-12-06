@@ -7,15 +7,22 @@
 // traced lamp, and the room — marched and analytic mixed in one scene.
 //=====================================================================
 
-import {scene, object, group, lib, glsl, knob, displace,
+import {scene, object, group, lib, glsl, knob, field, displace,
         absorbFor} from '../../../js/scenegen/index.js';
-import {room, sphereLight, fbm2Height, glass} from '../../../js/presets/index.js';
+import {room, sphereLight, fbm2Height, glass, gloss} from '../../../js/presets/index.js';
 
 
 const polish = knob('polish', {label: 'Marble Polish', min: 0, max: 1, step: 0.01, value: 0.25});
 
 //knob-less: proto's rock is frozen — the live-knob version lives in scenes/rock
 const rockHeight = fbm2Height('rockHeight', 2.5);
+
+//thin marble veins, 0 off a vein and 1 on it (veins() is in 3Materials/fields.glsl)
+const veining = field(glsl`
+    float veining(vec3 q){
+        return veins(q, 3.5, 4.0);
+    }
+`);
 
 
 export default scene({
@@ -50,19 +57,23 @@ export default scene({
         object('marble', {
             at:    [0.0, 1.3, 0.0],
             shape: lib.sphere({radius: 1.3}),
-            //a FIELD, not a constant: the veining is sampled fresh at every hit
-            material: glsl`
-                return marbleField(q, 3.5, ${polish});
-            `,
+            //veined marble: ivory stone, rough slate veins, the polish fading on the veins.
+            //Every value reads the same veining field, sampled fresh at every hit
+            material: gloss({
+                diffuse:   glsl`mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), ${veining}(q))`,
+                gloss:     glsl`${polish}*(1.0 - 0.7*${veining}(q))`,
+                roughness: glsl`mix(0.02, 0.4, ${veining}(q))`,
+            }),
         }),
 
         object('rock', {
             at:    [2.9, 1.35, 0.0],
             shape: displace(lib.sphere({radius: 1.05}), {by: rockHeight, amp: 0.18}),
-            material: glsl`
-                vec3 tone = mix(vec3(0.38,0.35,0.32), vec3(0.55,0.52,0.47), fbm(4.0*q));
-                return makeGloss(tone, 0.03, 0.55);
-            `,
+            material: gloss({
+                diffuse:   glsl`mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q))`,
+                gloss:     0.03,
+                roughness: 0.55,
+            }),
         }),
 
         sphereLight({
