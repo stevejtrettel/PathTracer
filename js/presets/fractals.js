@@ -48,7 +48,7 @@ export const kleinianSeahorse    = kleinianIn('kleinianSeahorse',    SEAHORSE_BO
 
 //THE SPIRAL BOX — an EXPERIMENT, not (yet) a settled preset.
 //
-//glsl/objects/fractals/kleinianSpiral.glsl is the same estimator as this one at
+//the legacy kleinianSpiral object (git history) is the same estimator as this one at
 //a particular point in its parameter space: every one of its magic constants is
 //one of this file's formulas evaluated at (a, b) = (1.965295, 0.0182628) —
 //  shear 0.009292650 = b/a          half-I 0.0091314 = b/2

@@ -15,13 +15,15 @@ import buildTraceShader from "./shaderData/buildTraceShader.js";
 //-------------------------------------------------
 // createScene
 //-------------------------------------------------
-// The shared entry point for every scene. A scene folder is just its three
-// src/ files; its main.js is a five-line stub that imports them and calls this.
+// The shared entry point for every scene. A scene's main.js is a five-line
+// stub: it hands its description and settings to the generator and passes the
+// result straight here.
 //
-//     createScene({ environment, objects, settings })
+//     createScene(emit(description, settings))      // -> { scene, settings }
 //
-// (environment/objects are the scene's GLSL strings; settings is its default
-// export: { uiParams, location, params?, aspect? }.)
+// scene is the generated GLSL chunk (js/scenegen); settings is the scene's
+// settings.js merged with what the generator derived: { uiParams, location,
+// params, sky?, march?, defines?, aspect? }.
 
 
 //errors outside the shader (a scene the generator rejects, a JS bug) go to the
@@ -32,19 +34,16 @@ watchErrors();
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 
-async function createScene({scene, environment, objects, settings}){
+async function createScene({scene, settings}){
 
     //stats readout (fps): a minimal always-on overlay pinned to the upper-right
     //corner (see .fps-meter in gui.css). Updated once per frame by stats.end().
     let stats = new FpsMeter();
     document.body.append(stats.dom);
 
-    //build the tracer shader for this scene. One `scene` chunk is the current
-    //form (see scenes/proto): an object is six functions plus the dispatchers,
-    //and the old environment/objects split is gone — walls are regions too.
-    let sceneData = scene ? {scene: scene} : {environment: environment, objects: objects};
+    //build the tracer shader around this scene's generated chunk
     let shaders = {
-        tracer: buildTraceShader(sceneData, settings),
+        tracer: buildTraceShader({scene: scene}, settings),
         accumulate: accShaderData,
         display: displayShaderData,
     };

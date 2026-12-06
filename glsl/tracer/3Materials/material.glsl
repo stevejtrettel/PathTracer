@@ -8,7 +8,7 @@
 //             consumed along segments between interfaces (Beer absorption,
 //             volume emission, the scattering walk).
 // Fresnel at any interface comes from the RATIO of the two adjacent media —
-// see interaction.glsl. Diffuse reflection is the shortcut for "interior too
+// see iorRatio (path.glsl). Diffuse reflection is the shortcut for "interior too
 // dense to walk"; glass is the ballistic (mfp = maxDist) limit of the walk.
 //-------------------------------------------------
 

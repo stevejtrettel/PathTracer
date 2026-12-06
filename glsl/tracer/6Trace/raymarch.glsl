@@ -8,8 +8,8 @@
 // the A/B history that led here — it replaced a fixed 0.9-under-relaxed march —
 // are in docs/marching.md.
 //
-// cost(ray) ~= (# steps) * (cost of one sdf_Scene eval). The bound() cull in
-// objectAPI.glsl attacks the per-eval cost; this marcher attacks the step COUNT
+// cost(ray) ~= (# steps) * (cost of one sdf_Scene eval). The bounds in the
+// generated sdf_Scene attack the per-eval cost; this marcher attacks the step COUNT
 // with two independent tricks:
 //
 //   ADAPTIVE CONE EPSILON: the hit tolerance grows with marched distance,
@@ -74,7 +74,7 @@ float raymarch(Vector tv, float stopDist){
             //Land a hair on the STARTING SIDE, not exactly on the surface. The
             //surface-exact landing (t + signedRadius) leaves sdf ~= 0 at the hit,
             //so inside() = (sdf < 0) becomes a float-noise coin flip -> the normal
-            //randomly negates (setImpactData) -> ring-structured normal speckle
+            //randomly negates (setData_Scene) -> ring-structured normal speckle
             //centred on head-on incidence. Subtracting GEO_EPS along the ray backs
             //the hit off to the starting side (sdf ~= +/-GEO_EPS, sign = sgn) in
             //all four approach/overshoot x outside/inside cases, so inside() is

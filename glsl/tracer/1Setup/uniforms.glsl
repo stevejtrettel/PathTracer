@@ -41,7 +41,7 @@ const float pi = PI;
 //margin (> EPSILON) at which a bounded object switches from returning its
 //bounding-sphere distance to evaluating its real sdf. Keeps the raw bound out
 //of the hit band (abs(sdf) < EPSILON) so a bounding volume is never itself hit.
-//(see bound() in objects/objectAPI.glsl)
+//(used by the generated sdf_Scene: see js/scenegen/plan.js)
 const float BOUND_MARGIN=0.05;
 
 //throwaway sink for unused out-parameters (see shapes/bottle.glsl etc)
