@@ -418,7 +418,10 @@ Settled in the scene-builder design discussion:
     `q` and shape data. A bundle is that body generated one assignment per
     value, and `choose` is it with an `if` chain: both are specializations of
     the hand-written form, kept because the emitter can read them (kind,
-    interior, lights) where it can only pattern-match authored text.
+    lights, curved media). It never pattern-matches hand-written text: its
+    interior is read off the body (`return material_<name>(p, n).interior;`),
+    and since it cannot tell whether that interior scatters, it derives
+    `SCENE_SUBSURFACE` for any scene with a hand-written body.
 - **Curved-light media.** A medium is an OBJECT whose interior `ior` is a
   position-varying `glsl\`\`` field (not a scene key). The emitter derives the
   per-region hooks (`isMedium`, `indexFieldOf`, `SCENE_HAS_MEDIA`) and force-marches

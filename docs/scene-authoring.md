@@ -323,6 +323,20 @@ value; `choose` is that same body with an `if` chain. Reach for the hand-written
 form when a material is easier to say as code than as values. Its interior is
 whatever the body sets on `m.interior`; there is nothing to write twice.
 
+The generator cannot read hand-written code, which has three consequences:
+
+- **Scattering just works.** Because it cannot tell whether the interior
+  scatters, it assumes it might, and compiles the subsurface walk into any scene
+  that has a hand-written body. Nothing runs unless a ray enters a scattering
+  interior.
+- **A light is not aimed at.** A hand-written emissive sphere renders correctly
+  but is not offered to the light-aiming code, so it converges more slowly. Use
+  the `light` bundle for a sphere light.
+- **Curved light needs a bundle.** An index that varies with position bends
+  light only when it is a bundle's `ior`, given as an expression
+  ([curved-light-scenegen.md](curved-light-scenegen.md)). Written by hand it is
+  read once at the surface, and the object is ordinary glass.
+
 **Knobs** are live GUI controls, declared at their point of use and usable
 wherever a number goes:
 

@@ -364,19 +364,15 @@ function makeRegion(name, spec, localPoint){
         material: spec.material,
         comment:  spec.comment ?? null,
         nestedIn: spec.nestedIn ?? null,
+        //might this region's interior scatter? A bundle says so structurally
+        //(matKind). A HAND-WRITTEN body cannot be read, so it is assumed it
+        //might: the walk is compiled in whenever we do not know. (It used to be
+        //guessed by searching the text for an mfp assignment; a miss compiled
+        //the walk out and the interior silently rendered as clear glass.)
         scatters: isChoice(spec.material) ? choiceLeaves(spec.material).some(m => matKind(m) === 'subsurface')
                 : isMat(spec.material) ? matKind(spec.material) === 'subsurface'
-                                       : authoredScatters(spec.material),
+                                       : true,
     };
-}
-
-//does a HAND-WRITTEN material body give its region a scattering interior?
-//A bundle says so structurally (matKind); authored GLSL can only be read, for
-//an mfp assignment. Missing it compiled the medium walk out of the shader, so
-//the interior silently became clear glass.
-const SCATTERING_GLSL = /\.mfp\s*=[^=]/;
-function authoredScatters(material){
-    return isGlsl(material) && SCATTERING_GLSL.test(resolveGlsl(material));
 }
 
 
