@@ -11,7 +11,7 @@
 // Each case was a real bug — the comment says what used to happen.
 //-------------------------------------------------
 
-import {scene, object, group, lib, knob, glsl, material, choose, variety, varieties,
+import {scene, object, group, lib, knob, glsl, clip, material, choose, variety, varieties,
         round, shell, displace, carve} from '../../js/scenegen/index.js';
 import {matte, glass, fbm2Height} from '../../js/presets/index.js';
 
@@ -171,4 +171,16 @@ export default [
     {name: 'shape data in a bundle value', build: () => one('a', {shape: lib.room({halfSize: [1, 1, 1]}),
         material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})}),
      check: (c) => has(c, 'int faceData = roomFaceData(q, A_HALFSIZE);')},
+
+    //---- a position driven by a knob --------------------------------------
+    //a const may not read a uniform, so — like every knob-driven value — the
+    //position gets no const row and is written inline at its use sites; a
+    //plain numeric position stays a const
+    {name: 'a knob in a position', build: () => one('a', {shape: lib.sphere({radius: 1}),
+        at: [0, knob('lift', {min: 0, max: 1, value: 0.5}), 0]}),
+     check: (c) => has(c, 'vec3(0.0, lift, 0.0)') ?? (c.includes('A_P') ? 'A_P should not be emitted' : null)},
+    {name: 'an expression in a cutter position', build: () => one('a', {
+        shape: clip(lib.sphere({radius: 1}), {to: lib.plane({normal: [0, 1, 0]}), at: [0, glsl`0.5*sin(1.0)`, 0]})}),
+     check: (c) => has(c, 'p - A_P - vec3(0.0, 0.5*sin(1.0), 0.0)') ?? (c.includes('A_CLIP_P') ? 'A_CLIP_P should not be emitted' : null)
+                ?? (/const vec3\s+A_P /.test(c) ? null : 'the object position should stay a const')},
 ];

@@ -62,7 +62,9 @@ function idsSection(regions){
 }
 
 function constsSection(units){
-    const blocks = units.map(u => {
+    //a unit can have no rows at all: a knob-driven position is written inline
+    const blocks = units.filter(u => u.consts.length || u.constsExtra).map(u => {
+        if(!u.consts.length) return u.constsExtra;
         const tw = Math.max(...u.consts.map(c => c.type.length));
         const nw = Math.max(...u.consts.map(c => c.name.length));
         let block = u.consts.map(c => `const ${pad(c.type, tw)} ${pad(c.name, nw)} = ${c.text};`).join('\n');
