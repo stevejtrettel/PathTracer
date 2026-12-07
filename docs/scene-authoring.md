@@ -82,7 +82,9 @@ checked loudly: unique (case-insensitively), never a GLSL keyword or one of
 the emitter's own locals (`d`, `p`, `q`, ...).
 
 Placement lives on the node: `at: [x,y,z]` always; optionally
-`scale: [sx,sy,sz]` and `rotate: {axis, angle}` (angle may be a knob). The
+`scale: [sx,sy,sz]` and `rotate: {axis, angle}` (angle may be a knob). A
+component of `at:` may be a knob or a glsl`` expression too; such a position
+gets no `<NAME>_P` const and is written inline at each use. The
 emitter writes `toLocal_<name>` and, for a non-uniform scale, the
 min-singular-value Lipschitz factor. Normals need no fixup anywhere — the
 4-tap differentiates the world sdf and the chain rule does the rest.

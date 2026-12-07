@@ -70,6 +70,24 @@ function constText(type, v, where){
     throw new Error(`scenegen: ${where}: no const formatting for type ${type}`);
 }
 
+//a POSITION (an object's at:, a cutter's at:), as the text its use sites read.
+//All numbers: a const vec3 row named `cname`, and the text is that name. A
+//component that is a knob or a glsl`` expression (a waterline at
+//`baseHeight*fill`) cannot be a const — a const may not read a uniform — so,
+//like every knob-driven value, it gets no row and is written inline.
+function placement(consts, cname, at, where){
+    if(isGlsl(at)) return `(${resolveGlsl(at)})`;
+    if(!Array.isArray(at) || at.length !== 3){
+        throw new Error(`scenegen: ${where}: expected at: [x, y, z], got ${JSON.stringify(at)}`);
+    }
+    if(at.every(x => typeof x === 'number')){
+        consts.push({type: 'vec3', name: cname, text: fvec3(at)});
+        return cname;
+    }
+    const part = (x) => isGlsl(x) ? resolveGlsl(x) : refText(x, where);
+    return `vec3(${at.map(part).join(', ')})`;
+}
+
 //a knob or a plain number, as text — for a FLOAT slot (every caller's):
 //an int knob is cast, any other knob type is refused (GLSL ES 3 has no
 //implicit conversions, so it would only fail later, as a shader error)
@@ -106,9 +124,9 @@ function shapeArgs(NAME, shape, consts, where = `lib.${shape.entry.stem}`){
 //a bound always encloses in the PLACEMENT frame (p - NAME_P) — even on a
 //transformed node, where the bound is a world-space volume around the object,
 //not something in its squashed local frame (docs/generator.md §2.7)
-function authoredBound(name, NAME, src){
+function authoredBound(name, P, src){
     const bexpr = bodyText(src);
-    return `float bound_${name}(vec3 p){\n${qLine(bexpr, `p - ${NAME}_P`)}    return ${bexpr};\n}`;
+    return `float bound_${name}(vec3 p){\n${qLine(bexpr, `p - ${P}`)}    return ${bexpr};\n}`;
 }
 
 //"<local>" or "<local>, a, b" — no trailing comma when a shape (or its bound)
@@ -273,8 +291,7 @@ function planCutter(shape, fx, tok, at, where){
     const zero = Array.isArray(at) && at.every(x => x === 0);
     let P = null;
     if(!zero){
-        P = `${fx.cpfx}_${tok}_P`;
-        fx.consts.push({type: 'vec3', name: P, text: fvec3(at)});
+        P = placement(fx.consts, `${fx.cpfx}_${tok}_P`, at, where);
     }
     const off = (pt) => P ? `${pt} - ${P}` : pt;
 
@@ -309,9 +326,9 @@ function buildChain(node, c){
             ? `    mat3 rot = rot3AxisAngle(normalize(${c.NAME}_AXIS), ${refText(node.rotate.angle, `rotate angle of '${c.name}'`)});\n`
             : '';
         let back;
-        if(node.rotate && node.scale) back = `((p - ${c.NAME}_P) * rot) / ${c.NAME}_SCALE`;
-        else if(node.rotate)          back = `(p - ${c.NAME}_P) * rot`;
-        else                          back = `(p - ${c.NAME}_P) / ${c.NAME}_SCALE`;
+        if(node.rotate && node.scale) back = `((p - ${c.P}) * rot) / ${c.NAME}_SCALE`;
+        else if(node.rotate)          back = `(p - ${c.P}) * rot`;
+        else                          back = `(p - ${c.P}) / ${c.NAME}_SCALE`;
         toLocal = `vec3 toLocal_${c.name}(vec3 p){\n${rotLn}    return ${back};\n}\n\n`;
     }
 
@@ -340,7 +357,7 @@ function buildChain(node, c){
     if(!c.transformed){
         const fields = c.planned.filter(m => m.line || m.expr);
         if(fields.length > 0 || (c.entry && c.entry.bound)){
-            const expr = chainBoundExpr(c.planned, c.boundBase, `p - ${c.NAME}_P`);
+            const expr = chainBoundExpr(c.planned, c.boundBase, `p - ${c.P}`);
             boundDef = `float bound_${c.name}(vec3 p){\n    return ${expr};\n}`;
         }
     }
@@ -395,16 +412,18 @@ function planObject(node, forceMarch, seenFns){
         throw new Error(`scenegen: object('${name}'): rotate needs {axis: [x,y,z], angle}`);
     }
 
-    //the node's local frame, computed ONCE: the fold (cutters), the sdf
-    //renderer, and the material slot all read this same expression
-    const local = transformed ? `toLocal_${name}(p)` : `p - ${NAME}_P`;
-
     //consts: placement, then transform data, then each modifier's rows in
     //chain order, then the shape's own parameters — matching the hand files'
     //block order
-    const consts = [{type: 'vec3', name: `${NAME}_P`, text: fvec3(node.at)}];
+    const consts = [];
+    const P      = placement(consts, `${NAME}_P`, node.at, `'${name}'`);
     if(node.scale)  consts.push({type: 'vec3', name: `${NAME}_SCALE`, text: fvec3(node.scale)});
     if(node.rotate) consts.push({type: 'vec3', name: `${NAME}_AXIS`,  text: fvec3(node.rotate.axis)});
+
+
+    //the node's local frame, computed ONCE: the fold (cutters), the sdf
+    //renderer, and the material slot all read this same expression
+    const local = transformed ? `toLocal_${name}(p)` : `p - ${P}`;
 
     const fx      = makeFoldCtx(name, NAME, consts, local);
     const planned = mods.map(m => m.plan(fx));
@@ -437,12 +456,12 @@ function planObject(node, forceMarch, seenFns){
         ? (() => 'VARIETY_UNBOUNDED')      //never ships: the validation above guarantees a clip replaces it or an authored bound overrides
         : boundBaseOf(entry, argFor, args);
 
-    const ctx = {name, NAME, entry, args, argFor, comment, transformed, planned, local,
+    const ctx = {name, NAME, P, entry, args, argFor, comment, transformed, planned, local,
                  baseCall, boundBase, prefixDefs: vplan ? vplan.defs : null};
     let {sdfDef, boundDef} = buildChain(node, ctx);
 
     //an authored bound is authored knowledge: it beats anything derived
-    if(node.bound) boundDef = authoredBound(name, NAME, node.bound);
+    if(node.bound) boundDef = authoredBound(name, P, node.bound);
 
     //an analytic object never marches, so a bound would never run: drop a
     //derived one silently, refuse an authored one loudly (it is author error)
@@ -527,12 +546,12 @@ function planObject(node, forceMarch, seenFns){
             ? `    float b_${name} = bound_${name}(p);\n    d = min(d, (b_${name} > BOUND_MARGIN) ? b_${name} : ${marchName}(p));`
             : `    d = min(d, ${marchName}(p));`),
         traceDef: analytic
-            ? `float trace_${name}(Vector tv){\n    return ${entry.stem}Trace(tv, ${NAME}_P, ${entry.trace.map(n => argFor[n]).join(', ')});\n}`
+            ? `float trace_${name}(Vector tv){\n    return ${entry.stem}Trace(tv, ${P}, ${entry.trace.map(n => argFor[n]).join(', ')});\n}`
             : null,
         //an emissive analytic sphere is a light a diffuse bounce may aim at
         //(glsl/tracer/3Materials/aimLights.glsl): its centre and radius
         light: (analytic && entry.stem === 'sphere' && isMat(node.material) && node.material.surf.emit !== undefined)
-            ? {center: `${NAME}_P`, radius: argFor[entry.trace[0]]}
+            ? {center: P, radius: argFor[entry.trace[0]]}
             : null,
     };
 }
@@ -581,15 +600,16 @@ function planGroup(node){
     const regionNames = Object.keys(node.regions);
     //a group is never transformed (rotate/scale live on plain objects), so a
     //region's material reads q as the group's placement-local point
-    const regions = regionNames.map(r => makeRegion(r, node.regions[r], `p - ${NAME}_P`));
+    const consts  = [];
+    const P       = placement(consts, `${NAME}_P`, node.at, `'${name}'`);
+    const regions = regionNames.map(r => makeRegion(r, node.regions[r], `p - ${P}`));
 
-    const consts  = [{type: 'vec3', name: `${NAME}_P`, text: fvec3(node.at)}];
     const comment = node.comment ? commentLines(node.comment) + '\n' : '';
     const sig     = regionNames.map(r => `out float ${r}`).join(', ');
     const groupFn = `${comment}void sdf_${name}(vec3 p, ${sig}){\n`
-        + `    vec3  q = p - ${NAME}_P;\n${indent(bodyText(node.sdf), 4)}\n}`;
+        + `    vec3  q = p - ${P};\n${indent(bodyText(node.sdf), 4)}\n}`;
 
-    const boundDef = node.bound ? authoredBound(name, NAME, node.bound) : null;
+    const boundDef = node.bound ? authoredBound(name, P, node.bound) : null;
 
     return {
         name, NAME, entry: null, usesEntries: (node.uses ?? []).map(u => u.entry), consts,
