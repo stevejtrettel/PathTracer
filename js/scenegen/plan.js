@@ -314,31 +314,45 @@ function planCutter(shape, fx, tok, at, where){
     return {call: (pt) => `${fnName}(${off(pt)})`, boundExpr, helperDefs};
 }
 
+//the transform of a node (an object, a sheet, a group): rotate and scale are
+//checked, their data rows pushed onto consts. Returns whether there is one.
+function transformConsts(consts, kind, name, NAME, node){
+    if(node.rotate && (!node.rotate.axis || node.rotate.angle === undefined)){
+        throw new Error(`scenegen: ${kind}('${name}'): rotate needs {axis: [x,y,z], angle}`);
+    }
+    if(node.scale)  consts.push({type: 'vec3', name: `${NAME}_SCALE`, text: fvec3(node.scale)});
+    if(node.rotate) consts.push({type: 'vec3', name: `${NAME}_AXIS`,  text: fvec3(node.rotate.axis)});
+    return !!(node.scale || node.rotate);
+}
+
+//world -> local: undo the placement, then the rotation (GLSL's v*M is the
+//rotation's inverse), then the scale
+function toLocalDef(name, NAME, P, node){
+    const rotLn = node.rotate
+        ? `    mat3 rot = rot3AxisAngle(normalize(${NAME}_AXIS), ${refText(node.rotate.angle, `rotate angle of '${name}'`)});\n`
+        : '';
+    let back;
+    if(node.rotate && node.scale) back = `((p - ${P}) * rot) / ${NAME}_SCALE`;
+    else if(node.rotate)          back = `(p - ${P}) * rot`;
+    else                          back = `(p - ${P}) / ${NAME}_SCALE`;
+    return `vec3 toLocal_${name}(vec3 p){\n${rotLn}    return ${back};\n}`;
+}
+
+//the factor that turns a scaled node's local distance into a safe world one
+const minScale = (NAME) => `min(${NAME}_SCALE.x, min(${NAME}_SCALE.y, ${NAME}_SCALE.z))`;
+
 //fold one planned chain into {sdfDef, boundDef}.
 //ctx: {name, NAME, entry, args, argFor, comment, transformed, planned, local}
 //plus the node for rotate/scale.
 function buildChain(node, c){
-    //world -> local: undo the placement, then the rotation (GLSL's v*M is
-    //the rotation's inverse), then the scale
-    let toLocal = '';
-    if(c.transformed){
-        const rotLn = node.rotate
-            ? `    mat3 rot = rot3AxisAngle(normalize(${c.NAME}_AXIS), ${refText(node.rotate.angle, `rotate angle of '${c.name}'`)});\n`
-            : '';
-        let back;
-        if(node.rotate && node.scale) back = `((p - ${c.P}) * rot) / ${c.NAME}_SCALE`;
-        else if(node.rotate)          back = `(p - ${c.P}) * rot`;
-        else                          back = `(p - ${c.P}) / ${c.NAME}_SCALE`;
-        toLocal = `vec3 toLocal_${c.name}(vec3 p){\n${rotLn}    return ${back};\n}\n\n`;
-    }
+    const toLocal = c.transformed ? toLocalDef(c.name, c.NAME, c.P, node) + '\n\n' : '';
 
     //a non-uniform scale makes the local sdf overestimate world distance by
     //the largest singular value; multiplying by the smallest component
     //restores a conservative underestimate — applied to the FINAL distance,
     //after every field mod. The 4-tap normal needs NO fixup: it
     //differentiates the world function (chain rule).
-    const S   = `${c.NAME}_SCALE`;
-    const lip = node.scale ? ` * min(${S}.x, min(${S}.y, ${S}.z))` : '';
+    const lip = node.scale ? ` * ${minScale(c.NAME)}` : '';
 
     const body = chainBody(c.planned, c.baseCall,
         {local: c.local, bindLocal: c.transformed, forceD: c.transformed, lip});
@@ -407,18 +421,13 @@ function planObject(node, forceMarch, seenFns){
     }
 
     const mods        = node.shape.mods ?? [];
-    const transformed = !!(node.scale || node.rotate);
-    if(node.rotate && (!node.rotate.axis || node.rotate.angle === undefined)){
-        throw new Error(`scenegen: object('${name}'): rotate needs {axis: [x,y,z], angle}`);
-    }
 
     //consts: placement, then transform data, then each modifier's rows in
     //chain order, then the shape's own parameters — matching the hand files'
     //block order
     const consts = [];
     const P      = placement(consts, `${NAME}_P`, node.at, `'${name}'`);
-    if(node.scale)  consts.push({type: 'vec3', name: `${NAME}_SCALE`, text: fvec3(node.scale)});
-    if(node.rotate) consts.push({type: 'vec3', name: `${NAME}_AXIS`,  text: fvec3(node.rotate.axis)});
+    const transformed = transformConsts(consts, node.__node, name, NAME, node);
 
 
     //the node's local frame, computed ONCE: the fold (cutters), the sdf
@@ -598,16 +607,26 @@ function planGroup(node){
     const name  = node.name;
     const NAME  = name.toUpperCase();
     const regionNames = Object.keys(node.regions);
-    //a group is never transformed (rotate/scale live on plain objects), so a
-    //region's material reads q as the group's placement-local point
+    //rotate/scale mean what they mean on an object: the body's q is the
+    //group's own local frame, and so is each region's material q. A scaled
+    //group's distances are local, so each is multiplied back at the end —
+    //which holds only if the body measures everything in q, not in world p.
     const consts  = [];
     const P       = placement(consts, `${NAME}_P`, node.at, `'${name}'`);
-    const regions = regionNames.map(r => makeRegion(r, node.regions[r], `p - ${P}`));
+    const transformed = transformConsts(consts, 'group', name, NAME, node);
+    const local   = transformed ? `toLocal_${name}(p)` : `p - ${P}`;
+    const regions = regionNames.map(r => makeRegion(r, node.regions[r], local));
 
     const comment = node.comment ? commentLines(node.comment) + '\n' : '';
     const sig     = regionNames.map(r => `out float ${r}`).join(', ');
-    const groupFn = `${comment}void sdf_${name}(vec3 p, ${sig}){\n`
-        + `    vec3  q = p - ${P};\n${indent(bodyText(node.sdf), 4)}\n}`;
+    const width   = Math.max(...regionNames.map(r => r.length));
+    const toWorld = node.scale
+        ? '\n\n    //local distances back to world ones\n'
+          + regionNames.map(r => `    ${r.padEnd(width)} *= ${minScale(NAME)};`).join('\n')
+        : '';
+    const groupFn = (transformed ? toLocalDef(name, NAME, P, node) + '\n\n' : '')
+        + `${comment}void sdf_${name}(vec3 p, ${sig}){\n`
+        + `    vec3  q = ${local};\n${indent(bodyText(node.sdf), 4)}${toWorld}\n}`;
 
     const boundDef = node.bound ? authoredBound(name, P, node.bound) : null;
 

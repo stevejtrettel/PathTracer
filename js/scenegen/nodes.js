@@ -73,13 +73,14 @@ export function object(name, spec){
 }
 
 
-const GROUP_KEYS  = new Set(['at', 'sdf', 'consts', 'regions', 'bound', 'uses', 'comment']);
+const GROUP_KEYS  = new Set(['at', 'scale', 'rotate', 'sdf', 'consts', 'regions', 'bound', 'uses', 'comment']);
 const REGION_KEYS = new Set(['material', 'comment', 'nestedIn']);
 
 //one AUTHORED evaluation feeding several region slots (+ the shared bound):
 //the sdf body assigns each region name directly, with q (local) in scope and
 //the region names as out params. Region declaration order is containment
 //priority, like everything else.
+//rotate/scale mean what they mean on an object (docs/scene-authoring.md §4).
 //
 //This is the one deliberately rich mechanism in the schema — the design of
 //multi-material/component objects may still be refined.
@@ -106,6 +107,7 @@ export function group(name, spec){
         }
         if(!region.material) throw new Error(`scenegen: group('${name}').${rname} needs a material`);
     }
+    checkScale('group', name, spec.scale);
     checkUses(name, spec.uses);
     return {__node: 'group', name, ...spec};
 }
