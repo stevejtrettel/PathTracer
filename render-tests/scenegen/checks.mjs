@@ -81,6 +81,22 @@ export default [
         sdf: glsl`core = length(q) - 0.5; rind = max(length(q) - 1.0, -core);`,
         regions: {core: {material: graded()}, rind: {material: clay()}}})]}),
      check: (c) => has(c, 'indexField_core(p - G_P)') ?? (c.includes('CORE_P') ? 'references CORE_P' : null)},
+    //---- a transformed group ----------------------------------------------
+    //rotate/scale on a group mean what they mean on an object: one toLocal_,
+    //read by the body and by every region's material; a scale multiplies each
+    //region's distance back
+    {name: 'a rotated, scaled group', build: () => scene({objects: [group('g', {
+        at: [0, 1, 0], rotate: {axis: [0, 0, 1], angle: 30}, scale: [2, 2, 2],
+        sdf: glsl`core = length(q) - 0.5; rind = max(length(q) - 1.0, -core);`,
+        bound: glsl`length(q) - 2.0`,
+        regions: {core: {material: graded()}, rind: {material: clay()}}})]}),
+     check: (c) => has(c, 'return ((p - G_P) * rot) / G_SCALE;')
+        ?? has(c, 'vec3  q = toLocal_g(p);')
+        ?? has(c, 'core *= min(G_SCALE.x, min(G_SCALE.y, G_SCALE.z));')
+        ?? has(c, 'rind *= min(G_SCALE.x, min(G_SCALE.y, G_SCALE.z));')
+        ?? has(c, 'vec3 toLocal_g(vec3 p);')
+        ?? has(c, 'return indexField_core(toLocal_g(p));')
+        ?? (count(c, 'vec3 toLocal_g(vec3 p){') === 1 ? null : 'toLocal_g not defined exactly once')},
     //a rotated/scaled medium used to evaluate its field in the unrotated frame
     {name: 'rotated medium', build: () => scene({objects: [object('lens', {
         at: [0, 1, 0], rotate: {axis: [0, 0, 1], angle: 30}, shape: lib.box({halfSize: [1, 0.5, 0.5]}),

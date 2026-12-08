@@ -121,8 +121,9 @@ function mediumSection(media){
     //the dispatcher reads the field at the region's OWN local point (a group
     //slot's is its group's placement; a rotated/scaled object's is toLocal_,
     //which the sdfs section defines further down — hence the prototype)
-    const protos = media.filter(r => r.localPoint.startsWith('toLocal_'))
-        .map(r => `vec3 toLocal_${r.name}(vec3 p);`);
+    //(named from the point itself: a group's regions share the group's toLocal_)
+    const protos = [...new Set(media.filter(r => r.localPoint.startsWith('toLocal_'))
+        .map(r => `vec3 ${r.localPoint.replace('(p)', '(vec3 p)')};`))];
     const rows = media.map(r =>
         `    if(id == ID_${r.NAME}){ return indexField_${r.name}(${r.localPoint}); }`).join('\n');
     const indexFieldOf = `float indexFieldOf(int id, vec3 p){\n${rows}\n    return 1.0;   //not a medium: vacuum\n}`;

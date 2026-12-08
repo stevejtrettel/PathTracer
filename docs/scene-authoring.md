@@ -203,6 +203,21 @@ The emitter writes the `out float` signature, the per-region wrappers the
 4-tap normals need, the shape-major `sdfAll` call, and the group form of
 `sdf_Scene` (the bound guards ONE evaluation).
 
+A group takes `rotate` and `scale` like an object, and they mean the same:
+the emitter writes `toLocal_<group>`, the body's `q` and every region's
+material `q` are that local point, and a scaled group has each region's
+distance multiplied back by the smallest scale component after the body.
+Two things follow for the author:
+
+- **Under a scale, measure everything in `q`.** The closing multiply assumes
+  every distance the body assigns is in local units. World `p` is in scope,
+  and is the way to keep something fixed to the world while the group turns
+  (a tilted glass whose drink stays level: `max(cavity, p.y - LEVEL)`), but
+  with a scale too a world length has to be divided by it first
+  (`(p.y - LEVEL)/s`).
+- **The bound stays in the placement frame**, as on any transformed node
+  (§5): author it rotation-invariant, e.g. a sphere about the centre.
+
 ## 5 · Authored GLSL — the glsl`` tag
 
 Any slot accepts authored GLSL: a `` glsl`...` `` fragment, a scene-local
