@@ -2,7 +2,7 @@
 // UPDATING THE PATH COLOR
 // after each bounce these pick up color/attenuation from the medium
 // just traversed, the surface just hit, or the sky. Called from
-// pathTrace() in 6Trace/pathTrace.glsl.
+// pathTrace() in trace/pathTrace.glsl.
 //-------------------------------------------------
 
 
@@ -64,25 +64,3 @@ void updateFromSky(inout Path path){
         path.keepGoing = false;
     }
 }
-
-
-
-void roulette(inout Path path, float scale){
-
-    // As the light left gets smaller, the ray is more likely to get terminated early.
-    // Survivors have their value boosted to make up for fewer samples being in the average.
-
-    // scale (0,1] lowers the chance of survival further (pathTrace uses it
-    // past maxBounces). the chance is never more than 1.
-    // rrWeight is the weight from aiming at a light, which is left out.
-    float p = scale * min(LInf_Norm(path.light) / path.rrWeight, 1.);
-    if (randomFloat() > p){
-        path.keepGoing = false;
-    }
-    // Add the energy we 'lose' by randomly terminating paths
-    if(p>0.001){
-        path.light *= 1. / p;
-    }
-}
-
-void roulette(inout Path path){ roulette(path, 1.); }

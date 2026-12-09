@@ -31,7 +31,7 @@ defining function whose zero set is the surface. Everything else is
 mechanical, and the pipeline is proven line-for-line in the hand scene:
 
 1. **the gradient** — `data_<name>(p)`: three dual-number evaluations of the
-   equation, one per partial (`T` arithmetic, `glsl/tracer/1Setup/dualNumbers.glsl`).
+   equation, one per partial (`T` arithmetic, `glsl/tracer/math/dualNumbers.glsl`).
    Four lines of glue from the equation's name. This is what the generator emits.
 2. **the distance** — `varietyDistance(data, scale)` = `DE(value, |grad|·scale)`
    (`glsl/shapes/variety.glsl`), a conservative signed estimate. The DE's

@@ -1,6 +1,6 @@
 # Curved light: black holes & bounded graded-index media
 
-How the ODE marcher ([glsl/tracer/6Trace/odeMarch.glsl](../glsl/tracer/6Trace/odeMarch.glsl))
+How the ODE marcher ([glsl/tracer/trace/odeMarch.glsl](../glsl/tracer/trace/odeMarch.glsl))
 bends light, and the **one contract** every variable-index medium follows. Two demo
 scenes exercise it: `scenes/blackhole` (a real black hole) and `scenes/blackholeCube`
 (a black hole's optics packed into a real block of glass). `scenes/luneburg` is the

@@ -24,31 +24,31 @@ them in when the shader is built:
   float    trace_Scene(Vector tv);                               // exact intersections
   ```
 
-  The full list is at the top of `5Scene/scene.glsl`. To read what a scene
+  The full list is at the top of `trace/hit.glsl`. To read what a scene
   generates: `npm run gen <scene>`, or `render-tests/goldens/<scene>.glsl`.
 
 The last include is `main.glsl`: one pixel of one frame, and `main()`.
 
-The numbered stages:
+The folders, in the order the list joins them:
 
-- **1Setup** — math helpers, the dual-number engine for varieties, the random
-  number streams, the sky, spectral dispersion.
-- **2Space** — tangent vectors and frames (geometry), reflection, refraction
-  and Fresnel (physics), the camera.
-- **3Materials** — the material MODEL (`material.glsl`: the `Surface` and
-  `Medium` structs and their defaults), the noise and pattern functions that
-  material values read (`fields.glsl`), the hit and path state (`path.glsl`),
-  the scatter event at a surface (`scatter.glsl`, `aimLights.glsl`), and
-  picking up colour along the path (`updatePath.glsl`). No material is defined
-  here: materials are JS bundles (`js/presets/`), and each object's material
-  function is generated.
-- **5Scene** — the classifier: at a hit, which object's boundary this is and
-  what is on the other side, from the objects' sdfs.
-- **6Trace** — raymarch and raytrace, stepping to the next hit, curved-light
-  transport, the ambient medium, the subsurface walk, the bounce loop, and the
-  debug views.
+- **math/** — math helpers, random numbers, noise and patterns
+  (`noise.glsl`), and dual numbers for equation surfaces. Nothing here knows
+  about rays.
+- **rays/** — a ray: tangent vectors and how they move (`vector.glsl`),
+  frames for placing things (`frame.glsl`), reflection, refraction and Fresnel
+  (`physics.glsl`), the camera, and wavelengths (`spectral.glsl`).
+- **interact/** — what a ray meets and what it picks up there: the material
+  model (`material.glsl`: the `Surface` and `Medium` structs), the hit and
+  path state (`path.glsl`), the sky, the scatter at a surface (`scatter.glsl`,
+  `aimLights.glsl`), picking up colour (`updatePath.glsl`), and ending dim
+  paths (`roulette.glsl`). No material is defined here: materials are JS
+  bundles (`js/presets/`), and each object's material function is generated.
+- **trace/** — moving the ray through the scene: at a hit, which object this
+  is and what is on the other side (`hit.glsl`), raymarch and raytrace,
+  stepping to the next hit, curved light, fog, the subsurface walk, the bounce
+  loop, and the debug views.
 
-(There is no stage 4: the scene's code sits between 3 and 5.)
+`uniforms.glsl` (the inputs) and `main.glsl` sit beside `tracer.glsl`.
 
 The separate **accumulate/** and **display/** shaders are their own programs:
 accumulate blends each new frame into the running average; display tone-maps

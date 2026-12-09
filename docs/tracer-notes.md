@@ -14,7 +14,7 @@ material model in [material-system.md](material-system.md), curved light in
 
 ---
 
-## 6Trace/raymarch.glsl
+## trace/raymarch.glsl
 
 - **Stopping slightly on the starting side** (`return t + signedRadius - GEO_EPS`).
   Landing exactly on the surface leaves the sdf at about zero, so "which side
@@ -34,7 +34,7 @@ material model in [material-system.md](material-system.md), curved light in
 - `MARCH_RELAX` and `MARCH_CONE` were live knobs while they were being tuned
   across the scene library; they are constants now.
 
-## 6Trace/pathTrace.glsl
+## trace/pathTrace.glsl
 
 - **The roulette tail** (`RR_TAIL_LEN`, `RR_TAIL`). A hard stop at
   `maxBounces` deletes the light of every path still alive there. Roulette
@@ -50,7 +50,7 @@ material model in [material-system.md](material-system.md), curved light in
   primary paths, and glass scenes converged slower at equal time. Roulette at
   the first bounce stays.
 
-## 6Trace/mediumWalk.glsl
+## trace/mediumWalk.glsl
 
 - **16 halvings in `bisect_Scatter`, not 10.** The precision is the step
   length over 2^N, and a step is a full random flight. At mean free paths
@@ -73,12 +73,12 @@ material model in [material-system.md](material-system.md), curved light in
   `e(1-exp(-s d))/s`. Using `e*d` at the leg's starting brightness overcounts
   once `s*d` is not small.
 
-## 6Trace/ambient.glsl
+## trace/ambient.glsl
 
 - The last leg to the surface picks up its colour in `updateFromVolume`.
   Doing it here as well absorbed twice.
 
-## 6Trace/odeMarch.glsl
+## trace/odeMarch.glsl
 
 - **The spacing for the gradient grows with the step.** Far from a black
   hole the index changes by about 1e-6 across a fixed 0.002 spacing, while
@@ -95,7 +95,7 @@ material model in [material-system.md](material-system.md), curved light in
 - **The index must not be clamped to 1 at the wall.** Its gradient is taken
   by differences, and a cliff there reads as garbage and bands.
 
-## 3Materials/scatter.glsl
+## interact/scatter.glsl
 
 - **No Fresnel at a matched index.** Schlick's grazing term does not vanish
   when the two indices are equal, so running it there painted reflections on
@@ -111,7 +111,7 @@ material model in [material-system.md](material-system.md), curved light in
 - The chances of the three events are their shares of the light, so dividing
   by a chance here would count that light twice.
 
-## 3Materials/aimLights.glsl
+## interact/aimLights.glsl
 
 - **Why the weight is kept from roulette** (`rrWeight`). A ray aimed at a
   small bright light has a weight of about 0.03. Judged on that, roulette
@@ -120,23 +120,26 @@ material model in [material-system.md](material-system.md), curved light in
 - The weight keeps the answer right whatever the guess. In curved space a
   cone of straight directions is a worse guess, never a wrong answer.
 
-## 3Materials/updatePath.glsl
+## interact/roulette.glsl
 
 - **The survival chance in `roulette` is capped at 1.** Dividing by a chance
   above 1 deletes light. That was invisible while the light stayed below 1,
   but spectral tints start near 4 in their strongest channel, so every
   spectral path lost most of its weight at its first roulette.
+
+## interact/updatePath.glsl
+
 - Surface emission is added before `scatter()`, because a diffuse bounce
   aimed at a light weights the path, and a ray entering a scattering interior
   skips `updateFromSurface` altogether.
 
-## 3Materials/material.glsl
+## interact/material.glsl
 
 - **Defaults are built with constructors.** Writing the fields of a struct
   inside an uninitialized struct, through an `inout` parameter, miscompiled
   on some drivers and left garbage in the fields.
 
-## 1Setup/spectral.glsl
+## rays/spectral.glsl
 
 - **The shift scales with the index minus 1.** A constant shift pushed the
   red end of plain diffuse materials below an index of 1; Fresnel then found
@@ -146,7 +149,7 @@ material model in [material-system.md](material-system.md), curved light in
 - With spectral off, no extra random number is drawn, so the image is the
   same as it was before spectral existed.
 
-## 1Setup/sky.glsl
+## interact/sky.glsl
 
 - **The sky image is read at full resolution.** It used to use the screen
   derivatives of a different angle to dodge the seam. That chose a very
@@ -155,14 +158,14 @@ material model in [material-system.md](material-system.md), curved light in
   inside the bounce loop are also undefined, and one scene did not render the
   same twice. Averaging jittered samples already smooths the image.
 
-## 1Setup/random.glsl
+## math/random.glsl
 
 - PCG replaced a chain of hashes on a seed that was linear in the pixel and
   frame, where some pixel and frame combinations collided.
 - `randomFloat` uses the top 24 bits, so its result is exactly representable
   and never rounds up to 1.
 
-## 2Space/camera.glsl
+## rays/camera.glsl
 
 - **Tile rows and columns are computed with rounding.** `sqrt` and
   `floor(fract(...))` can land a hair below a whole number on some GPUs
@@ -171,13 +174,13 @@ material model in [material-system.md](material-system.md), curved light in
 - **Jitter goes on before the tile mapping.** Added after it, the jitter is
   spread over several output pixels: a blur.
 
-## 2Space/physics.glsl
+## rays/physics.glsl
 
 - `vRefract` returns the reflected ray under total internal reflection.
   Callers normally never reach that, because Fresnel sends such rays to the
   reflect branch first.
 
-## 6Trace/debugPass.glsl
+## trace/debugPass.glsl
 
 - In the bound-shell view, exact surfaces are shown flat. Shading them needs
   the gradient of the marched sdf, which is constant at such a hit in a scene

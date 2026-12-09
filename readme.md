@@ -81,12 +81,13 @@ inputs some scene uses, so `node scripts/gen.mjs --checks` runs the edge cases i
 `render-tests/scenegen/checks.mjs` too: inputs the generator must refuse with a clear
 error, or emit correctly.
 
-The engine sections live in numbered folders reflecting concatenation order:
-`1Setup` (uniforms, math, dual-number variety DE, RNG, sky), `2Space` (Vector/Frame
-structs, geodesic flow, camera, physics), `3Materials` (Material struct, Path struct,
-scattering), `5Scene` (glue that calls the scene's functions), `6Trace` (raymarch/raytrace,
-bounce loop, subsurface scattering). The scene chunk is inserted between 3 and 5, so it may
-use anything defined in 1–3 plus the shape library.
+The tracer's files are in four folders, joined in this order: `math/` (math, random
+numbers, noise, dual numbers), `rays/` (the Vector and Frame structs, reflection and
+refraction, the camera, wavelengths), `interact/` (the material structs, the path, the
+sky, what happens at a surface, roulette), and `trace/` (reading off a hit, raymarch and
+raytrace, the bounce loop, subsurface scattering, curved light, the debug views). The
+scene chunk goes in before `trace/`, so it may use anything in the first three plus the
+shape library.
 
 ### The shape library (`glsl/shapes/`)
 
@@ -160,5 +161,5 @@ gallery entry.
 ## Notes
 
 - Every ray origin is offset by the legacy constant `CAMERA_OFFSET` in
-  `glsl/tracer/2Space/camera.glsl`; saved scene settings were authored with it baked in.
+  `glsl/tracer/rays/camera.glsl`; saved scene settings were authored with it baked in.
 - Environment textures live in `public/assets/`.

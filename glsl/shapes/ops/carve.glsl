@@ -2,7 +2,7 @@
 // OPS · CARVE — erode (or grow) a solid with an fbm of sphere lattices.
 //
 // Vocabulary: always compiled (glsl/shapes/_vocabulary.glsl). Depends on
-// ops/smooth.glsl (blends) and the engine's fieldHash (3Materials/fields.glsl),
+// ops/smooth.glsl (blends) and the engine's fieldHash (math/noise.glsl),
 // so it is included last. See docs/shape-library.md §1.
 //
 // IQ's fbmSDF (https://iquilezles.org/articles/fbmsdf). The point is what it is

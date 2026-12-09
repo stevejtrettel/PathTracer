@@ -237,7 +237,7 @@ House rules (name the fix, point at the doc):
 |---|---|---|
 | parser, AST, JS float+dual eval, homogenize, verify | `js/scenegen/equations.js` | new |
 | GLSL emission of transpiled bodies + wrappers | `equations.js` (emit half) | new |
-| vec4 overload section + vec4 `invStereo` | `glsl/tracer/1Setup/dualNumbers.glsl` | additive edit |
+| vec4 overload section + vec4 `invStereo` | `glsl/tracer/math/dualNumbers.glsl` | additive edit |
 | `--equations` gate | `scripts/gen.mjs` | additive edit |
 | unit fixtures: source → exact emitted text | `render-tests/equations/` (or beside goldens) | new |
 

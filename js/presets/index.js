@@ -23,7 +23,7 @@ export {matte, gloss, metal, plastic, glass, subsurface, light, glow,
         jade, porcelain, wax, milk, marble} from './materials.js';
 
 //material fields: looks that vary over the surface, built from the noise and
-//pattern functions in glsl/tracer/3Materials/fields.glsl
+//pattern functions in glsl/tracer/math/noise.glsl
 export {mixMaterial, marbleField, woodField, graniteField, lapisField, agateField,
         damascusField, rustField, patinaField, lavaField, smudgeField,
         dustField, snowCapField, lichenField, planetField} from './materialFields.js';

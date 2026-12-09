@@ -11,7 +11,7 @@
 
 // Camera lens controls -> Camera folder/tab
 //
-// `lens` picks the camera model (glsl/tracer/2Space/camera.glsl, docs/camera-plan.md).
+// `lens` picks the camera model (glsl/tracer/rays/camera.glsl, docs/camera-plan.md).
 // Its default is what a scene gets when its settings.js saves no lens: Sphere
 // Focus, the camera every scene was made with. (Save to Scene writes the lens
 // out, so changing this default later leaves saved scenes as they were.)
@@ -40,9 +40,9 @@ const renderKnobs = [
     // (tinted throughput, integrated by the accumulator); OFF pins the mid-wavelength
     // with a white tint, byte-identical to the non-spectral tracer. `dispersion` is
     // the STRENGTH of the wavelength->IOR shift (prism rainbows) and does nothing
-    // until spectral is on. See glsl/tracer/1Setup/spectral.glsl.
+    // until spectral is on. See glsl/tracer/rays/spectral.glsl.
     { name: 'spectral',   label: 'Spectral',   type: 'bool', value: false, group: 'render' },
-    // light-aimed diffuse bounces (glsl/tracer/3Materials/aimLights.glsl): half the
+    // light-aimed diffuse bounces (glsl/tracer/interact/aimLights.glsl): half the
     // diffuse bounces aim at a sphere light, with one weight that keeps the image
     // the same — only the noise changes. OFF = the plain cosine lobe, to compare.
     { name: 'aimLights',  label: 'Aim at Lights', type: 'bool', value: true, group: 'render' },
@@ -56,7 +56,7 @@ const renderKnobs = [
 
 // (The sphere marcher — over-relaxed enhanced sphere tracing with adaptive cone
 // epsilon — has no knobs: its ω and cone-epsilon are tuned constants baked into
-// glsl/tracer/6Trace/raymarch.glsl. See docs/marching.md.)
+// glsl/tracer/trace/raymarch.glsl. See docs/marching.md.)
 
 // Always-present live-tweak scratchpad dials -> Parameters/Scene folder
 const scratchKnobs = [
@@ -67,7 +67,7 @@ const scratchKnobs = [
 ];
 
 // Debug lenses -> Debug folder/tab. uDebugMode forks the tracer to a cheap one-shot
-// debug pass (see glsl/tracer/6Trace/debugPass.glsl and docs/debug-suite.md):
+// debug pass (see glsl/tracer/trace/debugPass.glsl and docs/debug-suite.md):
 //   0 off | 1 normals | 2 cost heatmap | 3 DE quality | 4 depth
 //   5 overstep | 6 albedo | 7 lit preview | 8 focus peaking | 9 bound shells
 const debugKnobs = [

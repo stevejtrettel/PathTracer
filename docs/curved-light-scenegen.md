@@ -91,7 +91,7 @@ Plus:
 
 ## The engine side (for reference)
 
-`odeMarch` (glsl/tracer/6Trace/odeMarch.glsl) reads `int reg = path.region` and
+`odeMarch` (glsl/tracer/trace/odeMarch.glsl) reads `int reg = path.region` and
 integrates `indexFieldOf(reg, ·)`. `stepForward` switches to it when
 `isMedium(path.region)`. `path.region` is set to the entered object on transmit
 (scatter.glsl) and at frame start by `regionAt` (so a camera *inside* a medium

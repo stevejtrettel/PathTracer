@@ -4,7 +4,7 @@
 // Each is a preset like any other named material (js/presets/materials.js):
 // a function returning a bundle. What makes it a FIELD is that some of its
 // values are GLSL expressions of the object's local point q, built from the
-// noise and pattern functions in glsl/tracer/3Materials/fields.glsl (fbm,
+// noise and pattern functions in glsl/tracer/math/noise.glsl (fbm,
 // veins, rings, patches, speckle, drainage, ...). Those are math, so they
 // stay in GLSL; everything that says what the MATERIAL is lives here.
 //
@@ -87,7 +87,7 @@ export function agateField(){
 
 //------ metal ---------------------------------------------------------------
 
-//damascus steel: forge-folded bands of two steels (damascusBands, fields.glsl)
+//damascus steel: forge-folded bands of two steels (damascusBands, noise.glsl)
 export function damascusField(){
     const band = glsl`damascusBands(q)`;
     return named('damascusField', metal({

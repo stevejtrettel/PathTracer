@@ -31,7 +31,7 @@ vec3 newFrame(vec2 fragCoord ){
     path.region = regionAt(path.tv.pos);
     path.medium = mediumOf(path.region, path.tv.pos);
 
-    //a debug view replaces the path trace (6Trace/debugPass.glsl)
+    //a debug view replaces the path trace (trace/debugPass.glsl)
     if(uDebugMode != 0){
         return debugPass(uDebugMode, path);
     }

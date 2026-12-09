@@ -4,7 +4,7 @@ Why spectral mode is noisy everywhere when only refraction needs it, and the
 design that fixes it: a ray stays plain RGB until the moment its path actually
 depends on wavelength. Companion to [material-fields.md](material-fields.md)
 (the `waveLength` global is available to material fields) and the spectral
-design notes in [spectral.glsl](../glsl/tracer/1Setup/spectral.glsl).
+design notes in [spectral.glsl](../glsl/tracer/rays/spectral.glsl).
 
 > TL;DR — today every spectral ray is born tinted by a saturated one-channel
 > weight (~4× peak), so every path in the scene pays heavy chroma variance

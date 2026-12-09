@@ -11,7 +11,7 @@
 //                          GENERATED per equation: it is four lines of glue
 //                          from the equation's name and nothing else.
 //   2. the distance        DE(value, |gradient|) — a first-order estimate of the
-//                          distance to the zero set (1Setup/dualNumbers.glsl).
+//                          distance to the zero set (math/dualNumbers.glsl).
 //   3. finite extent       the zero set is unbounded, so it is CLIPPED to some
 //                          shape with smax.
 //   4. thickness           a level set is infinitely thin. Left alone it is a

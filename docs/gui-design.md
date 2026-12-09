@@ -15,7 +15,7 @@ Every tunable control is currently written by hand in FIVE places that must stay
 For `fov`:
 
 ```
-glsl/tracer/1Setup/uniforms.glsl   uniform float fov;
+glsl/tracer/uniforms.glsl   uniform float fov;
 js/shaderData/buildTraceShader.js  fov: { value: uiParams.fov }
 js/UI.js  (control)                cam.add(this.params,'fov',15,140,1).name('FOV').onChange(v=>{updateUniforms({fov:v}); reset()})
 js/UI.js  (printParams)            str += `fov: ${this.params.fov},\n`

@@ -1,7 +1,7 @@
 # Deferred sphere-light sampling (NEE)
 
 > **Sep 2026 — what was built instead:** a forward-only relative of this,
-> `glsl/tracer/3Materials/aimLights.glsl`. A diffuse bounce draws its direction
+> `glsl/tracer/interact/aimLights.glsl`. A diffuse bounce draws its direction
 > from a 50/50 mix of the cosine lobe and the cone toward a sphere light, and is
 > then traced forward like any other bounce — no shadow ray, no connection, so
 > no two-point problem in curved space (the cone is just a worse guess there).

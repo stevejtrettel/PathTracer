@@ -2,7 +2,7 @@
 
 > **Status (Sep 2026): steps 1–6 are built** — `js/hdr.js` (loader),
 > `_makeSkyTexture` in `js/PathTracer.js` (RGBA32F upload + `skyLinear`),
-> `skyTex`/`getSky` in `glsl/tracer/1Setup/sky.glsl` (rotation, intensity,
+> `skyTex`/`getSky` in `glsl/tracer/interact/sky.glsl` (rotation, intensity,
 > linear-vs-sRGB), the Sky Intensity / Sky Rotation knobs (Render tab), the
 > `pt-sky-ready` event render-diff waits on, and the test scene
 > `scenes/hdrSky` (sky: `public/assets/monkstown_castle_2k.hdr`, Poly Haven
@@ -24,7 +24,7 @@ Goal: let a scene's sky be a real HDR image (Radiance `.hdr`), so bright regions
   `{mode, src, color1, color2}`; uniforms `sky`, `skyMode`, `skyColor1/2`.
 - `js/PathTracer.js` → `_makeSkyTexture(desc)`: an `<img>` uploaded as RGBA8
   (flipY, mipmaps), `reset()` on load. The render-diff tool waits for that load.
-- `glsl/tracer/1Setup/sky.glsl` → `skyTex(v)`: equirectangular lookup,
+- `glsl/tracer/interact/sky.glsl` → `skyTex(v)`: equirectangular lookup,
   `textureLod(sky, uv, 0.)` (level 0 since the Sep 2026 fix), then
   `SRGBToLinear` — i.e. the shader assumes an sRGB-encoded 8-bit image.
 - Files are served from `public/assets/` (shared by every build).

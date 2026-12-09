@@ -56,18 +56,18 @@ never write interface case-analysis.
 
 ## The engine (built, in `glsl/tracer/`)
 
-- **`5Scene/scene.glsl` — the classifier.** At a hit it reads every object's sdf
+- **`trace/hit.glsl` — the classifier.** At a hit it reads every object's sdf
   (`sdfAll`), finds which object's boundary it is on (`|sdf| < AT_THRESH`), finds
   what is on the other side (a second coincident boundary, else the innermost
   containing object, else air), and fills `LocalData`. This replaces the four
   hand-written `setData` wrappers, now deleted (`interaction.glsl` is gone).
-- **`3Materials/path.glsl` — `LocalData` / `Path`.** `LocalData` carries the two
+- **`interact/path.glsl` — `LocalData` / `Path`.** `LocalData` carries the two
   sides of the interface: `frontID`/`front` and `backID`/`back` (each a `Medium`),
   the `Surface`, and the normal. `Path` carries `Medium medium` + `int region` —
   the medium the ray is currently in. No `Material` ever reaches `LocalData`; a
   Material pairs a surface with *its own* interior, and an interface's two halves
   come from different objects.
-- **`6Trace/mediumWalk.glsl` — subsurface.** Region-aware (`insideOf`, tracking
+- **`trace/mediumWalk.glsl` — subsurface.** Region-aware (`insideOf`, tracking
   `path.region`), and compiled out entirely unless the scene declares
   `SCENE_SUBSURFACE`.
 - Everything else (raymarch, scatter, spectral, ODE/curved transport) is unchanged.

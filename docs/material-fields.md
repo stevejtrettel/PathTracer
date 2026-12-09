@@ -50,7 +50,7 @@ moved, rotated or scaled.
 
 - **`q`**, the local point.
 - **Knobs**, by interpolation (`${polish}`) or by name. They are uniforms.
-- **The math library** in `glsl/tracer/3Materials/fields.glsl`, which holds
+- **The math library** in `glsl/tracer/math/noise.glsl`, which holds
   only pure functions of a point:
   - noise: `fbm`, `fbm2`, `valueNoise`, `worley`, `worleyEdge`, `fieldWarp`
   - patterns, each a mask in [0,1]: `veins`, `rings`, `patches`, `speckle`,
@@ -125,7 +125,7 @@ else in the gallery uses them.
 
 ## Adding one
 
-- **A new pattern** (math): a function in `fields.glsl`, beside the others.
+- **A new pattern** (math): a function in `glsl/tracer/math/noise.glsl`, beside the others.
 - **A new look**: a preset in `materialFields.js` over the archetypes in
   `materials.js`. Nothing in GLSL and nothing in the generator.
 

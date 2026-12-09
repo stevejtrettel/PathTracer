@@ -3,7 +3,7 @@
 //
 // Many sdfs, one material model (docs/generator.md §5): a material is not
 // code, it is a point in the parameter space of the fixed Surface/Medium
-// model in 3Materials/material.glsl. This file holds ONLY the primitives the
+// model in interact/material.glsl. This file holds ONLY the primitives the
 // emitter reasons about — it names no particular material. Every named
 // material (matte, gloss, glass, terracotta, ...) is a PRESET over these, in
 // js/presets/materials.js.
@@ -31,7 +31,7 @@ import {valueText, isGlsl} from './glslTag.js';
 //the settable fields, PARSED from the model's own structs — no hand-maintained
 //mirror to drift. Declaration order is preserved, and emission order follows
 //it. An unparseable model is a loud load error (the parse is load-bearing).
-const MODEL = import.meta.glob('../../glsl/tracer/3Materials/material.glsl',
+const MODEL = import.meta.glob('../../glsl/tracer/interact/material.glsl',
                               {query: '?raw', import: 'default', eager: true});
 
 //{field name: GLSL type}, in declaration order
@@ -45,7 +45,7 @@ function structFields(src, name){
 }
 
 const modelSrc = Object.values(MODEL)[0];
-if(!modelSrc) throw new Error('scenegen materials: 3Materials/material.glsl not found for the struct parse');
+if(!modelSrc) throw new Error('scenegen materials: interact/material.glsl not found for the struct parse');
 
 //the field TYPES too: a knob filling a field must match it (emitter.js)
 export const SURF_TYPES    = structFields(modelSrc, 'Surface');

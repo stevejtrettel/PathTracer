@@ -6,7 +6,7 @@
 // the Surface there, and the Medium on each side. the two media can belong
 // to different objects (glass against liquid).
 //
-// filled in by setData_Scene (5Scene/scene.glsl).
+// filled in by setData_Scene (trace/hit.glsl).
 //-------------------------------------------------
 
 //no object: open air

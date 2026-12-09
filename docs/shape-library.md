@@ -165,7 +165,7 @@ Analytic normal blending was replaced wholesale by the 4-tap, and nothing has
 called these since, not even the archive.
 
 Two further faults the split fixes: `smin(a,b,k)`
-([math.glsl:15](../glsl/tracer/1Setup/math.glsl#L15), polynomial) and
+([math.glsl:15](../glsl/tracer/math/math.glsl#L15), polynomial) and
 `opMinDist(a,b,k)` (quadratic) are **two different smooth mins, both live** —
 `ops/smooth.glsl` becomes the single home, and the engine keeps `smin`/`smax`
 for its own use. And `bBox` vs `boxDistance` is one function written twice.

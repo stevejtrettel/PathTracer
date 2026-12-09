@@ -258,7 +258,7 @@ authored code just because the emitter happens to generate that const.
 ## 6 · Materials and knobs
 
 A material is not code — it is a point in the parameter space of the ONE
-model (the `Surface`/`Medium` structs in `3Materials/material.glsl`). So a
+model (the `Surface`/`Medium` structs in `interact/material.glsl`). So a
 material is a **value bundle**, and *everything named is a preset*: one flat
 space imported from `js/presets/`, from the archetypes (the model's canonical
 menu) down through their specializations. Named arguments are the model's REAL
@@ -301,7 +301,7 @@ material: gloss({
 ```
 
 An expression may call the noise and pattern functions in
-`3Materials/fields.glsl` (`fbm`, `veins`, `patches`, ...), a `field()` or a
+`math/noise.glsl` (`fbm`, `veins`, `patches`, ...), a `field()` or a
 function from the scene's `glsl:` block when the computation wants a name, and
 the shape's own data (`faceData`, `cellData`, ... — supplied to any value that
 names it, [shape-data.md](shape-data.md)).
@@ -503,7 +503,7 @@ The extension contract — what each kind of addition requires:
 | a named material (terracotta, honey, …) or a new archetype | nothing in GLSL — it's *values* | a function returning a bundle in `js/presets/materials.js` — over an archetype (`gloss`, `glass`, …), or over `material()` for a new archetype |
 | a new material *capability* (a field the model lacks) | the field on the `Surface`/`Medium` struct in `material.glsl` + its handling in the tracer | nothing in scenegen — `SURF_FIELDS`/`MEDIUM_FIELDS` are parsed from the struct, so `material({...})` accepts the new field automatically; add an archetype preset if it deserves a name. Genuine model surgery, rare by design |
 | a look that varies over the surface (rust, marble, …) | nothing in GLSL, unless it needs a new pattern function (next row) | a preset in `js/presets/materialFields.js`: a bundle whose values are expressions of `q`, or a `choose`/`mixMaterial` between bundles |
-| a noise / pattern / field function | the function in `3Materials/fields.glsl` (derive its gradient bound in a comment there, if it will displace) | to DISPLACE with it, a field preset in `js/presets/fields.js` declaring `{gradBound, range}` — the bound is human math, it cannot be parsed. To read it in a material value, nothing |
+| a noise / pattern / field function | the function in `math/noise.glsl` (derive its gradient bound in a comment there, if it will displace) | to DISPLACE with it, a field preset in `js/presets/fields.js` declaring `{gradBound, range}` — the bound is human math, it cannot be parsed. To read it in a material value, nothing |
 | an operator (`op...`) | `glsl/shapes/ops/` (vocabulary, always compiled) | yes — authored bodies see it; to make it a first-class `shape:` modifier, see the next row |
 | a shape modifier | the `op...` as above, its bound effect (and divisor, if distorting) derived in its comment | a short combinator in `js/scenegen/combinators.js` + an `index.js` export — the derivations are human math, *declared* there, never parsed. Recipe: `shape-modifiers.md` §11 |
 | a one-off modifier experiment | nothing — `modifier(base, {expr: glsl\`…\`, bound})` right in the scene | yes, but the declared bound is your promise (`authored-modifiers.md`); promote it per the row above when it earns a name |

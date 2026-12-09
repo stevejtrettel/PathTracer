@@ -45,7 +45,7 @@ the standard room) is a preset: plain JS you import.
 (`room()`, `sphereLight()`, the field presets holding the noise gradient
 bounds) are plain JS over this public surface in [`js/presets/`](../presets/);
 GLSL content is parsed from `glsl/shapes/` (shapes); the material model's
-field names are parsed from `glsl/tracer/3Materials/material.glsl`. Presets import FROM scenegen, never
+field names are parsed from `glsl/tracer/interact/material.glsl`. Presets import FROM scenegen, never
 the reverse.
 
 ## Tools
