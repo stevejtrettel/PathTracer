@@ -13,9 +13,8 @@ uniform mat3 facing;
 uniform vec3 location;
 uniform float frameNumber;
 
-//camera/render/scratch knob uniforms (aperture, fov, exposure, maxBounces,
-//scratch1..4, uDebugMode, ...) are generated from the knob lists and injected
-//at the top of the shader by buildTraceShader.js. See js/shaderData/knobs.js.
+//the knob uniforms (aperture, fov, maxBounces, scratch1..4, and the scene's
+//own) are written at the top of the shader by js/shaderData/buildTraceShader.js
 
 uniform bool renderPanel;
 uniform float numPanels;
@@ -28,21 +27,15 @@ uniform float panelToRender;
 
 
 // constants
-//(one value of pi, under two names: the sdf_gallery files use lowercase `pi`)
+//(pi under two names: some shape files use the lowercase one)
 const float PI = 3.14159265;
 const float pi = PI;
-//EPSILON, AT_THRESH, maxMarchSteps, maxDist, MARCH_RELAX and MARCH_CONE are NOT
-//here any more: they are GENERATED into one block at the top of the assembled
-//shader (js/shaderData/buildTraceShader.js), because a scene may override them
-//with `march: {...}`. They are emitted with real numbers rather than #define
-//hooks — we assemble the shader ourselves, so there is nothing to preprocess
-//around. See docs/marching.md.
+//the marching constants (EPSILON, maxDist, maxMarchSteps, ...) are written at
+//the top of the shader too, since a scene may set its own. see docs/marching.md
 
-//margin (> EPSILON) at which a bounded object switches from returning its
-//bounding-sphere distance to evaluating its real sdf. Keeps the raw bound out
-//of the hit band (abs(sdf) < EPSILON) so a bounding volume is never itself hit.
-//(used by the generated sdf_Scene: see js/scenegen/plan.js)
+//an object with a bounding volume switches from the bound to its real sdf
+//this close to the bound. bigger than EPSILON, so a bound is never itself hit.
 const float BOUND_MARGIN=0.05;
 
-//throwaway sink for unused out-parameters (see shapes/bottle.glsl etc)
+//somewhere to put an out-parameter you do not need
 float trashFloat;

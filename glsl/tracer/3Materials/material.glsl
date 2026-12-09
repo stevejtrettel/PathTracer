@@ -1,37 +1,34 @@
 //-------------------------------------------------
 // MATERIALS  (docs/material-system.md)
 //
-// A Material is a SURFACE response plus an interior MEDIUM:
-//   Surface — everything angular, consumed at an interface (tints, roughness,
-//             the lobe knobs). The scatter event tree reads only this.
-//   Medium  — everything with units of 1/length plus the refractive index,
-//             consumed along segments between interfaces (Beer absorption,
-//             volume emission, the scattering walk).
-// Fresnel at any interface comes from the RATIO of the two adjacent media —
-// see iorRatio (path.glsl). Diffuse reflection is the shortcut for "interior too
-// dense to walk"; glass is the ballistic (mfp = maxDist) limit of the walk.
+// a Material is a SURFACE plus the MEDIUM inside it:
+//   Surface — what happens where a ray hits: colors, roughness, how much
+//             reflects or passes through. scatter() reads only this.
+//   Medium  — what happens along a ray inside: the index of refraction,
+//             absorption, glow, and scattering.
 //-------------------------------------------------
 
 
 struct Surface{
     vec3  diffuse;        //tint of the diffuse lobe
-    vec3  specular;       //specular tint: F0 for conductors, white for dielectrics
+    vec3  specular;       //tint of reflections: a metal's color, white otherwise
     vec3  emit;           //surface emission
-    vec3  transmitTint;   //tint on crossing — white for volumes (Beer owns color);
-                          //set it on THIN surfaces (lampshades, leaves)
-    float roughness;      //blur of the reflected / transmitted direction toward diffuse
-    float gloss;          //artistic Fresnel floor (0 = fully physical)
-    float transmit;       //fraction of non-reflected light that crosses
+    vec3  transmitTint;   //tint on passing through. leave white for a solid
+                          //(its absorb gives the color); set it on thin
+                          //surfaces (lampshades, leaves)
+    float roughness;      //blur of the reflected / refracted direction: 0 mirror, 1 matte
+    float gloss;          //a floor on how much reflects (0 = fresnel alone)
+    float transmit;       //fraction of the light not reflected that passes through
 };
 
 struct Medium{
-    float ior;            //refractive index (dispersed via iorAt)
-    vec3  absorb;         //Beer extinction, 1/length
-    vec3  emit;           //volume emission, 1/length
-    float mfp;            //scatter mean free path (maxDist = ballistic: no walk)
-    float blur;           //phase width: 0 = forward, 1 = isotropic
-    float scatterAtSurface;  //one extra scatter as light enters: a thin scattering
-                          //SKIN over the interior, 0..1 (0 = none). See mediumWalk.glsl
+    float ior;            //index of refraction
+    vec3  absorb;         //absorption per unit length (beer's law)
+    vec3  emit;           //glow per unit length
+    float mfp;            //mean distance between scatters (maxDist = clear)
+    float blur;           //how much each scatter turns the ray: 0 none, 1 any direction
+    float scatterAtSurface;  //one extra scatter as light enters, 0..1 (0 = none):
+                          //a thin milky skin. see mediumWalk.glsl
 };
 
 struct Material{
@@ -40,10 +37,9 @@ struct Material{
 };
 
 
-//defaults built as CONSTRUCTOR LITERALS, never by writing fields through an
-//inout nested-struct member — that pattern (initSurface(mat.surf) on an
-//uninitialized local) miscompiles on some drivers, leaving garbage fields.
-//Field order matches the struct declarations above exactly.
+//the defaults, in the order of the fields above.
+//(built with constructors: writing to the fields of a struct inside an
+//uninitialized struct goes wrong on some graphics drivers)
 
 Surface defaultSurface(){
     return Surface(
@@ -69,9 +65,7 @@ Medium defaultMedium(){
 }
 
 
-//the neutral material every generated material function starts from: scene
-//materials are emitted as defaultMaterial() + field assignments (the JS
-//value-bundle system, docs/generator.md §5)
+//what every scene material starts from, before setting its own fields
 Material defaultMaterial(){
     return Material(defaultSurface(), defaultMedium());
 }
@@ -81,9 +75,8 @@ Material defaultMaterial(){
 // HELPERS
 //-------------------------------------------------
 
-//the extinction coefficient that shows `tint` after traveling `depth` through
-//the medium: absorbFor(vec3(0.2,0.7,0.8), 0.5) = "this color at half a unit".
-//Replaces hand-scaled magic constants like 30.*tealScatter.
+//the absorption that shows `tint` after traveling `depth` through the medium:
+//absorbFor(vec3(0.2,0.7,0.8), 0.5) = "this color at half a unit"
 vec3 absorbFor(vec3 tint, float depth){
     return -log(max(tint, vec3(0.0001)))/depth;
 }

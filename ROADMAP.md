@@ -27,6 +27,8 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   GLSL constructors, `presets.glsl`, thin film and the coat lobe were removed in
   December 2026. (`docs/material-system.md`, `docs/material-fields.md`,
   `docs/generator.md` §5)
+- **Tracer comments.** The comments in `glsl/tracer/` say what the code does; the bug
+  history and reasoning behind particular lines is in `docs/tracer-notes.md`.
 - **Marching.** Over-relaxed sphere tracing + adaptive cone epsilon only; per-scene
   constants. (`docs/marching.md`)
 - **Curved-light transport.** ODE media (graded-index optics, black holes) via

@@ -1,0 +1,184 @@
+# Tracer notes: why some lines are the way they are
+
+The comments in `glsl/tracer/` say what the code does. This file holds what
+used to sit beside them: the bugs that led to a line, the things that were
+tried and taken back, and the reasoning behind a number. It is organised by
+file. If you are about to simplify a line that looks fussy, look here first.
+
+Longer write-ups live elsewhere: marching in [marching.md](marching.md), the
+material model in [material-system.md](material-system.md), curved light in
+[curved-light-blackhole.md](curved-light-blackhole.md), light aiming in
+[light-sampling-deferred.md](light-sampling-deferred.md), the camera in
+[camera-plan.md](camera-plan.md), the debug views in
+[debug-suite.md](debug-suite.md).
+
+---
+
+## 6Trace/raymarch.glsl
+
+- **Stopping slightly on the starting side** (`return t + signedRadius - GEO_EPS`).
+  Landing exactly on the surface leaves the sdf at about zero, so "which side
+  am I on" becomes float noise. The normal then flips at random, which showed
+  as rings of speckle centred on head-on incidence. Backing off by `GEO_EPS`
+  keeps the sign stable in all four cases (approaching or overshooting, from
+  outside or inside). It is `GEO_EPS` and not `EPSILON` because a back-off
+  finer than float32 can resolve does nothing.
+- **The stop distance is tested with the safe radius, not the relaxed step.**
+  A relaxed step is a guess that the next sample checks. If the march exits on
+  the guess, that check never runs, and a marched surface sitting just in
+  front of an exact one (a glass on the floor) is skipped at grazing angles.
+  A cup on a floor lost its whole bottom band this way.
+- **The overlap test assumes straight rays.** If the space ever becomes curved
+  for ordinary rays, re-derive it or set `MARCH_RELAX` to 1 or less. The
+  growing hit tolerance has no such assumption.
+- `MARCH_RELAX` and `MARCH_CONE` were live knobs while they were being tuned
+  across the scene library; they are constants now.
+
+## 6Trace/pathTrace.glsl
+
+- **The roulette tail** (`RR_TAIL_LEN`, `RR_TAIL`). A hard stop at
+  `maxBounces` deletes the light of every path still alive there. Roulette
+  never kills a path through clear glass (no tint, so survival is 1), so
+  exactly the deep glass paths arrive at the cap at full weight, and glass
+  rendered visibly dark at low `maxBounces` (a glass Klein bottle at 6 against
+  32). With the tail, the mass thrown away falls from all of it to
+  0.75^12, about 3%, at an expected cost of about 3 extra bounces for the
+  paths that reach the cap. Survivors are boosted by at most about 31 times.
+- **A delayed start for roulette was tried and reverted (August 2026).**
+  Skipping roulette for the first bounces smooths speckle on dark walls, but
+  with walls of albedo 0.1 and expensive marching it tripled the cost of most
+  primary paths, and glass scenes converged slower at equal time. Roulette at
+  the first bounce stays.
+
+## 6Trace/mediumWalk.glsl
+
+- **16 halvings in `bisect_Scatter`, not 10.** The precision is the step
+  length over 2^N, and a step is a full random flight. At mean free paths
+  near 1, ten halvings could leave the exit farther from the surface than
+  `AT_THRESH`, and the read of the surface that follows then found nothing.
+- **Fly first, then scatter.** Scattering at the entry point threw away the
+  direction the ray came in with: at blur 1, up to half of all entering rays
+  turned straight back out, and the walk did not approach clear glass as the
+  mean free path grew.
+- **Trapped rays are wound down, not cut off.** A hard stop after 8 internal
+  reflections deleted 3 to 7% of the entering light, about 27% at index 2.
+- **The skin (`scatterAtSurface`).** One uniform medium has one length scale.
+  A material with a thin milky layer over a clearer body (foam on beer) has
+  two, so the layer is modelled as one extra mix toward a random direction at
+  the moment of entry. What it knowingly leaves out: it acts on the way in
+  only, it is a mixing weight and not a probability or a thickness, and the
+  skin has no colour of its own. Setting it equal to `blur` reproduces the
+  walk as it was before September 2026.
+- The glow picked up along a leg is integrated against the absorption,
+  `e(1-exp(-s d))/s`. Using `e*d` at the leg's starting brightness overcounts
+  once `s*d` is not small.
+
+## 6Trace/ambient.glsl
+
+- The last leg to the surface picks up its colour in `updateFromVolume`.
+  Doing it here as well absorbed twice.
+
+## 6Trace/odeMarch.glsl
+
+- **The spacing for the gradient grows with the step.** Far from a black
+  hole the index changes by about 1e-6 across a fixed 0.002 spacing, while
+  float32 resolves an index near 1 to about 1e-7. The force came out several
+  percent rounding noise, the step controller read that as the force
+  changing, and the step never grew: most rays ran out of steps.
+- **The step controller.** Bounding the change in the index alone was not
+  enough: rays far from the hole landed 5 to 25 pixels off a fine-step
+  reference. Watching the change in the force fixed it, and took a typical
+  black-hole ray from about 1750 steps to about 180.
+- **Halving onto the surface at a crossing.** Without it the overshoot is
+  larger than `AT_THRESH`, the surface is not found, and the refraction at
+  the wall is skipped. That showed as concentric rings.
+- **The index must not be clamped to 1 at the wall.** Its gradient is taken
+  by differences, and a cliff there reads as garbage and bands.
+
+## 3Materials/scatter.glsl
+
+- **No Fresnel at a matched index.** Schlick's grazing term does not vanish
+  when the two indices are equal, so running it there painted reflections on
+  surfaces that should have none (the rim of the Luneburg lens, a thin sheet).
+- **Frosted glass from inside, past the critical angle.** Without the special
+  case, light the frost threw into a steep angle inside the glass could never
+  be scattered back out.
+- **Pushing off along the normal before moving along the ray.** A grazing
+  reflection moved along the ray alone stayed within `EPSILON` of the surface
+  it had just left, was hit again at once, and was read as leaving from the
+  inside. Marched glass had a black rim: 0.76 at the silhouette in the
+  white-sky test, where the answer is 1.
+- The chances of the three events are their shares of the light, so dividing
+  by a chance here would count that light twice.
+
+## 3Materials/aimLights.glsl
+
+- **Why the weight is kept from roulette** (`rrWeight`). A ray aimed at a
+  small bright light has a weight of about 0.03. Judged on that, roulette
+  would kill about 97% of exactly the paths sent to find the light and boost
+  the survivors 30 times, handing back all the noise that aiming removed.
+- The weight keeps the answer right whatever the guess. In curved space a
+  cone of straight directions is a worse guess, never a wrong answer.
+
+## 3Materials/updatePath.glsl
+
+- **The survival chance in `roulette` is capped at 1.** Dividing by a chance
+  above 1 deletes light. That was invisible while the light stayed below 1,
+  but spectral tints start near 4 in their strongest channel, so every
+  spectral path lost most of its weight at its first roulette.
+- Surface emission is added before `scatter()`, because a diffuse bounce
+  aimed at a light weights the path, and a ray entering a scattering interior
+  skips `updateFromSurface` altogether.
+
+## 3Materials/material.glsl
+
+- **Defaults are built with constructors.** Writing the fields of a struct
+  inside an uninitialized struct, through an `inout` parameter, miscompiled
+  on some drivers and left garbage in the fields.
+
+## 1Setup/spectral.glsl
+
+- **The shift scales with the index minus 1.** A constant shift pushed the
+  red end of plain diffuse materials below an index of 1; Fresnel then found
+  total internal reflection that was not there, and the diffuse colour washed
+  out. The factor of 2 keeps glass of index 1.5 looking as it did with the
+  constant shift, so the prism scene (1.52) did not change.
+- With spectral off, no extra random number is drawn, so the image is the
+  same as it was before spectral existed.
+
+## 1Setup/sky.glsl
+
+- **The sky image is read at full resolution.** It used to use the screen
+  derivatives of a different angle to dodge the seam. That chose a very
+  blurred copy of the image (level 7 at the centre, 9 after a bounce), so
+  lighting from an image sky collapsed toward its average colour. Derivatives
+  inside the bounce loop are also undefined, and one scene did not render the
+  same twice. Averaging jittered samples already smooths the image.
+
+## 1Setup/random.glsl
+
+- PCG replaced a chain of hashes on a seed that was linear in the pixel and
+  frame, where some pixel and frame combinations collided.
+- `randomFloat` uses the top 24 bits, so its result is exactly representable
+  and never rounds up to 1.
+
+## 2Space/camera.glsl
+
+- **Tile rows and columns are computed with rounding.** `sqrt` and
+  `floor(fract(...))` can land a hair below a whole number on some GPUs
+  (tile 5 of 9 giving column 1.9999999), which rendered one tile twice and
+  another never.
+- **Jitter goes on before the tile mapping.** Added after it, the jitter is
+  spread over several output pixels: a blur.
+
+## 2Space/physics.glsl
+
+- `vRefract` returns the reflected ray under total internal reflection.
+  Callers normally never reach that, because Fresnel sends such rays to the
+  reflect branch first.
+
+## 6Trace/debugPass.glsl
+
+- In the bound-shell view, exact surfaces are shown flat. Shading them needs
+  the gradient of the marched sdf, which is constant at such a hit in a scene
+  with no bounded objects, and normalising zero painted the whole screen.

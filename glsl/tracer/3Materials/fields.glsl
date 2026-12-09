@@ -41,16 +41,10 @@ float fbm(vec3 p){
     return v;
 }
 
-//2-octave fractal noise, normalised to roughly [0,1] so it drops in for fbm().
-//
-//Half the hashes, and — because each octave of an fbm contributes the SAME
-//gradient (amplitude halves as frequency doubles) — about 1.6x less gradient:
+//2-octave fractal noise, roughly in [0,1]. cheaper and smoother than fbm():
 //|grad fbm(f*p)| <= 3.26*f, |grad fbm2(f*p)| <= 2.01*f.
-//
-//That second number matters twice over for DISPLACEMENT, where the gradient sets
-//the Lipschitz divisor and the divisor sets the march step length. Prefer this
-//for geometry; fbm() is fine for colour, which is paid once per hit rather than
-//once per march step.
+//use this one to displace a surface, where a smaller gradient means bigger
+//march steps; fbm() is fine for color.
 float fbm2(vec3 p){
     return (0.5*valueNoise(p) + 0.25*valueNoise(2.03*p))/0.75;
 }
