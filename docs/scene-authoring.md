@@ -362,8 +362,16 @@ wherever a number goes:
 const rockAmp = knob('rockAmp', {label: 'Displacement', min: 0, max: 0.6, step: 0.005, value: 0.28});
 ```
 
-Declarations (name, label, range, default) live in scene.js; current VALUES
-live in settings.js, which Save-to-Scene writes — the loader merges the two.
+A knob is declared in scene.js and nowhere else: its name, label, range, and
+`value`, which is the value it STARTS at. Its saved value lives in settings.js
+as `values: {rockAmp: 0.31, ...}`, and settings.js never repeats a declaration.
+
+Save to Scene writes a SNAPSHOT: the current value of every knob, moved or
+not. So once a scene has been saved, the starting values in scene.js are no
+longer what renders — settings.js is. A starting value is used only when
+settings.js has no entry for that knob: a knob added since the last save, or a
+scene that has never been saved. A saved value left behind by a renamed or
+removed knob is ignored with a console warning, and the next save drops it.
 Names are global uniforms: unique per scene, collisions are a loud error.
 
 ## 7 · Fields and displacement

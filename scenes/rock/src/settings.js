@@ -25,18 +25,16 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'rockAmp',   label: 'Displacement', min: 0, max: 0.6, step: 0.005, value: 0.28 },
-    { name: 'rockFreq',  label: 'Feature Size', min: 0.3, max: 6, step: 0.05, value: 2.2  },
-    { name: 'tintDepth', label: 'Colour follows Height', min: 0, max: 1, step: 0.01, value: 1.0 },
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 3,  step: 0.01, value: 1.1 },
-    { name: 'lampPower', label: 'Lamp Power', min: 0, max: 90, step: 0.5,  value: 25.  },
+export const values = {
+    rockAmp: 0.28,
+    rockFreq: 2.2,
+    tintDepth: 1,
+    lampPower: 25,
+    roomLight: 1.1,
+    floorColor: [0.58, 0.58, 0.58],
+    warmColor: [0.52, 0.34, 0.28],
+    coolColor: [0.28, 0.34, 0.52],
+    wallColor: [0.44, 0.44, 0.44],
+};
 
-    //--- the room: six walls, one region, all live ---
-    { name: 'floorColor', type: 'color', label: 'Floor',      value: [0.58, 0.58, 0.58] },
-    { name: 'warmColor',  type: 'color', label: 'Left Wall',  value: [0.52, 0.34, 0.28] },
-    { name: 'coolColor',  type: 'color', label: 'Right Wall', value: [0.28, 0.34, 0.52] },
-    { name: 'wallColor',  type: 'color', label: 'Walls',      value: [0.44, 0.44, 0.44] },
-];
-
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

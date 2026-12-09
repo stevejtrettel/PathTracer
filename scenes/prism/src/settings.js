@@ -25,9 +25,14 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'ior',        label: 'Index of Refraction', min: 1.0, max: 2.5,  step: 0.001, value: 1.52 },
-    { name: 'lightPower', label: 'Light Power',         min: 0,   max: 2500, step: 5,     value: 320 },
-];
+export const values = {
+    ior: 1.52,
+    lightPower: 320,
+    roomLight: 0,
+    floorColor: [0.55, 0.55, 0.55],
+    warmColor: [0.012, 0.012, 0.012],
+    coolColor: [0.012, 0.012, 0.012],
+    wallColor: [0.012, 0.012, 0.012],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

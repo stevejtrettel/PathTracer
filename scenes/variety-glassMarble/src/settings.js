@@ -27,6 +27,17 @@ export {location};
 
 //knob VALUES live here (Save-to-Scene rewrites this file); declarations
 //live in scene.js — an empty list falls back to every declared default
-export const params = [];
+export const values = {
+    veilScale: 2.2,
+    frontColor: [0.85, 0.28, 0.22],
+    backColor: [0.9, 0.82, 0.3],
+    veilGloss: 0.3,
+    lampPower: 30,
+    roomLight: 1,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

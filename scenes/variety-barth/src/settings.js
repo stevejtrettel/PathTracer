@@ -27,24 +27,16 @@ let location = { position: position, facing: facing };
 export {location};
 
 
-export const params = [
-    //the equation's internal zoom: how many gyroid cells fit inside the clip ball
-    { name: 'varScale',       label: 'Variety Scale', min: 0.3, max: 5, step: 0.01, value: 1.1 },
-    //thickness of the SOLID's shell. Keep it well above 2*AT_THRESH (0.006).
-    { name: 'shellThickness', label: 'Shell Thickness', min: 0.005, max: 0.2, step: 0.001, value: 0.035 },
+export const values = {
+    varScale: 1.1,
+    frontColor: [0.85, 0.28, 0.22],
+    backColor: [0.9, 0.82, 0.3],
+    sheetGloss: 0.3,
+    roomLight: 0.6,
+    floorColor: [0.28, 0.28, 0.29],
+    warmColor: [0.3, 0.2, 0.17],
+    coolColor: [0.17, 0.21, 0.3],
+    wallColor: [0.22, 0.22, 0.23],
+};
 
-    //--- the sheet's two faces ---
-    { name: 'frontColor', type: 'color', label: 'Sheet Front', value: [0.85, 0.28, 0.22] },
-    { name: 'backColor',  type: 'color', label: 'Sheet Back',  value: [0.90, 0.82, 0.30] },
-    { name: 'sheetGloss', label: 'Sheet Sheen', min: 0, max: 1, step: 0.01, value: 0.3 },
-
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.6 },
-
-    //--- the room: six walls, one region, all live ---
-    { name: 'floorColor', type: 'color', label: 'Floor',      value: [0.28, 0.28, 0.29] },
-    { name: 'warmColor',  type: 'color', label: 'Left Wall',  value: [0.30, 0.20, 0.17] },
-    { name: 'coolColor',  type: 'color', label: 'Right Wall', value: [0.17, 0.21, 0.30] },
-    { name: 'wallColor',  type: 'color', label: 'Walls',      value: [0.22, 0.22, 0.23] },
-];
-
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

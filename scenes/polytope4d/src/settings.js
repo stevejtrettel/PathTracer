@@ -24,11 +24,15 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'spin',      label: 'S³ Spin',       min: -180, max: 180,  step: 1,     value: -90 },
-    { name: 'vertexRad', label: 'Vertex Radius', min: 0.02, max: 0.35, step: 0.005, value: 0.15 },
-    { name: 'edgeRad',   label: 'Edge Radius',   min: 0.01, max: 0.2,  step: 0.005, value: 0.05 },
-    { name: 'roomLight', label: 'Room Light',    min: 0,    max: 2,    step: 0.01,  value: 0.5 },
-];
+export const values = {
+    spin: -90,
+    vertexRad: 0.15,
+    edgeRad: 0.05,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

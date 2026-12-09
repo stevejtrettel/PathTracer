@@ -24,9 +24,14 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'dihedral',   label: 'Cube Dihedral (< 4)', min: 2.0, max: 3.9, step: 0.01, value: 3.0 },
-    { name: 'coreRadius', label: 'Hollow Core',         min: 0.0, max: 0.9, step: 0.01, value: 0.0 },
-];
+export const values = {
+    dihedral: 3,
+    coreRadius: 0,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

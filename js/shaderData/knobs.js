@@ -9,7 +9,7 @@
 // hand-synced across five files:
 //     1. the GLSL uniform declaration          knobUniformDecls()
 //     2. the uniform object                    knobUniforms()
-//     3. the settings.js serialization         serializeKnobs()
+//     3. the settings.js serialization         serializeValues()
 //
 // type ∈ float | int | bool | color | vec2 | vec3 | choice
 //   color   a vec3 with a picker
@@ -117,9 +117,8 @@ function serializedValue(k, values){
 }
 
 
-// serialize engine knobs back to the flat `uiParams` object (the legacy
-// settings.js format) with current values. Companion to serializeKnobs, which
-// emits the `params` array for named scene knobs.
+// serialize engine knobs back to the flat `uiParams` object with current
+// values. Companion to serializeValues, which writes the scene knobs' values.
 function serializeUiParams(knobs, values){
     let rows = knobs.map(normalize).map(k => {
         return `    ${k.name}: ${serializedValue(k, values)},`;
@@ -128,26 +127,18 @@ function serializeUiParams(knobs, values){
 }
 
 
-// a JS string literal in the file's single-quote style, escaped: a label like
-// "Wall's Tint" used to write an unparseable settings.js
+// a JS string literal in the file's single-quote style, escaped
 function quoted(s){
     return `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
 }
 
-// 3. settings.js:  the `export const params = [...]` block, with current values
-function serializeKnobs(knobs, values){
-    let rows = knobs.map(normalize).map(k => {
-        let parts = [`name: ${quoted(k.name)}`];
-        if(k.type !== 'float') parts.push(`type: ${quoted(k.type)}`);
-        if(k.label !== k.name) parts.push(`label: ${quoted(k.label)}`);
-        if(k.type === 'float' || k.type === 'int' || k.type === 'vec2' || k.type === 'vec3'){
-            parts.push(`min: ${k.min}`, `max: ${k.max}`, `step: ${k.step}`);
-        }
-        parts.push(`value: ${serializedValue(k, values)}`);
-        return `    { ${parts.join(', ')} },`;
-    });
-    return `export const params = [\n${rows.join('\n')}\n];`;
+// 3. settings.js:  the `export const values = {...}` block — a SNAPSHOT: the
+// current value of every knob the scene declares, and nothing else. A knob's
+// label, range and type are declared in scene.js and are never written here.
+function serializeValues(knobs, values){
+    let rows = knobs.map(normalize).map(k => `    ${k.name}: ${serializedValue(k, values)},`);
+    return `export const values = {\n${rows.join('\n')}\n};`;
 }
 
 
-export {knobUniformDecls, knobUniforms, serializeKnobs, withValues, serializeUiParams, toUniformValue};
+export {knobUniformDecls, knobUniforms, serializeValues, withValues, serializeUiParams, toUniformValue};

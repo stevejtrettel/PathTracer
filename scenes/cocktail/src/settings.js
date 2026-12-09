@@ -27,14 +27,12 @@ let location = { position: position, facing: facing };
 export {location};
 
 
-export const params = [
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5 },
+export const values = {
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-    //--- the room: six walls, one region, all live ---
-    { name: 'floorColor', type: 'color', label: 'Floor',      value: [0.1006, 0.1194, 0.1412] },
-    { name: 'warmColor',  type: 'color', label: 'Left Wall',  value: [0.1006, 0.1194, 0.1412] },
-    { name: 'coolColor',  type: 'color', label: 'Right Wall', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'wallColor',  type: 'color', label: 'Walls',      value: [0.1006, 0.1194, 0.1412] },
-];
-
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

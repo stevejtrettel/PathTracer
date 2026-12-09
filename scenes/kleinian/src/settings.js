@@ -25,10 +25,10 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'kleinR', label: 'Klein R',             min: 1.4, max: 2.2, step: 0.001, value: 1.8 },
-    { name: 'kleinI', label: 'Klein I',             min: 0.0, max: 2.0, step: 0.001, value: 1.8 },
-    { name: 'detail', label: 'Detail (iterations)', type: 'int', min: 10, max: 22, step: 1, value: 17 },
-];
+export const values = {
+    kleinR: 1.8,
+    kleinI: 1.8,
+    detail: 17,
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

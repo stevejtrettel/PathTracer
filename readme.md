@@ -114,8 +114,8 @@ fragment is accepted in any slot (a group's sdf, a bound, a material body), and
 `docs/scene-authoring.md`; the generator's design is `docs/generator.md`.
 
 **`src/settings.js`** — saved *values* only: `uiParams` (aperture, focalLength,
-exposure, fov, ...), `location` (`{position, facing}` camera pose), `params` (current
-knob values), and optionally `sky` — `{type:'image', src}` (a `.jpg`, or an HDR
+exposure, fov, ...), `location` (`{position, facing}` camera pose), `values` (the scene's knobs,
+`{name: value}`), and optionally `sky` — `{type:'image', src}` (a `.jpg`, or an HDR
 `.hdr` such as `/assets/monkstown_castle_2k.hdr`; default `/assets/office.jpg`),
 `{type:'solid', color}`, or `{type:'gradient', top, bottom}` — and
 `previewWhileMoving: true` to trace at quarter resolution while the camera moves

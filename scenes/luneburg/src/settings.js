@@ -20,8 +20,13 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'lightPower', label: 'Light Power', min: 0, max: 400, step: 1, value: 22 },
-];
+export const values = {
+    lightPower: 22,
+    roomLight: 0,
+    floorColor: [0.55, 0.55, 0.55],
+    warmColor: [0.015, 0.015, 0.015],
+    coolColor: [0.015, 0.015, 0.015],
+    wallColor: [0.015, 0.015, 0.015],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

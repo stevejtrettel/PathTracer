@@ -26,11 +26,15 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'lineRadius', label: 'Line Thickness', min: 0.004, max: 0.06, step: 0.001, value: 0.02 },
-    { name: 'ringRadius', label: 'Ring Thickness', min: 0.002, max: 0.05, step: 0.001, value: 0.01 },
-    { name: 'shellDepth', label: 'Surface Shell',  min: 0.006, max: 0.08, step: 0.001, value: 0.02 },
-    { name: 'roomLight',  label: 'Room Light',     min: 0,     max: 2,    step: 0.01,  value: 0.5 },
-];
+export const values = {
+    lineRadius: 0.02,
+    ringRadius: 0.01,
+    shellDepth: 0.02,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

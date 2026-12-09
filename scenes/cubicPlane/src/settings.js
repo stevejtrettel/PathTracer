@@ -29,15 +29,15 @@ facing: facing
 
 export {location};
 
-export const params = [
-    { name: 'curveRadius', label: 'Line / Conic Radius', min: 0.005, max: 0.06, step: 0.001, value: 0.025 },
-    { name: 'checkerRadius', label: 'Checker Radius', min: 0.03, max: 0.2, step: 0.005, value: 0.08 },
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5 },
-    { name: 'floorColor', type: 'color', label: 'Floor', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'warmColor', type: 'color', label: 'Left Wall', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'coolColor', type: 'color', label: 'Right Wall', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'wallColor', type: 'color', label: 'Walls', value: [0.1006, 0.1194, 0.1412] },
-];
+export const values = {
+    curveRadius: 0.025,
+    checkerRadius: 0.08,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

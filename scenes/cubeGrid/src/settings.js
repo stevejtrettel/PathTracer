@@ -27,17 +27,17 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'towerHeight',  label: 'Tower Height',   min: 0.5,  max: 6.0,  step: 0.01,  value: 3.2 },
-    { name: 'districtSize', label: 'District Size',  min: 0.02, max: 0.6,  step: 0.005, value: 0.13 },
-    { name: 'cellJitter',   label: 'Cell Jitter',    min: 0.0,  max: 1.0,  step: 0.01,  value: 0.55 },
-    { name: 'heightPower',  label: 'Height Falloff', min: 0.5,  max: 5.0,  step: 0.01,  value: 2.2 },
-    { name: 'citySeed',     label: 'Seed',           min: 0.0,  max: 20.0, step: 0.5,   value: 3.0 },
-    { name: 'paletteShift', label: 'Palette Shift',  min: 0.0,  max: 1.0,  step: 0.001, value: 0.12 },
-    { name: 'barRough',     label: 'Bar Roughness',  min: 0.0,  max: 1.0,  step: 0.01,  value: 0.28 },
-    { name: 'lampPower',    label: 'Lamp Power',     min: 0.0,  max: 8.0,  step: 0.05,  value: 1.0 },
-    { name: 'lampChance',   label: 'Lamps',          min: 0.0,  max: 0.4,  step: 0.005, value: 0.03 },
-    { name: 'metalChance',  label: 'Metal Bars',     min: 0.0,  max: 0.6,  step: 0.005, value: 0.18 },
-];
+export const values = {
+    towerHeight: 3.2,
+    districtSize: 0.13,
+    cellJitter: 0.55,
+    heightPower: 2.2,
+    citySeed: 3,
+    paletteShift: 0.12,
+    barRough: 0.28,
+    lampPower: 1,
+    lampChance: 0.03,
+    metalChance: 0.18,
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

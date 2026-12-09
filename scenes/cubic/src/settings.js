@@ -24,9 +24,13 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'rotation',  label: 'Rotation',   min: 0, max: 1, step: 0.01, value: 0.73 },
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5 },
-];
+export const values = {
+    rotation: 0.73,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};
