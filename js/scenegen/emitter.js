@@ -301,10 +301,7 @@ function materialFns(r){
     //object's consts baked in (docs/shape-data.md). Its interior is whatever
     //it sets on m.interior — medium_ reads it off this same function.
     const body  = bodyText(m);
-    const data  = (r.dataOutputs ?? []).filter(d => new RegExp(`\\b${d.inject}\\b`).test(body));
-    const qL    = (/\bq\b/.test(body) || data.length) ? `    vec3 q = ${r.localPoint};\n` : '';
-    const dataL = data.map(d => `    ${d.type} ${d.inject} = ${d.call};\n`).join('');
-    const matFn = `${comment}Material ${matName}(vec3 p, inout Vector n){\n${qL}${dataL}${indent(body, 4)}\n}`;
+    const matFn = `${comment}Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${indent(body, 4)}\n}`;
 
     return matFn + '\n' + mediumFromMaterial(medName, matName);
 }

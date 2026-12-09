@@ -14,7 +14,7 @@
 //   { name, NAME, entry,                    catalogue entry (null: custom group)
 //     consts, constsExtra,                  const rows + optional authored block
 //     regions,                              [{name, NAME, localPoint, sheet,
-//                                             material, medium, front/back,
+//                                             material, front/back,
 //                                             nestedIn, scatters}]
 //     analytic,                             true -> traced; false -> marched
 //     sdfDefs, boundDef, traceDef,          emitted function text

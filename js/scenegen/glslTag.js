@@ -23,8 +23,8 @@ export function isGlsl(x){
 }
 
 
-//any interpolatable value, as GLSL text. Also the formatter for material
-//constructor arguments (materials.js) — one rule for what a "value" is.
+//any interpolatable value, as GLSL text. Also the formatter for the values of
+//a material bundle's fields (emitter.js) — one rule for what a "value" is.
 //
 //A single-key object is a NAMED value: `${{latticeHalf}}` (JS shorthand)
 //emits `/*latticeHalf*/vec3(...)`, so folded constants keep their meaning

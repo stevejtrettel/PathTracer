@@ -199,4 +199,7 @@ export default [
         shape: clip(lib.sphere({radius: 1}), {to: lib.plane({normal: [0, 1, 0]}), at: [0, glsl`0.5*sin(1.0)`, 0]})}),
      check: (c) => has(c, 'p - A_P - vec3(0.0, 0.5*sin(1.0), 0.0)') ?? (c.includes('A_CLIP_P') ? 'A_CLIP_P should not be emitted' : null)
                 ?? (/const vec3\s+A_P /.test(c) ? null : 'the object position should stay a const')},
+    {name: 'a whole cutter position as one expression', build: () => one('a', {
+        shape: clip(lib.sphere({radius: 1}), {to: lib.plane({normal: [0, 1, 0]}), at: glsl`vec3(0.0, sin(1.0), 0.0)`})}),
+     check: (c) => has(c, 'p - A_P - (vec3(0.0, sin(1.0), 0.0))')},
 ];

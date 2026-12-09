@@ -95,7 +95,7 @@ export function displace(base, {by, amp} = {}){
     if(amp === undefined) throw new Error('scenegen: displace() needs an amp');
     if(!by.gradBound || !by.range){
         throw new Error(`scenegen: displace(): field '${by.name}' must declare gradBound and range `
-            + `to displace geometry (a preset can fill these in — see presets.js)`);
+            + `to displace geometry (a preset can fill these in — see js/presets/fields.js)`);
     }
     //the bound is the undisplaced shape pushed out by the largest possible
     //displacement — without the inflation it would shave off the peaks
@@ -374,8 +374,8 @@ function cutMod(base, spec, kind, operandKey){
         throw new Error(`scenegen: ${kind}(): the cutter may not be ${bad.kind}d — `
             + `a displaced surface has no conservative distance to cut with`);
     }
-    if(!Array.isArray(at) || at.length !== 3){
-        throw new Error(`scenegen: ${kind}(): at must be [x, y, z], got ${JSON.stringify(at)}`);
+    if(!isGlsl(at) && (!Array.isArray(at) || at.length !== 3)){
+        throw new Error(`scenegen: ${kind}(): at must be [x, y, z] or a glsl\`\` expression, got ${JSON.stringify(at)}`);
     }
     if(!(blend && blend.__knob) && !(typeof blend === 'number' && blend >= 0)){
         throw new Error(`scenegen: ${kind}(): blend must be a number >= 0 or a knob, got ${JSON.stringify(blend)}`);
