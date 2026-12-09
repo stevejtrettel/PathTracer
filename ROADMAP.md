@@ -44,6 +44,51 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Equation transpiler.** Parse/verify/emit for variety formulas, gated behind
   `gen.mjs --equations`, byte-exact fixtures. (`docs/equation-transpiler.md`)
 
+## To do
+
+Things we have decided to do, or to come back to, and have not done. Add to
+this list when something is set aside; take an entry out when it is finished.
+
+- **Overhaul the camera controls, completely.** The goal: keep the keyboard
+  exactly as it is, and give the mouse a design that lasts. This needs thought
+  and a decision before any code. What is known (December 2026):
+  - *The keys are the owner's and do not change.* Arrows move, `'` and `/` go
+    up and down, W/A/S/D turn, Q/E roll: the same since 2020, and the same in
+    the PathTracerGLSL repository. The way of working is to fly and frame by
+    eye, or to rotate around something and carry on flying.
+  - *The open question is what a mouse drag turns around.* It has changed three
+    times: the origin, then the point at the focus distance, then the origin
+    again. Neither works: most saved cameras do not look at the origin, and
+    the focus distance is only meaningful when focus has been set.
+  - *An idea, not yet tried:* the tracer finds the distance to the first hit
+    for every pixel and has an unused fourth output number. Carrying the
+    distance out there would let a drag turn around the point under the cursor.
+  - *The usual choices* are orbit (swing around a point), looking around in
+    place (which W/A/S/D already do), a second drag to slide sideways, and a
+    wheel that moves a fraction of the distance per notch. Today only a
+    trackpad pinch zooms; a scroll wheel does nothing.
+  - *The camera has no home in the code.* It lives inside `KeyControls.js`, and
+    the mouse, the panel's Reset and the settings writer all reach in.
+  - *Related:* a saved camera is a position and nine decimals. The two other
+    tracers save a position and a target. Fifteen saved cameras are rolled by
+    1° to 4° by accident (turning after tilting does that), and two are rolled
+    on purpose. PathTracerGLSL has a key to level the camera.
+- **Light aiming, again.** It is one step after roulette now
+  (`interact/aimLights.glsl`). The owner means to return to it.
+- **Finish reading the code outside the generator** for the same clean-up the
+  tracer and the harness have had: `js/presets/`, `glsl/shapes/`, and the
+  accumulate and display shaders.
+- **The generator** (`js/scenegen/`). It works and its output reads well, but
+  the code itself is dense and over-explained. Set aside for a pass of its own.
+- **Bounds on rotated and scaled objects.** They must be written by hand, in
+  the unrotated frame (a July 2026 decision, `docs/generator.md`). A bound in
+  the object's own frame would let a tilted object keep its fitted bound.
+- **The name `choose()`**, a placeholder for picking a material by a condition.
+- **Thin lens as the default camera.** Intended (`docs/camera-plan.md` §6);
+  Sphere Focus is the default for now.
+- **A by-eye pass over every scene.** Owed since the scenes were converted, and
+  more so now: the random numbers and light aiming have changed since.
+
 ## Open / owed
 
 - **Render verification.** `npm run render-diff` (Sep 2026) compares every scene
@@ -76,8 +121,11 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   the known expressiveness gaps if they're ever wanted.
 - **`pi` vs `PI`** both exist (lowercase used by vendored `sdf_gallery` files) —
   unify only if touching those files anyway.
-- **`CAMERA_OFFSET`** (`glsl/tracer/rays/camera.glsl`) is a legacy world offset
-  baked into every saved pose; removing it means reframing every scene.
+- **`CAMERA_OFFSET`** (`glsl/tracer/rays/camera.glsl`) is the camera's original
+  starting position, `(-2, 0, 6)`, still added to every saved position. It can
+  be removed without reframing anything: add it into each saved position and
+  delete it from the shader and from `PathTracer.js`. Best done with the
+  controls overhaul.
 
 ## Gotchas worth re-reading
 
