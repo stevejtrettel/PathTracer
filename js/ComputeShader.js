@@ -5,20 +5,18 @@ import {showShaderError} from "./gui/ErrorOverlay.js";
 //-------------------------------------------------
 // COMPUTE SHADER  (raw WebGL2)
 //-------------------------------------------------
-// Runs a fragment shader over a fullscreen triangle into a float render target,
-// ping-ponging two targets so a pass can read its own previous output. This is
-// the whole GPGPU core — no three.js. The public interface is a small ABI shim
-// kept from the three.js era (callers read/write uniform .value directly); all
-// callers are owned code, so it could be collapsed someday:
-//   material.uniforms[name].value   (read/written directly by callers)
-//   render() renderToScreen() getData() updateUniforms(obj) setSize(res)
+// runs a fragment shader over the whole of a float buffer. with two buffers
+// it swaps them each time, so a shader can read what it drew last frame.
 //
-// The shaders are written to three's old ABI (gl_FragColor, no #version), so the
-// compile step prepends a header and rewrites those tokens (see shimFragment) —
-// the .glsl files themselves are never edited.
+//   render() renderToScreen() getData() updateUniforms(obj) setSize(res)
+//   material.uniforms[name].value     uniforms, read and written by callers
+//
+// that last shape, and the shaders writing gl_FragColor with no #version, are
+// left from when this was three.js. shimFragment adds the header and renames
+// those two words, so the .glsl files are untouched.
 
 
-// fullscreen triangle from gl_VertexID; fragments use gl_FragCoord (no varyings)
+// one triangle that covers the screen
 const VERT_SRC = `#version 300 es
 void main(){
     vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
@@ -31,14 +29,14 @@ precision highp int;
 out vec4 pc_fragColor;
 `;
 
-// three's ABI shim: header + gl_FragColor -> our out var, texture2D -> texture
+// the header, and the two renames WebGL2 needs
 function shimFragment(src){
     return FRAG_PREFIX + src
         .replace(/\bgl_FragColor\b/g, 'pc_fragColor')
         .replace(/\btexture2D\b/g, 'texture');
 }
 
-// per-gl shared resources (the vertex shader + an empty VAO), built once
+// the vertex shader and an empty vertex array, made once per context
 const glShared = new WeakMap();
 function shared(gl){
     let s = glShared.get(gl);
@@ -57,16 +55,15 @@ function shared(gl){
 
 
 class ComputeShader {
-    //data = { shader: fragmentSource, uniforms: {name:{value}} }
-    //numTargets = how many float render targets this pass needs:
-    //  2 ping-pong (reads its own previous output: accumulate)
-    //  1 single    (output only read by another pass: the tracer)
-    //  0 none      (only ever draws to the screen: display)
+    //data = { shader: fragment source, uniforms: {name:{value}} }
+    //numTargets = how many float buffers it needs:
+    //  2  it reads its own last frame (accumulate)
+    //  1  only another shader reads it (the tracer)
+    //  0  it only draws to the screen (display)
     constructor(data, gl, res = {x: window.innerWidth, y: window.innerHeight}, numTargets = 2){
         this.gl  = gl;
         this.res = res;
 
-        //preserve the external interface: material.uniforms = {name:{value}}
         this.material = { uniforms: {} };
         for(let name in data.uniforms){
             this.material.uniforms[name] = { value: data.uniforms[name].value };
@@ -75,8 +72,7 @@ class ComputeShader {
         this.program = this._buildProgram(data.shader);
         this._cacheUniforms();
 
-        //float render targets, ping-ponged (see render()); with one target a and
-        //b are the same object, so the swap is a no-op
+        //the buffers, swapped in render(). with one buffer, a and b are the same
         this.a = numTargets > 0 ? this._makeTarget(res.x, res.y) : null;
         this.b = numTargets > 1 ? this._makeTarget(res.x, res.y) : this.a;
         this.data = this.b ? this.b.tex : null;
@@ -96,19 +92,18 @@ class ComputeShader {
         gl.attachShader(program, fs);
         gl.linkProgram(program);
 
-        //surface GLSL errors on-screen (see gui/ErrorOverlay.js)
+        //a shader that fails shows its error on screen (gui/ErrorOverlay.js)
         if(!gl.getProgramParameter(program, gl.LINK_STATUS)){
             showShaderError(gl, program, vs, fs);
         }
 
-        //the linked program keeps its own copy; the shader object can go
-        //(vs is shared across programs, so it stays)
+        //(the program keeps its own copy of the fragment shader)
         gl.deleteShader(fs);
         return program;
     }
 
-    //cache location + GL type for every active uniform (+ a texture unit per
-    //sampler). The GL type then drives the setter — no hand-maintained table.
+    //look up every uniform the shader uses: where it is, its type, and a
+    //texture unit for each sampler
     _cacheUniforms(){
         let gl = this.gl;
         this.uniforms = {};
@@ -124,7 +119,7 @@ class ComputeShader {
         }
     }
 
-    //a float (RGBA32F) render target: texture + framebuffer. Nearest / clamp.
+    //a float buffer: a texture and the framebuffer that draws into it
     _makeTarget(w, h){
         let gl = this.gl;
         let tex = gl.createTexture();
@@ -148,21 +143,20 @@ class ComputeShader {
         for(let key in obj){
             if(this.material.uniforms[key]) this.material.uniforms[key].value = obj[key];
             else {
-                //creating a new entry is legitimate (e.g. wiring textures after
-                //construction) but a typo'd knob name would land here silently —
-                //warn when the shader has no such uniform either
+                //a new uniform is fine (a texture set later), but warn if the
+                //shader has no such name: it is probably a typo
                 if(!(key in this.uniforms)) console.warn(`ComputeShader: setting unknown uniform "${key}"`);
                 this.material.uniforms[key] = { value: obj[key] };
             }
         }
     }
 
-    //set every uniform we have a value for, dispatched on its cached GL type
+    //send every uniform to the shader, by its type
     _applyUniforms(){
         let gl = this.gl;
         for(let name in this.material.uniforms){
             let u = this.uniforms[name];
-            if(!u || u.loc === null) continue;          //not an active uniform
+            if(!u || u.loc === null) continue;          //the shader does not use it
             let v = this.material.uniforms[name].value;
             switch(u.type){
                 case gl.FLOAT:      gl.uniform1f(u.loc, v); break;
@@ -192,9 +186,8 @@ class ComputeShader {
         gl.bindVertexArray(null);
     }
 
-    //render into a target, then swap so getData() returns the just-drawn texture
-    //(and the next render writes the OTHER target — a pass can read its own last
-    //output without a read/write feedback loop)
+    //draw into one buffer, then swap: getData() gives what was just drawn,
+    //and the next draw goes to the other buffer
     render(){
         this._draw(this.a.fbo, this.a.w, this.a.h);
         let t = this.a; this.a = this.b; this.b = t;

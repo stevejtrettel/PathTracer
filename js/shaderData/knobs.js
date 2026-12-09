@@ -1,29 +1,28 @@
 //-------------------------------------------------
 // KNOBS
 //-------------------------------------------------
-// One "knob" = one tunable control declared as data:
+// a knob is one control, written once as data:
 //
 //     { name, label, type, min, max, step, value, group }
 //
-// A knob is written ONCE and generates the three things that used to be
-// hand-synced across five files:
-//     1. the GLSL uniform declaration          knobUniformDecls()
-//     2. the uniform object                    knobUniforms()
-//     3. the settings.js serialization         serializeValues()
+// from a list of them this file makes
+//     1. the GLSL uniform declarations        knobUniformDecls()
+//     2. the uniforms' starting values        knobUniforms()
+//     3. what gets saved to settings.js       serializeValues(), serializeUiParams()
+// (the panel's sliders are made from the same list, in js/UI.js)
 //
-// type ∈ float | int | bool | color | vec2 | vec3 | choice
-//   color   a vec3 with a picker
-//   choice  one of a list of NAMED options: {type: 'choice', options: [{name,
-//           label}, ...], value: <an option name>}. A dropdown in the panel, an
-//           int uniform in the shader, plus one generated const per option
-//           (knob `lens`, option `thinLens` -> const int LENS_THIN_LENS = 2;) so
-//           the shader and the panel share one numbering. Saved BY NAME, so
-//           reordering the options can never change a saved scene.
+// type is float | int | bool | color | vec2 | vec3 | choice
+//   color   a vec3 with a color picker
+//   choice  one of a list of named options: {type: 'choice', options: [{name,
+//           label}, ...], value: <an option's name>}. a dropdown in the panel
+//           and an int in the shader, with a GLSL constant for each option
+//           (knob `lens`, option `thinLens` -> const int LENS_THIN_LENS = 2).
+//           it is saved by name, so reordering the options changes no scene.
 
 import {Vector2, Vector3} from "../math/index.js";
 
 
-// GLSL uniform type per knob type
+// the GLSL type of each knob type
 const GLSL_TYPE = {
     float: 'float',
     int:   'int',
@@ -34,14 +33,14 @@ const GLSL_TYPE = {
     choice: 'int',
 };
 
-// the GLSL const for one option of a choice knob: lens + thinLens -> LENS_THIN_LENS
+// the name of the GLSL constant for one option: lens + thinLens -> LENS_THIN_LENS
 const snake = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 function optionConst(k, option){
     return `${snake(k.name)}_${snake(option.name)}`;
 }
 
 
-// fill in defaults so a knob can be as short as {name, value}
+// fill in what a knob leaves out, so it can be as short as {name, value}
 function normalize(knob){
     let type = knob.type ?? 'float';
     return {
@@ -58,7 +57,7 @@ function normalize(knob){
 }
 
 
-// a knob's stored value -> the value the renderer wants in the uniform
+// a knob's value as the shader wants it
 function toUniformValue(k, value){
     switch(k.type){
         case 'color':
@@ -77,7 +76,7 @@ function toUniformValue(k, value){
 }
 
 
-// 1. GLSL:  `uniform float name;` lines, ready to inject into the shader
+// 1. the `uniform float name;` lines
 function knobUniformDecls(knobs){
     return knobs
         .map(normalize)
@@ -100,25 +99,22 @@ function knobUniforms(knobs){
 }
 
 
-// override each knob's initial value from a {name: value} map (a scene's
-// settings.uiParams). Used for the engine knobs, whose list is fixed but whose
-// values are per-scene. Missing keys keep the knob's own default.
+// the same knobs with values from a {name: value} map (a scene's
+// settings.uiParams). a knob the map leaves out keeps its own value
 function withValues(knobs, valueMap){
     return knobs.map(k => ({...k, value: valueMap?.[k.name] ?? k.value}));
 }
 
 
-// a knob's current value (from `values`, falling back to its default),
-// formatted as a JS literal for the serializers below
+// a knob's current value, written as JavaScript
 function serializedValue(k, values){
     let v = values[k.name] ?? k.value;
-    if(typeof v === 'string') return quoted(v);   //a choice: its option's name
+    if(typeof v === 'string') return quoted(v);   //a choice is saved by name
     return Array.isArray(v) ? `[${v.join(', ')}]` : v;
 }
 
 
-// serialize engine knobs back to the flat `uiParams` object with current
-// values. Companion to serializeValues, which writes the scene knobs' values.
+// 3a. settings.js: the engine's knobs, as the `uiParams` block
 function serializeUiParams(knobs, values){
     let rows = knobs.map(normalize).map(k => {
         return `    ${k.name}: ${serializedValue(k, values)},`;
@@ -127,14 +123,14 @@ function serializeUiParams(knobs, values){
 }
 
 
-// a JS string literal in the file's single-quote style, escaped
+// a string, quoted and escaped
 function quoted(s){
     return `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
 }
 
-// 3. settings.js:  the `export const values = {...}` block — a SNAPSHOT: the
-// current value of every knob the scene declares, and nothing else. A knob's
-// label, range and type are declared in scene.js and are never written here.
+// 3b. settings.js: the scene's knobs, as the `values` block. it holds the
+// current value of every knob and nothing else: a knob's label, range and
+// type are in scene.js
 function serializeValues(knobs, values){
     let rows = knobs.map(normalize).map(k => `    ${k.name}: ${serializedValue(k, values)},`);
     return `export const values = {\n${rows.join('\n')}\n};`;
