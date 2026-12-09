@@ -2,8 +2,7 @@
 // GLASSBALL — one glass sphere in a room. The speed baseline.
 //
 // The first generated scene: this description emits exactly the GLSL that
-// used to be hand-written in scene.glsl (kept alongside as the reference —
-// `npm run gen glassball -- --check` proves code equality).
+// used to be hand-written in scene.glsl (`npm run gen glassball` prints it).
 //=====================================================================
 
 import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';

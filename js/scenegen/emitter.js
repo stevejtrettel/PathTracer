@@ -411,7 +411,7 @@ function entrySection(units){
         : `float trace_Scene(Vector tv){\n    return maxDist;\n}`;
 
     return sectionHeader('the entry points') + '\n\n'
-        + `void buildScene(){}\n\n${sdfScene}\n\n${traceScene}`;
+        + `${sdfScene}\n\n${traceScene}`;
 }
 
 
