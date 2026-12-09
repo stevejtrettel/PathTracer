@@ -61,7 +61,7 @@ points — is emitted. Inspect the result any time:
 ```
 npm run gen <scene>              print the emitted GLSL chunk
 npm run gen -- --catalogue       what the shape parser found in glsl/shapes/
-npm run gen -- --materials       what the material parser found in 3Materials/
+npm run gen -- --materials       the material model: the fields a material can set
 npm run gen -- --goldens         byte-compare every scene vs its committed golden
 ```
 
