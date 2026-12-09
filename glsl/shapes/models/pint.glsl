@@ -3,7 +3,7 @@
 // wall and a slightly-raised inner cone carved out to leave the cavity).
 //
 // glsl/shapes/ is the math-only library. Built from coneDistance + smax
-// (glsl/shapes/ops/ and 1Setup/math.glsl, always compiled).
+// (glsl/shapes/ops/ and math/math.glsl, always compiled).
 // `pintCavity` is the interior, for a drink region in a group (beer).
 //----------------------------------------------------------------------------
 

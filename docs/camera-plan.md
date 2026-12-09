@@ -1,9 +1,9 @@
 # Camera models — plan, and what was built
 
-> **Status (Sep 2026): built as planned.** `glsl/tracer/2Space/camera.glsl`
+> **Status (Sep 2026): built as planned.** `glsl/tracer/rays/camera.glsl`
 > (Film / Lens / Pose), the `lens` setting (`js/shaderData/engineKnobs.js`,
 > a `choice` knob — `js/shaderData/knobs.js`, `js/gui/widgets.js`), focus
-> peaking through `focusError` (`glsl/tracer/6Trace/debugPass.glsl`), the
+> peaking through `focusError` (`glsl/tracer/trace/debugPass.glsl`), the
 > `lenses` scene, and three camera cases in the energy test. Notes from building
 > it are in §7.
 

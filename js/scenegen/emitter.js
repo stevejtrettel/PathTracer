@@ -376,7 +376,7 @@ function carveNested(u, regions){
 }
 
 //the sphere lights a diffuse bounce may aim at. The engine declares these two
-//before the scene chunk (glsl/tracer/3Materials/aimLights.glsl).
+//before the scene chunk (glsl/tracer/interact/aimLights.glsl).
 function lightsSection(units){
     const lights = units.filter(u => u.light).map(u => u.light);
     const rows = lights.map((l, i) => (i < lights.length - 1)

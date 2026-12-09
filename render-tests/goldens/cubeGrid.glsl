@@ -31,7 +31,7 @@
 
 
 //the cell's own random number, in [0,1). fieldHash is the canonical hash
-//(3Materials/fields.glsl) — a shapes file never rolls its own.
+//(math/noise.glsl) — a shapes file never rolls its own.
 float cubeGrid_id(vec2 cell, float seed){
     return fieldHash(vec3(cell, seed));
 }

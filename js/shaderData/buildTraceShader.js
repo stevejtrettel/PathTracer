@@ -42,7 +42,7 @@ function buildSky(sky){
 //---------------------------------------------------------------- marching
 // The marcher's tuning constants, generated as ONE block with real numbers.
 //
-// They used to be scattered consts in 1Setup/uniforms.glsl and 6Trace/raymarch.glsl.
+// They used to be scattered consts in uniforms.glsl and trace/raymarch.glsl.
 // They live here because a scene may override them (`march: {...}` in its
 // description) — and they are written as plain VALUES rather than #define hooks
 // because we assemble this shader ourselves: there is no separate compilation

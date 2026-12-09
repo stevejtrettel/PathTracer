@@ -19,8 +19,8 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   subtract/carve/accrete/displace` + the authored `modifier()` escape hatch.
   (`docs/shape-modifiers.md` §10.5 as-built, `docs/authored-modifiers.md`)
 - **Materials defined only in JS.** GLSL holds the model (`Surface` + `Medium`
-  structs, `3Materials/material.glsl`) and the math (noise and patterns,
-  `fields.glsl`); every material is a JS bundle, emitted as `defaultMaterial()` +
+  structs, `interact/material.glsl`) and the math (noise and patterns,
+  `math/noise.glsl`); every material is a JS bundle, emitted as `defaultMaterial()` +
   field assignments. Values may be expressions of the local point; `choose()` picks a
   material by a condition. Named materials in `js/presets/materials.js`, varying
   looks in `js/presets/materialFields.js` (`scenes/materialFields` shows them). The
@@ -34,7 +34,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Curved-light transport.** ODE media (graded-index optics, black holes) via
   symplectic `odeMarch` + the bounded-medium contract. (`docs/curved-light-blackhole.md`)
 - **Spectral dispersion.** `spectral` master switch, refractivity-scaled `iorAt`;
-  off = byte-identical tracer. (`glsl/tracer/1Setup/spectral.glsl`)
+  off = byte-identical tracer. (`glsl/tracer/rays/spectral.glsl`)
 - **Custom tabbed GUI.** Six tabs (Scene/Camera/Render/Export/Debug/Help), knob system
   (declared via `knob()` in `scene.js`), colorPicker + xyPad widgets, Save-to-Scene.
   (`docs/gui-design.md`)
@@ -75,7 +75,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   the known expressiveness gaps if they're ever wanted.
 - **`pi` vs `PI`** both exist (lowercase used by vendored `sdf_gallery` files) —
   unify only if touching those files anyway.
-- **`CAMERA_OFFSET`** (`glsl/tracer/2Space/camera.glsl`) is a legacy world offset
+- **`CAMERA_OFFSET`** (`glsl/tracer/rays/camera.glsl`) is a legacy world offset
   baked into every saved pose; removing it means reframing every scene.
 
 ## Gotchas worth re-reading

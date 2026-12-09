@@ -1,5 +1,5 @@
 //-------------------------------------------------
-// THE SCENE
+// WHAT A RAY HIT
 //
 // a scene is a list of OBJECTS, each of which is one region of space.
 // the scene's own code (generated from its scene.js) supplies:

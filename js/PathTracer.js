@@ -102,7 +102,7 @@ class PathTracer{
         //look-point, pinch dollies. Writes the same position/facing the keyboard
         //uses, so the two compose. Suspended during an HD render (the lock).
         //the shader shifts every camera by the legacy CAMERA_OFFSET
-        //(glsl/tracer/2Space/camera.glsl); subtract it here so the orbit
+        //(glsl/tracer/rays/camera.glsl); subtract it here so the orbit
         //pivot's VISUAL location is the scene target (the origin by default)
         const CAMERA_OFFSET = [-2, 0, 6];
         const target = (this.settings.target ?? [0, 0, 0]).map((t, i) => t - CAMERA_OFFSET[i]);

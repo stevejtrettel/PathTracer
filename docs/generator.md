@@ -17,7 +17,7 @@ Two rules, both learned the hard way while hand-writing the scenes:
 
 **The generator emits glue and structure. Never math.** Every formula lives in a
 hand-written `.glsl` file — `glsl/shapes/` for named objects, `glsl/shapes/ops/`
-for operators, `3Materials/` for materials and fields. If the generator ever
+for operators, `glsl/tracer/` for the material model and the noise functions. If the generator ever
 wants to emit an expression more complicated than a call or a combinator, the
 library is missing a function.
 
@@ -138,7 +138,7 @@ finds the hit, sdfs classify it.
 
 ### 2.6 What is NOT generated
 
-`setData_Scene` — the classifier — is engine code in `5Scene/scene.glsl`, written
+`setData_Scene` — the classifier — is engine code in `trace/hit.glsl`, written
 once. So is `regionAt`, and the whole tracer. The generator never emits
 per-scene classification logic; that was the point of the rewrite.
 
@@ -166,7 +166,7 @@ re-baked with `--write` so its full blast radius is a git diff).
   + signature parse) — there are no companion JS registry files, and an
   unparseable `shapes/` file is a loud load error. **Materials are NOT parsed**
   — they are JS value bundles over the one material model (§5); the model's
-  GLSL (`3Materials/material.glsl`) is engine-global, not a scenegen catalogue.
+  GLSL (`interact/material.glsl`) is engine-global, not a scenegen catalogue.
 - **Kind-first = emitted glue**: `sdf_<name>`, `normal_<name>`,
   `material_<name>`, `medium_<name>`, `bound_<name>`, `trace_<name>`,
   `inside_<name>`, `toLocal_<name>`, `data_<eqn>`, `sdf_Scene`, `trace_Scene`.
@@ -394,7 +394,7 @@ Settled in the scene-builder design discussion:
     repetition, not a sync hazard.
   - **A value may be an expression** (December 2026): a `glsl\`\`` fragment of
     the local point `q`, written straight into the assignment. It may call the
-    noise and pattern functions (`3Materials/fields.glsl`), a `field()`, a
+    noise and pattern functions (`math/noise.glsl`), a `field()`, a
     scene `glsl:` helper, and the shape's data outputs (`faceData`,
     `cellData`, ... — the emitter supplies any that a value or condition names,
     exactly as it supplies `q`). This is all a material field is
@@ -411,7 +411,7 @@ Settled in the scene-builder design discussion:
     `mixMaterial` were deleted once the room, the scenes with computed
     materials and the field library were written as bundles. The model reached
     what this section set out: `material.glsl` is the structs, their defaults
-    and `absorbFor`; `fields.glsl` is noise and patterns.
+    and `absorbFor`; `math/noise.glsl` is noise and patterns.
   - **The hand-written body is the basic form.** `material: glsl\`...\`` —
     statements returning a `Material`, from `defaultMaterial()` — is the
     material function itself, which the emitter names and places, supplying

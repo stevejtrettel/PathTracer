@@ -2,8 +2,8 @@
 // FIELD PRESETS — canonical height fields with their metadata filled in
 //
 // This is where the noise gradient bounds LIVE: |grad fbm(f*q)| <= 3.26*f,
-// |grad fbm2(f*q)| <= 2.01*f (derivation in glsl/tracer/3Materials/
-// fields.glsl). The core field() mechanism knows none of this — a preset is
+// |grad fbm2(f*q)| <= 2.01*f (derivation in glsl/tracer/math/
+// noise.glsl). The core field() mechanism knows none of this — a preset is
 // just a field with the declarations already written.
 //-------------------------------------------------
 

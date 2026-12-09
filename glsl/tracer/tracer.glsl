@@ -12,27 +12,30 @@
 
 #pragma generated
 
+#include uniforms.glsl
 
-//--- 1 · setup: nothing here knows about rays yet ---------------------
-#include 1Setup/uniforms.glsl
-#include 1Setup/math.glsl
-#include 1Setup/dualNumbers.glsl
-#include 1Setup/random.glsl
-#include 1Setup/sky.glsl
-#include 1Setup/spectral.glsl
 
-//--- 2 · space: rays, how they bend, where they start -------------------
-#include 2Space/geometry.glsl
-#include 2Space/physics.glsl
-#include 2Space/camera.glsl
+//--- math: no rays yet ---------------------------------------------------
+#include math/math.glsl
+#include math/random.glsl
+#include math/noise.glsl
+#include math/dualNumbers.glsl
 
-//--- 3 · materials: what a ray carries and what it meets -----------------
-#include 3Materials/material.glsl
-#include 3Materials/fields.glsl
-#include 3Materials/path.glsl
-#include 3Materials/aimLights.glsl
-#include 3Materials/scatter.glsl
-#include 3Materials/updatePath.glsl
+//--- rays: what a ray is, how it bends, where it starts ------------------
+#include rays/vector.glsl
+#include rays/frame.glsl
+#include rays/physics.glsl
+#include rays/camera.glsl
+#include rays/spectral.glsl
+
+//--- interact: what a ray meets, and what it picks up there --------------
+#include interact/material.glsl
+#include interact/path.glsl
+#include interact/sky.glsl
+#include interact/aimLights.glsl
+#include interact/scatter.glsl
+#include interact/updatePath.glsl
+#include interact/roulette.glsl
 
 //--- the shapes every scene gets (the rest come with the scene) ----------
 #include ../shapes/_vocabulary.glsl
@@ -41,18 +44,16 @@
 #pragma scene
 
 
-//--- 5 · scene: at a hit, which object, and what is behind it ------------
-#include 5Scene/scene.glsl
+//--- trace: moving the ray through the scene -----------------------------
+#include trace/hit.glsl
+#include trace/raymarch.glsl
+#include trace/raytrace.glsl
+#include trace/odeMarch.glsl
+#include trace/ambient.glsl
+#include trace/stepForward.glsl
+#include trace/mediumWalk.glsl
+#include trace/pathTrace.glsl
+#include trace/debugPass.glsl
 
-//--- 6 · trace: moving the ray ------------------------------------------
-#include 6Trace/raymarch.glsl
-#include 6Trace/raytrace.glsl
-#include 6Trace/odeMarch.glsl
-#include 6Trace/ambient.glsl
-#include 6Trace/stepForward.glsl
-#include 6Trace/mediumWalk.glsl
-#include 6Trace/pathTrace.glsl
-#include 6Trace/debugPass.glsl
-
-//--- one pixel of one frame ---------------------------------------------
+//--- one pixel of one frame ----------------------------------------------
 #include main.glsl

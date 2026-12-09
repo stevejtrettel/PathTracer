@@ -16,7 +16,7 @@
 // settled; the archetypes are the fixed point.)
 //
 // This is where materials are defined: GLSL holds only the model (the
-// Surface and Medium structs, glsl/tracer/3Materials/material.glsl). Looks
+// Surface and Medium structs, glsl/tracer/interact/material.glsl). Looks
 // that vary over the surface are in materialFields.js.
 //-------------------------------------------------
 
@@ -68,7 +68,7 @@ export function glass(spec){
 //transmit = 1 structurally — light enters the surface.
 //scatterAtSurface (optional, default 0) adds a thin scattering skin over the
 //interior: the milk on a deep-coloured body. What it models and what it leaves
-//out is written up in glsl/tracer/6Trace/mediumWalk.glsl
+//out is written up in glsl/tracer/trace/mediumWalk.glsl
 export function subsurface(spec){
     checkArgs('subsurface', spec, ['absorb', 'ior', 'mfp', 'blur'], ['scatterAtSurface']);
     return named('subsurface', material({surf: {transmit: 1},

@@ -5,7 +5,7 @@ faster without a spatial hierarchy (BVH). Companion to
 [bounding-volumes.md](bounding-volumes.md) and [debug-suite.md](debug-suite.md).
 
 > TL;DR — the marcher is over-relaxed sphere tracing with adaptive cone epsilon
-> (Keinert et al. 2014), in [raymarch.glsl](../glsl/tracer/6Trace/raymarch.glsl).
+> (Keinert et al. 2014), in [raymarch.glsl](../glsl/tracer/trace/raymarch.glsl).
 > It replaced a fixed 0.9-under-relaxed march: same geometry, fewer steps. Its two
 > constants (`MARCH_RELAX`, `MARCH_CONE`) are tuned in the file, not knobs.
 
@@ -28,7 +28,7 @@ These are two independent levers:
   collapse: a BVH would buy almost nothing. That is why we don't have one.
 
 - **Fewer steps** — this is where the leverage is, and it lives entirely in the
-  march loop ([glsl/tracer/6Trace/raymarch.glsl](../glsl/tracer/6Trace/raymarch.glsl)).
+  march loop ([glsl/tracer/trace/raymarch.glsl](../glsl/tracer/trace/raymarch.glsl)).
 
 The trace itself is two-phase (see `stepForward`): an analytic `raytrace()` gives
 a stop distance for shapes with a closed-form intersection (spheres, planes, the
@@ -121,7 +121,7 @@ To A/B a change to the constants: note the heatmap before, edit `MARCH_RELAX` /
 
 ## `maxMarchSteps` (empirical)
 
-`maxMarchSteps = 2000` ([1Setup/uniforms.glsl](../glsl/tracer/1Setup/uniforms.glsl))
+`maxMarchSteps = 2000` ([uniforms.glsl](../glsl/tracer/uniforms.glsl))
 is very high — sphere marchers usually live at 128–512. It is the worst-case
 tail: every grazing near-miss can burn up to 2000 full-scene evals. Once enhanced
 stepping shrinks the tail, re-tune it empirically: lower it and check mode 5
@@ -146,8 +146,8 @@ history if ever needed.
 ## Per-scene marching constants (July 2026)
 
 `EPSILON`, `maxDist`, `maxMarchSteps`, `MARCH_RELAX`, `MARCH_CONE` and
-`AT_THRESH` are no longer scattered consts in `1Setup/uniforms.glsl` and
-`6Trace/raymarch.glsl`. They are **generated as one block** at the top of the
+`AT_THRESH` are no longer scattered consts in `uniforms.glsl` and
+`trace/raymarch.glsl`. They are **generated as one block** at the top of the
 assembled shader (`js/shaderData/buildTraceShader.js`), because a scene may
 override the first three with `march: {epsilon, maxDist, maxSteps}`.
 

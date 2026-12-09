@@ -9,7 +9,7 @@
 // need no operator. What lives here is everything else: the SMOOTH versions,
 // the shell, the offset, and the 2D->3D extrusion.
 //
-// NOTE the engine also has smin/smax (1Setup/math.glsl, polynomial form). Those
+// NOTE the engine also has smin/smax (math/math.glsl, polynomial form). Those
 // are the ENGINE's; these are the library's blend operators and are the ones a
 // shape should call. The two use different formulas and are not interchangeable.
 //----------------------------------------------------------------------------

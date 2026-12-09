@@ -14,7 +14,7 @@ GLSL), [curved-light-blackhole.md](curved-light-blackhole.md).
 
 What a reader needs to know before the plan below:
 
-- **The model is two structs**, in `glsl/tracer/3Materials/material.glsl`:
+- **The model is two structs**, in `glsl/tracer/interact/material.glsl`:
 
   ```glsl
   struct Surface{ vec3 diffuse, specular, emit, transmitTint;
@@ -40,15 +40,15 @@ What a reader needs to know before the plan below:
   as the "future drop-in" of §3.
 - **`scatterAtSurface`** (was `surfaceBlur`) is one extra scatter as light
   enters a walk: a scattering skin over a deep-coloured body, thin enough that
-  light scatters in it at most once. Written up in `6Trace/mediumWalk.glsl`.
+  light scatters in it at most once. Written up in `trace/mediumWalk.glsl`.
 - **`Material` has no `render` flag.** It lives on the hit data, set false only
   for a landing no object claims.
 - **Interfaces are classified, not set by hand.** `interaction.glsl` and its
   `setObjectInAir` / `setMaterialInterface` / `applyMaterial` wrappers (§9) are
-  gone; `5Scene/scene.glsl` works out both sides of every interface from the
+  gone; `trace/hit.glsl` works out both sides of every interface from the
   objects' sdfs ([scene-system.md](scene-system.md)).
 - **One sampling weight exists**, against §1's "no weights anywhere": a diffuse
-  bounce may aim at a sphere light (`3Materials/aimLights.glsl`), with a toggle
+  bounce may aim at a sphere light (`interact/aimLights.glsl`), with a toggle
   on the Render tab.
 - **Roughness is the original blend, not a microfacet** (§4 and the
   multi-bounce of §6b were built in July and removed in December). The mirror
@@ -404,7 +404,7 @@ demos run, art scenes broken until migration.** Checkpoint commit
 
 **The file map (as built):**
 
-`3Materials/`
+`glsl/tracer/interact/` (was `3Materials/` when this was written)
 - `material.glsl` — `Surface` + `Medium` + `Material{render, surf,
   interior}`; constructors `makeMatte / makeGloss / makeMetal(+named) /
   makePlastic / makeGlass / makeSubsurface / makeLight`, helper
@@ -422,7 +422,7 @@ demos run, art scenes broken until migration.** Checkpoint commit
 - `path.glsl` — `LocalData{surf, IOR, reflect/refract absorb+emit, mfp,
   blur, normal, …}`; `Path` unchanged apart from comments.
 
-`6Trace/`
+`trace/`
 - `mediumWalk.glsl` — the interior walk (per-step Beer + roulette,
   16-halving exit bisection) with Fresnel/TIR at the boundary from inside;
   the ballistic limit is the glass path.
