@@ -15,11 +15,7 @@ Vector vRefract(Vector incident, Vector normal, float n){
     float cosX=-vDot(normal, incident);
     float sinT2=n*n* (1.0 - cosX * cosX);
 
-    //total internal reflection: no refracted ray exists, so the ray reflects.
-    //Returning the reflected ray keeps vRefract total (always a valid direction).
-    //In practice callers gate refraction on Fresnel, which returns f90=1 under TIR
-    //and forces the specular branch, so this path isn't normally reached — but if it
-    //ever is, this is the physically correct ray instead of a degenerate zero vector.
+    //total internal reflection: there is no refracted ray, so reflect
     if (sinT2>1.){
         return vReflect(incident, normal);
     }
@@ -37,9 +33,6 @@ Vector vRefract(Vector incident, Vector normal, float n){
 float FresnelReflectAmount(float n, Vector incident, Vector normal, float f0, float f90)
 {
     //n=ratio of indices of refraction, current/entering
-    //(parameter order matches the call sites — incident ray first, then normal.
-    //vDot is symmetric so the math never cared, but the old signature had them
-    //swapped relative to every caller, which was a trap.)
 
     // Schlick aproximation
     float r0 = (n-1.)/(n+1.);

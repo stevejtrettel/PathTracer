@@ -8,22 +8,19 @@
 
 
 //-------------------------------------------------
-// The per-path random stream: PCG
+// The random numbers of one path: PCG
 //-------------------------------------------------
-// A pixel's samples come from its own stream, set up once per frame by
-// initRandom(). The generator is PCG (an LCG step plus a permuted output —
-// "PCG RXS-M-XS", Jarzynski & Olano, "Hash Functions for GPU Rendering", 2020):
-// full 2^32 period, and far better statistics than the old wang_hash chain on
-// a linear seed (x*1973 + y*925277 + frame*26699), whose pixel/frame
-// combinations could collide.
+// each pixel has its own stream, set up once per frame by initRandom().
+// the generator is PCG (Jarzynski & Olano, "Hash Functions for GPU
+// Rendering", 2020).
 
-uint seed;          //the stream state
-uint pixelHash;     //hash of (pixel, HD tile): scrambles this pixel's low-discrepancy samples
-uint sampleIndex;   //this pixel's sample number (the frame): indexes its low-discrepancy sequence
+uint seed;          //the state of the stream
+uint pixelHash;     //a hash of the pixel (and HD tile)
+uint sampleIndex;   //which sample of this pixel this is (the frame number)
 int  pathBounce;    //which bounce the path is on (set by pathTrace): 0 = the first hit
 
 
-//a good 32-bit integer hash (the PCG permutation applied to one LCG step)
+//a 32-bit integer hash
 uint pcgHash(uint v){
     uint state = v * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
@@ -31,9 +28,8 @@ uint pcgHash(uint v){
 }
 
 
-//set up this pixel's randomness for this frame. tile separates the tiles of an
-//HD render (0 when not tiling): they see tile-local pixel coordinates and each
-//restarts the frame count, so without it every tile would repeat the others.
+//set up this pixel's randomness for this frame.
+//tile is the tile of an HD render (0 otherwise), so tiles do not repeat each other
 void initRandom(vec2 fCoord, float frame, uint tile){
     pixelHash   = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y) + pcgHash(tile)));
     sampleIndex = uint(frame);
@@ -42,8 +38,7 @@ void initRandom(vec2 fCoord, float frame, uint tile){
 }
 
 
-//return a random float in [0,1): the top 24 bits, so exactly representable
-//(it can never round up to 1.0)
+//return a random float in [0,1)
 float randomFloat(){
     seed = seed * 747796405u + 2891336453u;
     uint word = ((seed >> ((seed >> 28u) + 4u)) ^ seed) * 277803737u;
@@ -55,14 +50,10 @@ float randomFloat(){
 //-------------------------------------------------
 // Low-discrepancy samples for the dimensions that matter most
 //-------------------------------------------------
-// Independent random samples clump: after N frames a pixel's jitter, lens and
-// first-bounce samples cover their domains unevenly, and the error falls like
-// 1/sqrt(N). A low-discrepancy sequence spreads them evenly over the frames, so
-// those dimensions converge faster. This is Owen-scrambled, index-shuffled
-// Sobol (Burley, "Practical Hash-based Owen Scrambling", JCGT 2020): each
-// pixel and each 2D "slot" gets its own scramble, so neighbouring pixels and
-// different slots are decorrelated, and any frame count is a good prefix.
-// Only a few slots use it (see LD_* below); everything else is PCG.
+// random samples clump. a low-discrepancy sequence spreads a pixel's samples
+// evenly over the frames instead, so the image clears up faster. this is
+// scrambled Sobol (Burley, "Practical Hash-based Owen Scrambling", JCGT 2020).
+// only the few uses below draw from it; everything else is PCG.
 
 const uint LD_JITTER     = 0u;   //sub-pixel jitter (camera.glsl)
 const uint LD_APERTURE   = 1u;   //lens sample (camera.glsl)
@@ -77,8 +68,7 @@ uint reverseBits(uint x){
     return (x >> 16u) | (x << 16u);
 }
 
-//Laine-Karras style permutation: a hash in which each bit depends only on the
-//bits below it — the building block of Owen scrambling
+//a hash in which each bit depends only on the bits below it
 uint lkPermutation(uint x, uint s){
     x += s;
     x ^= x * 0x6c50b47cu;
@@ -88,13 +78,12 @@ uint lkPermutation(uint x, uint s){
     return x;
 }
 
-//Owen scrambling of a binary fraction (most significant bit first)
+//scramble a binary fraction
 uint nestedUniformScramble(uint x, uint s){
     return reverseBits(lkPermutation(reverseBits(x), s));
 }
 
-//the second Sobol dimension (the first is reverseBits(i)): direction numbers
-//from the polynomial x + 1, i.e. v_k = v_{k-1} ^ (v_{k-1} >> 1)
+//the second Sobol dimension (the first is reverseBits(i))
 uint sobol1(uint i){
     uint r = 0u;
     uint v = 0x80000000u;
@@ -107,10 +96,10 @@ uint sobol1(uint i){
     return r;
 }
 
-//this pixel's sample number `sampleIndex` of 2D slot `slot`, in [0,1)^2
+//this pixel's current sample for use `slot`, in [0,1)^2
 vec2 ldSample2D(uint slot){
     uint s = pcgHash(pixelHash ^ (slot * 0x9e3779b9u + 0x85ebca6bu));
-    uint i = nestedUniformScramble(sampleIndex, s);          //shuffle: decorrelates slots
+    uint i = nestedUniformScramble(sampleIndex, s);          //shuffle the order
     uint x = nestedUniformScramble(reverseBits(i), pcgHash(s ^ 0x68bc21ebu));
     uint y = nestedUniformScramble(sobol1(i),       pcgHash(s ^ 0x02e5be93u));
     return vec2(float(x >> 8u), float(y >> 8u)) * (1. / 16777216.);
@@ -154,7 +143,7 @@ vec2 randomGaussian2D(){
     float u=randomFloat();
     float v=randomFloat();
 
-    //(u is exactly 0 once in 2^32 draws: log(0) = -inf -> a NaN sample)
+    //(keep u away from 0, where log is -infinity)
     float r=sqrt(abs(2.*log(max(u, 1e-37))));
     float x=r*cos(2.*PI*v);
     float y=r*sin(2.*PI*v);
@@ -182,8 +171,7 @@ float randomGaussian(float mean, float stdev){
 //https://www.baeldung.com/cs/sampling-exponential-distribution
 float randomExponential(float mean){
     float u = randomFloat();
-    //(randomFloat() rounds to exactly 1.0 about once in 2^25 draws: log(0) would
-    //make an infinite flight)
+    //(keep the log away from 0)
     float x = - mean * log(max(1.-u, 1e-30));
     return x;
 }

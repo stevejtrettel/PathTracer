@@ -8,10 +8,9 @@
 
 void updateFromVolume(inout Path path){
 
-    //a glowing medium adds light all along the segment, each bit of it dimmed by
-    //the absorption between there and here: e(1-exp(-s d))/s, which is e*d as
-    //s -> 0. (Scattering media bill their interior legs in the walk; this is
-    //everything else — glass, the air, the last leg through fog.)
+    //a glowing medium adds light all along the segment, each bit of it
+    //dimmed by the absorption between there and here:
+    //e(1-exp(-s d))/s, which is e*d when there is no absorption
     if(length(path.medium.emit)>0.0001){
         vec3 s = path.medium.absorb;
         vec3 e = path.medium.emit;
@@ -27,10 +26,8 @@ void updateFromVolume(inout Path path){
 }
 
 
-//light given off by the surface just hit. Added BEFORE scatter(): a diffuse
-//bounce aimed at a light weights the throughput, and a transmit into a
-//scattering interior skips updateFromSurface entirely, and neither should
-//touch what the surface itself emits toward us.
+//light given off by the surface just hit. added before scatter(), so the
+//scatter cannot change what the surface itself sends toward us.
 void emitFromSurface(inout Path path){
     if(path.dat.render && length(path.dat.surf.emit)>0.001){
         path.pixel += path.light * path.dat.surf.emit;
@@ -43,12 +40,7 @@ void updateFromSurface(inout Path path){
     //only do this if we are actually rendering the material
     if(path.dat.render){
 
-        //(emission was added before scatter: see emitFromSurface)
-
-        //pick up the chosen lobe's tint — the ONLY place throughput changes at
-        //a surface (the probabilities already carried the energy fractions).
-        //Crossing rays pick up transmitTint: white (a no-op) for volumes, where
-        //Beer's law owns the color; set on THIN surfaces (lampshades, leaves).
+        //pick up the tint of whichever event scatter() chose
         if (path.type == 1){
             path.light *=  path.dat.surf.diffuse;
         }
@@ -80,18 +72,9 @@ void roulette(inout Path path, float scale){
     // As the light left gets smaller, the ray is more likely to get terminated early.
     // Survivors have their value boosted to make up for fewer samples being in the average.
 
-    // scale (0,1] forces survival below what the throughput alone would give — any
-    // value is unbiased, since the boost divides by the same p. pathTrace passes
-    // RR_TAIL past maxBounces to wind deep paths down instead of truncating them;
-    // everyone else passes 1.
-
-    // p MUST be capped at 1: survival probability is min(|light|,1), and the unbiased
-    // boost is 1/that. Dividing by an uncapped p>1 (which never terminates) silently
-    // DELETES energy — invisible while throughput stays <=1, but spectral tints start
-    // near 4 in their dominant channel, so every spectral path was losing most of its
-    // weight at the first roulette (wavelength-dependently: band centres lost most).
-    //(rrWeight: the bounce's light-aiming weight is left out of the survival
-    //judgement — see aimLights.glsl. It is 1 everywhere else.)
+    // scale (0,1] lowers the chance of survival further (pathTrace uses it
+    // past maxBounces). the chance is never more than 1.
+    // rrWeight is the weight from aiming at a light, which is left out.
     float p = scale * min(LInf_Norm(path.light) / path.rrWeight, 1.);
     if (randomFloat() > p){
         path.keepGoing = false;

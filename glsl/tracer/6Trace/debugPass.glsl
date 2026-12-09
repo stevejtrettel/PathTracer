@@ -1,27 +1,18 @@
 //-------------------------------------------------
-// DEBUG PASS — cheap one-shot diagnostics + preview shading
-//-------------------------------------------------
-// Entered only when uDebugMode != 0 (the fork in traceShader newFrame). It replaces
-// path tracing with a single-hit pass: no bounce loop and no accumulation dependence,
-// so the image is clean and deterministic every frame — the scene is fast AND
-// noise-free to navigate. With debug off (mode 0) none of this runs and the normal
-// render is byte-identical.
+// DEBUG PASS  (docs/debug-suite.md)
+// quick views of the scene, for building and checking it.
+// used in place of path tracing when uDebugMode is not 0. each is a single
+// hit with no bouncing, so it is fast and has no noise.
 //
-// Every mode shows every object (SDF-marched AND analytic-trace), because both the
-// surface modes and the diagnostic march mirror the real first hit.
-//   SURFACE modes reuse stepForward() (real material + normal):
+//   views of the surface (through stepForward, so the real material + normal):
 //     1 normals | 4 depth | 6 albedo | 7 lit preview | 8 focus peaking
-//   MARCH-INTERNALS modes use dbgMarch() (measure the march itself):
+//   views of the march itself (through dbgMarch):
 //     2 cost heatmap | 3 DE quality | 5 overstep / convergence
-//   BOUND SHELLS (9): the object macro makes each bounded object return its bound, so
-//     marching sdf_Scene hits the bounding volumes — see their true size/shape.
-//
-// (colours pass through the display stage's ACES tonemap + gamma like any frame.)
+//   9 bound shells: the bounding volumes themselves
+//-------------------------------------------------
 
 
-// scene surface normal by central differences on sdf_Scene (used by bound shells,
-// which march the bound field). the ray dir is fed to every sample so direction-
-// dependent sdfs stay consistent.
+// the normal of the scene sdf at p, by differences
 vec3 dbgNormal(vec3 p, vec3 dir){
     const float e = 0.0006;
     vec2 k = vec2(1.,-1.);
@@ -34,8 +25,7 @@ vec3 dbgNormal(vec3 p, vec3 dir){
 }
 
 
-// magnitude of the sdf_Scene gradient at p. ~1 for a true distance field; the DE
-// quality lens colours by how far this strays from 1.
+// the size of the scene sdf's gradient at p. about 1 for a true distance
 float dbgGradMag(vec3 p, vec3 dir){
     const float e = 0.0006;
     return length(vec3(
@@ -61,17 +51,11 @@ vec3 dbgClay(vec3 base, vec3 n, vec3 rayDir){
 }
 
 
-// primary-ray first hit, mirroring stepForward: the analytic trace gives a stop
-// distance, then we march sdf_Scene up to it (counting steps). Reports the hit, the
-// step count, the distance, and whether the winner was the analytic surface (reached
-// on the step that would overshoot the stop — so a clear analytic hit costs ~1 step).
-//
-// Mirrors raymarch() exactly (over-relaxed sphere tracing + adaptive cone epsilon,
-// MARCH_RELAX / MARCH_CONE from raymarch.glsl), plus the step count and the analytic-
-// vs-marched bookkeeping the diagnostic lenses need — so the cost heatmap / overstep /
-// DE modes measure the real marcher.
+// the first hit of a ray, as stepForward finds it: the same loop as
+// raymarch(), but also counting its steps and saying whether the hit was a
+// marched surface or an exact one. keep it in step with raymarch.glsl.
 bool dbgMarch(Vector tv, out vec3 hitPos, out int steps, out float total, out bool analytic){
-    float stop = trace_Scene(tv);        // nearest analytic surface (or maxDist)
+    float stop = trace_Scene(tv);        // nearest exact surface (or maxDist)
     float t = 0.;
     float prevRadius = 0.;
     float stepLength = 0.;
@@ -89,15 +73,13 @@ bool dbgMarch(Vector tv, out vec3 hitPos, out int steps, out float total, out bo
         prevRadius = radius;
         float eps = EPSILON * (1. + MARCH_CONE * t);
 
-        if(!sorFail && radius < eps){ hitPos = tv.pos; total = t; return true; }   // marched (SDF) hit
-        //analytic-first exit mirrors raymarch: only the SAFE sphere may clear the
-        //stop (the relaxed step is speculative — see the comment in raymarch.glsl)
-        if(!sorFail && t + radius >= stop){                                       // analytic surface first
+        if(!sorFail && radius < eps){ hitPos = tv.pos; total = t; return true; }   // a marched hit
+        if(!sorFail && t + radius >= stop){                                       // the exact surface is first
             analytic = true;
             flow(tv, stop - t);
             hitPos = tv.pos; total = stop; return true;
         }
-        if(t + stepLength > stop){ stepLength = signedRadius; }                   // clamp to the safe step near the stop
+        if(t + stepLength > stop){ stepLength = signedRadius; }                   // the safe step near the stop
         t += stepLength;
         if(t > maxDist){ break; }
         flow(tv, stepLength);
@@ -107,53 +89,41 @@ bool dbgMarch(Vector tv, out vec3 hitPos, out int steps, out float total, out bo
 
 
 vec3 debugPass(int mode, Path path){
-    Vector cam = path.tv;              // camera ray (dir preserved through stepForward)
+    Vector cam = path.tv;              // the camera ray
 
-    //--- BOUND SHELLS: with uDebugMode == 9 the object macro returns each bounded
-    //    object's bound as its surface, so marching sdf_Scene hits the shells.
+    //--- BOUND SHELLS
     if(mode == 9){
         Vector tv = cam;
         vec3 hitPos; int steps; float total; bool analytic;
         if(!dbgMarch(tv, hitPos, steps, total, analytic)){ return getSky(cam.dir); }
-        //analytic surfaces are not shells — show them as a dim backdrop. (Clay-shading
-        //them is wrong AND undefined: dbgNormal differentiates sdf_Scene, which is
-        //constant maxDist at an analytic hit in a scene with no bounded objects —
-        //normalize(0) = NaN painted the whole screen one flat colour.)
+        //exact surfaces are not shells: show them as a dim backdrop
         if(analytic){ return vec3(0.06); }
         return dbgClay(vec3(0.45, 0.6, 0.9), dbgNormal(hitPos, cam.dir), cam.dir);  // bluish shells
     }
 
-    //--- SURFACE modes: the real first-hit pipeline. stepForward does the (bounded)
-    //    raytrace + raymarch and fills path.dat with the real material + normal.
+    //--- views of the surface
     if(mode == 1 || mode == 4 || mode == 6 || mode == 7 || mode == 8){
         stepForward(path);
         if(path.dat.isSky){
-            return (mode == 7 || mode == 8) ? getSky(cam.dir) : vec3(0.02);   // lit/focus show sky
+            return (mode == 7 || mode == 8) ? getSky(cam.dir) : vec3(0.02);   // lit and focus show the sky
         }
-        // the marcher landed somewhere no object's sdf vanishes, so the classifier
-        // could not name the interface. That is a bug (a bound culling its own
-        // surface, a feature thinner than AT_THRESH), never a scene feature —
-        // paint it rather than letting it pass silently through.
+        // a hit that no object claims is a bug in the scene: paint it magenta
         if(path.dat.hit == ID_NONE){ return vec3(1., 0., 1.); }
-        vec3 n = path.dat.normal.dir;                                   // real per-object normal
+        vec3 n = path.dat.normal.dir;
         if(mode == 1){ return 0.5 + 0.5*n; }                           // normals: xyz -> rgb
         if(mode == 4){ return vec3(exp(-0.15 * path.totalDistance)); } // depth: near = bright
         vec3 albedo = path.dat.surf.diffuse;
-        if(mode == 6){ return albedo; }                                // albedo: flat surface colour
+        if(mode == 6){ return albedo; }                                // albedo
 
         vec3 lit = albedo * (0.25 + 0.35*(0.5+0.5*n.y)
-                             + 0.55*clamp(0.5+0.5*dot(n, -cam.dir), 0., 1.));  // real albedo, cheap shading
+                             + 0.55*clamp(0.5+0.5*dot(n, -cam.dir), 0., 1.));  // cheap shading
         if(mode == 7){ return lit; }                                   // lit preview
-        // mode 8: focus peaking — concentric focus zones over a GRAYSCALE preview, so
-        // the zone colours read clearly. The overlay strength is graduated (vivid at the
-        // sharp focal plane, faint far out), so the scene stays grayscale with colour
-        // concentrated where focus matters. cyan = sharp, green -> yellow -> red = out.
-        //(the lens decides what "in focus" means: a sphere around the camera for
-        //sphere focus, a plane for thin lens and orthographic, everything for pinhole)
+        // mode 8: focus peaking. a gray preview, colored by how far each point
+        // is from being in focus: cyan = sharp, then green, yellow, and plain gray
         Camera camera = buildCamFromUniforms();
         float ad = focusError(camera.lens, toCameraFrame(camera.pose, path.tv.pos)) / max(dbgFocusBand, 0.0002);
-        float gray = dot(lit, vec3(0.299, 0.587, 0.114));   // desaturated scene
-        vec3  fcol; float amt;                              // zone colour + overlay strength
+        float gray = dot(lit, vec3(0.299, 0.587, 0.114));
+        vec3  fcol; float amt;                              // the color, and how much of it
         if(ad < 1.0)      { fcol = vec3(0.1, 1.0, 1.0);  amt = 0.75; }  // cyan: sharp focus
         else if(ad < 2.5) { fcol = vec3(0.2, 1.0, 0.3);  amt = 0.55; }  // green: near
         else if(ad < 5.0) { fcol = vec3(1.0, 0.9, 0.2);  amt = 0.38; }  // yellow: mid
@@ -161,21 +131,20 @@ vec3 debugPass(int mode, Path path){
         return mix(vec3(gray), fcol, amt);
     }
 
-    //--- MARCH-INTERNALS modes: the sdf_Scene march, with the analytic hit as a stop.
+    //--- views of the march
     Vector tv = cam;
     vec3 hitPos; int steps; float total; bool analytic;
     bool hit = dbgMarch(tv, hitPos, steps, total, analytic);
 
-    if(mode == 2){                     // cost heatmap (misses count too: they reveal loose bounds)
+    if(mode == 2){                     // cost heatmap: how many steps the march took
         return dbgHeat(float(steps) / max(dbgHeatScale, 1.));
     }
-    if(mode == 5){                     // overstep / convergence: where marching fails
-        if(hit)                  return vec3(0.12, 0.5, 0.16);   // converged (SDF or analytic): green
+    if(mode == 5){                     // where marching fails
+        if(hit)                  return vec3(0.12, 0.5, 0.16);   // found a surface: green
         if(total < maxDist*0.99) return vec3(1.0, 0.12, 0.1);    // ran out of steps: red hole
         return vec3(0.02);                                       // escaped to infinity
     }
-    // mode 3: DE quality — |grad| ~ 1 (green), warming to red as it strays. Analytic
-    // surfaces are exact by construction, so they read green.
+    // mode 3: DE quality. green where |grad| is 1, toward red as it strays
     if(!hit){ return vec3(0.02); }
     if(analytic){ return vec3(0.1, 0.9, 0.2); }
     float dev = clamp(abs(dbgGradMag(hitPos, cam.dir) - 1.), 0., 1.);

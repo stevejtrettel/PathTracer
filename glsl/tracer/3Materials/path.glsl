@@ -1,39 +1,34 @@
 //------------------------------------------------
 //The LOCAL DATA Struct
-// everything the tracer needs to know about the INTERFACE the path just hit.
+// what the path just hit.
 //
-// A surface is the boundary between two media, so an interface is three things:
-// the Surface response there, and the Medium on each side. The two media come
-// from DIFFERENT objects — which is why no `Material` appears here. A Material
-// pairs a surface with its OWN interior, and no single one can describe a
-// glass/liquid wall.
+// a surface is the boundary between two media, so a hit is three things:
+// the Surface there, and the Medium on each side. the two media can belong
+// to different objects (glass against liquid).
 //
-// Filled in exactly one place: setData_Scene (5Scene/scene.glsl), from the
-// classifier. Consumed by scatter(), mediumWalk() and updateFromSurface().
+// filled in by setData_Scene (5Scene/scene.glsl).
 //-------------------------------------------------
 
-//no object: the far side of a lone surface (open air), or — on dat.hit — a
-//landing no object claimed, which is a bug rather than a scene feature.
+//no object: open air
 const int ID_NONE = -1;
 
 
 struct LocalData{
 
-    int     hit;      //object whose boundary we are standing on (owns the Surface)
+    int     hit;      //the object whose surface we are on
 
-    //the two sides. Each medium is paired with the object it belongs to, so a
-    //scatter can set path.region as well as path.medium: ID_NONE means air.
-    int     frontID;  //object whose interior is `front`
-    Medium  front;    //medium on the ray's side: reflections stay in it
-    int     backID;   //object whose interior is `back`
-    Medium  back;     //medium beyond the surface: transmissions enter it
+    //the two sides, each with the object it is the inside of (ID_NONE = air)
+    int     frontID;
+    Medium  front;    //the side the ray is on: reflections stay in it
+    int     backID;
+    Medium  back;     //the far side: transmissions enter it
 
-    Surface surf;     //the interface's response — from the object that owns it
+    Surface surf;     //the surface, from the object we are on
 
-    Vector  normal;   //facing the incident ray
+    Vector  normal;   //facing the incoming ray
 
-    bool    isSky;    //transport outcome; owned by stepForward/odeMarch, not by the hit
-    bool    render;   //false: nothing claimed this landing — pass straight through
+    bool    isSky;    //the ray left the scene
+    bool    render;   //false: no object claimed this point, pass straight through
 };
 
 
@@ -49,9 +44,8 @@ void initializeData(inout LocalData dat){
 }
 
 
-//the index ratio across this interface, wavelength-dependent while dispersing.
-//DERIVED, not stored: front and back already carry the two indices, and a
-//cached third copy is one more thing that can disagree with them.
+//the ratio of the two indices of refraction, front over back
+//(shifted by the wavelength when dispersion is on)
 float iorRatio(LocalData dat){
     return iorAt(dat.front.ior)/iorAt(dat.back.ior);
 }
@@ -61,12 +55,10 @@ float iorRatio(LocalData dat){
 //The Path Struct
 // the full state of one light path as it bounces through the scene:
 // pixel accumulates the color collected so far (from emitters and the sky);
-// light is the throughput — how much any light found from here on
-// contributes, attenuated at each surface/volume interaction.
+// light is how much any light found from here on contributes,
+// attenuated at each surface and through each medium.
 //
-// LIFETIME is what separates Path from LocalData: Path carries what survives
-// BETWEEN hits — where the ray is, what it is worth, and which medium it is
-// travelling through. LocalData is scratch from the most recent hit alone.
+// Path is what carries over between hits; LocalData is the latest hit only.
 //-------------------------------------------------
 
 
@@ -74,15 +66,12 @@ struct Path{
 
     Vector tv;
     vec3 pixel;//color collected so far along the path
-    vec3 light;//throughput: attenuation applied to any light found from here on
+    vec3 light;//attenuation applied to any light found from here on
 
     int type;//type of ray chosen at the last scatter: 1=Diffuse, 2=Specular, 3=Transmit
 
-    Medium medium;//the medium currently being traversed: its absorb/emit bill the
-                  //segment, its mfp/blur drive the walk
-    int region;   //the object whose interior that is (ID_NONE = open air).
-                  //mediumWalk needs it — "am I still inside?" is a question about
-                  //ONE region, not about objects in general.
+    Medium medium;//the medium the ray is traveling through
+    int region;   //the object that medium is the inside of (ID_NONE = open air)
 
     float distance; //distance traveled on a bounce
     float totalDistance;// accumulated distance traveled along a ray.
@@ -90,16 +79,14 @@ struct Path{
     LocalData dat;
 
     bool keepGoing;
-    bool subSurface;//a transmit event entered a scattering interior: run the walk
+    bool subSurface;//the ray just entered an interior that scatters: run the walk
 
-    float rrWeight;//this bounce's light-aiming weight (aimLights.glsl), already in
-                   //light: roulette judges survival WITHOUT it (see roulette)
+    float rrWeight;//the weight from aiming this bounce at a light (aimLights.glsl)
 
 };
 
 
-//starts in open air; newFrame() fixes region/medium up from regionAt() once the
-//scene is built, so a camera placed inside glass starts inside glass.
+//starts in open air; newFrame() then sets the medium the camera is really in
 Path initializePath(Vector tv){
     Path path;
 

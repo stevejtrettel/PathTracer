@@ -1,20 +1,12 @@
 //-------------------------------------------------
-// ALGEBRAIC VARIETY ENGINE — dual numbers, the distance estimator, and the
-// stereographic lift.
+// DUAL NUMBERS — for surfaces given by an equation
 //
-// A dual number is a vec4: (value, ∂x, ∂y, ∂z) — one-pass forward-mode
-// differentiation, three tangents wide. ONE evaluation of a variety's
-// equation returns its value and full gradient. This arithmetic appears
-// only in GENERATED code: the transpiler (js/scenegen/equations.js — the
-// reference semantics, kept in lockstep lane for lane) emits it from the
-// standard float GLSL formulas in glsl/shapes/varieties/.
+// a dual number is a vec4: (value, d/dx, d/dy, d/dz). doing arithmetic
+// with them evaluates an equation and its gradient in one pass.
 //
-// Native vec4 +, -, unary -, scalar* and /scalar are already correct dual
-// arithmetic and need no functions; everything else lives below.
-//
-// (The original vec2 one-tangent library — `#define T vec2`, tmul/tsqr and
-// the three-seed evaluation — was retired with the float-source migration,
-// docs/variety-builder.md §6.5. Its `T` name is free again.)
+// vec4 +, -, and multiplying or dividing by a float already do the right
+// thing; everything else is below. the code that uses these is generated
+// from the formulas in glsl/shapes/varieties/ (js/scenegen/equations.js).
 //-------------------------------------------------
 
 vec4 tmul(vec4 a, vec4 b){
@@ -41,8 +33,7 @@ vec4 tsin(vec4 a){ return vec4(sin(a.x), cos(a.x)*a.yzw); }
 vec4 tcos(vec4 a){ return vec4(cos(a.x), -sin(a.x)*a.yzw); }
 vec4 ttan(vec4 a){ return vec4(tan(a.x), a.yzw/(cos(a.x)*cos(a.x))); }
 
-//a real power: pow() is undefined for a.x < 0 (and at a.x = 0 when p < 1), so
-//only for a value known to be positive — integer powers go through tsqr/tmul
+//a real power. only for a positive value: use tsqr/tmul for whole powers
 vec4 tpow(vec4 a, float p){ return pow(a.x, p - 1.0)*vec4(a.x, p*a.yzw); }
 
 
@@ -60,8 +51,7 @@ float DE(float val, float gradLength){
 }
 
 
-//the inverse stereographic lift in vec4 duals — the stereo wrapper
-//(equation-transpiler §3) lifts the seeded x, y, z to S³ through this
+//inverse stereographic projection of (x,y,z) onto the 3-sphere, in dual numbers
 void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4 Z, out vec4 W){
     vec4 denom = vec4(1.0, 0.0, 0.0, 0.0) + tsqr(x) + tsqr(y) + tsqr(z);
     vec4 wNum  = denom - vec4(2.0, 0.0, 0.0, 0.0);

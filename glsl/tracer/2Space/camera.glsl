@@ -51,9 +51,8 @@ struct Camera {
 };
 
 
-//the camera the settings describe (built with constructors: see the note on
-//nested-struct writes in 3Materials/material.glsl). The focus distance is kept
-//off 0, where every lens model would aim a ray at its own origin (a NaN).
+//the camera the settings describe. the focus distance is kept off 0,
+//where a ray would be aimed at its own starting point
 Camera buildCamFromUniforms(){
     return Camera(
         Film(iResolution.xy, renderPanel, numPanels, panelToRender),
@@ -70,10 +69,8 @@ Camera buildCamFromUniforms(){
 
 //an HD render's tile: the tiles form a grid of sqrt(tiles) x sqrt(tiles), each
 //rendered at the full resolution; this maps the tile's pixel to its place in
-//the whole image. Integer-safe: sqrt and floor(fract(i/r)*r) can land a hair
-//below an integer on some GPUs (e.g. tile 5 of 9 -> 1.9999999 -> column 1),
-//rendering one tile twice and never rendering another. Must agree with
-//PathTracer.newFrame's row = floor(pr/root), col = pr % root.
+//the whole image. the row and column are worked out with rounding, and must
+//agree with PathTracer.newFrame's row = floor(pr/root), col = pr % root.
 vec2 tilePixel(Film film, vec2 pixel){
     if(film.tile >= film.tiles){ return pixel; }   //no valid tile chosen
 
@@ -84,9 +81,8 @@ vec2 tilePixel(Film film, vec2 pixel){
     return pixel/resize + vec2(row, column)*film.resolution/resize;
 }
 
-//pixel (+ jitter, in pixels) -> image point. The jitter goes on BEFORE the tile
-//mapping, which divides by sqrt(tiles): jitter added after it would spread each
-//HD-tile pixel over sqrt(tiles) output pixels (a box blur).
+//pixel (+ jitter, in pixels) -> image point. the jitter goes on before the
+//tile mapping, so it stays one pixel wide in an HD tile.
 vec2 filmPoint(Film film, vec2 pixel, vec2 jitter){
     pixel += jitter;
     if(film.tiled){ pixel = tilePixel(film, pixel); }

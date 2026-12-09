@@ -9,20 +9,15 @@
 void stepForward(inout Path path){
 
     if(isMedium(path.region)){
-        //curved transport: the ray is inside a MEDIUM REGION (an object whose
-        //interior index varies with position), so the segment to the next surface is
-        //a geodesic — the ODE marcher advances path.tv along path.region's field. Like
-        //the straight branch it sets path.distance + isSky (or keepGoing=false on
-        //capture) and leaves the shared segment-end tail below to us. isMedium() is
-        //always false for scenes with no media, so those are byte-identical.
+        //inside an object whose index varies with position: light curves,
+        //so follow the ray with the ODE marcher
         odeMarch(path);
-        if(!path.keepGoing){ return; }   //captured/absorbed: no surface and no sky
+        if(!path.keepGoing){ return; }   //captured: no surface and no sky
     }
     else{
-        //straight transport: raytrace gives the nearest analytic surface as a stop
-        //distance, then raymarch the sdf up to it; the ambient medium (a no-op
-        //vacuum unless the scene hooks it — see ambient.glsl) may scatter the ray
-        //along the way; move to the intersection point.
+        //a straight ray: the nearest analytic surface gives a stop distance,
+        //then march the sdf up to it. fog in the open air may scatter the
+        //ray along the way (ambient.glsl)
         float distance = raytrace( path.tv, maxDist );
         distance       = raymarch( path.tv, distance );
         distance       = ambientTransport( path, distance );
@@ -32,8 +27,7 @@ void stepForward(inout Path path){
         path.dat.isSky = (distance > maxDist - 0.1);
     }
 
-    //shared segment-end tail (both transports): accumulate the path length, and set
-    //the impact data from the intersection unless we reached the sky.
+    //either way: add up the path length, and read off what we hit
     path.totalDistance += path.distance;
     if(!path.dat.isSky){ setData_Scene(path); }
 }
