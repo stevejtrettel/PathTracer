@@ -24,4 +24,17 @@ let location = {
 
 export {location};
 
-export default {uiParams: uiParams, location: location};
+export const values = {
+    kleinR: 1.89,
+    kleinI: 0.1,
+    detail: 50,
+    sssDensity: 0.557,
+    sssScatter: 0.877,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
+
+export default {uiParams: uiParams, location: location, values: values};

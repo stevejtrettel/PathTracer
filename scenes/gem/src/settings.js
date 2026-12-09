@@ -29,16 +29,16 @@ facing: facing
 
 export {location};
 
-export const params = [
-    { name: 'ior', label: 'Index of Refraction', min: 1, max: 2.6, step: 0.001, value: 2.42 },
-    { name: 'gemTilt', label: 'Gem Tilt', min: -90, max: 90, step: 1, value: 12 },
-    { name: 'lightPower', label: 'Light Power', min: 0, max: 6000, step: 5, value: 400 },
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0 },
-    { name: 'floorColor', type: 'color', label: 'Floor', value: [0.55, 0.55, 0.55] },
-    { name: 'warmColor', type: 'color', label: 'Left Wall', value: [0.012, 0.012, 0.012] },
-    { name: 'coolColor', type: 'color', label: 'Right Wall', value: [0.012, 0.012, 0.012] },
-    { name: 'wallColor', type: 'color', label: 'Walls', value: [0.012, 0.012, 0.012] },
-];
+export const values = {
+    ior: 2.42,
+    gemTilt: 12,
+    lightPower: 400,
+    roomLight: 0,
+    floorColor: [0.55, 0.55, 0.55],
+    warmColor: [0.012, 0.012, 0.012],
+    coolColor: [0.012, 0.012, 0.012],
+    wallColor: [0.012, 0.012, 0.012],
+};
 
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

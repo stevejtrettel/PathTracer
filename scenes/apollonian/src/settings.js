@@ -25,8 +25,8 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'morph', label: 'Morph (inversion r²)', min: 0.9, max: 1.3, step: 0.001, value: 1.2 },
-];
+export const values = {
+    morph: 1.2,
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

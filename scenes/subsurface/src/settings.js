@@ -33,25 +33,19 @@ let location = { position: position, facing: facing };
 export {location};
 
 
-export const params = [
-    { name: 'roomLight',   label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5 },
+export const values = {
+    waxTint: [0.95, 0.55, 0.28],
+    waxDepth: 0.6,
+    waxDensity: 0.18,
+    waxBlur: 0.8,
+    coreTint: [0.22, 0.68, 0.52],
+    coreDepth: 0.4,
+    coreDensity: 0.12,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-    //--- the wax ball ---
-    { name: 'waxTint',     type: 'color', label: 'Wax Tint', value: [0.95, 0.55, 0.28] },
-    { name: 'waxDepth',    label: 'Wax Tint Depth', min: 0.05, max: 3, step: 0.01, value: 0.6 },
-    { name: 'waxDensity',  label: 'Wax mfp',        min: 0.01, max: 1.5, step: 0.01, value: 0.18 },
-    { name: 'waxBlur',     label: 'Wax Phase',      min: 0, max: 1, step: 0.01, value: 0.8 },
-
-    //--- the core, inside the glass shell ---
-    { name: 'coreTint',    type: 'color', label: 'Core Tint', value: [0.22, 0.68, 0.52] },
-    { name: 'coreDepth',   label: 'Core Tint Depth', min: 0.05, max: 3, step: 0.01, value: 0.4 },
-    { name: 'coreDensity', label: 'Core mfp',        min: 0.01, max: 1.5, step: 0.01, value: 0.12 },
-
-    //--- the room: six walls, one region, all live ---
-    { name: 'floorColor', type: 'color', label: 'Floor',      value: [0.1006, 0.1194, 0.1412] },
-    { name: 'warmColor',  type: 'color', label: 'Left Wall',  value: [0.1006, 0.1194, 0.1412] },
-    { name: 'coolColor',  type: 'color', label: 'Right Wall', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'wallColor',  type: 'color', label: 'Walls',      value: [0.1006, 0.1194, 0.1412] },
-];
-
-export default {uiParams: uiParams, location: location, params: params, defines: defines};
+export default {uiParams: uiParams, location: location, values: values, defines: defines};

@@ -24,9 +24,14 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'bottleSize', label: 'Bottle Size',    min: 0.2, max: 1.6,  step: 0.01,  value: 0.9 },
-    { name: 'wallThick',  label: 'Wall Thickness', min: 0.01, max: 0.2, step: 0.005, value: 0.05 },
-];
+export const values = {
+    bottleSize: 0.9,
+    wallThick: 0.05,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

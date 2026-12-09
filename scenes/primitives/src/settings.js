@@ -24,14 +24,19 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'solidSize',  label: 'Platonic Radius', min: 0.4, max: 2.0, step: 0.01, value: 1.1 },
-    { name: 'coneTop',    label: 'Cone Top Radius',   min: 0.0, max: 1.4, step: 0.01, value: 0.35 },
-    { name: 'rimRound',   label: 'Cylinder Rim',      min: 0.0, max: 0.6, step: 0.01, value: 0.12 },
-    { name: 'tubeRadius', label: 'Torus Tube',        min: 0.1, max: 0.8, step: 0.01, value: 0.38 },
-    { name: 'capRadius',  label: 'Capsule Radius',    min: 0.1, max: 0.9, step: 0.01, value: 0.42 },
-    { name: 'frameEdge',  label: 'BoxFrame Strut',    min: 0.02, max: 0.4, step: 0.01, value: 0.11 },
-    { name: 'hourFlare',  label: 'Hourglass Flare',   min: 0.2, max: 1.3, step: 0.01, value: 0.8 },
-];
+export const values = {
+    solidSize: 1.1,
+    coneTop: 0.35,
+    rimRound: 0.12,
+    tubeRadius: 0.38,
+    capRadius: 0.42,
+    frameEdge: 0.11,
+    hourFlare: 0.8,
+    roomLight: 0.5,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

@@ -25,19 +25,17 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'erosion',   label: 'Erosion',       min: 0.0,  max: 1.0, step: 0.005, value: 0.85 },
-    { name: 'gain',      label: 'Octave Gain',   min: 0.3,  max: 0.7, step: 0.005, value: 0.5 },
-    { name: 'blend',     label: 'Bite Softness', min: 0.02, max: 0.4, step: 0.005, value: 0.15 },
-    { name: 'detail',    label: 'Octaves', type: 'int', min: 1, max: 9, step: 1, value: 6 },
-    { name: 'lampPower', label: 'Lamp Power', min: 0, max: 90, step: 0.5, value: 30. },
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 3, step: 0.01, value: 1.0 },
+export const values = {
+    erosion: 0.85,
+    gain: 0.5,
+    blend: 0.15,
+    detail: 6,
+    lampPower: 30,
+    roomLight: 1,
+    floorColor: [0.55, 0.54, 0.52],
+    warmColor: [0.5, 0.36, 0.3],
+    coolColor: [0.3, 0.35, 0.5],
+    wallColor: [0.44, 0.44, 0.44],
+};
 
-    //--- the room: six walls, one region, all live ---
-    { name: 'floorColor', type: 'color', label: 'Floor',      value: [0.55, 0.54, 0.52] },
-    { name: 'warmColor',  type: 'color', label: 'Left Wall',  value: [0.50, 0.36, 0.30] },
-    { name: 'coolColor',  type: 'color', label: 'Right Wall', value: [0.30, 0.35, 0.50] },
-    { name: 'wallColor',  type: 'color', label: 'Walls',      value: [0.44, 0.44, 0.44] },
-];
-
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

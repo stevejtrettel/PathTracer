@@ -20,9 +20,13 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'sssScatter', label: 'Scatter',    min: 0, max: 1, step: 0.01, value: 0.368 },
-    { name: 'roomLight',  label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.1 },
-];
+export const values = {
+    sssScatter: 0.368,
+    roomLight: 0.1,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

@@ -21,8 +21,8 @@ let location = { position: position, facing: facing };
 
 export {location};
 
-export const params = [
-    { name: 'mass', label: 'Mass', min: 0, max: 0.5, step: 0.005, value: 0.25 },
-];
+export const values = {
+    mass: 0.25,
+};
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

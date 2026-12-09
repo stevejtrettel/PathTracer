@@ -1,6 +1,6 @@
 import Panel from "./gui/Panel.js";
 import {el, control, toggle, button, numberField, select, section, collapsible, setEnabled, isTypingTarget} from "./gui/widgets.js";
-import {serializeKnobs, serializeUiParams, withValues, toUniformValue} from "./shaderData/knobs.js";
+import {serializeValues, serializeUiParams, withValues, toUniformValue} from "./shaderData/knobs.js";
 import {cameraKnobs, renderKnobs, scratchKnobs, debugKnobs, engineKnobs} from "./shaderData/engineKnobs.js";
 
 
@@ -358,9 +358,9 @@ class UI{
         contents += `\n\n`;
         let exportKeys = ['uiParams: uiParams', 'location: location'];
         if(sceneParams.length){
-            contents += serializeKnobs(sceneParams, this.values);
+            contents += serializeValues(sceneParams, this.values);
             contents += `\n\n`;
-            exportKeys.push('params: params');
+            exportKeys.push('values: values');
         }
         //preserve the non-GUI settings fields (sky, aspect, defines) — the
         //regenerated file used to silently drop them (skyDemo lost its sky on

@@ -23,7 +23,8 @@ import buildTraceShader from "./shaderData/buildTraceShader.js";
 //
 // scene is the generated GLSL chunk (js/scenegen); settings is the scene's
 // settings.js merged with what the generator derived: { uiParams, location,
-// params, sky?, march?, defines?, aspect? }.
+// params, sky?, march?, defines?, aspect? } — params being the scene's knobs,
+// each declaration from scene.js carrying its saved value.
 
 
 //errors outside the shader (a scene the generator rejects, a JS bug) go to the

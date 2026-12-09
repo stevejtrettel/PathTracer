@@ -309,8 +309,9 @@ Settled in the scene-builder design discussion:
   module eval and is drained by `scene()` onto the description (so the
   description is self-contained and `emit()` is pure); conflicting
   re-declarations are a loud error. Declarations (label,
-  range, default) live in scene.js; current VALUES live in settings.js
-  (`export const values = {...}`), merged by the loader; Save-to-Scene writes
+  range, the value a knob starts at) live in scene.js; saved VALUES live in
+  settings.js (`export const values = {...}`, one entry per knob — a
+  snapshot, built December 2026), merged by `emit()`; Save-to-Scene writes
   only settings.js (camera pose, uiParams, values). Sky moves INTO scene.js;
   aspect and camera stay in settings.
 - **Escape hatches.** glsl`` bodies at every slot (sdf, bound, material,

@@ -29,17 +29,17 @@ facing: facing
 
 export {location};
 
-export const params = [
-    { name: 'invRadius', label: 'Inversion Radius', min: 0.1, max: 3, step: 0.01, value: 0.8 },
-    { name: 'invCenter', type: 'vec2', label: 'Inversion Centre (x, y)', min: -2, max: 3, step: 0.01, value: [-0.3536585365853657, 0.9997141768292677] },
-    { name: 'detail', type: 'int', label: 'Iterations', min: 6, max: 60, step: 1, value: 60 },
-    { name: 'fudge', label: 'DE Fudge', min: 0.05, max: 1, step: 0.01, value: 0.24 },
-    { name: 'roomLight', label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.6 },
-    { name: 'floorColor', type: 'color', label: 'Floor', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'warmColor', type: 'color', label: 'Left Wall', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'coolColor', type: 'color', label: 'Right Wall', value: [0.1006, 0.1194, 0.1412] },
-    { name: 'wallColor', type: 'color', label: 'Walls', value: [0.1006, 0.1194, 0.1412] },
-];
+export const values = {
+    invRadius: 0.8,
+    invCenter: [-0.3536585365853657, 0.9997141768292677],
+    detail: 60,
+    fudge: 0.24,
+    roomLight: 0.6,
+    floorColor: [0.1006, 0.1194, 0.1412],
+    warmColor: [0.1006, 0.1194, 0.1412],
+    coolColor: [0.1006, 0.1194, 0.1412],
+    wallColor: [0.1006, 0.1194, 0.1412],
+};
 
 
-export default {uiParams: uiParams, location: location, params: params};
+export default {uiParams: uiParams, location: location, values: values};

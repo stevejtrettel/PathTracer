@@ -493,6 +493,53 @@ function validateNesting(regions){
 
 
 //-------------------------------------------------
+// saved knob values
+//-------------------------------------------------
+
+//does a saved value have the shape its knob's type needs?
+function valueFits(k, v){
+    const nums = (n) => Array.isArray(v) && v.length === n && v.every(x => typeof x === 'number');
+    switch(k.type){
+        case 'bool':  return typeof v === 'boolean';
+        case 'color': return nums(3);
+        case 'vec2':  return nums(2);
+        default:      return typeof v === 'number';      //float, int
+    }
+}
+
+//each declared knob with its saved value, or the value it was declared with.
+//Two kinds of leftover are warned about, not refused — a scene must keep
+//running after a knob is renamed or retyped, but the tuned value it loses
+//should not vanish silently: a saved value naming no knob, and one whose
+//shape no longer fits its knob.
+function mergeValues(knobs, settings){
+    if(settings.params !== undefined){
+        throw new Error('scenegen: settings.js has a `params` array — that was the old form, which repeated '
+            + 'each knob\'s declaration. Saved values are now `values: {name: value}`; declarations live '
+            + 'only in scene.js');
+    }
+    const saved = settings.values ?? {};
+    const names = new Set(knobs.map(k => k.name));
+    for(const name of Object.keys(saved)){
+        if(!names.has(name)){
+            console.warn(`scenegen: settings.js has a value for '${name}', but the scene declares no such knob `
+                + `(renamed or removed?) — it is ignored, and the next Save to Scene drops it`);
+        }
+    }
+    return knobs.map(({__knob, ...decl}) => {
+        const v = saved[decl.name];
+        if(v === undefined) return {...decl};
+        if(!valueFits(decl, v)){
+            console.warn(`scenegen: settings.js has ${JSON.stringify(v)} for the ${decl.type} knob '${decl.name}' `
+                + `— wrong shape, so it starts at its declared value`);
+            return {...decl};
+        }
+        return {...decl, value: Array.isArray(v) ? [...v] : v};
+    });
+}
+
+
+//-------------------------------------------------
 // emit
 //-------------------------------------------------
 
@@ -596,11 +643,12 @@ export function emit(description, settings = {}){
     const chunk = parts.join('\n\n\n') + '\n';
 
     //---- settings merge -------------------------------------------------
-    //declarations from scene.js; current values from settings (either the
-    //saved params array Save-to-Scene writes today, or a plain values map)
-    const saved = settings.values
-        ?? (settings.params ? Object.fromEntries(settings.params.map(p => [p.name, p.value])) : {});
-    const params = knobs.map(({__knob, ...decl}) => ({...decl, value: saved[decl.name] ?? decl.value}));
+    //a knob is DECLARED in scene.js (name, label, range, and the value it
+    //starts at) and its saved value lives in settings.js as values[name] —
+    //the snapshot Save to Scene writes, one entry per knob. A knob with no
+    //saved value starts at its declared one. `params` is the merged list the
+    //engine reads: every declaration, carrying its current value.
+    const params = mergeValues(knobs, settings);
 
     const defines = [...new Set([
         ...(settings.defines ?? []),

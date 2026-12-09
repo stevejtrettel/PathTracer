@@ -5,6 +5,10 @@ generator (`js/shaderData/knobs.js`) and the custom tabbed GUI shipped, and all 
 named params. This file is kept as the design rationale; a few code snippets below show the
 old hand-synced way (and `lil-gui`) it replaced.
 
+**Since changed:** a scene's knobs are now declared in `scene.js` with `knob()`, and
+`settings.js` holds only their saved values (`values: {name: value}`), not the `params`
+declaration array described below. See `docs/scene-authoring.md` §6.
+
 ## The problem
 
 Every tunable control is currently written by hand in FIVE places that must stay in sync.

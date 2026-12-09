@@ -25,4 +25,8 @@ let location = {
 
 export {location};
 
-export default {uiParams: uiParams, location: location};
+export const values = {
+    foldDepth: 146,
+};
+
+export default {uiParams: uiParams, location: location, values: values};

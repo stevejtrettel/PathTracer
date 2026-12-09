@@ -46,7 +46,6 @@ function furnace(objects, {ui = {}, ambient, noisy = false} = {}){
             uiParams: {aperture: 0, focalLength: 6, exposure: 1, fov: 20, maxBounces: 100, ...ui},
             //with the engine's CAMERA_OFFSET this sits at (0, 0, 6), looking down -z
             location: {position: [2, 0, 0], facing: [1, 0, 0, 0, 1, 0, 0, 0, 1]},
-            params: [],
             sky: {type: 'solid', color: WHITE},
             energy: {noisy},
         },

@@ -215,9 +215,14 @@ try{
         let failed = 0;
         for(const c of cases){
             await clearRegistries();
+            //a case may bring its own settings (saved knob values); what emit
+            //warns about is collected and handed to the check, not printed
             let out = null, error = null;
-            try{ out = emit(c.build()); }
+            const warnings = [], warn = console.warn;
+            console.warn = (msg) => warnings.push(String(msg));
+            try{ out = emit(c.build(), c.settings ?? {}); }
             catch(e){ error = e; }
+            finally{ console.warn = warn; }
             let problem;
             if(c.throws){
                 problem = !error ? 'emitted, but should have been refused'
@@ -228,7 +233,7 @@ try{
             else{
                 const names = [...out.scene.matchAll(/^const\s+\w+\s+(\w+)\s*=/gm)].map(m => m[1]);
                 const dup   = names.find((n, i) => names.indexOf(n) !== i);
-                problem = dup ? `const ${dup} declared twice` : c.check(out.scene, out.settings);
+                problem = dup ? `const ${dup} declared twice` : c.check(out.scene, out.settings, warnings);
             }
             if(problem){ console.error(`${c.name}: FAILED — ${problem}`); failed++; }
             else{ console.log(`${c.name}: OK${c.throws ? ' (refused)' : ''}`); }

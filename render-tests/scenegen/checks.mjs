@@ -81,6 +81,36 @@ export default [
         sdf: glsl`core = length(q) - 0.5; rind = max(length(q) - 1.0, -core);`,
         regions: {core: {material: graded()}, rind: {material: clay()}}})]}),
      check: (c) => has(c, 'indexField_core(p - G_P)') ?? (c.includes('CORE_P') ? 'references CORE_P' : null)},
+    //---- saved knob values ------------------------------------------------
+    //settings.js holds values: {name: value} and nothing else; a knob's
+    //declaration comes only from scene.js. It used to hold a `params` array
+    //that repeated every declaration, and the copy was ignored on load.
+    {name: 'a saved value overrides the declared one', build: () => {
+        const amp = knob('amp', {label: 'Amp', min: 0, max: 2, value: 0.5});
+        knob('tint', {type: 'color', value: [1, 0, 0]});
+        return one('a', {shape: lib.sphere({radius: amp})});
+     },
+     settings: {values: {amp: 1.25}},
+     check: (c, s, w) => {
+        const amp = s.params.find(k => k.name === 'amp'), tint = s.params.find(k => k.name === 'tint');
+        return amp.value !== 1.25 ? `amp is ${amp.value}, expected the saved 1.25`
+             : amp.max !== 2 || amp.label !== 'Amp' ? 'the declaration did not come from scene.js'
+             : JSON.stringify(tint.value) !== '[1,0,0]' ? 'an unsaved knob should start at its declared value'
+             : w.length ? `unexpected warning: ${w[0]}` : null;
+     }},
+    {name: 'a saved value naming no knob, and one of the wrong shape', build: () => {
+        const amp = knob('amp', {min: 0, max: 2, value: 0.5});
+        return one('a', {shape: lib.sphere({radius: amp})});
+     },
+     settings: {values: {amp: [1, 2, 3], oldName: 0.7}},
+     check: (c, s, w) => s.params[0].value !== 0.5 ? 'a wrong-shaped value should fall back to the declared one'
+        : !w.some(m => m.includes("'oldName'")) ? 'no warning for the leftover value'
+        : !w.some(m => m.includes("'amp'") && m.includes('wrong shape')) ? 'no warning for the wrong shape'
+        : null},
+    {name: 'the old params array', build: () => one('a', {shape: lib.sphere({radius: 1})}),
+     settings: {params: [{name: 'amp', value: 1}]},
+     throws: /that was the old form/},
+
     //---- a sheet face is a material like any other ------------------------
     //a face used to take a bundle or one glsl`` EXPRESSION, and refused choose()
     {name: 'sheet faces: a choice and a hand-written body', build: () => scene({objects: [sheet('film', {
