@@ -81,8 +81,6 @@ struct Path{
     bool keepGoing;
     bool subSurface;//the ray just entered an interior that scatters: run the walk
 
-    float rrWeight;//the weight from aiming this bounce at a light (aimLights.glsl)
-
 };
 
 
@@ -98,7 +96,6 @@ Path initializePath(Vector tv){
     path.totalDistance=0.;
     path.keepGoing=true;
     path.subSurface=false;
-    path.rrWeight=1.;
 
     path.type=1;
 

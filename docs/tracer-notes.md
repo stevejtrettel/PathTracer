@@ -14,6 +14,27 @@ material model in [material-system.md](material-system.md), curved light in
 
 ---
 
+## constants.glsl
+
+- **`AT_THRESH` is worked out, not chosen.** It must cover every point the
+  marcher can stop at, or the read of the surface finds nothing and the bounce
+  passes straight through. `raymarch` accepts a hit within
+  `EPSILON*(1 + MARCH_CONE*t)` and then backs off by `GEO_EPS`, so a stop can
+  sit up to `GEO_EPS*(2 + MARCH_CONE*t)` from the surface, with `t` up to
+  `maxDist`. A scene that made `EPSILON` coarser against a fixed `AT_THRESH`
+  would get a band too narrow: a silent, occasional wrong-material bug. The
+  margin of 1.2 reproduces the value it had when it was tuned by hand:
+  1.2 × 0.001 × (2 + 0.005 × 100) = 0.003.
+- **`GEO_EPS` has a floor.** `EPSILON` says how close counts as a hit;
+  `GEO_EPS` is how far to back off or push off. That cannot be finer than a
+  float can place a point (about 2e-6 at a distance of 16). One fractal scene
+  marched at `EPSILON = 1e-7`, and with the band worked out from that, 54% of
+  its key-light hits were claimed by no object. For every scene whose
+  `EPSILON` is above the floor, `GEO_EPS` is `EPSILON`.
+- Until December 2026 these constants were written by
+  `js/shaderData/buildTraceShader.js` as one generated block. Only the three a
+  scene may set are generated now.
+
 ## trace/raymarch.glsl
 
 - **Stopping slightly on the starting side** (`return t + signedRadius - GEO_EPS`).
@@ -113,10 +134,20 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## interact/aimLights.glsl
 
-- **Why the weight is kept from roulette** (`rrWeight`). A ray aimed at a
-  small bright light has a weight of about 0.03. Judged on that, roulette
-  would kill about 97% of exactly the paths sent to find the light and boost
-  the survivors 30 times, handing back all the noise that aiming removed.
+- **Why aiming comes after roulette in the bounce loop.** A ray aimed at a
+  small bright light has a weight of about 0.03. If roulette saw that weight
+  before the ray had travelled, it would kill about 97% of exactly the paths
+  sent to find the light and boost the survivors 30 times, handing back all
+  the noise that aiming removed. So roulette judges the path first, and the
+  aiming step (and its weight) comes after.
+  Until December 2026 aiming was done inside `scatter`, before roulette, and
+  roulette was told to ignore the weight through a `rrWeight` field on the
+  path. Moving the step did the same thing with nothing extra: at 3,000
+  frames the two agree in brightness to 0.03%, and at 64 frames their noise
+  is the same to within 1%.
+- **One loop over the lights.** A light is picked from all of them; if the
+  picked one cannot be aimed at from here, the bounce keeps its direction.
+  The chance of that is part of the weight (the `1 - a·K` term).
 - The weight keeps the answer right whatever the guess. In curved space a
   cone of straight directions is a worse guess, never a wrong answer.
 

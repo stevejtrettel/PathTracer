@@ -11,7 +11,7 @@ guide is [scene-authoring.md](scene-authoring.md).*
 ## 1 · What the generator is for
 
 A scene is a JS description. The generator turns it into the GLSL chunk that
-`buildTraceShader` concatenates between the setup shader and the trace shader.
+`buildTraceShader` puts into the tracer at its `#pragma scene` line (`glsl/tracer/tracer.glsl`).
 
 Two rules, both learned the hard way while hand-writing the scenes:
 

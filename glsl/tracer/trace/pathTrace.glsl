@@ -48,9 +48,10 @@ vec3 pathTrace(Path path){
 
         //probabilistically kill rays; past maxBounces, wind the path down
         roulette(path, bounceIndex < maxBounces ? 1. : RR_TAIL);
-        path.rrWeight = 1.;
-
         if(!path.keepGoing){ break; }
+
+        //a diffuse bounce may be re-aimed at a light (aimLights.glsl)
+        aimAtLights(path);
 
     }
 

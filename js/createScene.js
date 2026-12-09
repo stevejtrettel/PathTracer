@@ -44,7 +44,7 @@ async function createScene({scene, settings}){
 
     //build the tracer shader around this scene's generated chunk
     let shaders = {
-        tracer: buildTraceShader({scene: scene}, settings),
+        tracer: buildTraceShader(scene, settings),
         accumulate: accShaderData,
         display: displayShaderData,
     };

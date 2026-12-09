@@ -8,8 +8,7 @@
 //   - each step is MARCH_RELAX times the safe radius; if that overshoots,
 //     the next sample notices and we back up to the safe point
 //
-// MARCH_RELAX and MARCH_CONE are set with the other marching constants
-// at the top of the assembled shader.
+// MARCH_RELAX and MARCH_CONE are in constants.glsl.
 //-------------------------------------------------
 
 

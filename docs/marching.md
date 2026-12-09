@@ -145,15 +145,15 @@ history if ever needed.
 
 ## Per-scene marching constants (July 2026)
 
-`EPSILON`, `maxDist`, `maxMarchSteps`, `MARCH_RELAX`, `MARCH_CONE` and
-`AT_THRESH` are no longer scattered consts in `uniforms.glsl` and
-`trace/raymarch.glsl`. They are **generated as one block** at the top of the
-assembled shader (`js/shaderData/buildTraceShader.js`), because a scene may
-override the first three with `march: {epsilon, maxDist, maxSteps}`.
+A scene may set three numbers with `march: {epsilon, maxDist, maxSteps}`:
+`EPSILON`, `maxDist` and `maxMarchSteps`. Those three are **generated** at the
+top of the assembled shader (`js/shaderData/buildTraceShader.js`). Everything
+else, `GEO_EPS`, `MARCH_RELAX`, `MARCH_CONE` and `AT_THRESH`, is fixed or
+worked out from those three, and lives in `glsl/tracer/constants.glsl`.
 
-They are emitted as plain VALUES, not `#define` hooks: we assemble this shader
-ourselves, so there is no separate compilation unit to guard against and nothing
-to preprocess around.
+(From July to December 2026 all of them were generated as one block. The
+three are still written as plain values, not `#define` hooks: we assemble the
+shader ourselves, so there is nothing to preprocess around.)
 
 **`AT_THRESH` became DERIVED**, which was flagged as wanted in
 [generator.md](generator.md) §3.3 and is the reason the block exists at all:

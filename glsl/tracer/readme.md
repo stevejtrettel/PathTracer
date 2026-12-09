@@ -7,9 +7,10 @@ tracer contains and what can see what: anything above a line can be used below i
 Two of its lines are not includes. `js/shaderData/buildTraceShader.js` fills
 them in when the shader is built:
 
-- `#pragma generated` — the marching constants (`EPSILON`, `maxDist`,
-  `AT_THRESH`, ...), any scene switches, and a uniform for every knob (camera,
-  render, and the scene's own).
+- `#pragma generated` — the three marching numbers a scene may set
+  (`EPSILON`, `maxDist`, `maxMarchSteps`), any scene switches, and a uniform
+  for every knob (camera, render, and the scene's own). The other constants
+  are in `constants.glsl`.
 - `#pragma scene` — the scene's own code, GENERATED from its `src/scene.js` by
   `js/scenegen/`. No scene GLSL is hand-written. It supplies, for the tracer:
 
@@ -48,7 +49,7 @@ The folders, in the order the list joins them:
   stepping to the next hit, curved light, fog, the subsurface walk, the bounce
   loop, and the debug views.
 
-`uniforms.glsl` (the inputs) and `main.glsl` sit beside `tracer.glsl`.
+`uniforms.glsl` (the inputs), `constants.glsl` and `main.glsl` sit beside `tracer.glsl`.
 
 The separate **accumulate/** and **display/** shaders are their own programs:
 accumulate blends each new frame into the running average; display tone-maps
