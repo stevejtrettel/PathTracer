@@ -15,7 +15,3 @@ uniform float frameNumber;
 
 //the knob uniforms (aperture, fov, maxBounces, scratch1..4, and the scene's
 //own) are written at the top of the shader by js/shaderData/buildTraceShader.js
-
-uniform bool renderPanel;
-uniform float numPanels;
-uniform float panelToRender;

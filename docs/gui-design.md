@@ -7,7 +7,8 @@ old hand-synced way (and `lil-gui`) it replaced.
 
 **Since changed:** a scene's knobs are now declared in `scene.js` with `knob()`, and
 `settings.js` holds only their saved values (`values: {name: value}`), not the `params`
-declaration array described below. See `docs/scene-authoring.md` §6.
+declaration array described below. See `docs/scene-authoring.md` §6. HD rendering
+is one image now, not the tiles described below (`js/BigRender.js`).
 
 ## The problem
 

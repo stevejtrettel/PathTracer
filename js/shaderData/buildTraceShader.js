@@ -154,18 +154,6 @@ let buildTraceShader= function(scene, settings){
             )
         },
 
-
-        //HD Rendering Default = disabled
-        renderPanel: {
-            value: false,
-        },
-        numPanels: {
-            value: 1,
-        },
-        panelToRender: {
-            value: 0,
-        }
-
     };
 
     //add a uniform for every tracer knob (camera/render/scratch + scene params)

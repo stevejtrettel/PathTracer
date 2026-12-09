@@ -208,12 +208,16 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## rays/camera.glsl
 
-- **Tile rows and columns are computed with rounding.** `sqrt` and
-  `floor(fract(...))` can land a hair below a whole number on some GPUs
-  (tile 5 of 9 giving column 1.9999999), which rendered one tile twice and
-  another never.
-- **Jitter goes on before the tile mapping.** Added after it, the jitter is
-  spread over several output pixels: a blur.
+- **Tiled HD rendering was removed in December 2026.** An image larger than
+  one buffer used to be rendered as a square grid of tiles and stitched. The
+  shader carried the tile in the camera's `Film` (a `tilePixel` mapping) and
+  in the random seed, so tiles did not repeat each other's noise. A big render
+  is now one image (`js/BigRender.js`), limited by memory to about 4,000
+  pixels on a side. Two things to know if tiles ever come back: the tile's row
+  and column must be computed with rounding (`sqrt` and `floor(fract(...))`
+  can land a hair below a whole number on some GPUs, which rendered one tile
+  twice and another never), and the jitter must go on before the tile mapping
+  or it becomes a blur.
 
 ## rays/physics.glsl
 
