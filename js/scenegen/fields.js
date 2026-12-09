@@ -9,7 +9,7 @@
 // fragment, a ?raw file import, or a preset-built source string), plus the
 // facts the emitter cannot derive from it — gradBound and range, required
 // only if the field displaces geometry. The emitter never infers metadata
-// from code; presets that KNOW their math (fbm2Height in presets.js) fill
+// from code; presets that KNOW their math (fbm2Height in js/presets/fields.js) fill
 // the declarations in for you.
 //
 // Fields self-register (like knobs, drained by scene() onto the description)
