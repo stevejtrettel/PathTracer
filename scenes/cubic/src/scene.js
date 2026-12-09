@@ -25,7 +25,7 @@
 // UN-rotate the resulting normal (`path.dat.normal.dir = unrotXZ(...)`) and
 // restore the query point afterwards. None of that is needed: normals are a
 // 4-tap of the WORLD sdf, so the chain rule carries any rotation inside it. The
-// rotation is now just three lines at the top of the surface group's body.
+// rotation is now just `rotate:` on the surface group.
 //=====================================================================
 
 import {scene, group, lib, glsl, knob} from '../../../js/scenegen/index.js';
@@ -76,15 +76,6 @@ const surfaceMath = glsl`
                  + 3.0*C[16]*z2  + 2.0*C[17]*z    +     C[18];
 
         return vec3(dx, dy, dz);
-    }
-
-    //the surface group's own spin, about the y axis. Written out rather than
-    //using rot2() so the direction matches the original exactly.
-    vec3 cubicSpin(vec3 p, float turns){
-        float a = turns*6.2832;
-        float ca = cos(a), sa = sin(a);
-        vec2  r  = mat2(ca, sa, -sa, ca)*p.xz;
-        return vec3(r.x, p.y, r.y);
     }
 
     float cubicPairDist(vec3 p, float r){
@@ -175,6 +166,9 @@ export default scene({
         //=== the surface, on the left, spinning ==========================
         group('surfaceGroup', {
             at:   [3.5, 0.0, 0.0],
+            //the spin, one turn over the knob's 0..1. No normal fixup follows:
+            //normals are a 4-tap of the world sdf, so the chain rule carries it.
+            rotate: {axis: [0.0, 1.0, 0.0], angle: glsl`360.0*${rotation}`},
             uses: [lib.line],
 
             consts: glsl`
@@ -187,23 +181,19 @@ export default scene({
             `,
 
             sdf: glsl`
-                //the group's spin. No normal fixup follows: normals are a 4-tap
-                //of the world sdf, so the chain rule carries this for free.
-                vec3 t = cubicSpin(q, ${rotation});
-
-                float ball = length(t) - CUBIC_BALL;
-                vec3  s    = CUBIC_ZOOM*t;
+                float ball = length(q) - CUBIC_BALL;
+                vec3  s    = CUBIC_ZOOM*q;
                 float val  = cubicF(s);
                 vec3  grad = cubicGrad(s)*CUBIC_ZOOM;
 
                 float de = val/(length(grad) + 0.001);
                 surface  = smax(abs(de + CUBIC_SHELL) - CUBIC_SHELL, ball, CUBIC_BLEND);
 
-                pairLines       = max(cubicPairDist(t, CUBIC_LINE), ball);
-                conicLines      = max(cubicConicDist(t, CUBIC_LINE), ball);
-                exceptionalLines = max(cubicExceptionalDist(t, CUBIC_LINE), ball);
+                pairLines       = max(cubicPairDist(q, CUBIC_LINE), ball);
+                conicLines      = max(cubicConicDist(q, CUBIC_LINE), ball);
+                exceptionalLines = max(cubicExceptionalDist(q, CUBIC_LINE), ball);
 
-                ring = opCurveTube(val, grad, ball, normalize(t), CUBIC_RING);
+                ring = opCurveTube(val, grad, ball, normalize(q), CUBIC_RING);
             `,
 
             //a sphere about the group's centre, so the spin cannot affect it
