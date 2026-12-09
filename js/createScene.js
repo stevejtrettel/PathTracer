@@ -5,7 +5,7 @@ import {el, fitAspect} from "./gui/widgets.js";
 import {watchErrors} from "./gui/ErrorOverlay.js";
 
 import PathTracer from "./PathTracer.js";
-import UI from "./UI.js";
+import buildPanel from "./UI.js";
 
 import accShaderData from "./shaderData/accShaderData.js";
 import displayShaderData from "./shaderData/displayShaderData.js";
@@ -58,7 +58,7 @@ async function createScene({scene, settings}){
 
     //build and run the path tracer
     let pathtracer = new PathTracer(shaders, settings, res);
-    let ui = new UI(pathtracer);
+    buildPanel(pathtracer);
     notice.remove();
 
     //keep the canvas fitted to the window, once the window stops changing
