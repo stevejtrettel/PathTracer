@@ -17,7 +17,7 @@
 //-------------------------------------------------
 
 import {pad, commentLines, indent} from './fmt.js';
-import {isGlsl, resolveGlsl, bodyText, qLine, valueText} from './glslTag.js';
+import {resolveGlsl, bodyText, valueText} from './glslTag.js';
 import {isMat, isChoice, choiceLeaves, matKind, matIsMedium, SURF_FIELDS, MEDIUM_FIELDS, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
 import {planNode, knobFor} from './plan.js';
 
@@ -25,13 +25,6 @@ import {planNode, knobFor} from './plan.js';
 //-------------------------------------------------
 // text helpers
 //-------------------------------------------------
-
-//a sheet face given as an authored glsl`` expression returning a Material
-//(a bundle face is emitted by bundleBody instead, never routed here)
-function matExprText(x, where){
-    if(isGlsl(x)) return resolveGlsl(x);
-    throw new Error(`scenegen: ${where}: expected a material bundle or a glsl\`\` expression`);
-}
 
 function sectionHeader(title){
     const lines = title.split('\n').map(l => `// ${l}`.trimEnd()).join('\n');
@@ -192,11 +185,6 @@ function bundleCore(m, interiorFrom){
     return lines.join('\n');
 }
 
-function bundleBody(m, interiorFrom, localPoint){
-    const body = bundleCore(m, interiorFrom);
-    return qLine(body, localPoint) + body;
-}
-
 //a choose() as statements: an if-chain, each branch one ordinary bundle body
 //(its interior fields, if any, written in the branch), the last material
 //falling through.
@@ -229,6 +217,24 @@ function localsFor(text, r){
 const mediumFromMaterial = (medName, matName) =>
     `Medium ${medName}(vec3 p){\n    Vector n = Vector(p, vec3(0.0));\n    return ${matName}(p, n).interior;\n}`;
 
+//one face of a sheet, as the statements that return its Material. A face is
+//a material like any other — a bundle, a choose(), or a hand-written body —
+//with one rule of its own: a sheet has no interior, so a bundle that sets one
+//is refused. (A hand-written body cannot be read; an interior it sets is
+//simply never consulted.)
+function faceBody(x, r, which){
+    if(isMat(x) || isChoice(x)){
+        if(choiceLeaves(x).some(m => matKind(m) !== 'surface')){
+            throw new Error(`scenegen: sheet '${r.name}' ${which}: a sheet face has no interior — `
+                + `use a surface material`);
+        }
+        const body = isMat(x) ? bundleCore(x, null) : choiceCore(x, r.name);
+        return localsFor(body, r) + body;
+    }
+    const body = bodyText(x);
+    return localsFor(body, r) + indent(body, 4);
+}
+
 function materialFns(r){
     const matName = `material_${r.name}`;
     const medName = `medium_${r.name}`;
@@ -237,22 +243,10 @@ function materialFns(r){
     //a sheet: two faces, one infinitely thin surface. No interior, so medium_
     //is never consulted — the classifier uses the CONTAINING region's medium.
     if(r.sheet){
-        const checkFace = (side, which) => {
-            if(isMat(side) && matKind(side) !== 'surface'){
-                throw new Error(`scenegen: sheet '${r.name}' ${which}: a sheet face has no interior — `
-                    + `use a surface material`);
-            }
-        };
-        checkFace(r.front, 'front');
-        checkFace(r.back, 'back');
-        const frontTxt = isMat(r.front)
-            ? `    if(front){\n${indent(bundleBody(r.front, null, r.localPoint), 4)}\n    }`
-            : `    if(front){ return ${matExprText(r.front, `sheet '${r.name}' front`)}; }`;
-        const backTxt = isMat(r.back)
-            ? bundleBody(r.back, null, r.localPoint)
-            : `    return ${matExprText(r.back, `sheet '${r.name}' back`)};`;
         return comment
-             + `Material ${matName}(vec3 p, inout Vector n, bool front){\n${frontTxt}\n${backTxt}\n}\n`
+             + `Material ${matName}(vec3 p, inout Vector n, bool front){\n`
+             + `    if(front){\n${indent(faceBody(r.front, r, 'front'), 4)}\n    }\n`
+             + `${faceBody(r.back, r, 'back')}\n}\n`
              + `Medium ${medName}(vec3 p){ return defaultMedium(); }`;
     }
 

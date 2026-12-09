@@ -230,7 +230,7 @@ sees:
 |---|---|---|
 | `sdf:` (group) | `p`, `q`, region names as out params | statements assigning regions |
 | `bound:` | `p`, `q` | one expression |
-| `material:` | `p`, `q`, `inout Vector n` | statements returning a `Material` — the basic form, see §6 |
+| `material:` (and a sheet's `front:` / `back:`) | `p`, `q`, `inout Vector n` | statements returning a `Material` — the basic form, see §6 |
 | field function | takes `vec3 q` | a complete function |
 
 `q`'s frame depends on the slot (it matters only on a transformed node):
@@ -421,10 +421,16 @@ Surfaces:
 sheet('bubble', {
     at:    [1.6, 1.3, -1.2],
     shape: lib.sphere({radius: 1.3}),
-    front: glsl`sheetFace(${frontTint}, ${sheetGloss})`,     //front = gradient side
-    back:  glsl`sheetFace(${backTint}, ${sheetGloss})`,
+    front: gloss({diffuse: frontTint, gloss: sheetGloss, roughness: 0.2}),     //front = gradient side
+    back:  gloss({diffuse: backTint,  gloss: sheetGloss, roughness: 0.2}),
 })
 ```
+
+`front:` and `back:` each take a material, written exactly as an object's
+`material:` is (§6): a bundle, a `choose()`, or a hand-written body. The one
+rule of their own: a sheet has no interior, so a face is a surface material —
+a bundle that sets interior fields is refused. (A hand-written body cannot
+be read, so an interior it sets is not refused; it is simply never used.)
 
 **Nesting is declared, never inferred.** A region inside another region's
 solid says so, and must be declared first (inner-to-outer):
