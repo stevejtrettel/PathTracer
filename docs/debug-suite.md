@@ -18,7 +18,7 @@ structural choice satisfies both.
 
 ## The architecture: a single top-level fork
 
-The primary ray is launched once per pixel in `glsl/tracer/traceShader.glsl`:
+The primary ray is launched once per pixel in `glsl/tracer/main.glsl`:
 
 ```glsl
 // newFrame(), line 37 today:
@@ -187,7 +187,7 @@ small `select` widget to `js/gui/widgets.js`, or (v1) a labeled int stepper. A
 ## Build status
 
 - **Slices 1–3 — BUILT** (9 modes). Scaffold in `glsl/tracer/6Trace/debugPass.glsl`,
-  forked at `traceShader.glsl` `newFrame()`, driven by the `debug` knob group
+  forked at `main.glsl` `newFrame()`, driven by the `debug` knob group
   (`uDebugMode` 0–9, `dbgHeatScale`, `dbgFocusBand`) with a Debug tab in the GUI.
   Modes: 1 normals · 2 heatmap · 3 DE quality · 4 depth · 5 overstep · 6 albedo ·
   7 lit preview · 8 focus peaking · 9 bound shells. (Plain matcap was dropped —

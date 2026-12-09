@@ -108,3 +108,9 @@ mat3 rotateAboutZ(float theta){
 }
 
 
+//two unit vectors perpendicular to n and to each other
+void tangentFrame(vec3 n, out vec3 t1, out vec3 t2){
+    vec3 a = abs(n.x) > 0.9 ? vec3(0,1,0) : vec3(1,0,0);
+    t1 = normalize(cross(n, a));
+    t2 = cross(n, t1);
+}

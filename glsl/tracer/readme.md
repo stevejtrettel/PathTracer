@@ -1,30 +1,33 @@
 # The trace shader
 
-The path-tracing fragment shader is assembled by
-`js/shaderData/buildTraceShader.js` from these pieces, in order:
+**`tracer.glsl` is the whole shader, top to bottom.** It is a list of
+`#include`s in the order they are joined, so reading it tells you everything the
+tracer contains and what can see what: anything above a line can be used below it.
 
-1. **Generated constants and uniforms.** The marching constants (`EPSILON`,
-   `maxDist`, `AT_THRESH`, ...), any scene defines, and a uniform for every
-   knob (camera, render, and the scene's own).
-2. **setupShader.glsl** — the numbered stages 1–3 below, plus the shape
-   vocabulary (`../shapes/_vocabulary.glsl`: primitives and operators).
-3. **The scene chunk** — GENERATED from the scene's `src/scene.js` by
-   `js/scenegen/`. No scene GLSL is hand-written. It supplies, for the engine:
+Two of its lines are not includes. `js/shaderData/buildTraceShader.js` fills
+them in when the shader is built:
 
-   ```glsl
-   const int N_OBJ;   float gSDF[N_OBJ];
-   void     sdfAll    (vec3 p);                                   // every object's sdf at p
-   Vector   normalOf  (int id, vec3 p);
-   Material materialOf(int id, vec3 p, inout Vector n, bool front);
-   Medium   mediumOf  (int id, vec3 p);
-   bool     isSheet   (int id);
-   float    sdf_Scene  (Vector tv);                               // the marched union
-   float    trace_Scene(Vector tv);                               // analytic surfaces
-   ```
+- `#pragma generated` — the marching constants (`EPSILON`, `maxDist`,
+  `AT_THRESH`, ...), any scene switches, and a uniform for every knob (camera,
+  render, and the scene's own).
+- `#pragma scene` — the scene's own code, GENERATED from its `src/scene.js` by
+  `js/scenegen/`. No scene GLSL is hand-written. It supplies, for the tracer:
 
-   The full contract is at the top of `5Scene/scene.glsl`. To read what a scene
-   generates: `npm run gen <scene>`, or `render-tests/goldens/<scene>.glsl`.
-4. **traceShader.glsl** — stages 5 and 6, then `main()`.
+  ```glsl
+  const int N_OBJ;   float gSDF[N_OBJ];
+  void     sdfAll    (vec3 p);                                   // every object's sdf at p
+  Vector   normalOf  (int id, vec3 p);
+  Material materialOf(int id, vec3 p, inout Vector n, bool front);
+  Medium   mediumOf  (int id, vec3 p);
+  bool     isSheet   (int id);
+  float    sdf_Scene  (Vector tv);                               // everything that is marched
+  float    trace_Scene(Vector tv);                               // exact intersections
+  ```
+
+  The full list is at the top of `5Scene/scene.glsl`. To read what a scene
+  generates: `npm run gen <scene>`, or `render-tests/goldens/<scene>.glsl`.
+
+The last include is `main.glsl`: one pixel of one frame, and `main()`.
 
 The numbered stages:
 
@@ -45,7 +48,7 @@ The numbered stages:
   transport, the ambient medium, the subsurface walk, the bounce loop, and the
   debug views.
 
-(There is no stage 4: the scene chunk sits between 3 and 5.)
+(There is no stage 4: the scene's code sits between 3 and 5.)
 
 The separate **accumulate/** and **display/** shaders are their own programs:
 accumulate blends each new frame into the running average; display tone-maps

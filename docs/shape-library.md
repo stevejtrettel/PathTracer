@@ -62,7 +62,7 @@ share geometry.
 ```
 glsl/shapes/
   _vocabulary.glsl        THE DEFINITION of what is always compiled: its
-                          #include list is what setupShader compiles AND what
+                          #include list is what tracer.glsl compiles AND what
                           the catalogue reads to decide what not to inline, so
                           the two cannot drift. Out of the list is the default.
 
@@ -206,7 +206,7 @@ a good first proof that the glob change is inert.
 The big one. `computations.glsl` dissolves:
 
 1. `ops/{smooth,fold,carve}.glsl` and `primitives/*.glsl` written, names per §3.
-2. `_vocabulary.glsl` aggregates them; [setupShader.glsl:15](../glsl/tracer/setupShader.glsl#L15)
+2. `_vocabulary.glsl` aggregates them; the tracer (now `glsl/tracer/tracer.glsl`)
    includes it instead of `computations.glsl`.
 3. **One emitter change**: a catalogue entry under `primitives/` is already
    compiled, so the include loop must not inline it again (duplicate

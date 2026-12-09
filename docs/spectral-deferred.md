@@ -134,7 +134,7 @@ Small and additive; no knobs, no GUI, no scene changes.
    of `dat.IOR` changes.
 3. **`spectral.glsl`** — add `waveResolved` + `resolveWavelength()` (above);
    rewrite the header's GATE paragraph.
-4. **`traceShader.glsl` `newFrame`** — `waveLength = 0.5; waveResolved = false;`
+4. **`main.glsl` `newFrame`** — `waveLength = 0.5; waveResolved = false;`
    unconditionally; **delete** the upfront draw and the upfront
    `path.light = spectralWeight(...)` tint. (One consumed random disappears
    from the spectral-on stream; spectral-off consumed none before and none now.)
