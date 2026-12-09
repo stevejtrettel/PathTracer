@@ -328,8 +328,12 @@ function transformConsts(consts, kind, name, NAME, node){
 //world -> local: undo the placement, then the rotation (GLSL's v*M is the
 //rotation's inverse), then the scale
 function toLocalDef(name, NAME, P, node){
+    //the angle, in degrees: a number, a knob, or a glsl`` expression
+    const angle = !node.rotate ? null
+        : isGlsl(node.rotate.angle) ? resolveGlsl(node.rotate.angle)
+        : refText(node.rotate.angle, `rotate angle of '${name}'`);
     const rotLn = node.rotate
-        ? `    mat3 rot = rot3AxisAngle(normalize(${NAME}_AXIS), ${refText(node.rotate.angle, `rotate angle of '${name}'`)});\n`
+        ? `    mat3 rot = rot3AxisAngle(normalize(${NAME}_AXIS), ${angle});\n`
         : '';
     let back;
     if(node.rotate && node.scale) back = `((p - ${P}) * rot) / ${NAME}_SCALE`;

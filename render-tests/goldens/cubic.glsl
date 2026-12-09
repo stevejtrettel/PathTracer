@@ -236,15 +236,6 @@ vec3 cubicGrad(vec3 p){
     return vec3(dx, dy, dz);
 }
 
-//the surface group's own spin, about the y axis. Written out rather than
-//using rot2() so the direction matches the original exactly.
-vec3 cubicSpin(vec3 p, float turns){
-    float a = turns*6.2832;
-    float ca = cos(a), sa = sin(a);
-    vec2  r  = mat2(ca, sa, -sa, ca)*p.xz;
-    return vec3(r.x, p.y, r.y);
-}
-
 float cubicPairDist(vec3 p, float r){
     float d = 1.0e6;
     for(int i = 0; i < 15; i++){ d = min(d, lineDistance(p, PAIR_LINES[i].point, PAIR_LINES[i].dir, r)); }
@@ -331,7 +322,8 @@ float gSDF[N_OBJ];
 
 
 //--- placement and shape parameters ----------------------------------
-const vec3 SURFACEGROUP_P = vec3(3.5, 0.0, 0.0);
+const vec3 SURFACEGROUP_P    = vec3(3.5, 0.0, 0.0);
+const vec3 SURFACEGROUP_AXIS = vec3(0.0, 1.0, 0.0);
 const float CUBIC_BALL  = 2.0;
 const float CUBIC_ZOOM  = 1.0;
 const float CUBIC_SHELL = 0.01;   //inward shell depth
@@ -361,25 +353,26 @@ const vec3 ROOM_HALFSIZE = vec3(20.0, 8.25, 15.0);
 // the region sdfs
 //---------------------------------------------------------------------
 
-void sdf_surfaceGroup(vec3 p, out float surface, out float pairLines, out float conicLines, out float exceptionalLines, out float ring){
-    vec3  q = p - SURFACEGROUP_P;
-    //the group's spin. No normal fixup follows: normals are a 4-tap
-    //of the world sdf, so the chain rule carries this for free.
-    vec3 t = cubicSpin(q, rotation);
+vec3 toLocal_surfaceGroup(vec3 p){
+    mat3 rot = rot3AxisAngle(normalize(SURFACEGROUP_AXIS), 360.0*rotation);
+    return (p - SURFACEGROUP_P) * rot;
+}
 
-    float ball = length(t) - CUBIC_BALL;
-    vec3  s    = CUBIC_ZOOM*t;
+void sdf_surfaceGroup(vec3 p, out float surface, out float pairLines, out float conicLines, out float exceptionalLines, out float ring){
+    vec3  q = toLocal_surfaceGroup(p);
+    float ball = length(q) - CUBIC_BALL;
+    vec3  s    = CUBIC_ZOOM*q;
     float val  = cubicF(s);
     vec3  grad = cubicGrad(s)*CUBIC_ZOOM;
 
     float de = val/(length(grad) + 0.001);
     surface  = smax(abs(de + CUBIC_SHELL) - CUBIC_SHELL, ball, CUBIC_BLEND);
 
-    pairLines       = max(cubicPairDist(t, CUBIC_LINE), ball);
-    conicLines      = max(cubicConicDist(t, CUBIC_LINE), ball);
-    exceptionalLines = max(cubicExceptionalDist(t, CUBIC_LINE), ball);
+    pairLines       = max(cubicPairDist(q, CUBIC_LINE), ball);
+    conicLines      = max(cubicConicDist(q, CUBIC_LINE), ball);
+    exceptionalLines = max(cubicExceptionalDist(q, CUBIC_LINE), ball);
 
-    ring = opCurveTube(val, grad, ball, normalize(t), CUBIC_RING);
+    ring = opCurveTube(val, grad, ball, normalize(q), CUBIC_RING);
 }
 
 //single-region entry points, for the 4-tap normals
