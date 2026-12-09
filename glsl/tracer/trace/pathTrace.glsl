@@ -15,8 +15,6 @@ vec3 pathTrace(Path path){
 
     for (int bounceIndex = 0; bounceIndex < maxBounces + RR_TAIL_LEN; ++bounceIndex)
     {
-        pathBounce = bounceIndex;
-
         //move forward until the next intersection, update LocalData
         stepForward(path);
 

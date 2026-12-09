@@ -164,6 +164,16 @@ material model in [material-system.md](material-system.md), curved light in
   frame, where some pixel and frame combinations collided.
 - `randomFloat` uses the top 24 bits, so its result is exactly representable
   and never rounds up to 1.
+- **Low-discrepancy sampling was added in September 2026 and removed in
+  December 2026.** Scrambled Sobol sequences (Burley, "Practical Hash-based
+  Owen Scrambling") fed four choices: the sub-pixel jitter, the point on the
+  lens, the first diffuse direction, and the first event with the wavelength.
+  A test against the plain random stream, on seven scenes at 16 to 1,024
+  frames, found the error lower by 0 to 4% in general (3 to 7% on edge pixels
+  alone), and by 10% for a prism at 16 frames, fading to 1% by 1,024. The
+  frame rate was the same. Most of the noise comes from later bounces, which
+  it never touched. It cost about 60 lines and a first-hit branch in
+  `scatter`, so it went. The commit that removed it has the code.
 
 ## rays/camera.glsl
 

@@ -15,9 +15,6 @@
 // Rendering", 2020).
 
 uint seed;          //the state of the stream
-uint pixelHash;     //a hash of the pixel (and HD tile)
-uint sampleIndex;   //which sample of this pixel this is (the frame number)
-int  pathBounce;    //which bounce the path is on (set by pathTrace): 0 = the first hit
 
 
 //a 32-bit integer hash
@@ -31,10 +28,8 @@ uint pcgHash(uint v){
 //set up this pixel's randomness for this frame.
 //tile is the tile of an HD render (0 otherwise), so tiles do not repeat each other
 void initRandom(vec2 fCoord, float frame, uint tile){
-    pixelHash   = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y) + pcgHash(tile)));
-    sampleIndex = uint(frame);
-    seed        = pcgHash(pixelHash ^ pcgHash(sampleIndex + 0x632be5abu));
-    pathBounce  = 0;
+    uint pixelHash = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y) + pcgHash(tile)));
+    seed = pcgHash(pixelHash ^ pcgHash(uint(frame) + 0x632be5abu));
 }
 
 
@@ -47,62 +42,11 @@ float randomFloat(){
 }
 
 
-//-------------------------------------------------
-// Low-discrepancy samples for the dimensions that matter most
-//-------------------------------------------------
-// random samples clump. a low-discrepancy sequence spreads a pixel's samples
-// evenly over the frames instead, so the image clears up faster. this is
-// scrambled Sobol (Burley, "Practical Hash-based Owen Scrambling", JCGT 2020).
-// only the few uses below draw from it; everything else is PCG.
-
-const uint LD_JITTER     = 0u;   //sub-pixel jitter (camera.glsl)
-const uint LD_APERTURE   = 1u;   //lens sample (camera.glsl)
-const uint LD_BOUNCE_DIR = 2u;   //first-bounce diffuse direction (scatter.glsl)
-const uint LD_BOUNCE_EVT = 3u;   //first-bounce event choice + wavelength (scatter.glsl, main.glsl)
-
-uint reverseBits(uint x){
-    x = ((x & 0xaaaaaaaau) >> 1u) | ((x & 0x55555555u) << 1u);
-    x = ((x & 0xccccccccu) >> 2u) | ((x & 0x33333333u) << 2u);
-    x = ((x & 0xf0f0f0f0u) >> 4u) | ((x & 0x0f0f0f0fu) << 4u);
-    x = ((x & 0xff00ff00u) >> 8u) | ((x & 0x00ff00ffu) << 8u);
-    return (x >> 16u) | (x << 16u);
-}
-
-//a hash in which each bit depends only on the bits below it
-uint lkPermutation(uint x, uint s){
-    x += s;
-    x ^= x * 0x6c50b47cu;
-    x ^= x * 0xb82f1e52u;
-    x ^= x * 0xc7afe638u;
-    x ^= x * 0x8d22f6e6u;
-    return x;
-}
-
-//scramble a binary fraction
-uint nestedUniformScramble(uint x, uint s){
-    return reverseBits(lkPermutation(reverseBits(x), s));
-}
-
-//the second Sobol dimension (the first is reverseBits(i))
-uint sobol1(uint i){
-    uint r = 0u;
-    uint v = 0x80000000u;
-    for(int k = 0; k < 32; k++){
-        if(i == 0u){ break; }
-        if((i & 1u) != 0u){ r ^= v; }
-        i >>= 1u;
-        v ^= v >> 1u;
-    }
-    return r;
-}
-
-//this pixel's current sample for use `slot`, in [0,1)^2
-vec2 ldSample2D(uint slot){
-    uint s = pcgHash(pixelHash ^ (slot * 0x9e3779b9u + 0x85ebca6bu));
-    uint i = nestedUniformScramble(sampleIndex, s);          //shuffle the order
-    uint x = nestedUniformScramble(reverseBits(i), pcgHash(s ^ 0x68bc21ebu));
-    uint y = nestedUniformScramble(sobol1(i),       pcgHash(s ^ 0x02e5be93u));
-    return vec2(float(x >> 8u), float(y >> 8u)) * (1. / 16777216.);
+//two random floats in [0,1)
+vec2 randomVec2(){
+    float u = randomFloat();
+    float v = randomFloat();
+    return vec2(u, v);
 }
 
 
@@ -129,9 +73,7 @@ vec3 unitVec3From(vec2 u)
 //random unit vector at origin
 vec3 randomUnitVec3()
 {
-    float u = randomFloat();
-    float v = randomFloat();
-    return unitVec3From(vec2(u, v));
+    return unitVec3From(randomVec2());
 }
 
 

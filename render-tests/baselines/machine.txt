@@ -1,2 +1,2 @@
-Chrome/158.0.8127.108 | ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)
+Chrome/158.0.8127.109 | ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)
 160x120, 32 frames
