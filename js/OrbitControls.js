@@ -4,36 +4,27 @@ import {Vector3, Matrix3, Matrix4} from "./math/index.js";
 //-------------------------------------------------
 // ORBIT CONTROLS
 //-------------------------------------------------
-// Mouse orbit for the free-fly camera, adapted from the PathTracerGLSL repo's
-// OrbitControls.ts. That version stores the camera as spherical coords about a
-// target and rebuilds it with a look-at; here we instead rotate the existing
-// camera rig (KeyControls' `position` + `facing`) RIGIDLY about a pivot — same
-// orbit feel (subject stays centered, stays upright), but no look-at matrix and
-// no spherical bookkeeping, so it shares state with the keyboard and the two
-// compose ("mouse for big swings, keyboard to refine").
+// turning the camera with the mouse. it turns the keyboard's camera
+// (KeyControls' `position` and `facing`) about a fixed point, so the mouse
+// and the keys work on the same camera.
 //
-//   drag           orbit about the target point (the origin, where scenes sit)
-//   pinch (trackpad) dolly along forward (ctrl+wheel; no scroll wheel needed)
-//
-// Signs (drag direction) are a by-eye call — flip the marked lines to invert.
+//   drag               turn about the point (the origin, where scenes sit)
+//   pinch (trackpad)   move toward or away from it
 
 class OrbitControls{
     constructor(canvas, controls, opts){
         this.canvas   = canvas;
-        this.controls = controls;              // KeyControls: owns .position, .facing
-        this.onChange = opts.onChange;         // push uniforms + reset accumulation
-        this.enabled  = opts.enabled;          // () => bool (toggle + render lock)
+        this.controls = controls;              // KeyControls: has .position and .facing
+        this.onChange = opts.onChange;         // called when the camera has moved
+        this.enabled  = opts.enabled;          // () => bool
 
-        //orbit pivot: a FIXED target point, the same in every scene. Scenes are
-        //built around the origin, so orbiting there keeps the subject centered.
-        //PathTracer passes the target pre-compensated for the shader's legacy
-        //CAMERA_OFFSET, so the pivot's on-screen location really is the target.
+        //the point the camera turns about. PathTracer has already shifted it
+        //by the shader's CAMERA_OFFSET
         this.pivot = new Vector3().fromArray(opts.target ?? [0, 0, 0]);
 
-        //mirrors the OrbitControls.ts settings
-        this.orbitSpeed = 0.003;               // rad per pixel  (their repo: 0.01)
-        this.zoomSpeed  = 0.01;                // world units per wheel delta
-        this.minElev = -Math.PI/2 + 0.1;       // pole clamp (their repo)
+        this.orbitSpeed = 0.003;               // radians per pixel dragged
+        this.zoomSpeed  = 0.01;                // distance per unit of pinch
+        this.minElev = -Math.PI/2 + 0.1;       // how near the poles it may go
         this.maxElev =  Math.PI/2 - 0.1;
 
         this.dragging = false;
@@ -46,7 +37,7 @@ class OrbitControls{
         canvas.addEventListener('wheel', (e) => this.onWheel(e), {passive: false});
     }
 
-    //world-space forward of the camera (local -z through `facing`)
+    //the direction the camera looks
     forward(){
         return new Vector3(0, 0, -1).applyMatrix3(this.controls.facing);
     }
@@ -56,8 +47,6 @@ class OrbitControls{
         this.dragging = true;
         this.lastX = e.clientX;
         this.lastY = e.clientY;
-        //(the pivot is fixed — re-anchoring it per drag, e.g. at the focus
-        //distance, made orbit feel different in every scene)
     }
 
     onMove(e){
@@ -72,41 +61,41 @@ class OrbitControls{
     }
 
     onWheel(e){
-        if(!e.ctrlKey || !this.enabled()) return;   // pinch only (ctrl+wheel = trackpad zoom)
+        if(!e.ctrlKey || !this.enabled()) return;   // a pinch arrives as ctrl + wheel
         e.preventDefault();
-        this.dolly(-e.deltaY * this.zoomSpeed);      // FLIP sign to invert pinch
+        this.dolly(-e.deltaY * this.zoomSpeed);      // flip the sign to reverse the pinch
         this.onChange();
     }
 
-    //rotate the whole rig rigidly about `pivot` by a world rotation R3
+    //turn the camera about the pivot by the rotation R3
     applyRig(R3){
         let pos = this.controls.position;
         let rel = pos.clone().sub(this.pivot).applyMatrix3(R3);
         pos.copy(this.pivot).add(rel);
-        this.controls.facing.premultiply(R3).orthonormalize();   // world rotation of orientation (snap off drift)
+        this.controls.facing.premultiply(R3).orthonormalize();
     }
 
-    //drag -> orbit. Yaw about world-up (azimuth), pitch about camera-right
-    //(elevation), clamped near the poles. Mirrors handleOrbit() in the repo.
+    //a drag: left and right turn about the vertical, up and down about the
+    //camera's right, stopping short of the poles
     orbit(dx, dy){
-        //--- azimuth: yaw about world +Y, unclamped ---
+        //--- left and right ---
         let yaw = new Matrix3().setFromMatrix4(
-            new Matrix4().makeRotationAxis(new Vector3(0, 1, 0), -dx * this.orbitSpeed)   // FLIP sign to invert
+            new Matrix4().makeRotationAxis(new Vector3(0, 1, 0), -dx * this.orbitSpeed)   // flip the sign to reverse
         );
         this.applyRig(yaw);
 
-        //--- elevation: pitch about camera-right, clamped so it can't flip poles ---
+        //--- up and down ---
         let fwd   = this.forward();
         let right = new Vector3().crossVectors(fwd, new Vector3(0, 1, 0)).normalize();
         let pitch = new Matrix3().setFromMatrix4(
-            new Matrix4().makeRotationAxis(right, dy * this.orbitSpeed)                  // FLIP sign to invert
+            new Matrix4().makeRotationAxis(right, dy * this.orbitSpeed)                  // flip the sign to reverse
         );
         let newFwd = fwd.clone().applyMatrix3(pitch);
         let elev   = Math.asin(Math.max(-1, Math.min(1, newFwd.y)));
         if(elev > this.minElev && elev < this.maxElev) this.applyRig(pitch);
     }
 
-    //pinch -> dolly along forward (toward/away from the look-point)
+    //a pinch: move along the direction the camera looks
     dolly(amount){
         this.controls.position.addScaledVector(this.forward(), amount);
     }

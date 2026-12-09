@@ -1,17 +1,15 @@
 //-------------------------------------------------
 // PANEL
 //-------------------------------------------------
-// The tabbed GUI shell: the one stateful piece (which tab is showing, and
-// whether the panel is open). Collapsed by default to a hamburger in the upper
-// right; clicking it reveals the dark translucent tabbed panel. Widgets are
-// pure functions (see widgets.js); Panel just holds and switches them.
+// the panel: a button in the upper right that opens a set of tabs. it
+// remembers which tab is showing and whether it is open.
 
 import './gui.css';
 import {el, isTypingTarget} from './widgets.js';
 
 
-// persisted panel state (open + active tab index) across reloads.
-// one key for all scenes: the panel looks the same wherever you are.
+// open or closed, and which tab, remembered across reloads (the same for
+// every scene)
 const STORE = 'pt-gui';
 function loadState(){
     try { return JSON.parse(localStorage.getItem(STORE)) || {}; }
@@ -32,8 +30,7 @@ class Panel{
 
         this.tabs = [];
 
-        //restore persisted state (open + which tab); tabs apply savedTab as they
-        //register (see tab()), open is applied now
+        //as it was left: open or closed now, the tab once it exists (tab())
         let saved = loadState();
         this.savedTab = saved.tab ?? 0;
         this.activeTab = this.savedTab;
@@ -42,8 +39,7 @@ class Panel{
 
         this.toggle.addEventListener('click', () => this.setOpen(!this.open));
 
-        //H shows/hides the panel — but not while typing in a field (so 'h' still
-        //types in number/text inputs). Camera keys use event.code so 'h' is free.
+        //H shows and hides the panel (not while typing in a field)
         window.addEventListener('keydown', (e) => {
             if(e.key !== 'h' && e.key !== 'H') return;
             if(isTypingTarget(document.activeElement)) return;
@@ -51,7 +47,7 @@ class Panel{
         });
     }
 
-    //write the current open/active-tab state to localStorage
+    //remember open or closed, and the tab
     save(){
         try { localStorage.setItem(STORE, JSON.stringify({open: this.open, tab: this.activeTab})); }
         catch { /* storage unavailable — persistence is best-effort */ }
@@ -63,7 +59,7 @@ class Panel{
         this.save();
     }
 
-    // register a tab; returns its (empty) body <div> for the caller to fill
+    // add a tab; returns its empty body for the caller to fill
     tab(title){
         let btn  = el('button', 'gui-tab', title);
         let body = el('div', 'gui-body');
@@ -73,7 +69,7 @@ class Panel{
         this.panel.append(body);
         this.tabs.push({body, btn});
 
-        //default the first tab active, then let the persisted tab win once it registers
+        //the first tab shows, until the remembered one is added
         let index = this.tabs.length - 1;
         if(index === 0) this.show(body, btn);
         if(index === this.savedTab) this.show(body, btn);

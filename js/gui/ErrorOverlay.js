@@ -1,19 +1,13 @@
 //-------------------------------------------------
 // ERROR OVERLAY
 //-------------------------------------------------
-// A failed shader or a scene the generator rejects would otherwise be a silent
-// black canvas with the message only in the console; this puts it on-screen.
-//   showShaderError  from ComputeShader._buildProgram when a program fails to
-//                    link: the GLSL error plus the offending lines of the
-//                    COMPILED fragment source (every #include is concatenated
-//                    and shimFragment prepends a header, so a bare line number
-//                    is useless without the source)
-//   watchErrors      from createScene: any other uncaught error (scenegen throws
-//                    while main.js runs emit(), a JS bug)
-//
-// Note: the line is in the compiled shader, not mapped back to the original
-// .glsl include file — that (a full source map across vite-plugin-glsl) is a
-// separate, much larger job.
+// puts an error on screen, where it would otherwise be a black canvas and a
+// message in the console.
+//   showShaderError  a shader that failed to compile: the GLSL error and the
+//                    lines it points at. those are lines of the ASSEMBLED
+//                    shader, with every #include joined in, not of the .glsl
+//                    file they came from
+//   watchErrors      anything else: a scene the generator refuses, a JS bug
 
 import './gui.css';
 
@@ -75,18 +69,18 @@ function sourceSnippet(source, lines){
 }
 
 
-// the link-failure handler: (gl, program, vertexShader, fragmentShader)
+// called by ComputeShader when a program fails to link
 export function showShaderError(gl, program, vs, fs){
     let fragLog = (gl.getShaderInfoLog(fs) || '').trim();
     let vertLog = (gl.getShaderInfoLog(vs) || '').trim();
     let progLog = (gl.getProgramInfoLog(program) || '').trim();
     let log = fragLog || vertLog || progLog || 'Unknown shader link error.';
 
-    //the failing shader is (almost always) the fragment shader here
+    //it is almost always the fragment shader
     let source  = gl.getShaderSource(fs) || '';
     let snippet = fragLog ? sourceSnippet(source, errorLines(fragLog)) : '';
 
-    //keep the console output too
+    //(and in the console too)
     console.error('Shader error:\n' + log + (snippet ? '\n\n' + snippet : ''));
 
     showError('Shader compile error', log + (snippet ? '\n\n' + snippet : ''));
@@ -102,8 +96,8 @@ export function showError(title, text){
 }
 
 
-// route uncaught errors and rejections into the overlay. Installed once, when
-// createScene is imported — before the scene's main.js runs emit().
+// show every uncaught error. set up when createScene is imported, before
+// the scene is generated
 let watching = false;
 export function watchErrors(){
     if(watching) return;

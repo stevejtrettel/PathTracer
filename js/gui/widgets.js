@@ -1,18 +1,17 @@
 //-------------------------------------------------
 // WIDGETS
 //-------------------------------------------------
-// Pure DOM builders for the custom GUI. A widget knows nothing about the path
-// tracer: it renders an element and calls onChange(newValue) when the user
-// touches it. The engine coupling (updateUniforms + reset) is injected as that
-// onChange from UI.js (see `wire`).
+// the pieces the panel is built from. a widget knows nothing about the path
+// tracer: it makes an element and calls onChange(newValue) when it is used.
+// js/UI.js decides what onChange does (see `wire` there).
 //
-//   control(knob, onChange)  routes a knob to the right widget by type
-//   slider / toggle          the real per-type widgets
-//   button/numberField/select   hand-written "furniture" (non-knob actions)
-//   el(tag, cls, text)       createElement shorthand
+//   control(knob, onChange)     the right widget for a knob's type
+//   slider / toggle / ...       the widgets themselves
+//   button/numberField/select   for things that are not knobs
+//   el(tag, cls, text)          short for createElement
 
 
-// createElement shorthand: el('div', 'gui-body', 'text')
+// short for createElement: el('div', 'gui-body', 'text')
 function el(tag, cls, text){
     let node = document.createElement(tag);
     if(cls)  node.className = cls;
@@ -21,8 +20,7 @@ function el(tag, cls, text){
 }
 
 
-// true when focus is in a text-entry field, so global single-key shortcuts
-// (X to save, H to hide the panel) should not fire
+// is the user typing in a field? (then X, H and the camera keys are just letters)
 function isTypingTarget(a){
     let tag = a && a.tagName;
     return tag === 'TEXTAREA' || tag === 'SELECT' ||
@@ -30,9 +28,8 @@ function isTypingTarget(a){
 }
 
 
-// largest {x,y} box of the given width/height ratio that fits the window
-// (null aspect = fill the window). Used by createScene (initial size) and the
-// UI's Aspect selector.
+// the largest {x,y} box of the given width/height that fits the window
+// (null = the whole window)
 function fitAspect(aspect){
     let w = window.innerWidth, h = window.innerHeight;
     if(aspect){
@@ -43,24 +40,21 @@ function fitAspect(aspect){
 }
 
 
-// pretty-print a slider value: ints bare, floats trimmed to 3 decimals
+// a slider's value as text: whole numbers plain, others to 3 decimals
 function fmt(v){
     if(Number.isInteger(v)) return String(v);
     return String(Math.round(v * 1000) / 1000);
 }
 
 
-// double-click a knob's NAME: back to the value it started with (the scene's).
-// Every knob widget uses this, so the gesture is the same everywhere.
+// double-click a knob's name: back to the value it started with
 function resetOnDoubleClick(label, reset){
     label.title = 'double-click to reset';
     label.addEventListener('dblclick', reset);
 }
 
 
-// keyboard nudge: click a slider to select it (focus), then =/+ and -/_ step it
-// by one step. Installed once; a no-op unless a slider is focused, so it never
-// interferes with the camera keys (which are all other keys).
+// click a slider's name to select it, then = and - move it one step
 let selectedSlider = null;
 let nudgeInstalled = false;
 function installNudge(){
@@ -77,7 +71,7 @@ function installNudge(){
         let v = parseFloat(s.value) + dir * step;
         v = Math.min(parseFloat(s.max), Math.max(parseFloat(s.min), v));
         s.value = v;
-        s.dispatchEvent(new Event('input'));   // reuse the slider's own handler
+        s.dispatchEvent(new Event('input'));
     });
 }
 
@@ -103,8 +97,7 @@ function slider(knob, onChange){
         onChange(v);
     });
 
-    //set a value from outside the track (reset, typed entry): kept exactly —
-    //the track only shows it, snapped to its step — and clamped to the range
+    //set a value by reset or by typing: kept exactly, within the range
     let min = parseFloat(input.min), max = parseFloat(input.max);
     let setValue = (v) => {
         v = Math.min(max, Math.max(min, knob.type === 'int' ? Math.round(v) : v));
@@ -113,14 +106,10 @@ function slider(knob, onChange){
         onChange(v);
     };
 
-    //select this slider for =/- nudging by clicking its NAME (not the track —
-    //that would move the value). Focusing selects without changing anything;
-    //blur (clicking away) deselects.
+    //clicking the name selects the slider for = and -
     installNudge();
-    //a focused range input steps itself on the arrow keys (and Home/End/Page),
-    //which are the camera's keys: holding ArrowUp flew forward AND walked the
-    //slider. Cancel only the slider's own response — the event still bubbles to
-    //KeyControls, so the camera flies and the value stays put (=/- nudge it).
+    //a selected slider would also move on the arrow keys, which fly the
+    //camera: stop the slider from answering them (the camera still does)
     input.addEventListener('keydown', (e) => {
         if(/^(Arrow|Page|Home$|End$)/.test(e.key)) e.preventDefault();
     });
@@ -246,7 +235,7 @@ function xyPad(knob, onChange){
 }
 
 
-// the router: a knob's type -> its widget, mirroring the switch in knobs.js.
+// the right widget for a knob's type
 function control(knob, onChange){
     switch(knob.type){
         case 'bool':   return toggle(knob, onChange);
@@ -258,7 +247,7 @@ function control(knob, onChange){
 }
 
 
-//--- furniture: hand-written action widgets that aren't knobs ---
+//--- for things that are not knobs ---
 
 // a labelled action button
 function button(label, action){
@@ -267,9 +256,8 @@ function button(label, action){
     return b;
 }
 
-// a free-entry number field, fires onChange on commit (blur / enter).
-// a cleared or non-numeric field restores the last good value instead of
-// committing NaN.
+// a number you type. onChange is called on Enter or on clicking away.
+// something that is not a number puts the last good value back
 function numberField(label, value, onChange){
     let row = el('div', 'knob');
     row.append(el('label', 'knob-label', label));
@@ -289,9 +277,8 @@ function numberField(label, value, onChange){
     return row;
 }
 
-// a dropdown. options is an array of [label, value] pairs; onChange receives
-// the selected value (any type — the option's DOM value is its index, so null
-// and floats survive). `value` preselects the matching option.
+// a dropdown. options is a list of [label, value] pairs, of any type;
+// onChange gets the chosen value. `value` is the one selected to start
 function select(label, options, value, onChange){
     let row = el('div', 'knob');
     row.append(el('label', 'knob-label', label));
@@ -309,8 +296,7 @@ function select(label, options, value, onChange){
     return row;
 }
 
-// choice knob: [ label · dropdown ] over its named options; the value handed
-// to onChange is the option's NAME (knobs.js turns it into the uniform's int)
+// choice knob: [ label · dropdown ]. onChange gets the option's name
 function choice(knob, onChange){
     let row = select(knob.label ?? knob.name, knob.options.map(o => [o.label ?? o.name, o.name]), knob.value, onChange);
     let sel = row.querySelector('select');
@@ -321,8 +307,7 @@ function choice(knob, onChange){
     return row;
 }
 
-// grey out a knob row the current settings make meaningless (still readable,
-// no longer touchable)
+// grey out a knob that means nothing right now
 function setEnabled(row, on){
     row.classList.toggle('knob-disabled', !on);
 }
@@ -346,7 +331,5 @@ function collapsible(title){
 }
 
 
-//(slider/colorPicker/xyPad are exported as public widget surface even though
-//UI.js reaches them only through control())
 export {el, control, slider, toggle, choice, colorPicker, xyPad, button, numberField, select, section, collapsible,
         setEnabled, isTypingTarget, fitAspect};

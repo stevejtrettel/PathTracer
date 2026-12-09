@@ -1,10 +1,8 @@
 //-------------------------------------------------
 // FPS METER
 //-------------------------------------------------
-// Tiny frame-rate readout: createScene calls end() once per frame (the meter
-// measures the frame-to-frame interval, so that's all it needs) and mounts
-// `.dom` as an always-on overlay in the upper-right (.fps-meter in gui.css).
-// Averages frames over ~500 ms.
+// the frame rate, shown in the upper right. createScene calls end() once per
+// frame; the number is an average over about half a second.
 
 class FpsMeter {
     constructor(){

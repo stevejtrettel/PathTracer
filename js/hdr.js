@@ -1,9 +1,8 @@
 //-------------------------------------------------
 // HDR (Radiance .hdr / RGBE) LOADER
 //-------------------------------------------------
-// Decodes a Radiance RGBE file into linear float RGB, for HDR skies
-// (docs/hdr-environment-plan.md). No dependencies; ~the format as written by
-// every HDRI site (Poly Haven etc.):
+// reads a Radiance .hdr file into linear float RGB, for HDR skies
+// (docs/hdr-environment-plan.md). the format, as HDRI sites write it:
 //
 //   #?RADIANCE                     header: text lines, blank line ends it
 //   FORMAT=32-bit_rle_rgbe         (EXPOSURE=... is allowed and ignored)
@@ -56,9 +55,8 @@ function parseHDR(buffer){
             pos += 4;
             for(let c = 0; c < 4; c++){
                 for(let x = 0; x < width; ){
-                    //every run must advance x: past the end of the file a count
-                    //reads as undefined (and a corrupt one as 0), and either would
-                    //spin here forever and freeze the page
+                    //every run must move x forward, or a cut-off or corrupt
+                    //file would loop here forever
                     if(pos >= bytes.length) throw new Error('.hdr file is truncated');
                     let count = bytes[pos++];
                     let run = count > 128;

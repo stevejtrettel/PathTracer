@@ -4,7 +4,7 @@ import {serializeValues, serializeUiParams, withValues, toUniformValue} from "./
 import {cameraKnobs, renderKnobs, scratchKnobs, debugKnobs, engineKnobs} from "./shaderData/engineKnobs.js";
 
 
-// camera keybindings, for the static Help map (mirrors js/KeyControls.js)
+// the camera keys, for the Help tab (the same keys as js/KeyControls.js)
 const KEYBINDINGS = [
     ['↑ / ↓',      'move forward / back'],
     ['← / →',      'move left / right'],
@@ -16,7 +16,7 @@ const KEYBINDINGS = [
 ];
 
 
-// on-screen aspect-ratio presets: [label, width/height]. null = fill window.
+// the shapes the canvas can take: [label, width/height]. null = fill the window
 const ASPECTS = [
     ['Fill',        null],
     ['1:1',         1],
@@ -39,16 +39,14 @@ function fmtDuration(secs){
 class UI{
     constructor(pathtracer){
 
-        //single-key shortcuts: X saves an image (S is the camera pitch-down key),
-        //P pauses / resumes. Skipped while typing in a field, so the letters
-        //still type normally; a held key's auto-repeat fires only once.
+        //X saves an image, P pauses and resumes (not while typing in a field)
         window.addEventListener('keydown', (e) => {
             if(e.repeat || isTypingTarget(document.activeElement)) return;
             if(e.key === 'x' || e.key === 'X') pathtracer.saveImage();
             if(e.key === 'p' || e.key === 'P') pathtracer.paused = !pathtracer.paused;
         });
 
-        //engine-owned knobs, with per-scene values pulled from settings.uiParams
+        //the engine's knobs, with this scene's values
         const uiParams    = pathtracer.settings.uiParams;
         const camKnobs    = withValues(cameraKnobs,  uiParams);
         const renKnobs    = withValues(renderKnobs,  uiParams);
@@ -56,21 +54,20 @@ class UI{
         const dbgKnobs    = withValues(debugKnobs,   uiParams);
         const sceneParams = pathtracer.settings.params ?? [];
 
-        //current knob values, seeded per-scene, kept live by wire() below so the
-        //Download-Settings serialization sees exactly what the sliders show.
+        //what every knob is at right now, kept up to date by wire() below.
+        //this is what gets saved
         this.values = {};
         for(let k of [...camKnobs, ...renKnobs, ...scrKnobs, ...dbgKnobs, ...sceneParams]){
             this.values[k.name] = k.value;
         }
 
-        //the one place that knows a knob drives a uniform. Injected into every
-        //widget as its onChange; also records the value for serialization.
+        //what a widget calls when its knob changes: record the value, send it
+        //to the shader, and start the render over
         const wire = (knob) => (value) => {
-            //the HD render lock: CSS blocks pointer input, this blocks the
-            //keyboard paths (slider nudge keys, tab-focused controls)
+            //(nothing changes during a big render)
             if(pathtracer.rendering) return;
-            this.values[knob.name] = value;   // stored as-is (array for color/vec2) for serialization
-            //a display-time knob (exposure) acts on the finished average: re-draw only
+            this.values[knob.name] = value;
+            //exposure belongs to the display shader: no need to start over
             if(knob.pass === 'display'){
                 pathtracer.display.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
                 return;
@@ -79,9 +76,8 @@ class UI{
             pathtracer.reset();
         };
 
-        //Save-to-Scene (dev only: the dev server does the write) + the offline
-        //Download fallback. Both persist the whole scene (knobs + pose); they live
-        //only on the Export tab (the single home for output/persistence).
+        //Save to Scene writes settings.js through the dev server, so it is
+        //only there in development. Download Settings works anywhere.
         const saveButtons = (tabBody) => {
             if(import.meta.env.DEV){
                 const saveBtn = button('Save to Scene', () => this.saveToScene(pathtracer, sceneParams, saveBtn));
@@ -93,18 +89,17 @@ class UI{
 
         const panel = new Panel();
 
-        //Stop button for an in-progress HD render. Lives on the panel itself
-        //(not a tab body), so the render lock — which greys the bodies — leaves
-        //it clickable. Hidden unless rendering (CSS keys off the .rendering class).
+        //the Stop button of a big render. it sits on the panel itself, not in
+        //a tab, so it still works while the tabs are locked
         const stopBtn = button('Stop Render', () => pathtracer.bigRender.stop());
         stopBtn.classList.add('gui-stop');
         panel.panel.append(stopBtn);
 
-        //--- Scene: named params + scratch dials ---
+        //--- Scene: the scene's knobs + the scratch dials ---
         const scene = panel.tab('Scene');
         for(let k of [...sceneParams, ...scrKnobs]) scene.append(control(k, wire(k)));
 
-        //--- Camera: lens knobs + live pose readout + reset ---
+        //--- Camera: the lens, the pose, reset ---
         const cam = panel.tab('Camera');
         //a pinhole has no lens: its aperture and focus distance mean nothing, so
         //they grey out while it is chosen
@@ -119,10 +114,8 @@ class UI{
         }
         lensState();
 
-        //focus peaking: a camera aid, so it sits with the lens controls (focalLength
-        //above). The toggle flips the focus-peaking debug lens (uDebugMode 8); the band
-        //knob sets its zone width. Concentric zones (cyan=sharp .. red=out) over a
-        //lit preview — dial focal length above and watch the focus zones move.
+        //focus peaking: a debug view (uDebugMode 8) that colors what is in
+        //focus. it sits here with the lens it is for
         const focusBandKnob = dbgKnobs.find((k) => k.name === 'dbgFocusBand');
         cam.append(section('Focus Aid'));
         cam.append(toggle({label: 'Focus Peaking', value: this.values.uDebugMode === 8}, (on) => {
@@ -134,8 +127,7 @@ class UI{
         }));
         cam.append(control(focusBandKnob, wire(focusBandKnob)));
 
-        //fly speed: a live multiplier on the keyboard move/turn steps. Drives
-        //engine state directly (not a knob/uniform), so it isn't serialized.
+        //how fast the keys fly the camera (not saved)
         cam.append(section('Fly'));
         cam.append(control({label: 'Speed', type: 'float', min: 0.1, max: 10, step: 0.1, value: pathtracer.controls.speed},
             (v) => { pathtracer.controls.speed = v; }));
@@ -164,8 +156,7 @@ class UI{
             });
             pathtracer.reset();
         }));
-        //copy just the position/facing block to the clipboard — paste it
-        //straight over the pose in the scene's settings.js (skips the download)
+        //copy the camera's position and facing, to paste into a settings.js
         const copyBtn = button('Copy Pose', () => {
             navigator.clipboard.writeText(pathtracer.printLocation()).then(
                 () => this.flash(copyBtn, 'Copied!'),
@@ -175,11 +166,11 @@ class UI{
         copyBtn.dataset.label = 'Copy Pose';
         cam.append(copyBtn);
 
-        //--- Debug: cheap one-shot preview + diagnostic lenses (see debugPass.glsl) ---
+        //--- Debug: the debug views (glsl/tracer/trace/debugPass.glsl) ---
         const dbg = panel.tab('Debug');
         const modeKnob  = dbgKnobs.find((k) => k.name === 'uDebugMode');
         const scaleKnob = dbgKnobs.find((k) => k.name === 'dbgHeatScale');
-        //focus peaking (mode 8) lives in the Camera tab with the lens controls.
+        //(focus peaking, mode 8, is on the Camera tab)
         dbg.append(select('Mode', [
             ['Off (path trace)', 0],
             ['Lit Preview',      7],
@@ -191,35 +182,27 @@ class UI{
             ['Overstep',         5],
             ['Bound Shells',     9],
         ], this.values.uDebugMode, wire(modeKnob)));
-        dbg.append(control(scaleKnob, wire(scaleKnob)));   // heatmap step scale
+        dbg.append(control(scaleKnob, wire(scaleKnob)));
 
-        //--- Render: quality + live image ---
+        //--- Render ---
         const ren = panel.tab('Render');
-        for(let k of renKnobs) ren.append(control(k, wire(k)));   // maxBounces
+        for(let k of renKnobs) ren.append(control(k, wire(k)));
 
-        //render scale: the tracer/accumulate resolution as a fraction of the
-        //CURRENT canvas (so a chosen aspect is respected). Full = native;
-        //Half/Quarter render smaller and let the display stretch them up
-        //(pixelated but fast) — Quarter is the old "preview".
-        //(the scale lives on the path tracer, so resize() keeps it — including
-        //the resize that restores the view after an HD render)
+        //how much of the canvas is traced. Half and Quarter trace fewer
+        //pixels and stretch them up: blocky but fast
         ren.append(select('Scale', [['Full', 1], ['Half', 0.5], ['Quarter', 0.25]], 1,
             (scale) => pathtracer.setViewScale(scale)));
 
-        //while the camera moves (keys or mouse), trace at quarter scale so flying
-        //stays responsive; the chosen Scale returns a moment after it stops.
-        //Off by default; a scene opts in with previewWhileMoving: true in its
-        //settings (Save to Scene records the toggle's state)
+        //trace at quarter scale while the camera moves. off unless the scene's
+        //settings turn it on; Save to Scene records it
         ren.append(toggle({label: 'Fast Preview While Moving', value: pathtracer.previewWhileMoving},
             (on) => { pathtracer.previewWhileMoving = on; }));
 
-        //live aspect ratio: re-fit the canvas to a preset ratio, keeping the
-        //current Scale (and re-fit to it when the window resizes). Preselects the
-        //scene's settings.aspect (so cubic-portrait/landscape land on √2).
+        //the canvas's shape. starts at the scene's settings.aspect
         ren.append(select('Aspect', ASPECTS, pathtracer.aspect,
             (aspect) => pathtracer.setAspect(aspect)));
 
-        //samples accumulated (live), pause, an optional stopping point, restart
+        //samples so far, pause, an optional stopping point, start over
         ren.append(section('Samples'));
         const spp = el('div', 'gui-pose');
         ren.append(spp);
@@ -237,13 +220,13 @@ class UI{
         };
         ren.append(button('Reset Samples', () => pathtracer.reset()));
 
-        //--- Export: produce files ---
+        //--- Export: saving files ---
         const exp = panel.tab('Export');
 
         exp.append(button('Save Image', () => pathtracer.saveImage()));
         saveButtons(exp);
 
-        //one unified autosave for the live view
+        //save the image every so many samples
         exp.append(section('Auto Save'));
         exp.append(toggle({label: 'Auto Save', value: false},
             (on) => { pathtracer.autoSave = on; }));
@@ -281,8 +264,7 @@ class UI{
         const hdInfo = el('div', 'gui-pose');
         exp.append(hdInfo);
         const refreshHd = () => {
-            //lock the controls (grey the tab bodies) while it runs, so touching
-            //a knob can't restart it. Tabs/hamburger stay live.
+            //grey out the tabs while it runs
             panel.el.classList.toggle('rendering', pathtracer.rendering);
             let progress = big.progress();
             if(progress){
@@ -295,7 +277,7 @@ class UI{
             }
         };
 
-        //one shared per-frame refresh for all live readouts (pose, spp, HD)
+        //update the readouts (pose, samples, HD) every frame
         const refreshUI = () => {
             refreshPose();
             refreshSpp();
@@ -304,7 +286,7 @@ class UI{
         };
         refreshUI();
 
-        //--- Help: static keybinding map ---
+        //--- Help: the keys ---
         const help = panel.tab('Help');
 
         help.append(section('Panel'));
@@ -338,8 +320,8 @@ class UI{
         help.append(mouseKeys);
     }
 
-    //regenerate a scene's settings.js source (engine knob values + scene params
-    //+ camera pose) from the current live GUI state. Shared by Download and Save.
+    //the text of the scene's settings.js as things are now: the engine's knob
+    //values, the camera, and the scene's knob values
     settingsText(pathtracer, sceneParams){
         let contents = '';
         contents += serializeUiParams(engineKnobs, this.values);
@@ -352,12 +334,8 @@ class UI{
             contents += `\n\n`;
             exportKeys.push('values: values');
         }
-        //preserve the non-GUI settings fields (sky, aspect, defines) — the
-        //regenerated file used to silently drop them (skyDemo lost its sky on
-        //Save; a demo scene would lose its engine #defines). Only as the FILE
-        //had them (emit's `authored`): the generator merges derived defines and
-        //the description's sky into the live settings, and writing those back
-        //froze them into settings.js after the scene stopped deriving them.
+        //keep the settings the panel does not edit (sky, aspect, defines), as
+        //the file had them, not as the generator later filled them in
         let authored = pathtracer.settings.authored ?? pathtracer.settings;
         for(let key of ['sky', 'aspect', 'defines']){
             if(authored[key] !== undefined){
@@ -365,7 +343,7 @@ class UI{
                 exportKeys.push(`${key}: ${key}`);
             }
         }
-        //the fast-preview-while-moving opt-in, as currently toggled (off = omitted)
+        //preview while moving, if it is on
         if(pathtracer.previewWhileMoving){
             contents += `let previewWhileMoving = true;\n`;
             exportKeys.push('previewWhileMoving: previewWhileMoving');
@@ -374,20 +352,20 @@ class UI{
         return contents;
     }
 
-    //the current scene folder, from the page URL (/scenes/<name>/ or /demos/<name>/)
+    //the scene's folder name, from the page's address
     sceneName(){
         let m = window.location.pathname.match(/\/(?:scenes|demos)\/([^/]+)\//);
         return m ? m[1] : null;
     }
 
-    //flash a transient label on a button, then restore its permanent one
+    //show a message on a button for a moment
     flash(btn, msg){
         btn.textContent = msg;
         setTimeout(() => { btn.textContent = btn.dataset.label; }, 1200);
     }
 
-    //write the current settings straight into the scene's settings.js via the
-    //dev-server endpoint (see vite.config.js). Dev only; Vite then hot-reloads.
+    //write the settings into the scene's settings.js, through the dev server
+    //(vite.config.js). the page then reloads
     saveToScene(pathtracer, sceneParams, btn){
         let scene = this.sceneName();
         if(!scene){ this.flash(btn, 'No scene?'); return; }
@@ -404,7 +382,7 @@ class UI{
         );
     }
 
-    //trigger a browser download of the regenerated settings.js (offline fallback)
+    //download the settings as a file
     downloadSettings(pathtracer, sceneParams){
         let contents = this.settingsText(pathtracer, sceneParams);
         let file = new File([contents], 'settingsNew.js', {type: 'javascript'});

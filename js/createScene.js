@@ -15,20 +15,18 @@ import buildTraceShader from "./shaderData/buildTraceShader.js";
 //-------------------------------------------------
 // createScene
 //-------------------------------------------------
-// The shared entry point for every scene. A scene's main.js is a five-line
-// stub: it hands its description and settings to the generator and passes the
-// result straight here.
+// where every scene starts. a scene's main.js hands its description and
+// settings to the generator and passes the result here:
 //
 //     createScene(emit(description, settings))      // -> { scene, settings }
 //
-// scene is the generated GLSL chunk (js/scenegen); settings is the scene's
-// settings.js merged with what the generator derived: { uiParams, location,
-// params, sky?, march?, defines?, aspect? } — params being the scene's knobs,
-// each declaration from scene.js carrying its saved value.
+// scene is the scene's generated GLSL (js/scenegen). settings is its
+// settings.js plus what the generator worked out: { uiParams, location,
+// params, sky?, march?, defines?, aspect? }, where params are the scene's
+// knobs, each with its saved value.
 
 
-//errors outside the shader (a scene the generator rejects, a JS bug) go to the
-//on-screen overlay too. Installed on import, before main.js calls emit().
+//show any error on screen (gui/ErrorOverlay.js)
 watchErrors();
 
 //resolves after the browser has painted the next frame
@@ -37,25 +35,23 @@ const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => req
 
 async function createScene({scene, settings}){
 
-    //stats readout (fps): a minimal always-on overlay pinned to the upper-right
-    //corner (see .fps-meter in gui.css). Updated once per frame by stats.end().
+    //the frame rate, in the upper right corner
     let stats = new FpsMeter();
     document.body.append(stats.dom);
 
-    //build the tracer shader around this scene's generated chunk
+    //the three shaders
     let shaders = {
         tracer: buildTraceShader(scene, settings),
         accumulate: accShaderData,
         display: displayShaderData,
     };
 
-    //initial resolution: settings.aspect (width/height) fits the largest box
-    //of that ratio inside the window; omitted -> fill the window. Aspect is
-    //also editable live in the Render panel.
+    //the starting size: the largest box of settings.aspect (width/height)
+    //that fits the window, or the whole window
     let res = fitAspect(settings.aspect);
 
-    //compiling the tracer can take a few seconds (big scenes, some GPUs) and
-    //blocks the page while it runs: put a notice up and let it paint first
+    //compiling the tracer can take a few seconds and freezes the page:
+    //put a notice up first
     let notice = el('div', 'pt-notice', 'Compiling shader…');
     document.body.append(notice);
     await nextPaint();
@@ -65,8 +61,8 @@ async function createScene({scene, settings}){
     let ui = new UI(pathtracer);
     notice.remove();
 
-    //keep the canvas fitted to the window. Debounced: resize fires continuously
-    //while a window edge is dragged, and each re-fit restarts the render.
+    //keep the canvas fitted to the window, once the window stops changing
+    //size (each fit restarts the render)
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);

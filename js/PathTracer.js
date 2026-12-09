@@ -6,8 +6,8 @@ import {makeSkyTexture} from "./sky.js";
 import BigRender from "./BigRender.js";
 
 
-//while the camera is moving the live view traces at (at most) this fraction of
-//the canvas, and returns to its chosen scale this long after the last move
+//with "preview while moving" on, the view traces at this fraction of its size
+//while the camera moves, and goes back this long after it stops
 const MOTION_SCALE    = 0.25;
 const MOTION_SETTLE_MS = 250;
 
@@ -22,42 +22,36 @@ class PathTracer{
         this.autoSave = false;
         this.autoSaveSPP = 100000;
 
-        //live-view render scale (Render tab: Full/Half/Quarter). Lives here, not
-        //in the UI, so that resize() — including the one that ends a big render —
-        //keeps it.
+        //how much of the canvas is traced (Render tab: Full/Half/Quarter)
         this.viewScale = 1;
 
-        //the canvas's width/height ratio (null = fill the window): the Render
-        //tab's Aspect, kept so a window resize can re-fit to it
+        //the canvas's width/height (null = fill the window): the Render tab's Aspect
         this.aspect = settings.aspect ?? null;
 
-        //fast preview while moving: trace at MOTION_SCALE while the camera moves,
-        //back to viewScale once it settles (see noteMotion / _settleMotion).
-        //OFF unless the scene's settings ask for it (previewWhileMoving: true) —
-        //the resolution drop is distracting; the Render tab can toggle it live.
+        //preview while moving (see noteMotion / _settleMotion). off unless the
+        //scene's settings turn it on; the Render tab has the toggle
         this.previewWhileMoving = settings.previewWhileMoving ?? false;
         this.moving = false;
         this.lastMotion = 0;
 
-        //hold the live view: paused, or finished at stopAt samples (0 = never).
-        //The last image stays up; a big render is never held.
+        //the view can be held: paused, or done at stopAt samples (0 = never).
+        //the last image stays up
         this.paused = false;
         this.stopAt = 0;
-        //a size change that arrived during a hold, waiting for it to end (see _applyScale)
+        //a change of size that came during a hold, waiting for it to end
         this.scalePending = false;
 
-        //wall-clock of the previous frame, for frame-rate-independent flying
+        //when the last frame was, so flying goes by seconds and not by frames
         this.lastFrameTime = performance.now();
 
         //true while a big render (BigRender.js) is in progress: locks the inputs
         //that would restart it (camera keys, mouse, the panel's knobs)
         this.rendering = false;
 
-        //raw WebGL2 canvas + context. preserveDrawingBuffer keeps toDataURL
-        //working for saveImage; float render targets need EXT_color_buffer_float.
+        //the canvas and its WebGL2 context. preserveDrawingBuffer lets the
+        //image be saved; the float buffers need EXT_color_buffer_float.
+        //(no antialias or depth: every pass draws one full-screen triangle)
         this.canvas = document.createElement('canvas');
-        //(no antialias / depth: every pass is one full-screen triangle, so
-        //they would change no pixel and only cost memory)
         this.gl = this.canvas.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false, depth: false});
         if(!this.gl || !this.gl.getExtension('EXT_color_buffer_float')){
             const msg = !this.gl
@@ -77,14 +71,13 @@ class PathTracer{
         //the control system
         this.controls = new KeyControls(this.settings.location);
 
-        //the shaders
-        //(render targets: the tracer's output is only read by accumulate -> 1;
-        //accumulate reads its own last frame -> 2; display draws to the screen -> 0.
-        //each is the size of the image in floats, which adds up in a big render)
+        //the three shaders, and how many buffers each needs: the tracer's
+        //output is read by accumulate (1); accumulate reads its own last
+        //frame (2); display draws to the screen (0)
         this.tracer = new ComputeShader(shaders.tracer, this.gl, res, 1);
         this.accumulate = new ComputeShader(shaders.accumulate, this.gl, res, 2);
         this.display = new ComputeShader(shaders.display, this.gl, res, 0);
-        //display-time knobs (exposure): their starting values
+        //the display shader's knobs (exposure) start at their saved values
         for(let [name, u] of Object.entries(shaders.tracer.displayUniforms ?? {})){
             this.display.updateUniforms({[name]: u.value});
         }
@@ -98,12 +91,11 @@ class PathTracer{
         //rendering one image larger than the window (BigRender.js)
         this.bigRender = new BigRender(this);
 
-        //mouse orbit (adapted from the PathTracerGLSL repo): drag orbits the
-        //look-point, pinch dollies. Writes the same position/facing the keyboard
-        //uses, so the two compose. Suspended during a big render (the lock).
-        //the shader shifts every camera by the legacy CAMERA_OFFSET
-        //(glsl/tracer/rays/camera.glsl); subtract it here so the orbit
-        //pivot's VISUAL location is the scene target (the origin by default)
+        //mouse orbit: drag turns the camera about a point, pinch moves it in
+        //and out. it moves the same position and facing the keyboard does.
+        //the shader shifts every camera by CAMERA_OFFSET
+        //(glsl/tracer/rays/camera.glsl), so the point is shifted back by it
+        //here: the camera then turns about the scene's origin as you see it
         const CAMERA_OFFSET = [-2, 0, 6];
         const target = (this.settings.target ?? [0, 0, 0]).map((t, i) => t - CAMERA_OFFSET[i]);
 
@@ -115,7 +107,7 @@ class PathTracer{
         });
     }
 
-    //set the canvas backing-store size and its on-screen (CSS) size to match
+    //set the canvas's size in pixels, and on screen to match
     _setCanvasSize(res){
         this.canvas.width  = res.x;
         this.canvas.height = res.y;
@@ -123,12 +115,12 @@ class PathTracer{
         this.canvas.style.height = res.y + 'px';
     }
 
-    //samples accumulated so far (the tracer's frame counter)
+    //samples so far
     get frameCount(){
         return this.tracer.material.uniforms.frameNumber.value;
     }
 
-    //the camera pose changed (keys or mouse): push it and start the average over
+    //the camera moved (keys or mouse): tell the shader and start over
     cameraMoved(){
         this.tracer.updateUniforms({
             facing: this.controls.facing,
@@ -138,11 +130,10 @@ class PathTracer{
         this.noteMotion();
     }
 
-    //per-frame input: fly on held keys (distance per SECOND, so heavy scenes
-    //don't fly slower), and let the motion preview settle once movement stops
+    //each frame: fly by the keys that are held, for the time since last frame
     handleInput(){
         let now = performance.now();
-        //capped, so one slow frame (a shader compile, a hitch) can't fling the camera
+        //(capped, so one slow frame cannot fling the camera)
         let dt = Math.min((now - this.lastFrameTime) / 1000, 0.1);
         this.lastFrameTime = now;
 
@@ -153,13 +144,13 @@ class PathTracer{
         this._settleMotion(now);
     }
 
-    //advance the frame counters (one more sample per pixel)
+    //one more sample
     tick(){
         this.tracer.material.uniforms.frameNumber.value +=1.;
         this.accumulate.material.uniforms.frameNumber.value += 1.;
     }
 
-    //is the live view on hold (paused, or done at stopAt samples)?
+    //is the view on hold (paused, or done at stopAt samples)? never during a big render
     get holding(){
         if(this.rendering) return false;
         return this.paused || (this.stopAt > 0 && this.frameCount >= this.stopAt);
@@ -170,13 +161,12 @@ class PathTracer{
 
         this.handleInput();
 
-        //on hold: nothing new to trace, but redraw the last average (so display-
-        //time knobs like exposure still apply)
+        //on hold: nothing new to trace, but redraw, so exposure still works
         if(this.holding){
             this.display.renderToScreen();
             return;
         }
-        //the hold just ended with a size change still waiting: apply it, from scratch
+        //a hold just ended with a change of size waiting: apply it and start over
         if(this.scalePending){
             this._applyScale();
             this.reset();
@@ -213,10 +203,8 @@ class PathTracer{
     }
 
 
-    //download the canvas as <label>.png (default: spp + timestamp). Returns a
-    //promise of the PNG blob. toBlob snapshots the canvas now and encodes off the
-    //main thread — unlike toDataURL, which blocks and builds a huge string for
-    //a big render.
+    //download the canvas as <label>.png (default: the sample count and the
+    //time). returns a promise of the PNG
     saveImage(label){
 
         let name = label;
@@ -239,7 +227,7 @@ class PathTracer{
     }
 
 
-    //res is the canvas size (the traced size follows from it: see _applyScale)
+    //res is the canvas size; the traced size follows from it (_applyScale)
     resize(res){
         this.size = res;
         this._setCanvasSize(res);
@@ -247,16 +235,12 @@ class PathTracer{
         this._applyScale();
     }
 
-    //size the tracer + accumulation for the current canvas. The live view may
-    //trace at a fraction of it — the Render tab's Scale, or MOTION_SCALE while
-    //the camera moves — and the display stretches it up; a big render never does.
+    //size the tracer and accumulate buffers for the canvas. the view may trace
+    //at a fraction of it (the Render tab's Scale, or MOTION_SCALE while the
+    //camera moves) and the display stretches it up. a big render never does.
     _applyScale(){
-        //ON HOLD (paused, or stopped at N) the finished average is what is on
-        //screen, and resizing the targets clears it: a paused view went black on
-        //a window resize or a Scale/Aspect change. So leave them alone — the
-        //display stretches the old average over the new canvas — and let newFrame
-        //apply the size when the hold ends. Never deferred during a big render
-        //(rendering is set before its resize): it must trace at its own size.
+        //on hold, the finished image is what is on screen, and resizing the
+        //buffers would clear it. so wait: newFrame resizes when the hold ends
         if(this.holding && !this.rendering){
             this.scalePending = true;
             return;
@@ -283,10 +267,8 @@ class PathTracer{
         this.fitToWindow();
     }
 
-    //fit the canvas to the window at the current aspect (window resize, Aspect,
-    //end of a big render). Not during a big render: it has its own size.
-    //A fit that changes nothing (a resize event that kept the size) keeps the
-    //render going.
+    //fit the canvas to the window at the current aspect. not during a big
+    //render, which has its own size. if nothing changes, the render keeps going
     fitToWindow(){
         if(this.rendering) return;
         let res = fitAspect(this.aspect);
@@ -295,7 +277,7 @@ class PathTracer{
         this.reset();
     }
 
-    //the camera just moved: drop to the motion preview scale (if enabled)
+    //the camera just moved: drop to the preview scale, if that is turned on
     noteMotion(){
         this.lastMotion = performance.now();
         if(this.previewWhileMoving && !this.moving && !this.rendering){
@@ -304,7 +286,7 @@ class PathTracer{
         }
     }
 
-    //back to the full view scale once the camera has been still for a moment
+    //back to the chosen scale once the camera has been still for a moment
     _settleMotion(now){
         if(this.moving && now - this.lastMotion > MOTION_SETTLE_MS){
             this.moving = false;
@@ -329,7 +311,7 @@ function downloadBlob(blob, filename){
     link.download = filename;
     link.href = url;
     link.click();
-    //revoking straight away can cancel the download in some browsers
+    //(letting go of the url at once can cancel the download)
     setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 

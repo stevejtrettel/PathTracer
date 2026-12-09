@@ -5,28 +5,22 @@ import {isTypingTarget} from "./gui/widgets.js";
 class KeyControls{
     constructor(location) {
 
-        //execute update when a key is pressed automatically!
         document.addEventListener('keydown', e => this.down(e));
         document.addEventListener('keyup', e => this.up(e));
-        //if the window loses focus mid-press the keyup never arrives: let go of
-        //everything, or the camera keeps flying (and resetting) on its own
+        //if the window loses focus, let go of every key
         window.addEventListener('blur', () => this.releaseAll());
 
-        //rates per SECOND (update() scales by the frame time), so a heavy scene
-        //flies as fast as a light one. These are the old per-frame steps (0.03
-        //and 0.007) at 60 fps.
+        //speeds are per second, so a slow scene flies as fast as a quick one
         this.translateSpeed = 1.8;    //units per second
-        this.rotateSpeed = 0.42;      //radians per second; independent of fly speed
+        this.rotateSpeed = 0.42;      //radians per second
 
-        //fly speed: a live multiplier on the TRANSLATE rate only (set from the
-        //Camera tab), plus a hold-Shift boost for coarse repositioning. Rotation
-        //is deliberately left out — turning is scale-independent, so it stays a
-        //fixed rate.
+        //the Camera tab's Speed, and the boost while Shift is held.
+        //these change how fast it moves, not how fast it turns
         this.speed = 1;
         this.boostFactor = 5;
         this.boosted = false;
 
-        //translate bindings: `action` is a unit direction (local camera frame)
+        //the keys that move: `action` is the direction, as the camera sees it
         this.translate = {
              right:    { code: "ArrowRight", pressed: false, action: new Vector3( 1, 0, 0) },
              left:     { code: "ArrowLeft",  pressed: false, action: new Vector3(-1, 0, 0) },
@@ -36,7 +30,7 @@ class KeyControls{
              backward: { code: "ArrowDown",  pressed: false, action: new Vector3( 0, 0, 1) },
         };
 
-        //rotate bindings: `axis` is the local rotation axis (angle applied in update)
+        //the keys that turn: `axis` is the axis, as the camera sees it
         this.rotate = {
             right:           { code: "KeyD", pressed: false, axis: new Vector3(0,-1, 0) },
             left:            { code: "KeyA", pressed: false, axis: new Vector3(0, 1, 0) },
@@ -46,7 +40,7 @@ class KeyControls{
             counterclockwise: { code: "KeyQ", pressed: false, axis: new Vector3(0, 0,-1) },
         }
 
-        //set the original position and facing from the settings file
+        //start at the position and facing in the settings file
         this.position = new Vector3(location.position[0], location.position[1], location.position[2]);
         this.facing = new Matrix3().set(
             location.facing[0],location.facing[1],location.facing[2],
@@ -58,14 +52,10 @@ class KeyControls{
 
     down(event){
 
-        //arrow keys in a number field step its value: don't also fly the camera
-        //(same rule the UI's X / H shortcuts use)
+        //not while typing in a field
         if(isTypingTarget(event.target)) return;
 
-        //a ⌘/Ctrl chord is a browser or app shortcut (⌘A, ⌘E, ⌘↑), not flying.
-        //It matters on macOS in particular: no keyup arrives for a key released
-        //while ⌘ is held, so a camera key pressed inside the chord stuck on and
-        //the camera kept turning (and resetting) on its own.
+        //not with ⌘ or Ctrl held: that is a shortcut, not flying
         if(event.metaKey || event.ctrlKey) return;
 
         if(event.code === "ShiftLeft" || event.code === "ShiftRight") this.boosted = true;
@@ -84,8 +74,8 @@ class KeyControls{
 
     up(event){
 
-        //(the macOS rule above, other half: a key already held when ⌘ went down
-        //also gets no keyup while ⌘ is held, so letting go of ⌘ lets go of all)
+        //letting go of ⌘ lets go of every key (macOS sends no keyup for a
+        //key released while ⌘ is held)
         if(event.key === "Meta"){ this.releaseAll(); return; }
 
         if(event.code === "ShiftLeft" || event.code === "ShiftRight") this.boosted = false;
@@ -122,8 +112,7 @@ class KeyControls{
     //move for dt seconds of the held keys
     update(dt){
 
-        //fly speed scales translation only (× slider × Shift boost); rotation
-        //keeps its fixed rate so turning doesn't get faster with move speed
+        //the speed slider and Shift change moving, not turning
         let mult = this.speed * (this.boosted ? this.boostFactor : 1);
 
         for(const dir in this.translate){
@@ -142,7 +131,7 @@ class KeyControls{
                 rotated = true;
             }
         }
-        //many small rotations drift off a rotation matrix: snap back (see Matrix3)
+        //many small turns drift away from a true rotation: put it back
         if(rotated){ this.facing.orthonormalize(); }
 
     }
