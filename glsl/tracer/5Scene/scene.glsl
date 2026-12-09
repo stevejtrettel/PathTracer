@@ -12,7 +12,6 @@
 //     Medium   mediumOf  ( int id, vec3 p );              medium only (ID_NONE = air)
 //     bool     isSheet   ( int id );                      no interior (see below)
 //
-//     void  buildScene();
 //     float sdf_Scene  ( Vector tv );     the marched union (bound-accelerated)
 //     float trace_Scene( Vector tv );     analytic surfaces only
 //

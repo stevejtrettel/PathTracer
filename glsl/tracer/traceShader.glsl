@@ -43,9 +43,6 @@ vec3 newFrame(vec2 fragCoord ){
     //their RGB and only refraction separates colours.
     if(spectral){ path.light = spectralWeight(waveLength); }
 
-    //build the scene
-    buildScene();
-
     //which medium the camera is standing in. Not always air: a camera inside a
     //glass object should have its first segment billed to that glass.
     path.region = regionAt(path.tv.pos);

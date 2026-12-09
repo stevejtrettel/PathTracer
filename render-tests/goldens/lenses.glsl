@@ -577,8 +577,6 @@ Medium mediumOf(int id, vec3 p){
 // the entry points
 //---------------------------------------------------------------------
 
-void buildScene(){}
-
 //nothing marches: every surface here has a closed-form intersection
 float sdf_Scene(Vector tv){
     return maxDist;

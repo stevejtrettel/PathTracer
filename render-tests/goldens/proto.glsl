@@ -364,8 +364,6 @@ Medium mediumOf(int id, vec3 p){
 // the entry points
 //---------------------------------------------------------------------
 
-void buildScene(){}
-
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;

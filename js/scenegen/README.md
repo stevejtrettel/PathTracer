@@ -52,16 +52,15 @@ the reverse.
 
 ```
 npm run gen <scene>                  print the emitted chunk
-npm run gen <scene> -- --check       comment-stripped code equality vs src/scene.glsl
 npm run gen -- --catalogue           what the shape parser believes
-npm run gen -- --materials           what the material parser believes
+npm run gen -- --materials           the material model: the fields a material can set
 npm run gen -- --goldens             byte-compare every scene vs render-tests/goldens/
 npm run gen -- --goldens --write     re-bake the goldens (deliberately, after eyeballing)
 ```
 
 The hand-written `scene.glsl` references served as the emitter's targets
 during the migration and were deleted once every scene converted (git history
-keeps them; `--check` still works for any scene that has one). The regression
+keeps them). The regression
 gate for emitter changes is the committed goldens: `--goldens` byte-compares
 every scene's chunk, and an intended output change is re-baked with `--write`
 so its full blast radius shows up as a git diff.

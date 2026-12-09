@@ -116,7 +116,6 @@ makes something a sheet is `isSheet()`, not the shape of its sdf.
 ### 2.5 Entry points
 
 ```glsl
-void  buildScene();
 float sdf_Scene  (Vector tv);   //the MARCHED union, bound-accelerated
 float trace_Scene(Vector tv);   //analytic surfaces only
 ```
@@ -147,8 +146,8 @@ per-scene classification logic; that was the point of the rewrite.
 
 During the migration, hand-written scene files normalized to these conventions
 were the emitter's verification targets, gated by comment-stripped code
-equality (`npm run gen <scene> -- --check`). With every scene converted the
-references were deleted (git history keeps them); the gate for emitter changes
+equality (a `--check` mode of `gen.mjs`). With every scene converted the
+references and that mode were deleted (git history keeps them); the gate for emitter changes
 is now the committed goldens (`npm run gen -- --goldens` byte-compares every
 scene's chunk against `render-tests/goldens/`; an intended output change is
 re-baked with `--write` so its full blast radius is a git diff).
