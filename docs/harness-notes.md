@@ -69,7 +69,7 @@ file. The same kind of notes for the shader are in
 - The drag and pinch directions were chosen by eye; the lines to flip are
   marked.
 
-## UI.js
+## saveSettings.js
 
 - **Saving keeps `sky`, `aspect` and `defines` as the file had them.** The
   rewritten file once dropped them, and a scene lost its sky on Save. They are
@@ -77,6 +77,11 @@ file. The same kind of notes for the shader are in
   in: writing back a switch the generator had worked out froze it into the
   file after the scene stopped needing it, and the shader then failed to
   compile.
+- The camera's part of the file is still written by `KeyControls.printLocation`.
+  Moving it here is waiting on the controls overhaul (`ROADMAP.md`).
+
+## UI.js
+
 - **During a big render the panel is locked twice over.** The stylesheet
   blocks the mouse; a check in every knob's handler blocks the keyboard.
 - The Quarter scale is what used to be a separate "preview" toggle.
