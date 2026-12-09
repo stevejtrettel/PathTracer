@@ -11,7 +11,7 @@
 // Each case was a real bug — the comment says what used to happen.
 //-------------------------------------------------
 
-import {scene, object, group, lib, knob, glsl, clip, material, choose, variety, varieties,
+import {scene, object, group, sheet, lib, knob, glsl, clip, material, choose, variety, varieties,
         round, shell, displace, carve} from '../../js/scenegen/index.js';
 import {matte, glass, fbm2Height} from '../../js/presets/index.js';
 
@@ -81,6 +81,23 @@ export default [
         sdf: glsl`core = length(q) - 0.5; rind = max(length(q) - 1.0, -core);`,
         regions: {core: {material: graded()}, rind: {material: clay()}}})]}),
      check: (c) => has(c, 'indexField_core(p - G_P)') ?? (c.includes('CORE_P') ? 'references CORE_P' : null)},
+    //---- a sheet face is a material like any other ------------------------
+    //a face used to take a bundle or one glsl`` EXPRESSION, and refused choose()
+    {name: 'sheet faces: a choice and a hand-written body', build: () => scene({objects: [sheet('film', {
+        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
+        front: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], clay()),
+        back:  glsl`
+            Material m = defaultMaterial();
+            m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));
+            return m;
+        `})]}),
+     check: (c) => has(c, 'Material material_film(vec3 p, inout Vector n, bool front){\n    if(front){\n        vec3 q = p - FILM_P;\n        if(q.y > 0.0){')
+        ?? has(c, '    }\n    vec3 q = p - FILM_P;\n    Material m = defaultMaterial();\n    m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));\n    return m;\n}')},
+    {name: 'a sheet face with an interior', build: () => scene({objects: [sheet('film', {
+        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
+        front: choose([glsl`q.y > 0.0`, glass({absorb: [0.1, 0.1, 0.1], ior: 1.5})], clay()), back: clay()})]}),
+     throws: /a sheet face has no interior/},
+
     //---- a transformed group ----------------------------------------------
     //rotate/scale on a group mean what they mean on an object: one toLocal_,
     //read by the body and by every region's material; a scale multiplies each
