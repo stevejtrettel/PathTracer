@@ -64,12 +64,13 @@ GLSL files are imported into JS as strings by `vite-plugin-glsl`, which also res
 
 ### The trace shader
 
-Assembled by `js/shaderData/buildTraceShader.js` as a concatenation of three chunks:
+`glsl/tracer/tracer.glsl` is the whole shader, top to bottom: a list of `#include`s in
+the order they are joined. Two of its lines are filled in by
+`js/shaderData/buildTraceShader.js` when the shader is built:
 
 ```
-glsl/tracer/setupShader.glsl      (engine: math, random, camera, materials, shape vocabulary)
-  + the scene chunk, GENERATED from the scene's src/scene.js description
-glsl/tracer/traceShader.glsl      (engine: scene assembly, bounce loop, main())
+#pragma generated     the marching constants and a uniform for every knob
+#pragma scene         the scene chunk, GENERATED from the scene's src/scene.js description
 ```
 
 The middle chunk is emitted by the scene generator (`js/scenegen/`) from a declarative

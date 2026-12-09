@@ -83,7 +83,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Knob names are globals** in the assembled shader — avoid collisions with engine
   symbols (`scatter`, `light`, `roughness`...). `checkReserved` throws at declaration
   time for the known engine names.
-- **render-test:** `vite-plugin-glsl` caches the inlined `setupShader`, so editing an
+- **render-test:** `vite-plugin-glsl` caches the inlined `tracer.glsl`, so editing an
   *included* `.glsl` without touching the parent serves a stale shader —
   `rm -rf node_modules/.vite` first. Kill stray dev servers (a squatter on :5173
   makes render-test screenshot the wrong app). Spectral/small-light scenes (e.g.

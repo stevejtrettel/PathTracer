@@ -58,7 +58,7 @@ float randomFloat(){
 const uint LD_JITTER     = 0u;   //sub-pixel jitter (camera.glsl)
 const uint LD_APERTURE   = 1u;   //lens sample (camera.glsl)
 const uint LD_BOUNCE_DIR = 2u;   //first-bounce diffuse direction (scatter.glsl)
-const uint LD_BOUNCE_EVT = 3u;   //first-bounce event choice + wavelength (scatter.glsl, traceShader.glsl)
+const uint LD_BOUNCE_EVT = 3u;   //first-bounce event choice + wavelength (scatter.glsl, main.glsl)
 
 uint reverseBits(uint x){
     x = ((x & 0xaaaaaaaau) >> 1u) | ((x & 0x55555555u) << 1u);

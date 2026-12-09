@@ -4,8 +4,8 @@
 
 import {Matrix3, Vector3} from "../math/index.js";
 
-import setupShaderChunk from "../../glsl/tracer/setupShader.glsl"
-import traceShaderChunk from "../../glsl/tracer/traceShader.glsl"
+//the whole tracer, in order, with two lines left for us to fill in
+import tracerSource from "../../glsl/tracer/tracer.glsl"
 
 import {knobUniformDecls, knobUniforms, withValues} from "./knobs.js";
 import {engineKnobs} from "./engineKnobs.js";
@@ -99,11 +99,19 @@ function marchBlock(march = {}){
 }
 
 
+//put `text` where the tracer has the line `#pragma <name>` (glsl/tracer/tracer.glsl)
+function fillIn(shader, name, text){
+    const line = `#pragma ${name}`;
+    if(shader.split(line).length !== 2){
+        throw new Error(`buildTraceShader: tracer.glsl must have exactly one '${line}' line`);
+    }
+    return shader.replace(line, () => text);
+}
+
+
 let buildTraceShader= function(sceneData, settings){
 
-    //newline separators are load-bearing: the glsl plugin can drop a chunk's
-    //trailing newline, and a preprocessor directive glued to the previous
-    //chunk's last line ("}#define SCENE_…") is a compile error.
+    //the scene's code, each piece on its own lines
     let sceneShaderChunk = '\n';
     for(let key in sceneData){
         sceneShaderChunk = sceneShaderChunk.concat(sceneData[key], '\n');
@@ -124,22 +132,20 @@ let buildTraceShader= function(sceneData, settings){
     let tracerKnobs  = allKnobs.filter(k => k.pass !== 'display');
     let displayKnobs = allKnobs.filter(k => k.pass === 'display');
 
-    //scene-injected compile-time switches: settings.defines = ['NAME', ...] each
-    //become a #define at the very TOP of the shader — above every tracer chunk —
-    //so gated engine code compiled BEFORE the scene chunk can see them. The scene-hook pattern (#ifndef SCENE_…
-    //in 6Trace) covers hooks AFTER the scene chunk; this covers the ones before.
+    //the scene's switches: settings.defines = ['NAME', ...] each become a
+    //#define at the very top, where all of the tracer can see them
     let defineList = settings.defines ?? [];
     let defineBlock = defineList.length
         ? `//--- scene defines ---\n` + defineList.map((d) => `#define ${d}`).join('\n') + `\n\n`
         : '';
 
-    //inject the uniform declarations at the TOP: camera knobs are used inside
-    //the setup chunk (camera.glsl), so they must be declared before it.
+    //the knob uniforms and the marching constants
     let knobDecls = `//--- generated uniforms (knobs) ---\n` + knobUniformDecls(tracerKnobs) + `\n`;
-    //marching constants first: the setup chunk already uses maxDist (analytic
-    //trace functions return it), so they must be declared above it
     let march = marchBlock(settings.march);
-    let tracerShader = defineBlock.concat(march).concat(knobDecls).concat(setupShaderChunk).concat(sceneShaderChunk).concat(traceShaderChunk);
+
+    //fill in the tracer's two lines
+    let tracerShader = fillIn(tracerSource, 'generated', defineBlock + march + knobDecls);
+    tracerShader     = fillIn(tracerShader, 'scene', sceneShaderChunk);
 
 
     let tracerUniforms = {

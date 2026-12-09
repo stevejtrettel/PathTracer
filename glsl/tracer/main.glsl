@@ -1,13 +1,3 @@
-
-//---------------------------------------------------------------------
-//INCLUDES
-//all the other code that runs this shader AFTER defining walls lights and objects
-//-----------------------------------------------------------------------
-
-#include 5Scene/scene.glsl
-#include 6Trace/_trace.glsl
-
-
 //---------------------------------------------------------------------
 //New Frame
 //this is the main function of the path tracer
