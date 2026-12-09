@@ -1,5 +1,5 @@
 import Panel from "./gui/Panel.js";
-import {el, control, toggle, button, numberField, select, section, collapsible, setEnabled, isTypingTarget} from "./gui/widgets.js";
+import {el, control, toggle, button, numberField, select, section, setEnabled, isTypingTarget} from "./gui/widgets.js";
 import {serializeValues, serializeUiParams, withValues, toUniformValue} from "./shaderData/knobs.js";
 import {cameraKnobs, renderKnobs, scratchKnobs, debugKnobs, engineKnobs} from "./shaderData/engineKnobs.js";
 
@@ -96,7 +96,7 @@ class UI{
         //Stop button for an in-progress HD render. Lives on the panel itself
         //(not a tab body), so the render lock — which greys the bodies — leaves
         //it clickable. Hidden unless rendering (CSS keys off the .rendering class).
-        const stopBtn = button('Stop Render', () => pathtracer.stopHDRender());
+        const stopBtn = button('Stop Render', () => pathtracer.bigRender.stop());
         stopBtn.classList.add('gui-stop');
         panel.panel.append(stopBtn);
 
@@ -250,11 +250,12 @@ class UI{
         exp.append(numberField('Every (spp)', pathtracer.autoSaveSPP,
             (v) => { pathtracer.autoSaveSPP = v; }));
 
-        //HD render: you set ONE dimension; the other is derived from the current
-        //view's aspect (so the output matches whatever you've framed on screen).
-        //planHD tiles it into a square grid, each tile saved as it finishes.
+        //HD render: one image larger than the window (js/BigRender.js). you set
+        //ONE dimension; the other follows the shape of the current view, so the
+        //output matches whatever you have framed on screen.
         exp.append(section('HD Render'));
-        let hd = { fix: 'w', size: window.innerWidth * 2, spp: 1000, maxTile: 4000, tile: 0 };
+        let hd = { fix: 'w', size: window.innerWidth * 2, spp: 1000 };
+        const big = pathtracer.bigRender;
 
         const fullSize = () => {
             let h = pathtracer.canvas.height || 1;
@@ -273,26 +274,24 @@ class UI{
         exp.append(numberField('Samples', hd.spp, (v) => hd.spp = v));
         exp.append(button('Start HD Render', () => {
             let s = fullSize();
-            pathtracer.startHDRender(s.w, s.h, hd.spp, {maxTile: hd.maxTile});
+            big.start(s.w, s.h, hd.spp);
         }));
 
-        //live progress / plan readout (derived full size + tiling)
+        //the size it will render at, or how far along it is
         const hdInfo = el('div', 'gui-pose');
         exp.append(hdInfo);
         const refreshHd = () => {
-            //lock the controls (grey the tab bodies) while an HD render runs, so
-            //touching a knob can't restart accumulation. Tabs/hamburger stay live.
+            //lock the controls (grey the tab bodies) while it runs, so touching
+            //a knob can't restart it. Tabs/hamburger stay live.
             panel.el.classList.toggle('rendering', pathtracer.rendering);
-            let progress = pathtracer.hdProgress();
+            let progress = big.progress();
             if(progress){
-                let pr = pathtracer.tracer.material.uniforms.panelToRender.value;
-                let fn = Math.floor(pathtracer.frameCount);
                 let eta = progress.eta === null ? '' : ` · ${fmtDuration(progress.eta)} left`;
-                hdInfo.textContent = `tile ${pr + 1}/${pathtracer.hd.N} · ${fn}/${pathtracer.hd.spp} spp${eta}`;
+                hdInfo.textContent = `${big.job.w}×${big.job.h} · ${progress.done}/${progress.total} spp${eta}`;
             } else {
-                let s = fullSize();
-                let p = pathtracer.planHD(s.w, s.h, hd.maxTile);
-                hdInfo.textContent = `${s.w}×${s.h} · ${p.root}×${p.root} · ${p.tileW}×${p.tileH} tiles`;
+                let want = fullSize();
+                let s = big.size(want.w, want.h);
+                hdInfo.textContent = `${s.w}×${s.h}` + (s.clamped ? ` (the largest this graphics card allows)` : '');
             }
         };
 
@@ -304,15 +303,6 @@ class UI{
             requestAnimationFrame(refreshUI);
         };
         refreshUI();
-
-        const adv = collapsible('Advanced');
-        exp.append(adv);
-        adv.body.append(numberField('Max Tile', hd.maxTile, (v) => hd.maxTile = v));
-        adv.body.append(numberField('Tile #',   hd.tile,    (v) => hd.tile = v));
-        adv.body.append(button('Re-render Tile', () => {
-            let s = fullSize();
-            pathtracer.startHDRender(s.w, s.h, hd.spp, {maxTile: hd.maxTile, tile: hd.tile});
-        }));
 
         //--- Help: static keybinding map ---
         const help = panel.tab('Help');

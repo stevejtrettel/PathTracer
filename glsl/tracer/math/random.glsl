@@ -25,10 +25,9 @@ uint pcgHash(uint v){
 }
 
 
-//set up this pixel's randomness for this frame.
-//tile is the tile of an HD render (0 otherwise), so tiles do not repeat each other
-void initRandom(vec2 fCoord, float frame, uint tile){
-    uint pixelHash = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y) + pcgHash(tile)));
+//set up this pixel's randomness for this frame
+void initRandom(vec2 fCoord, float frame){
+    uint pixelHash = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y)));
     seed = pcgHash(pixelHash ^ pcgHash(uint(frame) + 0x632be5abu));
 }
 

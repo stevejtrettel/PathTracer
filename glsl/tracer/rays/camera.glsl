@@ -13,8 +13,8 @@
 // across the width and y in [-1/aspect, 1/aspect] (square pixels).
 //
 // The camera TYPE is lens.model; changing it touches neither film nor pose, so
-// anti-aliasing and HD tiles (film) and keyboard, mouse and Save to Scene
-// (pose) work the same for every model.
+// anti-aliasing (film) and keyboard, mouse and Save to Scene (pose) work the
+// same for every model.
 //-------------------------------------------------
 
 
@@ -27,9 +27,6 @@ const vec3 CAMERA_OFFSET = vec3(-2., 0., 6.);
 
 struct Film {
     vec2  resolution;   //in pixels
-    bool  tiled;        //an HD render in tiles?
-    float tiles;        //how many (a perfect square)
-    float tile;         //which one this frame renders
 };
 
 struct Lens {
@@ -55,7 +52,7 @@ struct Camera {
 //where a ray would be aimed at its own starting point
 Camera buildCamFromUniforms(){
     return Camera(
-        Film(iResolution.xy, renderPanel, numPanels, panelToRender),
+        Film(iResolution.xy),
         Lens(lens, fov, aperture, max(focalLength, 1e-4)),
         Pose(location + CAMERA_OFFSET, facing)
     );
@@ -67,26 +64,9 @@ Camera buildCamFromUniforms(){
 // FILM — which point of the image a sample lands on
 //-------------------------------------------------
 
-//an HD render's tile: the tiles form a grid of sqrt(tiles) x sqrt(tiles), each
-//rendered at the full resolution; this maps the tile's pixel to its place in
-//the whole image. the row and column are worked out with rounding, and must
-//agree with PathTracer.newFrame's row = floor(pr/root), col = pr % root.
-vec2 tilePixel(Film film, vec2 pixel){
-    if(film.tile >= film.tiles){ return pixel; }   //no valid tile chosen
-
-    float resize = floor(sqrt(film.tiles) + 0.5);
-    float row    = floor((film.tile + 0.5)/resize);
-    float column = film.tile - resize*row;
-
-    return pixel/resize + vec2(row, column)*film.resolution/resize;
-}
-
-//pixel (+ jitter, in pixels) -> image point. the jitter goes on before the
-//tile mapping, so it stays one pixel wide in an HD tile.
+//pixel (+ jitter, in pixels) -> image point
 vec2 filmPoint(Film film, vec2 pixel, vec2 jitter){
     pixel += jitter;
-    if(film.tiled){ pixel = tilePixel(film, pixel); }
-
     vec2 point = (pixel/film.resolution)*2.0 - 1.0;
     point.y /= film.resolution.x/film.resolution.y;   //square pixels
     return point;

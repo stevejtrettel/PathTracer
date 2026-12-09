@@ -10,8 +10,7 @@
 vec3 newFrame(vec2 fragCoord ){
 
     // initialize the random number seed from pixel and frame
-    //(and the tile number, in an HD render)
-    initRandom(fragCoord, frameNumber, renderPanel ? uint(panelToRender) + 1u : 0u);
+    initRandom(fragCoord, frameNumber);
 
     //this ray's wavelength: random when spectral is on, the middle one when off
     waveLength = spectral ? randomFloat() : 0.5;

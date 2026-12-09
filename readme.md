@@ -149,12 +149,11 @@ gallery entry.
   focus-peaking aid, speed, orbit, Copy Pose / Save to Scene / Download
   Settings), **Render** (preview scale, aspect, Aim at
   Lights, samples, Pause, Stop At N spp, Reset), **Export** (Save Image, Auto Save,
-  and tiled HD rendering with a Stop button and a time-left estimate for output
-  larger than the screen). The canvas re-fits when the window is resized.
-  HD tiles download as they finish, named `hd_<spp>spp_<N>x<N>_r<row>c<col>` (row
-  counted from the top, column from the left); when the whole grid is done the
-  stitched image downloads too, as `hd_<spp>spp_<W>x<H>.png` (if the browser can
-  hold a canvas that big — about 16k px a side).
+  and HD Render: one image larger than the screen, rendered to a set number of
+  samples, with a Stop button and a time-left estimate). The canvas re-fits when
+  the window is resized. An HD render downloads as `hd_<spp>spp_<W>x<H>.png` when
+  it is done. The whole image is held in memory at once, so about 4,000 pixels on
+  a side is comfortable.
 - An on-screen error box reports GLSL compile errors, and scene errors (a
   description the generator rejects), in-page during development.
 

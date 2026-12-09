@@ -14,10 +14,7 @@ Every camera has all three parts. A camera is one struct holding one of each:
 ```glsl
 struct Film {          //the image
     vec2  resolution;  //in pixels (iResolution.xy)
-    bool  tiled;       //an HD render in tiles?       (renderPanel)
-    float tiles;       //how many, a perfect square   (numPanels)
-    float tile;        //which one this frame renders (panelToRender)
-};
+};                     //(it also carried an HD render's tile until December 2026)
 
 struct Lens {          //the camera model
     int   model;       //LENS_PINHOLE | LENS_SPHERE_FOCUS | LENS_THIN | LENS_ORTHO
@@ -41,7 +38,7 @@ Each part has one function, which reads only that part:
 
 ```glsl
 //pixel (plus jitter) -> image point: x in [-1, 1] across the width,
-//y in [-1/aspect, 1/aspect]. Handles the HD-tile mapping.
+//y in [-1/aspect, 1/aspect].
 vec2   filmPoint(Film film, vec2 pixel, vec2 jitter);
 
 //image point (plus an aperture sample in [0,1)²) -> a ray in the CAMERA FRAME:
@@ -128,7 +125,7 @@ float focusError(Lens lens, vec3 point);
 - **Focus peaking** (the Camera tab's focus aid, debug view 8) calls
   `focusError` instead of comparing the distance along the ray with the focus
   distance itself (which is the sphere-focus rule only).
-- **Nothing else.** Anti-aliasing and HD tiles are `filmPoint`; keyboard, mouse
+- **Nothing else.** Anti-aliasing is `filmPoint`; keyboard, mouse
   and Save to Scene only move the pose. In orthographic, flying forward or
   pinch-zooming does not change the size of things; the fov slider zooms.
 
