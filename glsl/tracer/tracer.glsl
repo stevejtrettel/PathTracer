@@ -4,7 +4,7 @@
 //
 // two lines are filled in when the shader is built
 // (js/shaderData/buildTraceShader.js):
-//     #pragma generated     the marching constants and the knob uniforms
+//     #pragma generated     the knob uniforms, and the marching numbers a scene may set
 //     #pragma scene         the scene's own code, generated from its scene.js
 //
 // everything defined above a line can be used below it.
@@ -13,6 +13,7 @@
 #pragma generated
 
 #include uniforms.glsl
+#include constants.glsl
 
 
 //--- math: no rays yet ---------------------------------------------------
@@ -32,10 +33,10 @@
 #include interact/material.glsl
 #include interact/path.glsl
 #include interact/sky.glsl
-#include interact/aimLights.glsl
 #include interact/scatter.glsl
 #include interact/updatePath.glsl
 #include interact/roulette.glsl
+#include interact/aimLights.glsl
 
 //--- the shapes every scene gets (the rest come with the scene) ----------
 #include ../shapes/_vocabulary.glsl

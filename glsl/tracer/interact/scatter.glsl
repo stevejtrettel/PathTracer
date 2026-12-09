@@ -10,8 +10,7 @@
 // one: 0 is a mirror, 1 is matte.
 //
 // the chances are each event's share of the light, so the only thing the
-// path picks up here is a tint (updateFromSurface). the one exception is a
-// diffuse bounce aimed at a light (aimLights.glsl), which carries a weight.
+// path picks up here is a tint (updateFromSurface).
 //-------------------------------------------------
 
 
@@ -53,8 +52,7 @@ void scatter( inout Path path ){
 
     //---- pick one -----------------------------------------------------------
     float random = randomFloat();
-    vec2 dirSample = randomVec2();
-    Vector diffuseDir=vNormalize(add(normal, Vector(path.tv.pos, unitVec3From(dirSample))));
+    Vector diffuseDir=vNormalize(add(normal, randomVector(path.tv.pos)));
     Vector newDir;
 
     if(random < probSpecular){
@@ -95,8 +93,7 @@ void scatter( inout Path path ){
         path.region=path.dat.frontID;
         path.subSurface=false;
 
-        //the random direction, or one aimed at a light
-        newDir=aimDiffuse(path, normal, diffuseDir, dirSample);
+        newDir=diffuseDir;
 
     }
 

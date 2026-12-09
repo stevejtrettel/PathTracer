@@ -69,7 +69,7 @@ the order they are joined. Two of its lines are filled in by
 `js/shaderData/buildTraceShader.js` when the shader is built:
 
 ```
-#pragma generated     the marching constants and a uniform for every knob
+#pragma generated     the marching numbers a scene may set, and a uniform for every knob
 #pragma scene         the scene chunk, GENERATED from the scene's src/scene.js description
 ```
 

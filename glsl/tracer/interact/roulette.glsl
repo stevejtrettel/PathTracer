@@ -11,8 +11,7 @@ void roulette(inout Path path, float scale){
 
     // scale (0,1] lowers the chance of survival further (pathTrace uses it
     // past maxBounces). the chance is never more than 1.
-    // rrWeight is the weight from aiming at a light, which is left out.
-    float p = scale * min(LInf_Norm(path.light) / path.rrWeight, 1.);
+    float p = scale * min(LInf_Norm(path.light), 1.);
     if (randomFloat() > p){
         path.keepGoing = false;
     }

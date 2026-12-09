@@ -1,5 +1,9 @@
 
-//Uniforms for the tracer
+//=============================================
+// BUILD THE TRACE SHADER
+// from a scene's generated code and its settings:
+//   - the shader text: glsl/tracer/tracer.glsl with its two lines filled in
+//   - the uniforms it starts with
 //=============================================
 
 import {Matrix3, Vector3} from "../math/index.js";
@@ -11,16 +15,16 @@ import {knobUniformDecls, knobUniforms, withValues} from "./knobs.js";
 import {engineKnobs} from "./engineKnobs.js";
 
 
-//the sky a ray sees when it escapes, from settings.sky (default: a dark
-//neutral solid — scenes opt into an image sky explicitly, see scenes/skyDemo):
+//the sky a ray sees when it leaves the scene, from settings.sky
+//(default: a dark solid colour):
 //  '/path.jpg'                                     image (shorthand)
 //  { type:'image',    src:'/path.jpg' }            image
 //  { type:'solid',    color:[r,g,b] }              flat color
 //  { type:'gradient', top:[r,g,b], bottom:[r,g,b] } vertical gradient
 const SKY_MODE = {image: 0, solid: 1, gradient: 2};
 
-//a plain DESCRIPTOR (no GL object): the uniforms are assembled before the WebGL
-//context exists, so PathTracer builds the actual sky texture from this later.
+//only a description: PathTracer makes the actual texture later, once
+//there is a WebGL context
 function buildSky(sky){
     if(sky === undefined) sky = {type: 'solid', color: [0.05, 0.05, 0.07]};
     if(typeof sky === 'string') sky = {type: 'image', src: sky};
@@ -40,34 +44,10 @@ function buildSky(sky){
 
 
 //---------------------------------------------------------------- marching
-// The marcher's tuning constants, generated as ONE block with real numbers.
-//
-// They used to be scattered consts in uniforms.glsl and trace/raymarch.glsl.
-// They live here because a scene may override them (`march: {...}` in its
-// description) — and they are written as plain VALUES rather than #define hooks
-// because we assemble this shader ourselves: there is no separate compilation
-// unit to guard against, so there is nothing to preprocess around.
-//
-// AT_THRESH IS DERIVED, which is the point of the block. Its contract is that it
-// must contain every point the marcher can land on, or setData silently sets
-// nothing and the bounce reuses stale LocalData. raymarch accepts a hit at radius
-// < EPSILON*(1 + MARCH_CONE*t) and backs off by EPSILON, so a landing can sit at
-// |sdf| up to EPSILON*(2 + MARCH_CONE*t), with t up to maxDist. A scene that made
-// EPSILON coarser against a frozen AT_THRESH would get a band too NARROW — a
-// silent, intermittent wrong-material bug. Deriving it makes that unreachable.
-//
-// The margin reproduces the value this constant had when it was hand-tuned:
-// 1.2*0.001*(2 + 0.005*100) = 0.003, exactly.
-//
-// GEO_EPS is EPSILON's POSITIONAL twin, and the one the band is derived from.
-// EPSILON says how close counts as a hit; GEO_EPS is how far we back off or push
-// off a surface. Those can't be finer than float32 can place a point (one ulp is
-// ~2e-6 at |p| ~ 16): apollonianGasket once marched at EPSILON = 1e-7 and, with
-// the band derived from that, 54% of its key-light hits went unclaimed. GEO_EPS
-// never drops below GEO_EPS_FLOOR; for every scene with EPSILON above the floor
-// it IS EPSILON, so their constants (and renders) are unchanged.
+//the three marching numbers a scene may set (`march: {...}` in its scene.js),
+//as GLSL constants. everything worked out from them is in
+//glsl/tracer/constants.glsl. see docs/marching.md
 const MARCH_DEFAULTS = {epsilon: 0.001, maxDist: 100, maxSteps: 2000};
-const GEO_EPS_FLOOR = 2e-5;
 
 function marchBlock(march = {}){
     const known = ['epsilon', 'maxDist', 'maxSteps'];
@@ -80,22 +60,13 @@ function marchBlock(march = {}){
         }
     }
     const m = {...MARCH_DEFAULTS, ...march};
-    //integer-valued floats keep their .0, matching the emitter's number rule
+    //a whole number keeps its .0, so GLSL reads it as a float
     const f = (x) => Number.isInteger(x) ? `${x}.0` : String(x);
 
-    return `//--- marching constants (generated; a scene overrides them via march:) ---\n`
+    return `//--- marching: the numbers a scene may set ---\n`
         + `const float EPSILON       = ${f(m.epsilon)};\n`
-        + `const float GEO_EPS       = ${f(Math.max(m.epsilon, GEO_EPS_FLOOR))};   //positional twin: back-offs + pushes\n`
         + `const float maxDist       = ${f(m.maxDist)};\n`
-        + `const int   maxMarchSteps = ${m.maxSteps};\n\n`
-        + `//over-relaxed sphere tracing (Keinert 2014): the step multiplier, and the\n`
-        + `//cone that widens the hit radius with distance. Tuned by eye, not knobs.\n`
-        + `const float MARCH_RELAX   = 1.2;\n`
-        + `const float MARCH_CONE    = 0.005;\n\n`
-        + `//the hit-classification band, DERIVED so it can never go stale against\n`
-        + `//EPSILON — see the contract in js/shaderData/buildTraceShader.js\n`
-        + `const float AT_THRESH_MARGIN = 1.2;\n`
-        + `const float AT_THRESH = AT_THRESH_MARGIN*GEO_EPS*(2. + MARCH_CONE*maxDist);\n\n`;
+        + `const int   maxMarchSteps = ${m.maxSteps};\n\n`;
 }
 
 
@@ -109,26 +80,19 @@ function fillIn(shader, name, text){
 }
 
 
-let buildTraceShader= function(sceneData, settings){
-
-    //the scene's code, each piece on its own lines
-    let sceneShaderChunk = '\n';
-    for(let key in sceneData){
-        sceneShaderChunk = sceneShaderChunk.concat(sceneData[key], '\n');
-    }
+//scene: the scene's generated GLSL (js/scenegen)
+let buildTraceShader= function(scene, settings){
 
     let location = settings.location;
     let uiParams = settings.uiParams;
     let sky = buildSky(settings.sky);
 
-    //all tunable controls are knobs: the engine-owned camera/render/scratch
-    //knobs (values from settings.uiParams) plus this scene's named params.
-    //One generator produces their GLSL uniform decls, uniform objects, and
-    //serialization (see js/shaderData/knobs.js).
+    //every control is a knob: the engine's own (camera, render, scratch),
+    //with this scene's values, plus the scene's (see js/shaderData/knobs.js)
     let sceneParams = settings.params ?? [];
     let allKnobs = [...withValues(engineKnobs, uiParams), ...sceneParams];
-    //knobs that act at DISPLAY time (pass: 'display', e.g. exposure) are uniforms
-    //of the display shader, not the tracer: moving them doesn't restart the render
+    //a knob marked pass: 'display' (exposure) belongs to the display shader,
+    //so moving it does not restart the render
     let tracerKnobs  = allKnobs.filter(k => k.pass !== 'display');
     let displayKnobs = allKnobs.filter(k => k.pass === 'display');
 
@@ -145,7 +109,7 @@ let buildTraceShader= function(sceneData, settings){
 
     //fill in the tracer's two lines
     let tracerShader = fillIn(tracerSource, 'generated', defineBlock + march + knobDecls);
-    tracerShader     = fillIn(tracerShader, 'scene', sceneShaderChunk);
+    tracerShader     = fillIn(tracerShader, 'scene', '\n' + scene + '\n');
 
 
     let tracerUniforms = {
@@ -158,8 +122,7 @@ let buildTraceShader= function(sceneData, settings){
             value: 0
         },
 
-        //environment the ray sees on escape (see buildSky above). The texture is
-        //built by PathTracer once the gl context exists; null until then.
+        //the sky (see buildSky above). PathTracer makes the texture later
         sky: {
             value: null
         },
@@ -183,7 +146,7 @@ let buildTraceShader= function(sceneData, settings){
                 location.facing[0],location.facing[1],location.facing[2],
                 location.facing[3],location.facing[4],location.facing[5],
                 location.facing[6],location.facing[7],location.facing[8]
-            ).orthonormalize()   //saved poses can be slightly off a rotation (see Matrix3)
+            ).orthonormalize()   //a saved pose can be slightly off a rotation
         },
         location: {
             value: new Vector3(
@@ -212,8 +175,8 @@ let buildTraceShader= function(sceneData, settings){
     return {
         shader: tracerShader,
         uniforms: tracerUniforms,
-        sky: sky,                //descriptor: PathTracer builds the GL texture
-        displayUniforms: knobUniforms(displayKnobs),   //PathTracer hands these to the display pass
+        sky: sky,                //PathTracer makes the texture from this
+        displayUniforms: knobUniforms(displayKnobs),   //for the display shader
     }
 }
 

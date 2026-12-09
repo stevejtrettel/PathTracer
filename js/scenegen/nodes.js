@@ -144,7 +144,7 @@ export function sheet(name, spec){
 //`march:` overrides the marcher's tuning constants for this scene —
 //{epsilon, maxDist, maxSteps}, all optional. AT_THRESH is DERIVED from them,
 //so a scene cannot break the classifier's contract by setting one
-//(js/shaderData/buildTraceShader.js). Omit it and the engine defaults stand.
+//(glsl/tracer/constants.glsl). Omit it and the engine defaults stand.
 const SCENE_KEYS = new Set(['objects', 'sky', 'glsl', 'ambient', 'march']);
 
 export function scene(spec){
