@@ -56,8 +56,8 @@ and the camera is those three in a row:
 
 ```glsl
 Vector cameraRay(Camera cam, vec2 pixel){
-    vec2   point = filmPoint(cam.film, pixel, ldSample2D(LD_JITTER) - 0.5);
-    Vector ray   = lensRay(cam.lens, point, ldSample2D(LD_APERTURE));
+    vec2   point = filmPoint(cam.film, pixel, randomVec2() - 0.5);
+    Vector ray   = lensRay(cam.lens, point, randomVec2());
     return toWorld(cam.pose, ray);
 }
 ```

@@ -52,10 +52,8 @@ void scatter( inout Path path ){
     //diffuse takes the remainder
 
     //---- pick one -----------------------------------------------------------
-    //the first hit draws from the pixel's low-discrepancy samples (random.glsl)
-    bool firstHit = (pathBounce == 0);
-    float random = firstHit ? ldSample2D(LD_BOUNCE_EVT).x : randomFloat();
-    vec2 dirSample = firstHit ? ldSample2D(LD_BOUNCE_DIR) : vec2(randomFloat(), randomFloat());
+    float random = randomFloat();
+    vec2 dirSample = randomVec2();
     Vector diffuseDir=vNormalize(add(normal, Vector(path.tv.pos, unitVec3From(dirSample))));
     Vector newDir;
 

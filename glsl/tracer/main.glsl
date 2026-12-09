@@ -14,7 +14,7 @@ vec3 newFrame(vec2 fragCoord ){
     initRandom(fragCoord, frameNumber, renderPanel ? uint(panelToRender) + 1u : 0u);
 
     //this ray's wavelength: random when spectral is on, the middle one when off
-    waveLength = spectral ? ldSample2D(LD_BOUNCE_EVT).y : 0.5;
+    waveLength = spectral ? randomFloat() : 0.5;
 
     //set up the camera:
     Camera cam=buildCamFromUniforms();
