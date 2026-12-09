@@ -4,12 +4,22 @@ A GPU path tracer for photorealistic mathematical rendering, written from scratc
 with a dependency-free raw-WebGL2 JavaScript harness. Images are produced by Monte Carlo
 integration over light paths, accumulated frame-by-frame in a full-screen shader.
 
+## Where things are
+
+- `scenes/` — the 49 live scenes. Each is a short JavaScript description.
+- `docs/scene-authoring.md` — how to write one. Start here.
+- `ROADMAP.md` — what is built, with the design doc for each system, and what is
+  still open. Most files in `docs/` are design records for one system; each says
+  at its top whether it was built.
+- `legacy/` — scenes from before the scene generator that have not been ported.
+  They do not compile and no script builds them.
+
 ## Running
 
 ```
 npm install
 npm run dev                     # serve everything; / is a gallery of all scenes
-npm run dev <scene-name>        # same, but open that scene  (e.g. npm run dev sphere)
+npm run dev <scene-name>        # same, but open that scene  (e.g. npm run dev glassball)
 npm run build <scene-name>      # build one scene into dist/<scene-name>/
 ```
 
@@ -83,8 +93,10 @@ Two layers. The **vocabulary** (`glsl/shapes/_vocabulary.glsl` — primitives, t
 fold/blend/carve toolbox, curve machinery) is always compiled. The **catalogue** —
 everything else under `glsl/shapes/` (fractals, models, tilings, vendor SDFs, varieties)
 — is auto-discovered and included only when a scene's description names it via `lib.*`.
-Each catalogue file is a local-coordinates `float sdf(vec3 p, ...)` plus a header
-describing its parameters; `docs/shape-library.md` is the authority.
+Each catalogue file is plain math in local coordinates, named by convention:
+`<stem>Distance(vec3 p, ...)`, with an optional `<stem>Trace` and `<stem>Bound`, and
+the file named after the stem. The catalogue is parsed from those signatures, so
+adding a shape is writing one `.glsl` file; `docs/shape-library.md` is the authority.
 
 ## Writing a scene
 
@@ -96,8 +108,9 @@ stub calling `emit`) plus two files under `src/`:
 `repLim`/`mirror`/`carve`/`clip`/`subtract`) and `js/presets` (named materials,
 `room()`, `sphereLight()`, studio setups). Tunable controls are declared inline with
 `knob()` — each knob generates a GLSL uniform, a labeled GUI slider, and a line in
-saved settings. Authored GLSL escape hatches (`` glsl`...` `` fragments, `material()`,
-`modifier()`) cover anything the schema doesn't. The complete guide is
+saved settings. Authored GLSL covers anything the schema doesn't: a `` glsl`...` ``
+fragment is accepted in any slot (a group's sdf, a bound, a material body), and
+`modifier()` wraps one as a shape modifier. The complete guide is
 `docs/scene-authoring.md`; the generator's design is `docs/generator.md`.
 
 **`src/settings.js`** — saved *values* only: `uiParams` (aperture, focalLength,
