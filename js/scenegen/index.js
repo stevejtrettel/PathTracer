@@ -13,15 +13,16 @@
 // Design + conventions: docs/generator.md (§2.7, §5).
 //-------------------------------------------------
 
-export {scene, object, group, sheet} from './nodes.js';
-export {lib, catalogue, catalogueInfo} from './catalogue.js';
+export {scene, object, group, sheet, emit} from './emit.js';
+export {catalogue, catalogueInfo} from './catalogue.js';
 export {knob} from './knobs.js';
 export {glsl, valueText} from './glslTag.js';
-export {displace, repLim, carve, accrete,
-        mirror, radial, round, shell, clip, subtract, modifier} from './combinators.js';
-export {variety, varieties} from './varieties.js';
+export {lib, variety,
+        repLim, mirror, radial, placed,
+        round, shell, carve, accrete, displace, modifier,
+        clip, subtract, union} from './shapes.js';
+export {varieties} from './varieties.js';
 export {field} from './fields.js';
-export {emit} from './emitter.js';
 
 //the material PRIMITIVES only — every named material is a preset over these
 //in js/presets/materials.js (material() is the escape hatch for raw fields)

@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Step 1 of §10 is done (not yet committed); steps 2 to 10 are not started.
+Steps 1 and 2 of §10 are done; steps 3 to 10 are not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -530,6 +530,22 @@ Bring `core.js` in, split into `shapes.js` and `emit.js`. Remove `plan.js`,
 carve-then-radial.
 *Check:* every one of the ten scenes identical to step 1. This is the exact
 check for the big change; keep it exact.
+**DONE, 10 December 2026.** New: `js/scenegen/shapes.js` (what a shape is,
+`lib`, `variety`, every modifier, plus `union` and `placed`) and
+`js/scenegen/emit.js` (`object`, `sheet`, `group`, `scene`, `emit`). Value
+formatting (`lit`, `F`, `vec`) went into `glslTag.js`. Removed: `plan.js`,
+`emitter.js`, `combinators.js`, `nodes.js`. `emit.js` imports neither the
+catalogue nor the shapes: a shape that needs something written beside the
+object (a variety's gradient code) asks through `b.owner` (`define`, `share`,
+`once`). The ten scenes and sixteen more chosen for mechanisms outside the
+ten (fog, a black hole, four more varieties, `cubic`, `beer`, the Kleinian
+scenes, `hdrSky`, `negroniForOne`, `materialFields`, `cubeGrid`, `gem`,
+`poincareMarble`) are all identical to step 1; the energy test passes 24 of
+24. The generator went from 3,042 lines of code to 2,186.
+**Known and left for later steps:** `node scripts/gen.mjs --checks` now fails
+18 cases, because that file tests the old output text and the old error
+messages (steps 8 and 10). The fitted bound for a rotated object is not
+switched on yet, and placement code exists twice (step 4).
 
 **3 · Chaining; rewrite the scenes.**
 Make a shape carry its methods. Settle the argument forms of §3. Remove the

@@ -59,7 +59,7 @@ export default scene({
         //the FOLDED point, so all `segments` flutes are eaten identically
         object('pillar', {
             at:    [-0.6, 1.2, 0.6],
-            shape: carve(radial(lib.box({halfSize: [0.35, 1.2, 0.35]}), {n: segments}), eaten(17.0)),
+            shape: radial(carve(lib.box({halfSize: [0.35, 1.2, 0.35]}), eaten(17.0)), {n: segments}),
             material: matte({diffuse: [0.72, 0.68, 0.6]}),
         }),
 

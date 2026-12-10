@@ -1,0 +1,365 @@
+//-------------------------------------------------
+// WRITING THE SCENE
+//
+// a scene.js builds a list of entries: object(), sheet(), group(). emit()
+// turns the list into the GLSL the tracer needs (glsl/tracer/trace/hit.glsl):
+//
+//   for each object, in order    its position, its sdf, its bound or its exact
+//                                trace, and its material
+//   then the lists               sdfAll, sdfOf, isSheet, materialOf
+//   then the scene               sdf_Scene (what a ray marches), trace_Scene
+//                                (what it intersects exactly), the lights
+//
+// a shape is only ever asked to write itself (dist, bound, stop: see
+// shapes.js). this file knows nothing about the library or the modifiers.
+//-------------------------------------------------
+
+import {fnum, fvec3, indent, commentLines} from './fmt.js';
+import {resolveGlsl, bodyText, lit, F, vec} from './glslTag.js';
+import {isMat, isChoice, choiceLeaves, matKind, matIsMedium, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
+import {drainKnobs} from './knobs.js';
+import {drainFields} from './fields.js';
+
+
+//-------------------------------------------------
+// the entries of a scene
+//-------------------------------------------------
+
+//one region of space: {at, rotate, scale, shape, material, bound, nestedIn}
+export const object = (name, spec) => ({__node: 'object', name, ...spec});
+
+//a surface with two faces and no inside: {at, shape, front, back}
+export const sheet  = (name, spec) => ({__node: 'sheet', name, ...spec});
+
+//one evaluation, written in the scene, giving several regions:
+//{at, rotate, scale, sdf, consts, bound, uses, regions: {name: {material}}}
+export const group  = (name, spec) => ({__node: 'group', name, ...spec});
+
+//{objects, sky, glsl, ambient, march}. the knobs and fields declared while
+//the scene file ran are collected here
+export const scene  = (spec) => ({__scene: true, knobs: drainKnobs(), fields: drainFields(), ...spec});
+
+
+//-------------------------------------------------
+// a function being written
+//-------------------------------------------------
+
+class Body{
+    constructor(owner){ this.owner = owner; this.lines = []; this.count = {}; }
+
+    //add `type name = expr;` and return the name: q, q2, q3 for points, d, d2, d3 for the rest
+    let(type, expr){
+        const stem = (type === 'vec3') ? 'q' : 'd';
+        const n = (this.count[stem] = (this.count[stem] ?? 0) + 1);
+        const name = (n === 1) ? stem : stem + n;
+        this.lines.push(`    ${type} ${name} = ${expr};`);
+        return name;
+    }
+
+    text(result){ return [...this.lines, `    return ${result};`].join('\n'); }
+}
+
+//a sheet is marched to its surface from both sides, unless its shape says where to stop
+const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
+
+
+//-------------------------------------------------
+// where an entry sits
+//-------------------------------------------------
+// P is the text of its position, local the text of a world point p seen from
+// the entry, and back what turns a local distance into a world one.
+
+function placement(node, defs){
+    let P = vec(node.at);
+    if(Array.isArray(node.at) && node.at.every(x => typeof x === 'number')){
+        defs.push(`const vec3 ${node.name.toUpperCase()}_P = ${P};`);
+        P = `${node.name.toUpperCase()}_P`;
+    }
+    if(!node.rotate && !node.scale) return {P, local: `p - ${P}`, back: null, turned: false};
+
+    //world to local: undo the position, then the rotation (v*M applies M's inverse), then the scale
+    let point = `p - ${P}`, rot = '';
+    if(node.rotate){
+        rot   = `    mat3 rot = rot3AxisAngle(normalize(${fvec3(node.rotate.axis)}), ${F(node.rotate.angle)});\n`;
+        point = `(${point}) * rot`;
+    }
+    if(node.scale) point = `(${point}) / ${fvec3(node.scale)}`;
+    defs.push(`vec3 toLocal_${node.name}(vec3 p){\n${rot}    return ${point};\n}`);
+
+    //the smallest scale keeps the distance from overestimating
+    return {P, local: `toLocal_${node.name}(p)`, back: node.scale ? fnum(Math.min(...node.scale)) : null, turned: true};
+}
+
+
+//-------------------------------------------------
+// one entry -> its GLSL, and a few facts about it
+//-------------------------------------------------
+
+function writeObject(node, cx){
+    const {name} = node, isSheet = node.__node === 'sheet';
+    const defs = [], before = [], kept = new Map();
+    const {P, local, back, turned} = placement(node, defs);
+    const s = node.shape;
+    if(!s || !s.dist) throw new Error(`scenegen: '${name}' needs a shape — lib.<name>({...}), variety(...), or one of those modified`);
+
+    //what a shape may ask of the object it is being written for
+    const owner = {
+        name, scene: cx.scratch,
+        define: (text) => before.push(text),              //GLSL to put in front of the sdf
+        share:  (pieces) => cx.shared.push(...pieces),    //GLSL several objects share, written once
+        once:   (key, make) => kept.has(key) ? kept.get(key) : (kept.set(key, make()), kept.get(key)),
+    };
+    const fn = (fnName, write) => {
+        const b = new Body(owner);
+        const result = write(b, b.let('vec3', local));
+        return `float ${fnName}(vec3 p){\n${b.text(back ? `(${result}) * ${back}` : result)}\n}`;
+    };
+
+    const sdf = fn(`sdf_${name}`, s.dist);
+    defs.push(...before, (node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
+
+    //traced exactly only if it is a bare library shape with a Trace, unturned,
+    //and not a region light bends inside (that one must be marched)
+    const traced  = !!s.trace && !turned && !cx.curved.has(name);
+    const marched = isSheet && !traced;
+    if(marched) defs.push(fn(`march_${name}`, stopOf(s)));
+
+    //the bound: written in the scene (in the frame of its position), else the shape's own
+    let bound = null;
+    if(!traced){
+        if(node.bound)                 bound = `float bound_${name}(vec3 p){\n    vec3 q = p - ${P};\n    return ${bodyText(node.bound)};\n}`;
+        else if(s.bound && !turned)    bound = fn(`bound_${name}`, s.bound);
+    }
+    if(bound)  defs.push(bound);
+    if(traced) defs.push(`float trace_${name}(Vector tv){\n    return ${s.trace(P)};\n}`);
+
+    const region = {
+        name, NAME: name.toUpperCase(), local, sheet: isSheet,
+        material: node.material, front: node.front, back: node.back,
+        nestedIn: node.nestedIn ?? null,
+        data: (s.data ?? []).map(d => ({name: d.name, type: d.type, call: d.call('q')})),
+    };
+    const call = marched ? `march_${name}(p)` : `sdf_${name}(p)`;
+    return {
+        name, defs, regions: [region],
+        uses:   [...(node.uses ?? []).map(u => u.entry), ...s.uses],
+        sdfAll: `    gSDF[ID_${region.NAME}] = ${call};`,
+        march:  traced ? null : {bound: !!bound, call},
+        trace:  traced ? `trace_${name}(tv)` : null,
+        //a traced sphere that emits is a light a diffuse bounce may aim at
+        light:  (traced && s.lightRadius && isMat(node.material) && node.material.surf.emit !== undefined)
+                    ? `c = ${P}; r = ${s.lightRadius};` : null,
+    };
+}
+
+function writeGroup(node){
+    const {name} = node, names = Object.keys(node.regions), list = names.join(', ');
+    const defs = [];
+    const {P, local, back} = placement(node, defs);
+    if(node.consts) defs.push(bodyText(node.consts));
+
+    const toWorld = back ? '\n' + names.map(r => `    ${r} *= ${back};`).join('\n') : '';
+    defs.push((node.comment ? commentLines(node.comment) + '\n' : '')
+        + `void sdf_${name}(vec3 p, ${names.map(r => `out float ${r}`).join(', ')}){\n`
+        + `    vec3 q = ${local};\n${indent(bodyText(node.sdf), 4)}${toWorld}\n}`);
+    //each region alone, for its normal
+    defs.push(names.map(r => `float sdf_${r}(vec3 p){ float ${list}; sdf_${name}(p, ${list}); return ${r}; }`).join('\n'));
+    if(node.bound) defs.push(`float bound_${name}(vec3 p){\n    vec3 q = p - ${P};\n    return ${bodyText(node.bound)};\n}`);
+
+    return {
+        name, defs,
+        uses:    (node.uses ?? []).map(u => u.entry),
+        regions: names.map(r => ({name: r, NAME: r.toUpperCase(), local, sheet: false, data: [],
+                                  material: node.regions[r].material, nestedIn: node.regions[r].nestedIn ?? null})),
+        sdfAll:  `    sdf_${name}(p, ${names.map(r => `gSDF[ID_${r.toUpperCase()}]`).join(', ')});`,
+        march:   {bound: !!node.bound, group: names},
+        trace: null, light: null,
+    };
+}
+
+
+//-------------------------------------------------
+// materials
+//-------------------------------------------------
+// each region gets one function: its Surface and the Medium inside it.
+
+//`m.surf.x = value;` for each field a bundle sets
+const assign = (lhs, types, fields) => Object.keys(types).filter(k => fields[k] !== undefined)
+    .map(k => `    ${lhs}.${k} = ${lit(types[k], fields[k])};`);
+
+//a bundle of values, a choose() between bundles, or a body written in the scene
+function materialBody(x){
+    if(isMat(x)){
+        return [`    Material m = defaultMaterial();${x.name ? `      //${x.name}` : ''}`,
+                ...assign('m.surf', SURF_TYPES, x.surf),
+                ...assign('m.interior', MEDIUM_TYPES, x.interior),
+                '    return m;'].join('\n');
+    }
+    if(isChoice(x)){
+        return [...x.cases.map(c => `    if(${resolveGlsl(c.cond)}){\n${indent(materialBody(c.mat), 4)}\n    }`),
+                materialBody(x.otherwise)].join('\n');
+    }
+    return indent(bodyText(x), 4);
+}
+
+//a body that names q (the local point) or the shape's data (faceData, ...) is given them
+function locals(text, r){
+    const data = r.data.filter(d => new RegExp(`\\b${d.name}\\b`).test(text));
+    return ((/\bq\b/.test(text) || data.length) ? `    vec3 q = ${r.local};\n` : '')
+         + data.map(d => `    ${d.type} ${d.name} = ${d.call};\n`).join('');
+}
+
+function writeMaterial(r){
+    if(r.sheet){
+        const f = materialBody(r.front), k = materialBody(r.back);
+        return `Material material_${r.name}(vec3 p, inout Vector n, bool front){\n`
+             + `    if(front){\n${indent(locals(f, r) + f, 4)}\n    }\n${locals(k, r)}${k}\n}`;
+    }
+    const body = materialBody(r.material);
+    return `Material material_${r.name}(vec3 p, inout Vector n){\n${locals(body, r)}${body}\n}`;
+}
+
+//might light scatter inside this region? a bundle says so by setting mfp. a
+//body written in the scene cannot be read, so it is assumed it might
+function scatters(r){
+    if(r.sheet) return false;
+    if(!isMat(r.material) && !isChoice(r.material)) return true;
+    return choiceLeaves(r.material).some(m => matKind(m) === 'subsurface');
+}
+
+
+//-------------------------------------------------
+// the whole scene
+//-------------------------------------------------
+
+const banner = (title) => `//--- ${title} ${'-'.repeat(Math.max(3, 66 - title.length))}`;
+
+//`if(id == ID_A){ return ...; }` for each region. with no `otherwise` the
+//last region is the plain return
+function byId(regions, each, otherwise = null){
+    const rows = regions.map(r => `    if(id == ID_${r.NAME}){ return ${each(r)}; }`);
+    if(otherwise === null) rows[rows.length - 1] = `    return ${each(regions[regions.length - 1])};`;
+    else rows.push(`    return ${otherwise};`);
+    return rows.join('\n');
+}
+
+//each knob with its saved value (settings.js), or the value it was declared with
+const knobValues = (knobs, saved = {}) => knobs.map(({__knob, ...k}) => {
+    const v = saved[k.name];
+    return (v === undefined) ? {...k} : {...k, value: Array.isArray(v) ? [...v] : v};
+});
+
+export function emit(description, settings = {}){
+    if(!description || !description.__scene) throw new Error('scenegen: emit() takes the default export of a scene.js');
+    const {objects, knobs = [], fields = [], ambient = null} = description;
+
+    //a region whose index of refraction is an expression of the point bends
+    //light inside it (trace/odeMarch.glsl), and its surface must be marched
+    const curved = new Set();
+    for(const node of objects){
+        if(matIsMedium(node.material)) curved.add(node.name);
+        for(const [r, spec] of Object.entries(node.regions ?? {})) if(matIsMedium(spec.material)) curved.add(r);
+    }
+
+    const cx = {curved, shared: [], scratch: {}};
+    const units   = objects.map(node => node.__node === 'group' ? writeGroup(node) : writeObject(node, cx));
+    const regions = units.flatMap(u => u.regions);
+    const walk    = regions.some(scatters);
+
+    //the index is one function, read by the ray marcher and by the region's own material
+    const media = regions.filter(r => curved.has(r.name));
+    for(const r of media){
+        r.index    = resolveGlsl(r.material.interior.ior);
+        r.material = {...r.material, interior: {...r.material.interior,
+                      ior: {__expr: true, text: `indexField_${r.name}(${r.local})`}}};
+    }
+
+    const out = [];
+
+    //the library files the scene names. the ones every shader has already are left out
+    const seen = new Set();
+    for(const e of units.flatMap(u => u.uses)){
+        if(e.vocabulary || seen.has(e.stem)) continue;
+        seen.add(e.stem);
+        out.push(`//--- library: ${e.file} ---\n` + e.src.trimEnd());
+    }
+    for(const block of description.glsl ?? []) out.push(bodyText(block));
+
+    out.push(`//--- the objects, inner to outer\n`
+        + regions.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')
+        + `\n\nconst int N_OBJ = ${regions.length};\nfloat gSDF[N_OBJ];`);
+
+    if(fields.length) out.push(fields.map(f => f.body).join('\n\n'));
+    if(media.length)  out.push(media.map(r => `float indexField_${r.name}(vec3 q){\n    return ${r.index};\n}`).join('\n\n'));
+    const shared = new Map(cx.shared.map(piece => [piece.key, piece.text]));
+    if(shared.size)   out.push([...shared.values()].join('\n\n'));
+
+    for(const u of units) out.push([banner(u.name), ...u.defs, ...u.regions.map(writeMaterial)].join('\n\n'));
+
+    //--- the lists -----------------------------------------------------------
+    const sheets = regions.filter(r => r.sheet).map(r => `id == ID_${r.NAME}`);
+    const lists = [
+        `void sdfAll(vec3 p){\n${units.map(u => u.sdfAll).join('\n')}\n}`,
+        `float sdfOf(int id, vec3 p){\n${byId(regions, r => `sdf_${r.name}(p)`)}\n}`,
+        `bool isSheet(int id){ return ${sheets.length ? sheets.join(' || ') : 'false'}; }`,
+        `Material materialOf(int id, vec3 p, inout Vector n, bool front){\n`
+            + `${byId(regions, r => `material_${r.name}(p, n${r.sheet ? ', front' : ''})`)}\n}`,
+    ];
+    if(walk){
+        //inside a region: inside its surface, and outside everything nested in it
+        const inside = (r) => r.sheet ? 'false' : [`sdf_${r.name}(p) < 0.0`,
+            ...regions.filter(x => x.nestedIn === r.name).map(x => `sdf_${x.name}(p) >= 0.0`)].join(' && ');
+        lists.push(`bool insideOf(int id, vec3 p){\n${byId(regions, inside, 'false')}\n}`);
+    }
+    if(media.length){
+        lists.push(`bool isMedium(int id){ return ${media.map(r => `id == ID_${r.NAME}`).join(' || ')}; }`);
+        lists.push(`float indexFieldOf(int id, vec3 p){\n${byId(media, r => `indexField_${r.name}(${r.local})`, '1.0')}\n}`);
+    }
+    if(ambient){
+        lists.push(`Medium ambientMedium(){\n    Medium m = defaultMedium();\n${assign('m', MEDIUM_TYPES, ambient).join('\n')}\n    return m;\n}`);
+    }
+    out.push([banner('the lists'), ...lists].join('\n\n'));
+
+    //--- what a ray marches, and what it intersects exactly --------------------
+    const steps = units.filter(u => u.march).map(u => {
+        const b = `b_${u.name}`;
+        if(u.march.group){
+            //one evaluation gives every region of the group
+            const g = u.march.group, list = g.join(', ');
+            const all = `float ${list};\n        sdf_${u.name}(p, ${list});\n        d = min(d, ${g.reduce((a, x) => `min(${a}, ${x})`)});`;
+            return u.march.bound
+                ? `    float ${b} = bound_${u.name}(p);\n    if(${b} > BOUND_MARGIN){ d = min(d, ${b}); }\n    else{\n        ${all}\n    }`
+                : `    {\n        ${all}\n    }`;
+        }
+        //a region nested inside this one would be hidden by it, so march the shell between them
+        const call = regions.filter(x => x.nestedIn === u.name)
+            .reduce((acc, x) => `max(${acc}, -sdf_${x.name}(p))`, u.march.call);
+        return u.march.bound
+            ? `    float ${b} = bound_${u.name}(p);\n    d = min(d, (${b} > BOUND_MARGIN) ? ${b} : ${call});`
+            : `    d = min(d, ${call});`;
+    });
+    const traces = units.filter(u => u.trace).map(u => `    d = min(d, ${u.trace});`);
+    const lights = units.filter(u => u.light).map(u => u.light);
+    out.push([banner('the scene'),
+        `float sdf_Scene(Vector tv){\n    vec3 p = tv.pos;\n    float d = maxDist;\n${steps.join('\n')}\n    return d;\n}`,
+        `float trace_Scene(Vector tv){\n    float d = maxDist;\n${traces.join('\n')}\n    return d;\n}`,
+        `int numLights(){ return ${lights.length}; }`,
+        `void lightSphere(int i, out vec3 c, out float r){\n`
+            + (lights.length ? lights.map((l, i) => (i < lights.length - 1) ? `    if(i == ${i}){ ${l} return; }` : `    ${l}`).join('\n')
+                             : '    c = vec3(0.); r = 0.;') + `\n}`,
+    ].join('\n\n'));
+
+    //--- what the harness needs beside the GLSL --------------------------------
+    //`authored` is settings.js as the file gave it: Save to Scene writes that
+    //back, never the switches and the sky added here
+    const defines = [...(settings.defines ?? []),
+        ...(walk ? ['SCENE_SUBSURFACE'] : []),
+        ...(media.length ? ['SCENE_HAS_MEDIA'] : []),
+        ...(ambient ? ['SCENE_AMBIENT_MEDIUM'] : [])];
+    const result = {...settings, params: knobValues(knobs, settings.values), authored: settings};
+    if(defines.length) result.defines = [...new Set(defines)];
+    if(description.sky   !== undefined) result.sky   = description.sky;
+    if(description.march !== undefined) result.march = description.march;
+
+    return {scene: out.join('\n\n\n') + '\n', settings: result};
+}

@@ -47,7 +47,7 @@ function structFields(src, name){
 const modelSrc = Object.values(MODEL)[0];
 if(!modelSrc) throw new Error('scenegen materials: interact/material.glsl not found for the struct parse');
 
-//the field TYPES too: a knob filling a field must match it (emitter.js)
+//the field TYPES too: a knob filling a field must match it (emit.js)
 export const SURF_TYPES    = structFields(modelSrc, 'Surface');
 export const MEDIUM_TYPES  = structFields(modelSrc, 'Medium');
 export const SURF_FIELDS   = Object.keys(SURF_TYPES);
