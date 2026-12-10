@@ -18,68 +18,10 @@ float lineDistance(vec3 p, vec3 point, vec3 dir, float radius){
 }
 
 
-//--- library: glsl/shapes/environments/room.glsl ---
-//----------------------------------------------------------------------------
-// room: a closed box, seen from the inside.
-//
-// The room is one region whose solid is everything outside the box, so the
-// inside is open air. Its six walls are not six objects: the material asks
-// which wall a point is on (roomFaceData).
-//----------------------------------------------------------------------------
-
-
-const int ROOM_FLOOR   = 0;
-const int ROOM_CEILING = 1;
-const int ROOM_LEFT    = 2;
-const int ROOM_RIGHT   = 3;
-const int ROOM_FRONT   = 4;
-const int ROOM_BACK    = 5;
-
-
-// p is in the room's own coordinates, with the origin at the centre. Negative
-// in the walls and positive in the open inside: a box turned inside out.
-float roomDistance(vec3 p, vec3 halfSize){
-    return -boxDistance(p, halfSize);
-}
-
-
-// Exact ray intersection, in world coordinates. From inside the box it is the
-// distance at which the ray leaves: the nearest of the three far crossings.
-// The camera may also be outside, behind the see-through fourth wall. Then the
-// far crossing is a wall only if the ray passes through the box; a ray that
-// misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
-    vec3  tm = max(t0, t1);
-    vec3  tn = min(t0, t1);
-    float t  = min(tm.x, min(tm.y, tm.z));
-    if(t < 0. || max(tn.x, max(tn.y, tn.z)) > t){ return maxDist; }
-    return min(t, maxDist);
-}
-
-
-// Which wall p is on, or nearest to. A material that reads `faceData` is given
-// this (docs/shape-data.md). d is negative inside the room, so its largest
-// component is the axis along which p is closest to a wall, and the sign of p
-// says which of that axis's two walls.
-int roomFaceData(vec3 p, vec3 halfSize){
-    vec3 d = abs(p) - halfSize;
-
-    if(d.y >= d.x && d.y >= d.z){
-        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
-    }
-    if(d.x >= d.z){
-        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
-    }
-    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
-}
-
-
+//--- library: (the scene) blowUpDiagram ---
+// what the data in scene2d.glsl is made of (that file declares these as its assumptions)
 struct Line2D  { vec2 point; vec2 dir; };
 struct Conic2D { float c0, c1, c2, c3, c4, c5; };
-
 
 // Auto-generated blowup diagram data (2D scene).
 // Assumes: struct Line2D { vec2 point; vec2 dir; };
@@ -121,6 +63,15 @@ const Conic2D PLANE_CONICS[6] = Conic2D[6](
   Conic2D(-1.79446745, -13.80975819, 0.32837322, 8.24482441, -5.76271915, 1.00000000),
   Conic2D(-4.00074482, 0.24726184, -1.36191034, -0.59938115, -0.14066280, 1.00000000)
 );
+
+//----------------------------------------------------------------------------
+// blowUpDiagram: a glass plate carrying the plane picture behind the 27
+// lines: six points as checkers, the 15 lines through pairs of them, and the
+// 6 conics through five of the six. Four regions from one call.
+//
+// The points, lines and conics come from scene2d.glsl, which is pasted in
+// before this file.
+//----------------------------------------------------------------------------
 
 
 //the conic Q(x,z), and its gradient lifted to 3D. Q does not involve y, so
@@ -181,11 +132,105 @@ float plateCheckerDist(vec3 p, float r, float halfH, float rnd, float yOff){
 }
 
 
+const float PLATE_HALF  = 2.0;    //the plate's xz half-width
+const float PLATE_THICK = 0.05;   //and its half-thickness
+const float PLATE_ROUND = 0.02;   //edge fillet (inflates, as the old Box did)
+const float PLATE_TOP   = 0.05;   //curves ride the plate's top face
+const float CHECK_HALF  = 0.03;   //checker half-height
+const float CHECK_ROUND = 0.01;
+const float CHECK_Y     = 0.08;   //checkers sit above the plate
+
+
+// p is in the plate's own coordinates, with the origin at its centre
+void blowUpDiagramDistance(vec3 p, float checkerRadius, float curveRadius,
+                           out float plate, out float checkers, out float lines, out float conics){
+    float region = plateRegion(p, PLATE_HALF);
+
+    //the glass plate: a rounded slab. The old Box subtracted its
+    //rounding from the distance, so the fillet INFLATES the extents.
+    plate = boxDistance(p, vec3(PLATE_HALF, PLATE_THICK, PLATE_HALF)) - PLATE_ROUND;
+
+    //the six points
+    checkers = plateCheckerDist(p, checkerRadius, CHECK_HALF, CHECK_ROUND, CHECK_Y);
+
+    //the 15 lines and 6 conics, riding the plate's top face and cut
+    //to the plate's outline
+    vec3 top = p - vec3(0.0, PLATE_TOP, 0.0);
+    lines  = max(plateLineDist(top,  curveRadius), region);
+    conics = max(plateConicDist(top, curveRadius), region);
+}
+
+
+// the plate's own corner reach, plus the checkers standing above it
+float blowUpDiagramBound(vec3 p){
+    return length(p - vec3(0.0, 0.05, 0.0)) - 2.95;
+}
+
+
+//--- library: glsl/shapes/environments/room.glsl ---
+//----------------------------------------------------------------------------
+// room: a closed box, seen from the inside.
+//
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
+//----------------------------------------------------------------------------
+
+
+const int ROOM_FLOOR   = 0;
+const int ROOM_CEILING = 1;
+const int ROOM_LEFT    = 2;
+const int ROOM_RIGHT   = 3;
+const int ROOM_FRONT   = 4;
+const int ROOM_BACK    = 5;
+
+
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
+float roomDistance(vec3 p, vec3 halfSize){
+    return -boxDistance(p, halfSize);
+}
+
+
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
+float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
+    vec3  o  = tv.pos - centre;
+    vec3  t0 = (-halfSize - o)/tv.dir;
+    vec3  t1 = ( halfSize - o)/tv.dir;
+    vec3  tm = max(t0, t1);
+    vec3  tn = min(t0, t1);
+    float t  = min(tm.x, min(tm.y, tm.z));
+    if(t < 0. || max(tn.x, max(tn.y, tn.z)) > t){ return maxDist; }
+    return min(t, maxDist);
+}
+
+
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
+int roomFaceData(vec3 p, vec3 halfSize){
+    vec3 d = abs(p) - halfSize;
+
+    if(d.y >= d.x && d.y >= d.z){
+        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
+    }
+    if(d.x >= d.z){
+        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
+    }
+    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
+}
+
+
 //--- the objects, inner to outer
-const int ID_PLATE = 0;
-const int ID_CHECKERS = 1;
-const int ID_LINES = 2;
-const int ID_CONICS = 3;
+const int ID_DIAGRAM_PLATE = 0;
+const int ID_DIAGRAM_CHECKERS = 1;
+const int ID_DIAGRAM_LINES = 2;
+const int ID_DIAGRAM_CONICS = 3;
 const int ID_KEY = 4;
 const int ID_ROOM = 5;
 
@@ -195,43 +240,22 @@ float gSDF[N_OBJ];
 
 //--- diagram -----------------------------------------------------------
 
-const float PLATE_HALF  = 2.0;    //the plate's xz half-width
-const float PLATE_THICK = 0.05;   //and its half-thickness
-const float PLATE_ROUND = 0.02;   //edge fillet (inflates, as the old Box did)
-const float PLATE_TOP   = 0.05;   //curves ride the plate's top face
-const float CHECK_HALF  = 0.03;   //checker half-height
-const float CHECK_ROUND = 0.01;
-const float CHECK_Y     = 0.08;   //checkers sit above the plate
-
-void sdf_diagram(vec3 p, out float plate, out float checkers, out float lines, out float conics){
+void sdf_diagram(vec3 p, out float diagram_plate, out float diagram_checkers, out float diagram_lines, out float diagram_conics){
     vec3 q = p;
-    float region = plateRegion(q, PLATE_HALF);
-
-    //the glass plate: a rounded slab. The old Box subtracted its
-    //rounding from the distance, so the fillet INFLATES the extents.
-    plate = boxDistance(q, vec3(PLATE_HALF, PLATE_THICK, PLATE_HALF)) - PLATE_ROUND;
-
-    //the six points
-    checkers = plateCheckerDist(q, checkerRadius, CHECK_HALF, CHECK_ROUND, CHECK_Y);
-
-    //the 15 lines and 6 conics, riding the plate's top face and cut
-    //to the plate's outline
-    vec3 top = q - vec3(0.0, PLATE_TOP, 0.0);
-    lines  = max(plateLineDist(top,  curveRadius), region);
-    conics = max(plateConicDist(top, curveRadius), region);
+    blowUpDiagramDistance(q, checkerRadius, curveRadius, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
 }
 
-float sdf_plate(vec3 p){ float plate, checkers, lines, conics; sdf_diagram(p, plate, checkers, lines, conics); return plate; }
-float sdf_checkers(vec3 p){ float plate, checkers, lines, conics; sdf_diagram(p, plate, checkers, lines, conics); return checkers; }
-float sdf_lines(vec3 p){ float plate, checkers, lines, conics; sdf_diagram(p, plate, checkers, lines, conics); return lines; }
-float sdf_conics(vec3 p){ float plate, checkers, lines, conics; sdf_diagram(p, plate, checkers, lines, conics); return conics; }
+float sdf_diagram_plate(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_plate; }
+float sdf_diagram_checkers(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_checkers; }
+float sdf_diagram_lines(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_lines; }
+float sdf_diagram_conics(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_conics; }
 
 float bound_diagram(vec3 p){
     vec3 q = p;
-    return length(q - vec3(0.0, 0.05, 0.0)) - 2.95;
+    return blowUpDiagramBound(q);
 }
 
-Material material_plate(vec3 p, inout Vector n){
+Material material_diagram_plate(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
@@ -239,7 +263,7 @@ Material material_plate(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_checkers(vec3 p, inout Vector n){
+Material material_diagram_checkers(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.9, 0.25, 0.2);
     m.surf.specular = vec3(0.9, 0.25, 0.2);
@@ -248,7 +272,7 @@ Material material_checkers(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_lines(vec3 p, inout Vector n){
+Material material_diagram_lines(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.55);
     m.surf.specular = vec3(0.55);
@@ -257,7 +281,7 @@ Material material_lines(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_conics(vec3 p, inout Vector n){
+Material material_diagram_conics(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.2, 0.45, 0.9);
     m.surf.specular = vec3(0.2, 0.45, 0.9);
@@ -334,16 +358,16 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_diagram(p, gSDF[ID_PLATE], gSDF[ID_CHECKERS], gSDF[ID_LINES], gSDF[ID_CONICS]);
+    sdf_diagram(p, gSDF[ID_DIAGRAM_PLATE], gSDF[ID_DIAGRAM_CHECKERS], gSDF[ID_DIAGRAM_LINES], gSDF[ID_DIAGRAM_CONICS]);
     gSDF[ID_KEY] = sdf_key(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_PLATE){ return sdf_plate(p); }
-    if(id == ID_CHECKERS){ return sdf_checkers(p); }
-    if(id == ID_LINES){ return sdf_lines(p); }
-    if(id == ID_CONICS){ return sdf_conics(p); }
+    if(id == ID_DIAGRAM_PLATE){ return sdf_diagram_plate(p); }
+    if(id == ID_DIAGRAM_CHECKERS){ return sdf_diagram_checkers(p); }
+    if(id == ID_DIAGRAM_LINES){ return sdf_diagram_lines(p); }
+    if(id == ID_DIAGRAM_CONICS){ return sdf_diagram_conics(p); }
     if(id == ID_KEY){ return sdf_key(p); }
     return sdf_room(p);
 }
@@ -351,10 +375,10 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_PLATE){ return material_plate(p, n); }
-    if(id == ID_CHECKERS){ return material_checkers(p, n); }
-    if(id == ID_LINES){ return material_lines(p, n); }
-    if(id == ID_CONICS){ return material_conics(p, n); }
+    if(id == ID_DIAGRAM_PLATE){ return material_diagram_plate(p, n); }
+    if(id == ID_DIAGRAM_CHECKERS){ return material_diagram_checkers(p, n); }
+    if(id == ID_DIAGRAM_LINES){ return material_diagram_lines(p, n); }
+    if(id == ID_DIAGRAM_CONICS){ return material_diagram_conics(p, n); }
     if(id == ID_KEY){ return material_key(p, n); }
     return material_room(p, n);
 }
@@ -368,9 +392,9 @@ float sdf_Scene(Vector tv){
     float b_diagram = bound_diagram(p);
     if(b_diagram > BOUND_MARGIN){ d = min(d, b_diagram); }
     else{
-        float plate, checkers, lines, conics;
-        sdf_diagram(p, plate, checkers, lines, conics);
-        d = min(d, min(min(min(plate, checkers), lines), conics));
+        float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+        sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+        d = min(d, min(min(min(diagram_plate, diagram_checkers), diagram_lines), diagram_conics));
     }
     return d;
 }

@@ -1,3 +1,33 @@
+//--- library: (the scene) tumbler ---
+//----------------------------------------------------------------------------
+// tumbler: a straight glass and the drink in it. Two regions from one call:
+// the cup is a cylinder with a cylinder taken out, and the drink is that
+// inner cylinder cut off at the waterline.
+//----------------------------------------------------------------------------
+
+
+const float CUP_R   = 1.1;             //outer radius
+const float CUP_H   = 1.3;             //outer half-height
+const float CAV_R   = 0.95;            //cavity radius  -> 0.15 wall
+const float CAV_H   = 1.15;            //cavity half-height
+const float CAV_Y   = 0.3;             //cavity centre, raised to leave a base
+const float WATER_Y = 0.5;             //waterline, in cup-local y
+
+
+// p is in the glass's own coordinates, with the origin at the centre of the cup
+void tumblerDistance(vec3 p, out float cup, out float drink){
+    float outer  = cylinderDistance(p, CUP_R, CUP_H, 0.08);
+    float cavity = cylinderDistance(p - vec3(0.0, CAV_Y, 0.0), CAV_R, CAV_H, 0.05);
+    cup   = max(outer, -cavity);
+    drink = max(cavity, p.y - WATER_Y);
+}
+
+
+float tumblerBound(vec3 p){
+    return cylinderSlab(p, CUP_R + 0.15, CUP_H + 0.15);
+}
+
+
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -58,8 +88,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
 
 
 //--- the objects, inner to outer
-const int ID_CUP = 0;
-const int ID_DRINK = 1;
+const int ID_TUMBLER_CUP = 0;
+const int ID_TUMBLER_DRINK = 1;
 const int ID_MARBLE = 2;
 const int ID_ROCK = 3;
 const int ID_LAMP = 4;
@@ -82,30 +112,20 @@ float veining(vec3 q){
 
 const vec3 TUMBLER_P = vec3(-2.9, 1.3, 0.0);
 
-const float CUP_R   = 1.1;             //outer radius
-const float CUP_H   = 1.3;             //outer half-height
-const float CAV_R   = 0.95;            //cavity radius  -> 0.15 wall
-const float CAV_H   = 1.15;            //cavity half-height
-const float CAV_Y   = 0.3;             //cavity centre, raised to leave a base
-const float WATER_Y = 0.5;             //waterline, in cup-local y
-
-void sdf_tumbler(vec3 p, out float cup, out float drink){
+void sdf_tumbler(vec3 p, out float tumbler_cup, out float tumbler_drink){
     vec3 q = p - TUMBLER_P;
-    float outer  = cylinderDistance(q, CUP_R, CUP_H, 0.08);
-    float cavity = cylinderDistance(q - vec3(0.0, CAV_Y, 0.0), CAV_R, CAV_H, 0.05);
-    cup   = max(outer, -cavity);
-    drink = max(cavity, q.y - WATER_Y);
+    tumblerDistance(q, tumbler_cup, tumbler_drink);
 }
 
-float sdf_cup(vec3 p){ float cup, drink; sdf_tumbler(p, cup, drink); return cup; }
-float sdf_drink(vec3 p){ float cup, drink; sdf_tumbler(p, cup, drink); return drink; }
+float sdf_tumbler_cup(vec3 p){ float tumbler_cup, tumbler_drink; sdf_tumbler(p, tumbler_cup, tumbler_drink); return tumbler_cup; }
+float sdf_tumbler_drink(vec3 p){ float tumbler_cup, tumbler_drink; sdf_tumbler(p, tumbler_cup, tumbler_drink); return tumbler_drink; }
 
 float bound_tumbler(vec3 p){
     vec3 q = p - TUMBLER_P;
-    return cylinderSlab(q, CUP_R + 0.15, CUP_H + 0.15);
+    return tumblerBound(q);
 }
 
-Material material_cup(vec3 p, inout Vector n){
+Material material_tumbler_cup(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
@@ -113,7 +133,7 @@ Material material_cup(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_drink(vec3 p, inout Vector n){
+Material material_tumbler_drink(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.34;
@@ -238,7 +258,7 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_tumbler(p, gSDF[ID_CUP], gSDF[ID_DRINK]);
+    sdf_tumbler(p, gSDF[ID_TUMBLER_CUP], gSDF[ID_TUMBLER_DRINK]);
     gSDF[ID_MARBLE] = sdf_marble(p);
     gSDF[ID_ROCK] = sdf_rock(p);
     gSDF[ID_LAMP] = sdf_lamp(p);
@@ -246,8 +266,8 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CUP){ return sdf_cup(p); }
-    if(id == ID_DRINK){ return sdf_drink(p); }
+    if(id == ID_TUMBLER_CUP){ return sdf_tumbler_cup(p); }
+    if(id == ID_TUMBLER_DRINK){ return sdf_tumbler_drink(p); }
     if(id == ID_MARBLE){ return sdf_marble(p); }
     if(id == ID_ROCK){ return sdf_rock(p); }
     if(id == ID_LAMP){ return sdf_lamp(p); }
@@ -257,8 +277,8 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_CUP){ return material_cup(p, n); }
-    if(id == ID_DRINK){ return material_drink(p, n); }
+    if(id == ID_TUMBLER_CUP){ return material_tumbler_cup(p, n); }
+    if(id == ID_TUMBLER_DRINK){ return material_tumbler_drink(p, n); }
     if(id == ID_MARBLE){ return material_marble(p, n); }
     if(id == ID_ROCK){ return material_rock(p, n); }
     if(id == ID_LAMP){ return material_lamp(p, n); }
@@ -274,9 +294,9 @@ float sdf_Scene(Vector tv){
     float b_tumbler = bound_tumbler(p);
     if(b_tumbler > BOUND_MARGIN){ d = min(d, b_tumbler); }
     else{
-        float cup, drink;
-        sdf_tumbler(p, cup, drink);
-        d = min(d, min(cup, drink));
+        float tumbler_cup, tumbler_drink;
+        sdf_tumbler(p, tumbler_cup, tumbler_drink);
+        d = min(d, min(tumbler_cup, tumbler_drink));
     }
     float b_rock = bound_rock(p);
     d = min(d, (b_rock > BOUND_MARGIN) ? b_rock : sdf_rock(p));

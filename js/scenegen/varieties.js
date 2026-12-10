@@ -26,7 +26,6 @@
 // library entries to include.
 //-------------------------------------------------
 
-import {lib} from './catalogue.js';
 import {isGlsl, bodyText} from './glslTag.js';
 import {indent} from './fmt.js';
 import {parseEquation, parseFunctions, checkParams, emitEquation, emitFunctions} from './equations.js';
@@ -205,7 +204,7 @@ function claimFunctions(seen, pieces, origin, inline){
 //the base-call closure the chain renders, and the include entries. `fx` is
 //the fold context; `seen` the scene-wide function claims (claimFunctions).
 export function planVariety(v, name, fx, seen = new Map()){
-    let defs, usesEntries = [lib.variety.entry];
+    let defs, usesEntries = [];
 
     if(v.kind === 'formula' && v.source.float){
         //a FLOAT catalogue formula: transpiler input, nothing included —

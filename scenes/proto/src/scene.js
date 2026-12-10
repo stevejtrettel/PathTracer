@@ -1,14 +1,18 @@
 //=====================================================================
-// PROTO — the first scene of the region system, now GENERATED.
+// PROTO — the first scene of the region system.
 //
-// The kitchen sink: a CUSTOM group (the tumbler's hand-written cylinder
-// carve, assigning cup/drink directly, with its own consts and bound), a
-// library-shape field material (marble), a knob-less displaced rock, a
-// traced lamp, and the room — marched and analytic mixed in one scene.
+// The kitchen sink: a tumbler with its drink (two regions from one call,
+// written in tumbler.glsl beside this file), a marble whose material varies
+// over its surface, a displaced rock, a traced lamp, and the room — marched
+// and traced objects mixed in one scene.
 //=====================================================================
 
-import {scene, object, group, lib, glsl, knob, field, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, object, lib, shapes, glsl, knob, field, absorbFor} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fbm2Height, glass, gloss} from '../../../js/presets/index.js';
+
+import tumblerSource from './tumbler.glsl?raw';
+
+const {tumbler} = shapes(tumblerSource);
 
 
 const polish = knob('polish', {label: 'Marble Polish', min: 0, max: 1, step: 0.01, value: 0.25});
@@ -27,29 +31,14 @@ const veining = field(glsl`
 export default scene({
     objects: [
 
-        //one AUTHORED evaluation feeding two region slots: the body assigns
-        //cup and drink itself (q local, out params in scope). cup first, so
-        //the glass owns the finish of the shared cavity wall.
-        group('tumbler', {
-            at: [-2.9, 1.3, 0.0],
-            consts: glsl`
-                const float CUP_R   = 1.1;             //outer radius
-                const float CUP_H   = 1.3;             //outer half-height
-                const float CAV_R   = 0.95;            //cavity radius  -> 0.15 wall
-                const float CAV_H   = 1.15;            //cavity half-height
-                const float CAV_Y   = 0.3;             //cavity centre, raised to leave a base
-                const float WATER_Y = 0.5;             //waterline, in cup-local y
-            `,
-            sdf: glsl`
-                float outer  = cylinderDistance(q, CUP_R, CUP_H, 0.08);
-                float cavity = cylinderDistance(q - vec3(0.0, CAV_Y, 0.0), CAV_R, CAV_H, 0.05);
-                cup   = max(outer, -cavity);
-                drink = max(cavity, q.y - WATER_Y);
-            `,
-            bound: glsl`cylinderSlab(q, CUP_R + 0.15, CUP_H + 0.15)`,
-            regions: {
-                cup:   {material: glass({absorb: absorbFor([0.86, 0.9, 0.88], 1.2), ior: 1.5})},
-                drink: {material: glass({absorb: absorbFor([0.75, 0.22, 0.12], 0.8), ior: 1.34})},
+        //a glass and its drink: two regions from one call (tumbler.glsl). cup comes
+        //first, so the glass owns the finish of the wall they share.
+        object('tumbler', {
+            at:    [-2.9, 1.3, 0.0],
+            shape: tumbler(),
+            materials: {
+                cup:   glass({absorb: absorbFor([0.86, 0.9, 0.88], 1.2), ior: 1.5}),
+                drink: glass({absorb: absorbFor([0.75, 0.22, 0.12], 0.8), ior: 1.34}),
             },
         }),
 

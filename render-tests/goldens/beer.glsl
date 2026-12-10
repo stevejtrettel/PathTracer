@@ -22,7 +22,7 @@ float pintDistance(vec3 p, float height, float base, float flare, float thicknes
 }
 
 
-// the cavity. For a drink in a group: `drink = max(pintCavity(q, ...), q.y - level)`.
+// the cavity
 float pintCavity(vec3 p, float height, float base, float flare, float thickness){
     return pint_inner(p, height, base, flare, thickness);
 }
@@ -31,6 +31,19 @@ float pintCavity(vec3 p, float height, float base, float flare, float thickness)
 // a bounding cylinder over the cone
 float pintBound(vec3 p, float height, float base, float flare){
     return cylinderSlab(p, max(base, flare*base) + 0.3, height + 1.0);
+}
+
+
+// the pint with a drink in it, up to the height `level`. Two regions from one
+// call: the liquid is the cavity, cut off at the waterline.
+void filledPintDistance(vec3 p, float height, float base, float flare, float thickness, float level,
+                        out float glass, out float liquid){
+    glass  = pintDistance(p, height, base, flare, thickness);
+    liquid = max(pintCavity(p, height, base, flare, thickness), p.y - level);
+}
+
+float filledPintBound(vec3 p, float height, float base, float flare){
+    return pintBound(p, height, base, flare);
 }
 
 
@@ -94,8 +107,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
 
 
 //--- the objects, inner to outer
-const int ID_CUP = 0;
-const int ID_DRINK = 1;
+const int ID_BEER_GLASS = 0;
+const int ID_BEER_LIQUID = 1;
 const int ID_LIGHT = 2;
 const int ID_ROOM = 3;
 
@@ -112,26 +125,20 @@ float foam(vec3 q){
 
 const vec3 BEER_P = vec3(-1.0, 1.3, -2.0);
 
-const float P_HEIGHT = 2.0;
-const float P_BASE   = 0.75;
-const float P_FLARE  = 1.5;
-const float P_THICK  = 0.01;
-
-void sdf_beer(vec3 p, out float cup, out float drink){
+void sdf_beer(vec3 p, out float beer_glass, out float beer_liquid){
     vec3 q = p - BEER_P;
-    cup   = pintDistance(q, P_HEIGHT, P_BASE, P_FLARE, P_THICK);
-    drink = max(pintCavity(q, P_HEIGHT, P_BASE, P_FLARE, P_THICK), q.y - 1.53846154);
+    filledPintDistance(q, 2.0, 0.75, 1.5, 0.01, 1.53846154, beer_glass, beer_liquid);
 }
 
-float sdf_cup(vec3 p){ float cup, drink; sdf_beer(p, cup, drink); return cup; }
-float sdf_drink(vec3 p){ float cup, drink; sdf_beer(p, cup, drink); return drink; }
+float sdf_beer_glass(vec3 p){ float beer_glass, beer_liquid; sdf_beer(p, beer_glass, beer_liquid); return beer_glass; }
+float sdf_beer_liquid(vec3 p){ float beer_glass, beer_liquid; sdf_beer(p, beer_glass, beer_liquid); return beer_liquid; }
 
 float bound_beer(vec3 p){
     vec3 q = p - BEER_P;
-    return pintBound(q, P_HEIGHT, P_BASE, P_FLARE);
+    return filledPintBound(q, 2.0, 0.75, 1.5);
 }
 
-Material material_cup(vec3 p, inout Vector n){
+Material material_beer_glass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
@@ -139,7 +146,7 @@ Material material_cup(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_drink(vec3 p, inout Vector n){
+Material material_beer_liquid(vec3 p, inout Vector n){
     vec3 q = p - BEER_P;
     Material m = defaultMaterial();      //subsurface
     m.surf.roughness = 0.6*foam(q);
@@ -220,14 +227,14 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_beer(p, gSDF[ID_CUP], gSDF[ID_DRINK]);
+    sdf_beer(p, gSDF[ID_BEER_GLASS], gSDF[ID_BEER_LIQUID]);
     gSDF[ID_LIGHT] = sdf_light(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CUP){ return sdf_cup(p); }
-    if(id == ID_DRINK){ return sdf_drink(p); }
+    if(id == ID_BEER_GLASS){ return sdf_beer_glass(p); }
+    if(id == ID_BEER_LIQUID){ return sdf_beer_liquid(p); }
     if(id == ID_LIGHT){ return sdf_light(p); }
     return sdf_room(p);
 }
@@ -235,15 +242,15 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_CUP){ return material_cup(p, n); }
-    if(id == ID_DRINK){ return material_drink(p, n); }
+    if(id == ID_BEER_GLASS){ return material_beer_glass(p, n); }
+    if(id == ID_BEER_LIQUID){ return material_beer_liquid(p, n); }
     if(id == ID_LIGHT){ return material_light(p, n); }
     return material_room(p, n);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_CUP){ return sdf_cup(p) < 0.0; }
-    if(id == ID_DRINK){ return sdf_drink(p) < 0.0; }
+    if(id == ID_BEER_GLASS){ return sdf_beer_glass(p) < 0.0; }
+    if(id == ID_BEER_LIQUID){ return sdf_beer_liquid(p) < 0.0; }
     if(id == ID_LIGHT){ return sdf_light(p) < 0.0; }
     if(id == ID_ROOM){ return sdf_room(p) < 0.0; }
     return false;
@@ -258,9 +265,9 @@ float sdf_Scene(Vector tv){
     float b_beer = bound_beer(p);
     if(b_beer > BOUND_MARGIN){ d = min(d, b_beer); }
     else{
-        float cup, drink;
-        sdf_beer(p, cup, drink);
-        d = min(d, min(cup, drink));
+        float beer_glass, beer_liquid;
+        sdf_beer(p, beer_glass, beer_liquid);
+        d = min(d, min(beer_glass, beer_liquid));
     }
     return d;
 }

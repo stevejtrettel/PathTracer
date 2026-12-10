@@ -34,8 +34,7 @@ float bottleDistance(vec3 p, float baseRadius, float baseHeight, float neckRadiu
 }
 
 
-// the cavity: the solid moved in by the wall. For a liquid in a group:
-// `drink = max(bottleCavity(q, ...), q.y - level)`.
+// the cavity: the solid moved in by the wall
 float bottleCavity(vec3 p, float baseRadius, float baseHeight, float neckRadius,
                    float neckHeight, float thickness, float rounded, float smoothJoin, float bump){
     return bottle_solid(p, baseRadius, baseHeight, neckRadius, neckHeight, rounded, smoothJoin, bump) + thickness;
@@ -49,6 +48,22 @@ float bottleBound(vec3 p, float baseRadius, float baseHeight, float neckHeight,
     float yBot = -(baseHeight + rounded + thickness + 0.1);
     float R    = baseRadius + thickness + 0.25*smoothJoin + 0.1;
     return cylinderSlab(p - vec3(0.0, 0.5*(yTop + yBot), 0.0), R, 0.5*(yTop - yBot));
+}
+
+
+// the bottle with a liquid in it, filled to `fill` of the base's height. Two
+// regions from one call: the liquid is the cavity, cut off at the waterline.
+void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float neckRadius, float neckHeight,
+                          float thickness, float rounded, float smoothJoin, float bump, float fill,
+                          out float glass, out float liquid){
+    glass  = bottleDistance(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin, bump);
+    liquid = max(bottleCavity(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin, bump),
+                 p.y - baseHeight*fill);
+}
+
+float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckHeight,
+                        float thickness, float rounded, float smoothJoin){
+    return bottleBound(p, baseRadius, baseHeight, neckHeight, thickness, rounded, smoothJoin);
 }
 
 

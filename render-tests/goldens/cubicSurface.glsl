@@ -18,67 +18,9 @@ float lineDistance(vec3 p, vec3 point, vec3 dir, float radius){
 }
 
 
-//--- library: glsl/shapes/environments/room.glsl ---
-//----------------------------------------------------------------------------
-// room: a closed box, seen from the inside.
-//
-// The room is one region whose solid is everything outside the box, so the
-// inside is open air. Its six walls are not six objects: the material asks
-// which wall a point is on (roomFaceData).
-//----------------------------------------------------------------------------
-
-
-const int ROOM_FLOOR   = 0;
-const int ROOM_CEILING = 1;
-const int ROOM_LEFT    = 2;
-const int ROOM_RIGHT   = 3;
-const int ROOM_FRONT   = 4;
-const int ROOM_BACK    = 5;
-
-
-// p is in the room's own coordinates, with the origin at the centre. Negative
-// in the walls and positive in the open inside: a box turned inside out.
-float roomDistance(vec3 p, vec3 halfSize){
-    return -boxDistance(p, halfSize);
-}
-
-
-// Exact ray intersection, in world coordinates. From inside the box it is the
-// distance at which the ray leaves: the nearest of the three far crossings.
-// The camera may also be outside, behind the see-through fourth wall. Then the
-// far crossing is a wall only if the ray passes through the box; a ray that
-// misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
-    vec3  tm = max(t0, t1);
-    vec3  tn = min(t0, t1);
-    float t  = min(tm.x, min(tm.y, tm.z));
-    if(t < 0. || max(tn.x, max(tn.y, tn.z)) > t){ return maxDist; }
-    return min(t, maxDist);
-}
-
-
-// Which wall p is on, or nearest to. A material that reads `faceData` is given
-// this (docs/shape-data.md). d is negative inside the room, so its largest
-// component is the axis along which p is closest to a wall, and the sign of p
-// says which of that axis's two walls.
-int roomFaceData(vec3 p, vec3 halfSize){
-    vec3 d = abs(p) - halfSize;
-
-    if(d.y >= d.x && d.y >= d.z){
-        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
-    }
-    if(d.x >= d.z){
-        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
-    }
-    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
-}
-
-
+//--- library: (the scene) cubicFigure ---
+// what the data in scene3d.glsl is made of (that file declares this as its one assumption)
 struct Line { vec3 point; vec3 dir; };
-
 
 // Auto-generated cubic surface data (3D scene).
 // Assumes: struct Line { vec3 point; vec3 dir; };
@@ -142,7 +84,18 @@ const Line EXCEPTIONAL_LINES[6] = Line[6](
   Line(vec3(0.08428510, 1.42799319, -0.19430630), vec3(-0.16336010, -0.98276534, -0.08652028))
 );
 
+//----------------------------------------------------------------------------
+// cubicFigure: a cubic surface, its 27 lines in their three classes, and the
+// ring where the surface leaves the ball it is cut to. Five regions from one
+// call: every piece needs the same value and gradient of the cubic at the
+// same point, so they are worked out once.
+//
+// The coefficients C[] and the lines come from scene3d.glsl, which is pasted
+// in before this file.
+//----------------------------------------------------------------------------
 
+
+//the cubic and its gradient, written out
 float cubicF(vec3 p){
     float x = p.x, y = p.y, z = p.z;
     float x2 = x*x, y2 = y*y, z2 = z*z;
@@ -192,29 +145,17 @@ float cubicExceptionalDist(vec3 p, float r){
 }
 
 
-//--- the objects, inner to outer
-const int ID_SURFACE = 0;
-const int ID_PAIRS = 1;
-const int ID_CONICS = 2;
-const int ID_EXCEPTIONAL = 3;
-const int ID_RING = 4;
-const int ID_KEY = 5;
-const int ID_ROOM = 6;
-
-const int N_OBJ = 7;
-float gSDF[N_OBJ];
-
-
-//--- cubic -------------------------------------------------------------
-
 const float CUBIC_BALL   = 2.0;    //the sphere the whole figure is cut to
 const float CUBIC_ZOOM   = 1.0;    //the surface's internal scale
 const float CUBIC_BLEND  = 0.05;   //how softly the surface meets the cut
 
-void sdf_cubic(vec3 p, out float surface, out float pairs, out float conics, out float exceptional, out float ring){
-    vec3 q = p;
-    float ball = length(q) - CUBIC_BALL;
-    vec3  s    = CUBIC_ZOOM*q;
+
+// p is in the figure's own coordinates, with the origin at the centre of the ball
+void cubicFigureDistance(vec3 p, float shellDepth, float lineRadius, float ringRadius,
+                         out float surface, out float pairs, out float conics,
+                         out float exceptional, out float ring){
+    float ball = length(p) - CUBIC_BALL;
+    vec3  s    = CUBIC_ZOOM*p;
     float val  = cubicF(s);
     vec3  grad = cubicGrad(s)*CUBIC_ZOOM;
 
@@ -224,28 +165,115 @@ void sdf_cubic(vec3 p, out float surface, out float pairs, out float conics, out
     surface  = smax(abs(de + shellDepth) - shellDepth, ball, CUBIC_BLEND);
 
     //the 27 lines, by class, each cut to the same ball
-    pairs       = max(cubicPairDist(q, lineRadius), ball);
-    conics      = max(cubicConicDist(q, lineRadius), ball);
-    exceptional = max(cubicExceptionalDist(q, lineRadius), ball);
+    pairs       = max(cubicPairDist(p, lineRadius), ball);
+    conics      = max(cubicConicDist(p, lineRadius), ball);
+    exceptional = max(cubicExceptionalDist(p, lineRadius), ball);
 
     //the ring where the surface leaves the ball: a tube around the
     //curve {cubic = 0} ∩ {ball = 0}. The sphere's gradient is just
     //its radial direction (ops/curve.glsl).
-    ring = opCurveTube(val, grad, ball, normalize(q), ringRadius);
+    ring = opCurveTube(val, grad, ball, normalize(p), ringRadius);
 }
 
-float sdf_surface(vec3 p){ float surface, pairs, conics, exceptional, ring; sdf_cubic(p, surface, pairs, conics, exceptional, ring); return surface; }
-float sdf_pairs(vec3 p){ float surface, pairs, conics, exceptional, ring; sdf_cubic(p, surface, pairs, conics, exceptional, ring); return pairs; }
-float sdf_conics(vec3 p){ float surface, pairs, conics, exceptional, ring; sdf_cubic(p, surface, pairs, conics, exceptional, ring); return conics; }
-float sdf_exceptional(vec3 p){ float surface, pairs, conics, exceptional, ring; sdf_cubic(p, surface, pairs, conics, exceptional, ring); return exceptional; }
-float sdf_ring(vec3 p){ float surface, pairs, conics, exceptional, ring; sdf_cubic(p, surface, pairs, conics, exceptional, ring); return ring; }
+
+// everything is cut to the radius-2 ball except the ring, which straddles it.
+// 2.5 clears the tube with room to spare.
+float cubicFigureBound(vec3 p){
+    return length(p) - 2.5;
+}
+
+
+//--- library: glsl/shapes/environments/room.glsl ---
+//----------------------------------------------------------------------------
+// room: a closed box, seen from the inside.
+//
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
+//----------------------------------------------------------------------------
+
+
+const int ROOM_FLOOR   = 0;
+const int ROOM_CEILING = 1;
+const int ROOM_LEFT    = 2;
+const int ROOM_RIGHT   = 3;
+const int ROOM_FRONT   = 4;
+const int ROOM_BACK    = 5;
+
+
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
+float roomDistance(vec3 p, vec3 halfSize){
+    return -boxDistance(p, halfSize);
+}
+
+
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
+float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
+    vec3  o  = tv.pos - centre;
+    vec3  t0 = (-halfSize - o)/tv.dir;
+    vec3  t1 = ( halfSize - o)/tv.dir;
+    vec3  tm = max(t0, t1);
+    vec3  tn = min(t0, t1);
+    float t  = min(tm.x, min(tm.y, tm.z));
+    if(t < 0. || max(tn.x, max(tn.y, tn.z)) > t){ return maxDist; }
+    return min(t, maxDist);
+}
+
+
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
+int roomFaceData(vec3 p, vec3 halfSize){
+    vec3 d = abs(p) - halfSize;
+
+    if(d.y >= d.x && d.y >= d.z){
+        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
+    }
+    if(d.x >= d.z){
+        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
+    }
+    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
+}
+
+
+//--- the objects, inner to outer
+const int ID_CUBIC_SURFACE = 0;
+const int ID_CUBIC_PAIRS = 1;
+const int ID_CUBIC_CONICS = 2;
+const int ID_CUBIC_EXCEPTIONAL = 3;
+const int ID_CUBIC_RING = 4;
+const int ID_KEY = 5;
+const int ID_ROOM = 6;
+
+const int N_OBJ = 7;
+float gSDF[N_OBJ];
+
+
+//--- cubic -------------------------------------------------------------
+
+void sdf_cubic(vec3 p, out float cubic_surface, out float cubic_pairs, out float cubic_conics, out float cubic_exceptional, out float cubic_ring){
+    vec3 q = p;
+    cubicFigureDistance(q, shellDepth, lineRadius, ringRadius, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+}
+
+float sdf_cubic_surface(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_surface; }
+float sdf_cubic_pairs(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_pairs; }
+float sdf_cubic_conics(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_conics; }
+float sdf_cubic_exceptional(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_exceptional; }
+float sdf_cubic_ring(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_ring; }
 
 float bound_cubic(vec3 p){
     vec3 q = p;
-    return length(q) - 2.5;
+    return cubicFigureBound(q);
 }
 
-Material material_surface(vec3 p, inout Vector n){
+Material material_cubic_surface(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
@@ -253,7 +281,7 @@ Material material_surface(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_pairs(vec3 p, inout Vector n){
+Material material_cubic_pairs(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.55);
     m.surf.specular = vec3(0.55);
@@ -262,7 +290,7 @@ Material material_pairs(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_conics(vec3 p, inout Vector n){
+Material material_cubic_conics(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.2, 0.45, 0.9);
     m.surf.specular = vec3(0.2, 0.45, 0.9);
@@ -271,7 +299,7 @@ Material material_conics(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_exceptional(vec3 p, inout Vector n){
+Material material_cubic_exceptional(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.9, 0.25, 0.2);
     m.surf.specular = vec3(0.9, 0.25, 0.2);
@@ -280,7 +308,7 @@ Material material_exceptional(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_ring(vec3 p, inout Vector n){
+Material material_cubic_ring(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.1);
     m.surf.specular = vec3(0.1);
@@ -357,17 +385,17 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_cubic(p, gSDF[ID_SURFACE], gSDF[ID_PAIRS], gSDF[ID_CONICS], gSDF[ID_EXCEPTIONAL], gSDF[ID_RING]);
+    sdf_cubic(p, gSDF[ID_CUBIC_SURFACE], gSDF[ID_CUBIC_PAIRS], gSDF[ID_CUBIC_CONICS], gSDF[ID_CUBIC_EXCEPTIONAL], gSDF[ID_CUBIC_RING]);
     gSDF[ID_KEY] = sdf_key(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_SURFACE){ return sdf_surface(p); }
-    if(id == ID_PAIRS){ return sdf_pairs(p); }
-    if(id == ID_CONICS){ return sdf_conics(p); }
-    if(id == ID_EXCEPTIONAL){ return sdf_exceptional(p); }
-    if(id == ID_RING){ return sdf_ring(p); }
+    if(id == ID_CUBIC_SURFACE){ return sdf_cubic_surface(p); }
+    if(id == ID_CUBIC_PAIRS){ return sdf_cubic_pairs(p); }
+    if(id == ID_CUBIC_CONICS){ return sdf_cubic_conics(p); }
+    if(id == ID_CUBIC_EXCEPTIONAL){ return sdf_cubic_exceptional(p); }
+    if(id == ID_CUBIC_RING){ return sdf_cubic_ring(p); }
     if(id == ID_KEY){ return sdf_key(p); }
     return sdf_room(p);
 }
@@ -375,11 +403,11 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_SURFACE){ return material_surface(p, n); }
-    if(id == ID_PAIRS){ return material_pairs(p, n); }
-    if(id == ID_CONICS){ return material_conics(p, n); }
-    if(id == ID_EXCEPTIONAL){ return material_exceptional(p, n); }
-    if(id == ID_RING){ return material_ring(p, n); }
+    if(id == ID_CUBIC_SURFACE){ return material_cubic_surface(p, n); }
+    if(id == ID_CUBIC_PAIRS){ return material_cubic_pairs(p, n); }
+    if(id == ID_CUBIC_CONICS){ return material_cubic_conics(p, n); }
+    if(id == ID_CUBIC_EXCEPTIONAL){ return material_cubic_exceptional(p, n); }
+    if(id == ID_CUBIC_RING){ return material_cubic_ring(p, n); }
     if(id == ID_KEY){ return material_key(p, n); }
     return material_room(p, n);
 }
@@ -393,9 +421,9 @@ float sdf_Scene(Vector tv){
     float b_cubic = bound_cubic(p);
     if(b_cubic > BOUND_MARGIN){ d = min(d, b_cubic); }
     else{
-        float surface, pairs, conics, exceptional, ring;
-        sdf_cubic(p, surface, pairs, conics, exceptional, ring);
-        d = min(d, min(min(min(min(surface, pairs), conics), exceptional), ring));
+        float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+        sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+        d = min(d, min(min(min(min(cubic_surface, cubic_pairs), cubic_conics), cubic_exceptional), cubic_ring));
     }
     return d;
 }

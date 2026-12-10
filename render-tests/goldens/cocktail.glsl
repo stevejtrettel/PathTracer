@@ -9,9 +9,8 @@
 // liquid can be built from the same evaluation.
 //
 // p is in the glass's own coordinates, with the origin at the centre of the bowl.
-//@shape cocktailGlass -> wall, cavity
-float cocktailGlassDistance(vec3 p, float radius, float height,
-                            float thickness, float base, out float cavity){
+float cocktailGlass_wall(vec3 p, float radius, float height,
+                         float thickness, float base, out float cavity){
 
     float outside = cylinderDistance(p, radius, height, 0.1);
 
@@ -28,9 +27,30 @@ float cocktailGlassDistance(vec3 p, float radius, float height,
 }
 
 
+// the glass alone
+float cocktailGlassDistance(vec3 p, float radius, float height, float thickness, float base){
+    float cavity;
+    return cocktailGlass_wall(p, radius, height, thickness, base, cavity);
+}
+
+
+// the glass with a drink in it, up to the height `level`. Two regions from
+// one evaluation: the liquid is the cavity, cut off at the waterline.
+void filledCocktailGlassDistance(vec3 p, float radius, float height, float thickness, float base, float level,
+                                 out float glass, out float liquid){
+    float cavity;
+    glass  = cocktailGlass_wall(p, radius, height, thickness, base, cavity);
+    liquid = max(cavity, p.y - level);
+}
+
+
 // a bounding cylinder about the y axis, over the bowl and the ball below it
 float cocktailGlassBound(vec3 p, float radius, float height, float base){
     return cylinderSlab(p, radius + 0.3, height + 2.*base + 1.);
+}
+
+float filledCocktailGlassBound(vec3 p, float radius, float height, float base){
+    return cocktailGlassBound(p, radius, height, base);
 }
 
 
@@ -94,8 +114,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
 
 
 //--- the objects, inner to outer
-const int ID_CUP = 0;
-const int ID_DRINK = 1;
+const int ID_COCKTAIL_GLASS = 0;
+const int ID_COCKTAIL_LIQUID = 1;
 const int ID_LIGHT = 2;
 const int ID_ROOM = 3;
 
@@ -107,28 +127,20 @@ float gSDF[N_OBJ];
 
 const vec3 COCKTAIL_P = vec3(-1.0, 0.1, -1.2);
 
-const float COCKTAIL_RADIUS    = 1.0;
-const float COCKTAIL_HEIGHT    = 1.0;
-const float COCKTAIL_THICKNESS = 0.1;
-const float COCKTAIL_BASE      = 0.3;
-const float DRINK_LEVEL        = COCKTAIL_HEIGHT/3.0;   //in the glass's own coordinates
-
-void sdf_cocktail(vec3 p, out float cup, out float drink){
+void sdf_cocktail(vec3 p, out float cocktail_glass, out float cocktail_liquid){
     vec3 q = p - COCKTAIL_P;
-    float cavity;
-    cup   = cocktailGlassDistance(q, COCKTAIL_RADIUS, COCKTAIL_HEIGHT, COCKTAIL_THICKNESS, COCKTAIL_BASE, cavity);
-    drink = max(cavity, q.y - DRINK_LEVEL);
+    filledCocktailGlassDistance(q, 1.0, 1.0, 0.1, 0.3, 0.33333333, cocktail_glass, cocktail_liquid);
 }
 
-float sdf_cup(vec3 p){ float cup, drink; sdf_cocktail(p, cup, drink); return cup; }
-float sdf_drink(vec3 p){ float cup, drink; sdf_cocktail(p, cup, drink); return drink; }
+float sdf_cocktail_glass(vec3 p){ float cocktail_glass, cocktail_liquid; sdf_cocktail(p, cocktail_glass, cocktail_liquid); return cocktail_glass; }
+float sdf_cocktail_liquid(vec3 p){ float cocktail_glass, cocktail_liquid; sdf_cocktail(p, cocktail_glass, cocktail_liquid); return cocktail_liquid; }
 
 float bound_cocktail(vec3 p){
     vec3 q = p - COCKTAIL_P;
-    return cocktailGlassBound(q, COCKTAIL_RADIUS, COCKTAIL_HEIGHT, COCKTAIL_BASE);
+    return filledCocktailGlassBound(q, 1.0, 1.0, 0.3);
 }
 
-Material material_cup(vec3 p, inout Vector n){
+Material material_cocktail_glass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
@@ -136,7 +148,7 @@ Material material_cup(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_drink(vec3 p, inout Vector n){
+Material material_cocktail_liquid(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.2;
@@ -212,14 +224,14 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_cocktail(p, gSDF[ID_CUP], gSDF[ID_DRINK]);
+    sdf_cocktail(p, gSDF[ID_COCKTAIL_GLASS], gSDF[ID_COCKTAIL_LIQUID]);
     gSDF[ID_LIGHT] = sdf_light(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CUP){ return sdf_cup(p); }
-    if(id == ID_DRINK){ return sdf_drink(p); }
+    if(id == ID_COCKTAIL_GLASS){ return sdf_cocktail_glass(p); }
+    if(id == ID_COCKTAIL_LIQUID){ return sdf_cocktail_liquid(p); }
     if(id == ID_LIGHT){ return sdf_light(p); }
     return sdf_room(p);
 }
@@ -227,8 +239,8 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_CUP){ return material_cup(p, n); }
-    if(id == ID_DRINK){ return material_drink(p, n); }
+    if(id == ID_COCKTAIL_GLASS){ return material_cocktail_glass(p, n); }
+    if(id == ID_COCKTAIL_LIQUID){ return material_cocktail_liquid(p, n); }
     if(id == ID_LIGHT){ return material_light(p, n); }
     return material_room(p, n);
 }
@@ -242,9 +254,9 @@ float sdf_Scene(Vector tv){
     float b_cocktail = bound_cocktail(p);
     if(b_cocktail > BOUND_MARGIN){ d = min(d, b_cocktail); }
     else{
-        float cup, drink;
-        sdf_cocktail(p, cup, drink);
-        d = min(d, min(cup, drink));
+        float cocktail_glass, cocktail_liquid;
+        sdf_cocktail(p, cocktail_glass, cocktail_liquid);
+        d = min(d, min(cocktail_glass, cocktail_liquid));
     }
     return d;
 }

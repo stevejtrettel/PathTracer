@@ -34,8 +34,7 @@ float bottleDistance(vec3 p, float baseRadius, float baseHeight, float neckRadiu
 }
 
 
-// the cavity: the solid moved in by the wall. For a liquid in a group:
-// `drink = max(bottleCavity(q, ...), q.y - level)`.
+// the cavity: the solid moved in by the wall
 float bottleCavity(vec3 p, float baseRadius, float baseHeight, float neckRadius,
                    float neckHeight, float thickness, float rounded, float smoothJoin, float bump){
     return bottle_solid(p, baseRadius, baseHeight, neckRadius, neckHeight, rounded, smoothJoin, bump) + thickness;
@@ -49,6 +48,22 @@ float bottleBound(vec3 p, float baseRadius, float baseHeight, float neckHeight,
     float yBot = -(baseHeight + rounded + thickness + 0.1);
     float R    = baseRadius + thickness + 0.25*smoothJoin + 0.1;
     return cylinderSlab(p - vec3(0.0, 0.5*(yTop + yBot), 0.0), R, 0.5*(yTop - yBot));
+}
+
+
+// the bottle with a liquid in it, filled to `fill` of the base's height. Two
+// regions from one call: the liquid is the cavity, cut off at the waterline.
+void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float neckRadius, float neckHeight,
+                          float thickness, float rounded, float smoothJoin, float bump, float fill,
+                          out float glass, out float liquid){
+    glass  = bottleDistance(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin, bump);
+    liquid = max(bottleCavity(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin, bump),
+                 p.y - baseHeight*fill);
+}
+
+float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckHeight,
+                        float thickness, float rounded, float smoothJoin){
+    return bottleBound(p, baseRadius, baseHeight, neckHeight, thickness, rounded, smoothJoin);
 }
 
 
@@ -112,8 +127,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
 
 
 //--- the objects, inner to outer
-const int ID_CUP = 0;
-const int ID_DRINK = 1;
+const int ID_BOTTLE_GLASS = 0;
+const int ID_BOTTLE_LIQUID = 1;
 const int ID_LIGHT = 2;
 const int ID_ROOM = 3;
 
@@ -121,36 +136,24 @@ const int N_OBJ = 4;
 float gSDF[N_OBJ];
 
 
-//--- bottleLiquid ------------------------------------------------------
+//--- bottle ------------------------------------------------------------
 
-const vec3 BOTTLELIQUID_P = vec3(1.0, 0.48, 2.0);
+const vec3 BOTTLE_P = vec3(1.0, 0.48, 2.0);
 
-const float B_BASE_R = 1.25;
-const float B_BASE_H = 1.5;
-const float B_NECK_R = 0.3;
-const float B_NECK_H = 1.0;
-const float B_THICK  = 0.1;
-const float B_ROUND  = 0.1;
-const float B_JOIN   = 0.3;
-const float B_BUMP   = 1.0;
-const float FILL     = 0.6;     //drink level, as a fraction of the base height
-
-void sdf_bottleLiquid(vec3 p, out float cup, out float drink){
-    vec3 q = p - BOTTLELIQUID_P;
-    cup   = bottleDistance(q, B_BASE_R, B_BASE_H, B_NECK_R, B_NECK_H, B_THICK, B_ROUND, B_JOIN, B_BUMP);
-    drink = max(bottleCavity(q, B_BASE_R, B_BASE_H, B_NECK_R, B_NECK_H, B_THICK, B_ROUND, B_JOIN, B_BUMP),
-                q.y - B_BASE_H*FILL);
+void sdf_bottle(vec3 p, out float bottle_glass, out float bottle_liquid){
+    vec3 q = p - BOTTLE_P;
+    filledBottleDistance(q, 1.25, 1.5, 0.3, 1.0, 0.1, 0.1, 0.3, 1.0, 0.6, bottle_glass, bottle_liquid);
 }
 
-float sdf_cup(vec3 p){ float cup, drink; sdf_bottleLiquid(p, cup, drink); return cup; }
-float sdf_drink(vec3 p){ float cup, drink; sdf_bottleLiquid(p, cup, drink); return drink; }
+float sdf_bottle_glass(vec3 p){ float bottle_glass, bottle_liquid; sdf_bottle(p, bottle_glass, bottle_liquid); return bottle_glass; }
+float sdf_bottle_liquid(vec3 p){ float bottle_glass, bottle_liquid; sdf_bottle(p, bottle_glass, bottle_liquid); return bottle_liquid; }
 
-float bound_bottleLiquid(vec3 p){
-    vec3 q = p - BOTTLELIQUID_P;
-    return bottleBound(q, B_BASE_R, B_BASE_H, B_NECK_H, B_THICK, B_ROUND, B_JOIN);
+float bound_bottle(vec3 p){
+    vec3 q = p - BOTTLE_P;
+    return filledBottleBound(q, 1.25, 1.5, 1.0, 0.1, 0.1, 0.3);
 }
 
-Material material_cup(vec3 p, inout Vector n){
+Material material_bottle_glass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
@@ -158,7 +161,7 @@ Material material_cup(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_drink(vec3 p, inout Vector n){
+Material material_bottle_liquid(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.3;
@@ -234,14 +237,14 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_bottleLiquid(p, gSDF[ID_CUP], gSDF[ID_DRINK]);
+    sdf_bottle(p, gSDF[ID_BOTTLE_GLASS], gSDF[ID_BOTTLE_LIQUID]);
     gSDF[ID_LIGHT] = sdf_light(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CUP){ return sdf_cup(p); }
-    if(id == ID_DRINK){ return sdf_drink(p); }
+    if(id == ID_BOTTLE_GLASS){ return sdf_bottle_glass(p); }
+    if(id == ID_BOTTLE_LIQUID){ return sdf_bottle_liquid(p); }
     if(id == ID_LIGHT){ return sdf_light(p); }
     return sdf_room(p);
 }
@@ -249,8 +252,8 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_CUP){ return material_cup(p, n); }
-    if(id == ID_DRINK){ return material_drink(p, n); }
+    if(id == ID_BOTTLE_GLASS){ return material_bottle_glass(p, n); }
+    if(id == ID_BOTTLE_LIQUID){ return material_bottle_liquid(p, n); }
     if(id == ID_LIGHT){ return material_light(p, n); }
     return material_room(p, n);
 }
@@ -261,12 +264,12 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;
-    float b_bottleLiquid = bound_bottleLiquid(p);
-    if(b_bottleLiquid > BOUND_MARGIN){ d = min(d, b_bottleLiquid); }
+    float b_bottle = bound_bottle(p);
+    if(b_bottle > BOUND_MARGIN){ d = min(d, b_bottle); }
     else{
-        float cup, drink;
-        sdf_bottleLiquid(p, cup, drink);
-        d = min(d, min(cup, drink));
+        float bottle_glass, bottle_liquid;
+        sdf_bottle(p, bottle_glass, bottle_liquid);
+        d = min(d, min(bottle_glass, bottle_liquid));
     }
     return d;
 }

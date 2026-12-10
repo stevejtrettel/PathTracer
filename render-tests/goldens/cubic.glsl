@@ -18,69 +18,11 @@ float lineDistance(vec3 p, vec3 point, vec3 dir, float radius){
 }
 
 
-//--- library: glsl/shapes/environments/room.glsl ---
-//----------------------------------------------------------------------------
-// room: a closed box, seen from the inside.
-//
-// The room is one region whose solid is everything outside the box, so the
-// inside is open air. Its six walls are not six objects: the material asks
-// which wall a point is on (roomFaceData).
-//----------------------------------------------------------------------------
-
-
-const int ROOM_FLOOR   = 0;
-const int ROOM_CEILING = 1;
-const int ROOM_LEFT    = 2;
-const int ROOM_RIGHT   = 3;
-const int ROOM_FRONT   = 4;
-const int ROOM_BACK    = 5;
-
-
-// p is in the room's own coordinates, with the origin at the centre. Negative
-// in the walls and positive in the open inside: a box turned inside out.
-float roomDistance(vec3 p, vec3 halfSize){
-    return -boxDistance(p, halfSize);
-}
-
-
-// Exact ray intersection, in world coordinates. From inside the box it is the
-// distance at which the ray leaves: the nearest of the three far crossings.
-// The camera may also be outside, behind the see-through fourth wall. Then the
-// far crossing is a wall only if the ray passes through the box; a ray that
-// misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
-    vec3  tm = max(t0, t1);
-    vec3  tn = min(t0, t1);
-    float t  = min(tm.x, min(tm.y, tm.z));
-    if(t < 0. || max(tn.x, max(tn.y, tn.z)) > t){ return maxDist; }
-    return min(t, maxDist);
-}
-
-
-// Which wall p is on, or nearest to. A material that reads `faceData` is given
-// this (docs/shape-data.md). d is negative inside the room, so its largest
-// component is the axis along which p is closest to a wall, and the sign of p
-// says which of that axis's two walls.
-int roomFaceData(vec3 p, vec3 halfSize){
-    vec3 d = abs(p) - halfSize;
-
-    if(d.y >= d.x && d.y >= d.z){
-        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
-    }
-    if(d.x >= d.z){
-        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
-    }
-    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
-}
-
-
+//--- library: (the scene) cubicFigure, blowUpDiagram ---
+// what the data in scene3d.glsl and scene2d.glsl is made of (those files declare these as their assumptions)
 struct Line     { vec3 point; vec3 dir; };
 struct Line2D   { vec2 point; vec2 dir; };
 struct Conic2D  { float c0, c1, c2, c3, c4, c5; };
-
 
 // Auto-generated cubic surface data (3D scene).
 // Assumes: struct Line { vec3 point; vec3 dir; };
@@ -144,7 +86,6 @@ const Line EXCEPTIONAL_LINES[6] = Line[6](
   Line(vec3(0.08428510, 1.42799319, -0.19430630), vec3(-0.16336010, -0.98276534, -0.08652028))
 );
 
-
 // Auto-generated blowup diagram data (2D scene).
 // Assumes: struct Line2D { vec2 point; vec2 dir; };
 // Assumes: struct Conic2D { float a, b, c, d, e, f; };
@@ -186,6 +127,20 @@ const Conic2D PLANE_CONICS[6] = Conic2D[6](
   Conic2D(-4.00074482, 0.24726184, -1.36191034, -0.59938115, -0.14066280, 1.00000000)
 );
 
+//----------------------------------------------------------------------------
+// The two halves of the piece, each several regions from one call:
+//
+//   cubicFigure     the cubic surface, its 27 lines in three classes, and
+//                   the ring where it leaves the ball it is cut to
+//   blowUpDiagram   the plane picture those lines come from, on a glass
+//                   plate: six points, 15 lines, 6 conics
+//
+// The coefficients, lines, points and conics come from scene3d.glsl and
+// scene2d.glsl, which are pasted in before this file.
+//----------------------------------------------------------------------------
+
+
+//--- the surface half -------------------------------------------------
 
 float cubicF(vec3 p){
     float x = p.x, y = p.y, z = p.z;
@@ -234,6 +189,41 @@ float cubicExceptionalDist(vec3 p, float r){
     return d;
 }
 
+
+const float CUBIC_BALL  = 2.0;
+const float CUBIC_ZOOM  = 1.0;
+const float CUBIC_SHELL = 0.01;   //inward shell depth
+const float CUBIC_BLEND = 0.05;
+const float CUBIC_LINE  = 0.02;
+const float CUBIC_RING  = 0.05;
+
+
+// p is in the figure's own coordinates, with the origin at the centre of the ball
+void cubicFigureDistance(vec3 p, out float surface, out float pairs, out float conics,
+                         out float exceptional, out float ring){
+    float ball = length(p) - CUBIC_BALL;
+    vec3  s    = CUBIC_ZOOM*p;
+    float val  = cubicF(s);
+    vec3  grad = cubicGrad(s)*CUBIC_ZOOM;
+
+    float de = val/(length(grad) + 0.001);
+    surface  = smax(abs(de + CUBIC_SHELL) - CUBIC_SHELL, ball, CUBIC_BLEND);
+
+    pairs       = max(cubicPairDist(p, CUBIC_LINE), ball);
+    conics      = max(cubicConicDist(p, CUBIC_LINE), ball);
+    exceptional = max(cubicExceptionalDist(p, CUBIC_LINE), ball);
+
+    ring = opCurveTube(val, grad, ball, normalize(p), CUBIC_RING);
+}
+
+
+// a ball about the centre. 2.6 clears the ring, which straddles the radius-2 ball.
+float cubicFigureBound(vec3 p){
+    return length(p) - 2.6;
+}
+
+
+//--- the plate half ---------------------------------------------------
 
 float plateConicVal(vec2 xz, Conic2D c){
     float x = xz.x, z = xz.y;
@@ -286,115 +276,6 @@ float plateCheckerDist(vec3 p, float r, float halfH, float rnd, float yOff){
 }
 
 
-//--- the objects, inner to outer
-const int ID_SURFACE = 0;
-const int ID_PAIRLINES = 1;
-const int ID_CONICLINES = 2;
-const int ID_EXCEPTIONALLINES = 3;
-const int ID_RING = 4;
-const int ID_PLATE = 5;
-const int ID_CHECKERS = 6;
-const int ID_PLATELINES = 7;
-const int ID_PLATECONICS = 8;
-const int ID_KEY = 9;
-const int ID_ROOM = 10;
-
-const int N_OBJ = 11;
-float gSDF[N_OBJ];
-
-
-//--- surfaceGroup ------------------------------------------------------
-
-const vec3 SURFACEGROUP_P = vec3(3.5, 0.0, 0.0);
-
-vec3 toLocal_surfaceGroup(vec3 p){
-    return (p - SURFACEGROUP_P) * rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 360.0*rotation);
-}
-
-const float CUBIC_BALL  = 2.0;
-const float CUBIC_ZOOM  = 1.0;
-const float CUBIC_SHELL = 0.01;   //inward shell depth
-const float CUBIC_BLEND = 0.05;
-const float CUBIC_LINE  = 0.02;
-const float CUBIC_RING  = 0.05;
-
-void sdf_surfaceGroup(vec3 p, out float surface, out float pairLines, out float conicLines, out float exceptionalLines, out float ring){
-    vec3 q = toLocal_surfaceGroup(p);
-    float ball = length(q) - CUBIC_BALL;
-    vec3  s    = CUBIC_ZOOM*q;
-    float val  = cubicF(s);
-    vec3  grad = cubicGrad(s)*CUBIC_ZOOM;
-
-    float de = val/(length(grad) + 0.001);
-    surface  = smax(abs(de + CUBIC_SHELL) - CUBIC_SHELL, ball, CUBIC_BLEND);
-
-    pairLines       = max(cubicPairDist(q, CUBIC_LINE), ball);
-    conicLines      = max(cubicConicDist(q, CUBIC_LINE), ball);
-    exceptionalLines = max(cubicExceptionalDist(q, CUBIC_LINE), ball);
-
-    ring = opCurveTube(val, grad, ball, normalize(q), CUBIC_RING);
-}
-
-float sdf_surface(vec3 p){ float surface, pairLines, conicLines, exceptionalLines, ring; sdf_surfaceGroup(p, surface, pairLines, conicLines, exceptionalLines, ring); return surface; }
-float sdf_pairLines(vec3 p){ float surface, pairLines, conicLines, exceptionalLines, ring; sdf_surfaceGroup(p, surface, pairLines, conicLines, exceptionalLines, ring); return pairLines; }
-float sdf_conicLines(vec3 p){ float surface, pairLines, conicLines, exceptionalLines, ring; sdf_surfaceGroup(p, surface, pairLines, conicLines, exceptionalLines, ring); return conicLines; }
-float sdf_exceptionalLines(vec3 p){ float surface, pairLines, conicLines, exceptionalLines, ring; sdf_surfaceGroup(p, surface, pairLines, conicLines, exceptionalLines, ring); return exceptionalLines; }
-float sdf_ring(vec3 p){ float surface, pairLines, conicLines, exceptionalLines, ring; sdf_surfaceGroup(p, surface, pairLines, conicLines, exceptionalLines, ring); return ring; }
-
-float bound_surfaceGroup(vec3 p){
-    vec3 q = p - SURFACEGROUP_P;
-    return length(q) - 2.6;
-}
-
-Material material_surface(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.5;
-    m.interior.absorb = vec3(0.6, 0.1, 0.4);
-    return m;
-}
-
-Material material_pairLines(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.4);
-    m.surf.specular = vec3(0.4);
-    m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
-    return m;
-}
-
-Material material_conicLines(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.1, 0.2, 0.7);
-    m.surf.specular = vec3(0.1, 0.2, 0.7);
-    m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
-    return m;
-}
-
-Material material_exceptionalLines(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.7, 0.1, 0.1);
-    m.surf.specular = vec3(0.7, 0.1, 0.1);
-    m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
-    return m;
-}
-
-Material material_ring(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.1);
-    m.surf.specular = vec3(0.1);
-    m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
-    return m;
-}
-
-
-//--- plateGroup --------------------------------------------------------
-
-const vec3 PLATEGROUP_P = vec3(-1.0, -2.4, 0.0);
-
 const float PLATE_HALF  = 1.2;
 const float PLATE_THICK = 0.05;
 const float PLATE_ROUND = 0.02;
@@ -405,49 +286,138 @@ const float CHECK_HALF  = 0.02;
 const float CHECK_ROUND = 0.008;
 const float CHECK_Y     = 0.07;
 
-void sdf_plateGroup(vec3 p, out float plate, out float checkers, out float plateLines, out float plateConics){
-    vec3 q = p - PLATEGROUP_P;
-    float region = plateRegion(q, PLATE_HALF);
+
+// p is in the plate's own coordinates, with the origin at its centre
+void blowUpDiagramDistance(vec3 p, out float plate, out float checkers, out float lines, out float conics){
+    float region = plateRegion(p, PLATE_HALF);
 
     //the old Box subtracted its rounding from the distance, so the
     //fillet INFLATES the extents
-    plate = boxDistance(q, vec3(PLATE_HALF, PLATE_THICK, PLATE_HALF)) - PLATE_ROUND;
+    plate = boxDistance(p, vec3(PLATE_HALF, PLATE_THICK, PLATE_HALF)) - PLATE_ROUND;
 
-    checkers = plateCheckerDist(q, CHECK_R, CHECK_HALF, CHECK_ROUND, CHECK_Y);
+    checkers = plateCheckerDist(p, CHECK_R, CHECK_HALF, CHECK_ROUND, CHECK_Y);
 
-    vec3 top = q - vec3(0.0, PLATE_TOP, 0.0);
-    plateLines  = max(plateLineDist(top,  PLATE_CURVE), region);
-    plateConics = max(plateConicDist(top, PLATE_CURVE), region);
+    vec3 top = p - vec3(0.0, PLATE_TOP, 0.0);
+    lines  = max(plateLineDist(top,  PLATE_CURVE), region);
+    conics = max(plateConicDist(top, PLATE_CURVE), region);
 }
 
-float sdf_plate(vec3 p){ float plate, checkers, plateLines, plateConics; sdf_plateGroup(p, plate, checkers, plateLines, plateConics); return plate; }
-float sdf_checkers(vec3 p){ float plate, checkers, plateLines, plateConics; sdf_plateGroup(p, plate, checkers, plateLines, plateConics); return checkers; }
-float sdf_plateLines(vec3 p){ float plate, checkers, plateLines, plateConics; sdf_plateGroup(p, plate, checkers, plateLines, plateConics); return plateLines; }
-float sdf_plateConics(vec3 p){ float plate, checkers, plateLines, plateConics; sdf_plateGroup(p, plate, checkers, plateLines, plateConics); return plateConics; }
 
-float bound_plateGroup(vec3 p){
-    vec3 q = p - PLATEGROUP_P;
-    return boxDistance(q, vec3(1.2, 0.15, 1.2));
+// a box over the slab, the curves on its face and the checkers standing above it
+float blowUpDiagramBound(vec3 p){
+    return boxDistance(p, vec3(1.2, 0.15, 1.2));
 }
 
-Material material_plate(vec3 p, inout Vector n){
+
+//--- library: glsl/shapes/environments/room.glsl ---
+//----------------------------------------------------------------------------
+// room: a closed box, seen from the inside.
+//
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
+//----------------------------------------------------------------------------
+
+
+const int ROOM_FLOOR   = 0;
+const int ROOM_CEILING = 1;
+const int ROOM_LEFT    = 2;
+const int ROOM_RIGHT   = 3;
+const int ROOM_FRONT   = 4;
+const int ROOM_BACK    = 5;
+
+
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
+float roomDistance(vec3 p, vec3 halfSize){
+    return -boxDistance(p, halfSize);
+}
+
+
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
+float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
+    vec3  o  = tv.pos - centre;
+    vec3  t0 = (-halfSize - o)/tv.dir;
+    vec3  t1 = ( halfSize - o)/tv.dir;
+    vec3  tm = max(t0, t1);
+    vec3  tn = min(t0, t1);
+    float t  = min(tm.x, min(tm.y, tm.z));
+    if(t < 0. || max(tn.x, max(tn.y, tn.z)) > t){ return maxDist; }
+    return min(t, maxDist);
+}
+
+
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
+int roomFaceData(vec3 p, vec3 halfSize){
+    vec3 d = abs(p) - halfSize;
+
+    if(d.y >= d.x && d.y >= d.z){
+        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
+    }
+    if(d.x >= d.z){
+        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
+    }
+    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
+}
+
+
+//--- the objects, inner to outer
+const int ID_CUBIC_SURFACE = 0;
+const int ID_CUBIC_PAIRS = 1;
+const int ID_CUBIC_CONICS = 2;
+const int ID_CUBIC_EXCEPTIONAL = 3;
+const int ID_CUBIC_RING = 4;
+const int ID_DIAGRAM_PLATE = 5;
+const int ID_DIAGRAM_CHECKERS = 6;
+const int ID_DIAGRAM_LINES = 7;
+const int ID_DIAGRAM_CONICS = 8;
+const int ID_KEY = 9;
+const int ID_ROOM = 10;
+
+const int N_OBJ = 11;
+float gSDF[N_OBJ];
+
+
+//--- cubic -------------------------------------------------------------
+
+const vec3 CUBIC_P = vec3(3.5, 0.0, 0.0);
+
+vec3 toLocal_cubic(vec3 p){
+    return (p - CUBIC_P) * rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 360.0*rotation);
+}
+
+void sdf_cubic(vec3 p, out float cubic_surface, out float cubic_pairs, out float cubic_conics, out float cubic_exceptional, out float cubic_ring){
+    vec3 q = toLocal_cubic(p);
+    cubicFigureDistance(q, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+}
+
+float sdf_cubic_surface(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_surface; }
+float sdf_cubic_pairs(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_pairs; }
+float sdf_cubic_conics(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_conics; }
+float sdf_cubic_exceptional(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_exceptional; }
+float sdf_cubic_ring(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_ring; }
+
+float bound_cubic(vec3 p){
+    vec3 q = toLocal_cubic(p);
+    return cubicFigureBound(q);
+}
+
+Material material_cubic_surface(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
     m.interior.ior = 1.5;
-    m.interior.absorb = vec3(0.3, 0.05, 0.2);
+    m.interior.absorb = vec3(0.6, 0.1, 0.4);
     return m;
 }
 
-Material material_checkers(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.7, 0.1, 0.1);
-    m.surf.specular = vec3(0.7, 0.1, 0.1);
-    m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
-    return m;
-}
-
-Material material_plateLines(vec3 p, inout Vector n){
+Material material_cubic_pairs(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.4);
     m.surf.specular = vec3(0.4);
@@ -456,7 +426,80 @@ Material material_plateLines(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_plateConics(vec3 p, inout Vector n){
+Material material_cubic_conics(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //metal
+    m.surf.diffuse = vec3(0.1, 0.2, 0.7);
+    m.surf.specular = vec3(0.1, 0.2, 0.7);
+    m.surf.roughness = 0.4;
+    m.surf.gloss = 0.3;
+    return m;
+}
+
+Material material_cubic_exceptional(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //metal
+    m.surf.diffuse = vec3(0.7, 0.1, 0.1);
+    m.surf.specular = vec3(0.7, 0.1, 0.1);
+    m.surf.roughness = 0.4;
+    m.surf.gloss = 0.3;
+    return m;
+}
+
+Material material_cubic_ring(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //metal
+    m.surf.diffuse = vec3(0.1);
+    m.surf.specular = vec3(0.1);
+    m.surf.roughness = 0.4;
+    m.surf.gloss = 0.3;
+    return m;
+}
+
+
+//--- diagram -----------------------------------------------------------
+
+const vec3 DIAGRAM_P = vec3(-1.0, -2.4, 0.0);
+
+void sdf_diagram(vec3 p, out float diagram_plate, out float diagram_checkers, out float diagram_lines, out float diagram_conics){
+    vec3 q = p - DIAGRAM_P;
+    blowUpDiagramDistance(q, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+}
+
+float sdf_diagram_plate(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_plate; }
+float sdf_diagram_checkers(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_checkers; }
+float sdf_diagram_lines(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_lines; }
+float sdf_diagram_conics(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_conics; }
+
+float bound_diagram(vec3 p){
+    vec3 q = p - DIAGRAM_P;
+    return blowUpDiagramBound(q);
+}
+
+Material material_diagram_plate(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //glass
+    m.surf.transmit = 1.0;
+    m.interior.ior = 1.5;
+    m.interior.absorb = vec3(0.3, 0.05, 0.2);
+    return m;
+}
+
+Material material_diagram_checkers(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //metal
+    m.surf.diffuse = vec3(0.7, 0.1, 0.1);
+    m.surf.specular = vec3(0.7, 0.1, 0.1);
+    m.surf.roughness = 0.4;
+    m.surf.gloss = 0.3;
+    return m;
+}
+
+Material material_diagram_lines(vec3 p, inout Vector n){
+    Material m = defaultMaterial();      //metal
+    m.surf.diffuse = vec3(0.4);
+    m.surf.specular = vec3(0.4);
+    m.surf.roughness = 0.4;
+    m.surf.gloss = 0.3;
+    return m;
+}
+
+Material material_diagram_conics(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
     m.surf.diffuse = vec3(0.1, 0.2, 0.7);
     m.surf.specular = vec3(0.1, 0.2, 0.7);
@@ -533,22 +576,22 @@ Material material_room(vec3 p, inout Vector n){
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
-    sdf_surfaceGroup(p, gSDF[ID_SURFACE], gSDF[ID_PAIRLINES], gSDF[ID_CONICLINES], gSDF[ID_EXCEPTIONALLINES], gSDF[ID_RING]);
-    sdf_plateGroup(p, gSDF[ID_PLATE], gSDF[ID_CHECKERS], gSDF[ID_PLATELINES], gSDF[ID_PLATECONICS]);
+    sdf_cubic(p, gSDF[ID_CUBIC_SURFACE], gSDF[ID_CUBIC_PAIRS], gSDF[ID_CUBIC_CONICS], gSDF[ID_CUBIC_EXCEPTIONAL], gSDF[ID_CUBIC_RING]);
+    sdf_diagram(p, gSDF[ID_DIAGRAM_PLATE], gSDF[ID_DIAGRAM_CHECKERS], gSDF[ID_DIAGRAM_LINES], gSDF[ID_DIAGRAM_CONICS]);
     gSDF[ID_KEY] = sdf_key(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_SURFACE){ return sdf_surface(p); }
-    if(id == ID_PAIRLINES){ return sdf_pairLines(p); }
-    if(id == ID_CONICLINES){ return sdf_conicLines(p); }
-    if(id == ID_EXCEPTIONALLINES){ return sdf_exceptionalLines(p); }
-    if(id == ID_RING){ return sdf_ring(p); }
-    if(id == ID_PLATE){ return sdf_plate(p); }
-    if(id == ID_CHECKERS){ return sdf_checkers(p); }
-    if(id == ID_PLATELINES){ return sdf_plateLines(p); }
-    if(id == ID_PLATECONICS){ return sdf_plateConics(p); }
+    if(id == ID_CUBIC_SURFACE){ return sdf_cubic_surface(p); }
+    if(id == ID_CUBIC_PAIRS){ return sdf_cubic_pairs(p); }
+    if(id == ID_CUBIC_CONICS){ return sdf_cubic_conics(p); }
+    if(id == ID_CUBIC_EXCEPTIONAL){ return sdf_cubic_exceptional(p); }
+    if(id == ID_CUBIC_RING){ return sdf_cubic_ring(p); }
+    if(id == ID_DIAGRAM_PLATE){ return sdf_diagram_plate(p); }
+    if(id == ID_DIAGRAM_CHECKERS){ return sdf_diagram_checkers(p); }
+    if(id == ID_DIAGRAM_LINES){ return sdf_diagram_lines(p); }
+    if(id == ID_DIAGRAM_CONICS){ return sdf_diagram_conics(p); }
     if(id == ID_KEY){ return sdf_key(p); }
     return sdf_room(p);
 }
@@ -556,15 +599,15 @@ float sdfOf(int id, vec3 p){
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
-    if(id == ID_SURFACE){ return material_surface(p, n); }
-    if(id == ID_PAIRLINES){ return material_pairLines(p, n); }
-    if(id == ID_CONICLINES){ return material_conicLines(p, n); }
-    if(id == ID_EXCEPTIONALLINES){ return material_exceptionalLines(p, n); }
-    if(id == ID_RING){ return material_ring(p, n); }
-    if(id == ID_PLATE){ return material_plate(p, n); }
-    if(id == ID_CHECKERS){ return material_checkers(p, n); }
-    if(id == ID_PLATELINES){ return material_plateLines(p, n); }
-    if(id == ID_PLATECONICS){ return material_plateConics(p, n); }
+    if(id == ID_CUBIC_SURFACE){ return material_cubic_surface(p, n); }
+    if(id == ID_CUBIC_PAIRS){ return material_cubic_pairs(p, n); }
+    if(id == ID_CUBIC_CONICS){ return material_cubic_conics(p, n); }
+    if(id == ID_CUBIC_EXCEPTIONAL){ return material_cubic_exceptional(p, n); }
+    if(id == ID_CUBIC_RING){ return material_cubic_ring(p, n); }
+    if(id == ID_DIAGRAM_PLATE){ return material_diagram_plate(p, n); }
+    if(id == ID_DIAGRAM_CHECKERS){ return material_diagram_checkers(p, n); }
+    if(id == ID_DIAGRAM_LINES){ return material_diagram_lines(p, n); }
+    if(id == ID_DIAGRAM_CONICS){ return material_diagram_conics(p, n); }
     if(id == ID_KEY){ return material_key(p, n); }
     return material_room(p, n);
 }
@@ -575,19 +618,19 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;
-    float b_surfaceGroup = bound_surfaceGroup(p);
-    if(b_surfaceGroup > BOUND_MARGIN){ d = min(d, b_surfaceGroup); }
+    float b_cubic = bound_cubic(p);
+    if(b_cubic > BOUND_MARGIN){ d = min(d, b_cubic); }
     else{
-        float surface, pairLines, conicLines, exceptionalLines, ring;
-        sdf_surfaceGroup(p, surface, pairLines, conicLines, exceptionalLines, ring);
-        d = min(d, min(min(min(min(surface, pairLines), conicLines), exceptionalLines), ring));
+        float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+        sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+        d = min(d, min(min(min(min(cubic_surface, cubic_pairs), cubic_conics), cubic_exceptional), cubic_ring));
     }
-    float b_plateGroup = bound_plateGroup(p);
-    if(b_plateGroup > BOUND_MARGIN){ d = min(d, b_plateGroup); }
+    float b_diagram = bound_diagram(p);
+    if(b_diagram > BOUND_MARGIN){ d = min(d, b_diagram); }
     else{
-        float plate, checkers, plateLines, plateConics;
-        sdf_plateGroup(p, plate, checkers, plateLines, plateConics);
-        d = min(d, min(min(min(plate, checkers), plateLines), plateConics));
+        float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+        sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+        d = min(d, min(min(min(diagram_plate, diagram_checkers), diagram_lines), diagram_conics));
     }
     return d;
 }
