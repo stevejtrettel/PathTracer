@@ -1,98 +1,95 @@
 //-------------------------------------------------
-// NAMED MATERIALS — the whole material library, as presets over the primitives
+// Named materials
 //
-// A material is a point in the model's parameter space (docs/generator.md §5),
-// and everything named is a preset: a function returning a bundle. It is ONE
-// flat space — the ARCHETYPES (matte..glow: the physically-canonical
-// parameterizations, the discoverable menu) and their SPECIALIZATIONS
-// (terracotta, honey, green glass, ...) differ only in how many fields they
-// bind. The single primitive is material() (the escape hatch — raw struct
-// fields); it and the merges live in js/scenegen/materials.js.
+// A material is a set of values for the fields of the material model (the
+// Surface and Medium structs in glsl/tracer/interact/material.glsl; see
+// docs/generator.md §5). Every name here is a function that returns one.
+// There are two groups, and they differ only in how many fields they fix:
 //
-// NO RENAMES: an archetype's arguments are the model's REAL field names, so a
-// scene and its emitted chunk speak one vocabulary. (A look may still take a
-// perceptual `tint` that absorbFor() turns into the physical `absorb` field —
-// a transformation, not an alias. Look-level param names are still being
-// settled; the archetypes are the fixed point.)
+//   the archetypes (matte to glow)       take the model's fields directly
+//   the looks (terracotta, honey, ...)   fix most fields to tuned values
 //
-// This is where materials are defined: GLSL holds only the model (the
-// Surface and Medium structs, glsl/tracer/interact/material.glsl). Looks
-// that vary over the surface are in materialFields.js.
+// An archetype's arguments are the model's own field names, so a scene
+// and its generated GLSL use the same words. A look may take a `tint`
+// instead: the colour seen through some depth of the material, which
+// absorbFor() turns into the `absorb` field. The looks other than the metals
+// have not been judged by eye and their arguments are not settled (ROADMAP.md).
+//
+// material() itself, which takes raw fields, is in js/scenegen/materials.js.
+// Looks that vary over a surface are in materialFields.js.
 //-------------------------------------------------
 
 import {material, withSurface, named, absorbFor, checkArgs} from '../scenegen/index.js';
 
 
-//======== ARCHETYPES — the canonical parameterizations ====================
+//======== the archetypes ====================================================
 
-//pure diffuse: what walls actually are
+//pure diffuse
 export function matte(spec){
     checkArgs('matte', spec, ['diffuse']);
     return named('matte', material({surf: {diffuse: spec.diffuse}}));
 }
 
-//ARTISTIC gloss floor (no physical index): gloss = head-on reflectance,
-//ramping to 1 at grazing
+//diffuse under a shine that has no physical index: `gloss` is the reflectance
+//head-on, and it rises to 1 at grazing
 export function gloss(spec){
     checkArgs('gloss', spec, ['diffuse', 'gloss', 'roughness']);
     return named('gloss', material({surf: {diffuse: spec.diffuse, gloss: spec.gloss, roughness: spec.roughness}}));
 }
 
-//CONDUCTOR F0: `specular` is the metal's measured reflectance at normal
-//incidence — also the (inert) diffuse. `gloss` is the Fresnel floor: 1 = full
-//conductor, < 1 leaves a coloured "dirty metal" diffuse remainder.
+//a metal: `specular` is its measured reflectance head-on, and is also given
+//to diffuse. `gloss` is 1 for a clean metal; below 1, the rest of the light
+//scatters diffusely in the metal's colour, as from a dirty metal.
 export function metal(spec){
     checkArgs('metal', spec, ['specular', 'roughness'], ['gloss']);
     return named('metal', material({surf: {diffuse: spec.specular, specular: spec.specular,
                                            gloss: spec.gloss ?? 1, roughness: spec.roughness}}));
 }
 
-//PHYSICAL shiny-opaque: the interior index alone supplies the reflection via the
-//Fresnel gate; the interior is never entered (no transmit), so this stays a
-//surface. ior is required — a typical dielectric index is a look, not a default.
+//shiny and opaque, physically: the index alone gives the reflection, by
+//Fresnel. Light never enters (no transmit), so this is a surface only. ior
+//has no default.
 export function plastic(spec){
     checkArgs('plastic', spec, ['diffuse', 'roughness', 'ior']);
     return named('plastic', material({surf: {diffuse: spec.diffuse, roughness: spec.roughness},
                                       interior: {ior: spec.ior}}));
 }
 
-//PURE-FRESNEL glass: `transmit` is the frost knob (1 = clear, the default);
-//`absorb` is the interior extinction — absorbFor(tint, depth) sets it
+//glass: Fresnel reflection, the rest transmitted. `transmit` is 1 for clear
+//and lower for frosted. `absorb` is the absorption inside; absorbFor(tint,
+//depth) computes it from a colour.
 export function glass(spec){
     checkArgs('glass', spec, ['absorb', 'ior'], ['transmit']);
     return named('glass', material({surf: {transmit: spec.transmit ?? 1},
                                     interior: {ior: spec.ior, absorb: spec.absorb}}));
 }
 
-//glass whose interior scatters: setting mfp is what compiles the walk in.
-//transmit = 1 structurally — light enters the surface.
-//scatterAtSurface (optional, default 0) adds a thin scattering skin over the
-//interior: the milk on a deep-coloured body. What it models and what it leaves
-//out is written up in glsl/tracer/trace/mediumWalk.glsl
+//glass whose interior scatters. Giving an mfp is what makes the tracer walk
+//the interior. scatterAtSurface is optional: it adds a thin scattering skin
+//over the interior, like the milkiness on a deep-coloured body
+//(glsl/tracer/trace/mediumWalk.glsl says what it models).
 export function subsurface(spec){
     checkArgs('subsurface', spec, ['absorb', 'ior', 'mfp', 'blur'], ['scatterAtSurface']);
     return named('subsurface', material({surf: {transmit: 1},
                                          interior: {ior: spec.ior, absorb: spec.absorb,
                                                     mfp: spec.mfp, blur: spec.blur,
-                                                    ...(spec.scatterAtSurface !== undefined ? {scatterAtSurface: spec.scatterAtSurface} : {})}}));
+                                                    scatterAtSurface: spec.scatterAtSurface}}));
 }
 
-//surface emission. `emit` is the real field (radiance); compose power*colour
-//at the call site if you want that decomposition (see sphereLight).
+//a surface that emits. `emit` is radiance; to think in power and colour,
+//multiply them where you call this (sphereLight does).
 export function light(spec){
     checkArgs('light', spec, ['emit']);
     return named('light', material({surf: {emit: spec.emit}}));
 }
 
-//a glowing gas filling the shape: no interface (transmit = 1), volume emission
+//a glowing gas filling the shape: no surface to cross, and the volume emits
 export function glow(spec){
     checkArgs('glow', spec, ['emit']);
     return named('glow', material({surf: {transmit: 1}, interior: {emit: spec.emit}}));
 }
 
-//======== LOOKS — specializations with tuned values =======================
-// a direct-to-field look uses the real field name; an absorbFor look takes a
-// perceptual `tint`
+//======== the looks =========================================================
 
 //------ opaque ------------------------------------------------------------
 
@@ -104,10 +101,7 @@ export const terracotta = ({diffuse = [0.71, 0.38, 0.26]} = {}) =>
 export const rubber = ({diffuse}) =>
     named('rubber', gloss({diffuse, gloss: 0.04, roughness: 0.6}));
 
-export const mirror = ({specular = [1, 1, 1]} = {}) =>
-    named('mirror', metal({specular, roughness: 0}));
-
-//measured F0 colours (linear): gold/copper strongly coloured, the rest neutral
+//measured head-on reflectance of each metal (linear colour)
 const F0 = {
     gold:     [1.000, 0.766, 0.336],
     copper:   [0.955, 0.637, 0.538],
@@ -132,35 +126,34 @@ export const chrome   = f0Metal('chrome');
 
 
 //------ transmissive -------------------------------------------------------
-// tint is perceptual; absorbFor turns it into the physical absorb field
+// `tint` is the colour seen through a fixed depth; the depth is absorbFor's
+// second argument
 
-//a clear liquid showing `tint` per unit of travel
+//a clear liquid that shows `tint` through one unit of depth
 export const liquid = ({tint, ior = 1.33}) =>
     named('liquid', glass({absorb: absorbFor(tint, 1.0), ior}));
 
 export const honey = () =>
     named('honey', liquid({tint: [0.75, 0.45, 0.12], ior: 1.42}));
 
-//colourless and highly refractive — colour comes from dispersion (spectral on)
+//colourless with a high index: its colour comes from dispersion, with the
+//spectral setting on
 export const diamond = ({tint = [1, 1, 1]} = {}) =>
     named('diamond', glass({absorb: absorbFor(tint, 2.0), ior: 2.42}));
 
-//a glowing gas filling the shape
-export const neon = ({emit}) =>
-    named('neon', glow({emit}));
-
 //------ subsurface ---------------------------------------------------------
-// interior mfp (dense -> dilute) x surface finish (rough = waxy, smooth = stone)
+// they differ in mfp (how dense the interior is) and in surface roughness
+// (rough reads as wax, smooth as stone)
 
-//polished stone, deep colored glow
+//polished stone with a deep coloured glow
 export const jade = ({tint, mfp = 0.1}) =>
     named('jade', subsurface({absorb: absorbFor(tint, 0.3), ior: 1.5, mfp, blur: 0.8}));
 
-//dense, barely translucent, Fresnel-glazed by its own index
+//dense and barely translucent; its index gives it a glaze
 export const porcelain = ({tint = [0.94, 0.92, 0.87]} = {}) =>
     named('porcelain', subsurface({absorb: absorbFor(tint, 0.5), ior: 1.5, mfp: 0.02, blur: 1}));
 
-//matte finish over a scattering interior (the rough exit is what makes it wax)
+//a rough surface over a scattering interior
 export const wax = ({tint, mfp = 0.12}) =>
     named('wax', withSurface(
         subsurface({absorb: absorbFor(tint, 0.5), ior: 1.5, mfp, blur: 0.9}),
@@ -169,7 +162,7 @@ export const wax = ({tint, mfp = 0.12}) =>
 export const milk = ({tint = [0.93, 0.95, 1.0]} = {}) =>
     named('milk', subsurface({absorb: absorbFor(tint, 3.0), ior: 1.35, mfp: 0.03, blur: 1}));
 
-//lightly polished stone: subtle veiny glow at edges
+//lightly polished stone that glows a little at thin edges
 export const marble = ({tint, mfp = 0.06}) =>
     named('marble', withSurface(
         subsurface({absorb: absorbFor(tint, 1.0), ior: 1.5, mfp, blur: 1}),
