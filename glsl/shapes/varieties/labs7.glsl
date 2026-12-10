@@ -1,11 +1,7 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — labs7
-// STANDARD FLOAT GLSL, from the published form (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Labs' septic — 99 nodes, the record for degree 7. The a-constants derive
-// from the real root of 7a³ + 7a + 1 = 0 (precomputed, comments hold the
-// closed forms).
+// Labs' septic: 99 nodes, the record for degree 7. Its constants come from
+// a, the real root of 7a³ + 7a + 1 = 0. From the published form
+// (algVariety-reference.md).
 //-------------------------------------------------
 
 float Labs7(float x, float y, float z, float w){

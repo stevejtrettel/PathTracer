@@ -1,20 +1,13 @@
 //----------------------------------------------------------------------------
-// COCKTAIL GLASS
-//
-// glsl/shapes/ is the ported math-only library: plain functions of a point and
-// some floats. No structs, no Frame, no Material, no at()/inside()/setData().
-// Placement, materials and the region interface are all emitted by the scene.
-//
-// Ported from the old objects/shapes/cocktailGlass.glsl — the math is
-// unchanged; only the CocktailGlass struct is gone from the signature.
+// cocktailGlass
 //----------------------------------------------------------------------------
 
 
-// The bowl wall, with the cavity carved out of it and the underside scooped by
-// a ball. `cavity` hands back the sdf of the enclosed volume, so a caller can
-// build the liquid from the SAME evaluation — one shape, two outputs.
+// The wall of the bowl, with the cavity removed and the underside scooped out
+// by a ball. `cavity` returns the distance to the enclosed volume, so the
+// liquid can be built from the same evaluation.
 //
-// p is in the glass's own coordinates (origin at the bowl centre).
+// p is in the glass's own coordinates, with the origin at the centre of the bowl.
 //@shape cocktailGlass -> wall, cavity
 float cocktailGlassDistance(vec3 p, float radius, float height,
                             float thickness, float base, out float cavity){
@@ -34,9 +27,7 @@ float cocktailGlassDistance(vec3 p, float radius, float height,
 }
 
 
-// A conservative bounding cylinder for the whole glass: the bowl plus the base
-// ball below it, about the y axis. Never overestimates the distance to the
-// surface, so it is safe as an acceleration bound.
+// a bounding cylinder about the y axis, over the bowl and the ball below it
 float cocktailGlassBound(vec3 p, float radius, float height, float base){
     return cylinderSlab(p, radius + 0.3, height + 2.*base + 1.);
 }

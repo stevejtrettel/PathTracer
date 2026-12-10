@@ -1,14 +1,10 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — cubics
-// STANDARD FLOAT GLSL defining equations: the generator transpiles each
-// into one-pass dual-number code, and `gen.mjs --equations` verifies the
-// arithmetic (value, gradient, homogeneity, fitted degree) on every run
-// (docs/variety-builder.md §6.5, docs/equation-transpiler.md).
+// Cubics.
 //
-// 3-ary (x, y, z) = affine. 4-ary (x, y, z, w) homogeneous = projective,
-// drawable as the stereo double cover or the generated w = 1 patch.
-// Trailing parameters are scene knob hooks; //@default holds the classic
-// values, which bake when a scene omits the parameter.
+// A formula of (x, y, z) is affine. A homogeneous formula of (x, y, z, w) is
+// projective, and can be drawn as the stereographic double cover or as the
+// w = 1 patch. Parameters after those are for a scene's knobs; //@default
+// gives the value used when a scene leaves one out. (See README.md here.)
 //-------------------------------------------------
 
 //a cubic with no genus: a singular point, pushed off the zero set by `offset`
@@ -23,7 +19,7 @@ float cubicGenus(float x, float y, float z){
     return x*x*x + y*y*y + z*z*z - (x + y + z);
 }
 
-//the Clebsch diagonal cubic — all 27 real lines
+//the Clebsch diagonal cubic: all 27 lines are real
 float clebschCubic(float x, float y, float z){
     float x2 = x*x;
     float y2 = y*y;
@@ -40,7 +36,7 @@ float cayleyNodalCubic(float x, float y, float z, float w){
     return (x*x + y*y + z*z)*w + 2.0*x*y*z - w*w*w;
 }
 
-//a hand-tuned cubic, kept from the hand catalogue
+//a cubic tuned by hand
 float myCubic(float x, float y, float z, float w){
     float x2 = x*x;
     float y2 = y*y;

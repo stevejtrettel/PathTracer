@@ -1,20 +1,13 @@
 //----------------------------------------------------------------------------
-// MENGER SPONGE — IQ's classic, `size` across.
+// menger: the Menger sponge (Inigo Quilez's), `size` across.
 //
-// The construction is subtractive and that is what makes it cheap: start with a
-// box, then at each of seven scales fold space into a 3x3x3 cell (`mod(p*s, 2) - 1`)
-// and MAX out a cross of three square tubes. Each iteration triples s, so the
-// holes get three times finer, and seven levels is past the point where more
-// would show.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// Start with a box. At each of seven scales, fold space into a 3x3x3 cell
+// and remove a cross of three square tubes. The scale triples each time.
 //----------------------------------------------------------------------------
 
 
-//the cheap max-form box the sponge's own iteration uses (file-private).
-//NOT primitives/box.glsl: that one is exact, this returns min(maxcomp, length)
-//which underestimates outside the box. The DE is tuned around this form, so it
-//stays as it was rather than being unified with the vocabulary's exact box.
+//the box the iteration uses. It is not primitives/box.glsl: this one is too
+//small outside the box, and the estimate is tuned to it.
 float menger_box(vec3 p, vec3 b){
     vec3  d  = abs(p) - b;
     float mc = max(d.x, max(d.y, d.z));
@@ -22,12 +15,7 @@ float menger_box(vec3 p, vec3 b){
 }
 
 
-// p is in the sponge's own coordinates (origin at the centre).
-//
-// FIXED IN THE PORT: the legacy divided p by size but never scaled the returned
-// distance back, so for size < 1 it overestimated distance and the marcher could
-// tunnel (the same bug models/kleinBottle.glsl had). The sponge has never had a
-// scene, so nothing depended on the old behaviour.
+// p is in the sponge's own coordinates, with the origin at the centre
 float mengerDistance(vec3 p, float size){
     vec3  q = p/size;
     float d = menger_box(q, vec3(1.0));
@@ -38,7 +26,7 @@ float mengerDistance(vec3 p, float size){
         s *= 3.0;
         vec3 r = abs(1.0 - 3.0*abs(a));
 
-        //the cross of three square tubes carved out of this cell
+        //the cross of three square tubes removed from this cell
         float da = max(r.x, r.y);
         float db = max(r.y, r.z);
         float dc = max(r.z, r.x);
@@ -50,8 +38,8 @@ float mengerDistance(vec3 p, float size){
 }
 
 
-// bounding sphere: the sponge is the unit box carved DOWN, so it never leaves
-// the box, whose corners reach sqrt(3) = 1.7321. 1.9 keeps a 10% margin.
+// the sponge stays inside its box, whose corners are at sqrt(3) = 1.7321.
+// 1.9 leaves a margin.
 float mengerBound(vec3 p, float size){
     return length(p) - 1.9*size;
 }

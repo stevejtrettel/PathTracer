@@ -1,11 +1,6 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — gallery
-// STANDARD FLOAT GLSL (un-transpiled from the hand-T catalogue — these art
-// surfaces have no published-form entry in algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// The IMAGINARY / Herwig Hauser classics and friends, all affine 3-ary.
-// https://www.imaginary.org/gallery/herwig-hauser-classic
+// The Herwig Hauser classics from IMAGINARY, and others like them. All
+// affine. https://www.imaginary.org/gallery/herwig-hauser-classic
 //-------------------------------------------------
 
 float sauermann(float x, float y, float z){
@@ -25,7 +20,6 @@ float sauermann(float x, float y, float z){
 
 float sauermann2(float x, float y, float z){
     //-(z+1)(z^4-5z^3+6z^2+z-2)^2 + (x^2-1)(y^2-1)(x^4-2x^2(y^2+2)+y^4-4y^2+4)
-    //(sign convention follows the hand catalogue)
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
@@ -39,7 +33,7 @@ float sauermann2(float x, float y, float z){
 }
 
 float sauermann3(float x, float y, float z){
-    //the "nodal cubic" (despite the name it carries a z^4 term)
+    //called the "nodal cubic", though it has a z^4 term
     float zf = -z;
     float x2 = x*x;
     float y2 = y*y;

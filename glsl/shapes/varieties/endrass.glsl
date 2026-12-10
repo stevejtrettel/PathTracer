@@ -1,10 +1,6 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — endrass
-// STANDARD FLOAT GLSL, from the published forms (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Endrass' octics, 168 nodes: the two Galois-conjugate surfaces (the ±√2
-// roots). The hand catalogue carried only the plus root.
+// Endrass' octics: 168 nodes. The two conjugate surfaces, for the roots
+// +√2 and -√2. From the published forms (algVariety-reference.md).
 //-------------------------------------------------
 
 float endrassOctic(float x, float y, float z, float w){

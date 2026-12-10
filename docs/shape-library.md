@@ -306,7 +306,7 @@ would change the picture — `DE()` adds a damping term (`+ 5·k`) the legacy
 `val/(|grad| + 0.001)` does not have. `variety()` remains right for the 14
 *formula* varieties.
 
-**Deferred, with the reason recorded in `ops/curve.glsl`:** wiring the tube into
+**Deferred:** wiring the tube into
 the modifier chain as `edgeTube(clip(variety(...)))`. The chain passes distances
 between stages, so the variety's gradient dies at the base and the clip's is
 never computed. Real generator surgery — worth doing on a second and third
@@ -425,3 +425,90 @@ scene-less by choice.)
    sure earns its own folder over folding `room`/`checkers` into `models/`.
    Proceeding as designed; cheap to fold later, since folders are not names.
 3. `polytopes/` — deferred, needs a design.
+
+## 8 · History that used to be in the code comments
+
+Moved here in December 2026, when the comments in `glsl/shapes/` were cut down
+to what the code does. By file:
+
+- **`ops/carve.glsl`.** The carving field is fixed to the sphere lattice. An
+  idea not built: let `carve()` take a distance field from the caller (`by:`),
+  declared with a Lipschitz constant. Wait for a second carving field.
+- **`variety.glsl`.** `varietyShell` once read `abs(dist + inner) - inner -
+  outer`, which reached `2*inner + outer` inward, twice the stated inner
+  thickness. It now matches what the generator's `shell()` emits.
+- **The platonic solids.** `size` was the inradius until September 2026. A
+  regular tetrahedron's circumradius is three inradii, so in a line-up it
+  dwarfed the others; `size` became the circumradius for all four.
+- **`icosahedron.glsl`, `dodecahedron.glsl`.** Rewritten in the port. The old
+  pair used the `fGDF` macros of `objects/basic/gdf.glsl` and was locked to one
+  size. The ratio 1.2584086 between circumradius and inradius is the same for
+  both solids, and was checked to seven places.
+- **`tetrahedron.glsl`.** Rewritten in September 2026. The ported version was a
+  tapered max form, too tall to be regular, and overstated distance by 3%.
+- **`octahedron.glsl`.** The old file was locked to one size and had a far-field
+  cull inside the distance function (`if(length(p) > 1.) return length(p) -
+  0.9;`). That was a bound in the wrong place; it became `octahedronBound`,
+  which is exact.
+- **`doubleCone.glsl`.** The old file fixed a 45° half-angle and a height of 2,
+  with the waist at y = 1. It now has parameters and is centred.
+- **`cylinder.glsl`.** The rounding adds to the height but not the radius. That
+  is inherited and kept because the glassware is built on it. `cylinderSlab`
+  and `cylinderDistance` stay separate because merging them would change every
+  bound that uses the slab.
+- **`fractals/apollonianGasket.glsl`.** The old scene saved `foldOffset` 0.877,
+  where 98% of the ball reads as solid, so the port rendered a smooth sphere.
+  Two earlier diagnoses blamed the epsilon and then the estimate; the cause
+  was the value. The final distance was also missing a division by `radius`.
+  The bound was added in the port.
+- **`fractals/breathe.glsl`.** Its own `br_pR`, `br_smin` and `br_smax` were
+  the tracer's `rot2`, `smin` and `smax` exactly, and were removed. A first
+  bound read the ellipsoid as a container and derived |p| <= 0.29, which hid
+  almost the whole shape; the ellipsoid is a hollow. A bound would have to be
+  measured.
+- **`fractals/kleinian.glsl`.** The correction for the sphere inversion used R
+  where R² belongs. That is safe for R < 1, which all the presets use (0.8),
+  but for R > 1 it overstepped by up to a factor R and left holes
+  (kleinianSpiral's knob reaches 3). It is now `max(R, R²)`: the old value at
+  R <= 1 and the true one above.
+- **`fractals/menger.glsl`, `models/kleinBottle.glsl`.** The old files divided
+  p by `size` and did not scale the distance back, so for size < 1 the march
+  could overstep. Fixed in the port. Menger's own box is kept, not replaced
+  by the exact one, because the estimate is tuned to it.
+- **`models/kleinBottle.glsl`.** The side handle's term changes up to 1.545
+  times as fast as distance (measured; the script it cited, `audit/distance/klein.mjs`,
+  is no longer in the repository). With only
+  the overall 0.8 the bottle was at 1.24 and a relaxed march could step through
+  a thin wall. Scaling that one term by 0.8 as well brings it to 0.99.
+- **`tilings/cubeGrid.glsl`.** The block was once centred on the origin, which
+  cut the outermost bars in half lengthwise. It is now cut on cell walls,
+  centred half a cell off the origin.
+- **`tilings/hyperbolicHoneycomb.glsl`.** `hc_toEuclid` once converted only
+  distances outside a surface and returned the raw hyperbolic depth inside.
+  Near the boundary that is 1/z times too deep, and about 0.45% of paths per
+  frame passed through thin tubes. Below z = 0 the function once returned
+  +1e6, so a step that landed under the floor went through it.
+- **`models/hypCoxCube.glsl`.** The old file called the parameter "the number
+  of cubes fitting around a vertex", which would put the hyperbolic cases at
+  dihedral > 4, where the formula has no real solution. The description and
+  the formula disagree; the maths was carried over unchanged. Open. Its
+  hollow uses a hard max and the dodecahedron's a smooth one, as in the
+  originals.
+- **`models/hypDod.glsl`.** The old file normalized with 1.618 in place of phi,
+  tilting each face by about 8e-6. The port uses exact phi.
+- **`models/polytope4D.glsl`.** The old file had two materials and a custom
+  `setData`; now it is one region and `partData` says vertex or edge. The old
+  fixed bound `length(p) - 2.4` clipped the figure at some spins: for the
+  hypercube at vertexRad 0.15 the extent runs from 1.25 at spin -45 to 3.76 at
+  spin 0. The spin was a mat3 and is now an axis and an angle.
+- **`models/trefoil.glsl`.** The old bound was 1.9*size; the knot was measured
+  (4M samples) to reach 0.677*size, so it is now 0.80. A rotation matrix was
+  replaced by the equal axis swizzle.
+- **`models/bunny.glsl`.** The guard's distance is scaled by `size`; without
+  that it overstepped for size < 1.
+- **`varieties/`.** `barthDecic`: the earlier hand-written version squared the
+  (2 - φ) coefficient in the last factor and rendered wrongly; the published
+  form does not. `sarti`: the dodecic was once its own file, `sarti12.glsl`.
+  `escudero`: the reference's `Escudero9_2` is a hand-written affine patch and
+  is skipped, since the generator derives the patch. `togliatti`: the
+  reference's third variant differs by an overall factor and is skipped.

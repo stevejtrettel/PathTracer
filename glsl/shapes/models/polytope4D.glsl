@@ -1,60 +1,42 @@
 //----------------------------------------------------------------------------
-// REGULAR 4-POLYTOPE — the six regular polytopes of R^4, drawn as a wireframe
-// (a ball at each vertex, a tube along each edge) STEREOGRAPHICALLY PROJECTED
-// from S^3 into R^3.
+// polytope4D: the six regular polytopes of R^4, as a wireframe (a ball at
+// each vertex and a tube along each edge), projected stereographically from
+// S^3 into R^3. The six named figures are in js/presets/polytopes.js.
 //
-// ONE FILE FOR ALL SIX, because the machinery below is identical for every one
-// of them: only `type` and `coords` differ, and those are parameters. The six
-// classic names are presets over this shape (js/presets/polytopes.js), so a
-// scene writes hypercube(...) or sixHundredCell(...) and never sees the pair.
+// In the order the code runs:
+//   1. the point is taken to the unit S^3 by the inverse projection;
+//   2. the spin rotates it there. This turns the figure in 4D and does not
+//      move it in 3D;
+//   3. p4_fold reflects it into the fundamental domain of the Coxeter group.
+//      After that, one vertex and four edges stand for the whole polytope;
+//   4. the distances to that vertex and those edges are spherical, and p4_DD
+//      turns each into the Euclidean distance seen under the projection.
 //
-// HOW IT WORKS, in the order the code runs:
-//
-//   1. the point is inverse-stereographically projected onto the unit S^3, so
-//      the whole construction happens on the sphere and only the DISTANCE comes
-//      back to R^3;
-//   2. `spin` rotates it there — an internal rotation of S^3, which is what
-//      turns the figure inside out as it sweeps. Not 3D placement;
-//   3. `p4_fold` reflects it into the Coxeter fundamental domain: abs() on the
-//      xy pair plus reflections in two mirrors nc, nd, iterated. After folding,
-//      ONE vertex and FOUR edges represent the whole polytope, which is why a
-//      600-cell costs the same per step as a 5-cell (only the fold depth grows);
-//   4. distances to that vertex and those edges are SPHERICAL, so `p4_DD`
-//      converts each into the Euclidean distance seen under the projection from
-//      radius r. That conversion is the heart of the file.
-//
-// WHICH POLYTOPE: `type` is the Coxeter parameter (3, 4 or 5) and `coords` picks
-// a point in the fundamental domain; together they choose the figure.
+// `type` is the Coxeter parameter (3, 4 or 5) and `coords` picks a point of
+// the fundamental domain:
 //   type 3, (0,1,0,0)   5-cell           type 4, (0,0,1,0)   24-cell
 //   type 4, (0,1,0,0)   hypercube        type 5, (0,1,0,0)   120-cell
 //   type 4, (0,0,0,1)   16-cell          type 5, (0,0,0,1)   600-cell
 //
-// COST: the fold runs 3, 8 or 15 times for type 3, 4 or 5 — so the 120-cell and
-// the 600-cell are markedly dearer than the rest.
+// The fold runs 3, 8 or 15 times for type 3, 4 or 5, so the 120-cell and the
+// 600-cell cost much more than the others.
 //
-// VERTEX vs EDGE is a DATA OUTPUT (docs/shape-data.md), not two regions. The
-// legacy carried two Material fields and picked between them in a custom
-// setData; here the shape is one region and `partData` says which part was hit,
-// so a material body switches on it — the same channel the room uses for its
-// walls. That keeps the shape usable as an ordinary `shape:` (and so through the
-// six presets), which two outputs would not: multi-output shapes have to be
-// called from a group's authored body.
+// The shape is one region. `partData` says whether a vertex or an edge was
+// hit (docs/shape-data.md), and a material may choose by it. Both parts share
+// one interior.
 //
-// The one thing this gives up is a separate MEDIUM per part — one region, one
-// interior. The classic look is gloss on both, which has no interior at all, so
-// nothing is lost today; a vertex-glass/edge-metal scene would need the group
-// form instead.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// There is no bound. The extent depends on the spin: as it turns, cells pass
+// through the projection point and go off to infinity. To make the figure
+// finite, clip it.
 //----------------------------------------------------------------------------
 
 
-//the two parts a hit can belong to, for the partData channel
+//the two parts, as partData reports them
 const int P4_VERTEX = 0;
 const int P4_EDGE   = 1;
 
 
-//how many times the fold must run to close up this Coxeter group
+//how many times the fold must run for this Coxeter group
 int p4_iterates(int type){
     if(type == 3){ return 3; }
     if(type == 4){ return 8; }
@@ -77,9 +59,8 @@ vec4 p4_fold(vec4 pos, vec4 nc, vec4 nd, int iterates){
 }
 
 
-//a spherical distance on the unit S^3 (given as its cosine ca and sine sa) as
-//the EUCLIDEAN distance seen from a point at radius r under the stereographic
-//projection. This is what lets a 4D construction be sphere-traced in R^3.
+//a spherical distance on the unit S^3, given by its cosine ca and sine sa, as
+//the Euclidean distance seen from a point at radius r under the projection
 float p4_DD(float ca, float sa, float r){
     return r - (2.*r*ca - (1. - r*r)*sa)/((1. - r*r)*ca + 2.*r*sa + 1. + r*r);
 }
@@ -92,9 +73,9 @@ float p4_toVertex(vec4 z, vec4 pVec, float r){
 }
 
 
-//distance to the edge lying in the plane of pVec and the mirror normal n
+//distance to the edge in the plane of pVec and the mirror normal n
 float p4_toSegment(vec4 z, vec4 n, vec4 pVec, float r){
-    //pmin: z projected onto that plane, then back onto the sphere
+    //pmin: z projected onto that plane, and then back onto the sphere
     float zn = dot(z, n), zp = dot(z, pVec), np = dot(n, pVec);
     float alpha = zp - zn*np, beta = zn - zp*np;
     vec4  pmin  = normalize(alpha*pVec + min(0., beta)*n);
@@ -104,7 +85,7 @@ float p4_toSegment(vec4 z, vec4 n, vec4 pVec, float r){
 }
 
 
-//the four edges that survive the fold
+//the four edges left after the fold
 float p4_toEdges(vec4 z, vec4 nc, vec4 nd, vec4 pVec, float r){
     float da = p4_toSegment(z, vec4(1., 0., 0., 0.), pVec, r);
     float db = p4_toSegment(z, vec4(0., 1., 0., 0.), pVec, r);
@@ -114,8 +95,8 @@ float p4_toEdges(vec4 z, vec4 nc, vec4 nd, vec4 pVec, float r){
 }
 
 
-//the Coxeter data for (type, coords): two mirror normals and the generating
-//point whose orbit is the polytope's vertex set
+//for (type, coords): the two mirror normals, and the point whose orbit is
+//the polytope's vertices
 void p4_setup(int type, vec4 coords, out vec4 nc, out vec4 nd, out vec4 pVec){
     float cospin  = cos(PI/float(type));
     float isinpin = 1./sin(PI/float(type));
@@ -134,7 +115,7 @@ void p4_setup(int type, vec4 coords, out vec4 nc, out vec4 nd, out vec4 pVec){
 }
 
 
-//the shared work: project, spin, fold, and measure both parts (file-private)
+//project, spin, fold, and measure both parts
 void p4_parts(vec3 p, int type, vec4 coords, vec3 spinAxis, float spinAngle,
               out float vertexDist, out float edgeDist){
     vec4 nc, nd, pVec;
@@ -144,7 +125,7 @@ void p4_parts(vec3 p, int type, vec4 coords, vec3 spinAxis, float spinAngle,
     float r = length(p);
     vec4  z = vec4(2.*p, 1. - r*r)*(1./(1. + r*r));
 
-    //spin it there, then fold into the fundamental domain
+    //spin it there, then fold
     z.xyw = rot3AxisAngle(normalize(spinAxis), spinAngle)*z.xyw;
     z = p4_fold(z, nc, nd, p4_iterates(type));
 
@@ -153,12 +134,8 @@ void p4_parts(vec3 p, int type, vec4 coords, vec3 spinAxis, float spinAngle,
 }
 
 
-// p is in the polytope's own coordinates.
-//
-// `spinAxis` and `spinAngle` (DEGREES) are the internal rotation of S^3 — the
-// figure's pose in 4D, not its placement in 3D. The legacy carried this as a
-// mat3 built by rot3AxisAngle; taking the axis and angle instead is the same
-// rotation, and makes it drivable by a knob.
+// p is in the polytope's own coordinates. `spinAxis` and `spinAngle` (in
+// degrees) are the rotation of S^3.
 float polytope4DDistance(vec3 p, int type, vec4 coords, float vertexRad, float edgeRad,
                          vec3 spinAxis, float spinAngle){
     float v, e;
@@ -167,23 +144,10 @@ float polytope4DDistance(vec3 p, int type, vec4 coords, float vertexRad, float e
 }
 
 
-// which part was hit (shape data): P4_VERTEX or P4_EDGE. A material body that
-// reads `partData` gets it injected with this object's own consts baked in.
+// which part was hit: P4_VERTEX or P4_EDGE
 int polytope4DPartData(vec3 q, int type, vec4 coords, float vertexRad, float edgeRad,
                        vec3 spinAxis, float spinAngle){
     float v, e;
     p4_parts(q, type, coords, spinAxis, spinAngle, v, e);
     return (v - vertexRad < e - edgeRad) ? P4_VERTEX : P4_EDGE;
 }
-
-
-// NO BOUND, and there cannot be a constant one. Under the stereographic
-// projection the figure's extent DEPENDS ON THE SPIN: as the S^3 rotation
-// sweeps, cells pass through the projection point and shoot off toward infinity.
-// Measured for the hypercube at vertexRad 0.15, the extent swings from |p| = 1.25
-// at spin -45 to 3.76 at spin 0 — and it is unbounded in principle. The legacy's
-// fixed `length(p) - 2.4` therefore CLIPPED the figure at some spins, which is a
-// bound that silently deletes geometry.
-//
-// A scene that wants finiteness clips explicitly — clip() donates its cutter as
-// the bound, so the cut is visible and chosen rather than accidental.

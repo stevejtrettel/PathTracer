@@ -1,21 +1,11 @@
 //----------------------------------------------------------------------------
-// STANFORD BUNNY — the classic mesh, as a neural network. From the shadertoy
-// that fits it into four layers of 4x4 matrices: "neural networks can be really
-// compact... when they want to be".
+// bunny: the Stanford bunny as a small neural network, from a shadertoy that
+// fits it into four layers of 4x4 matrices.
 //
-// THE DOMAIN GUARD IS LOAD-BEARING AND MUST STAY INLINE. Outside the unit ball
-// the fitted network is not an approximation of anything — it paints garbage —
-// so the guard replaces it with a conservative sphere distance. This is NOT the
-// same thing as bunnyBound() and cannot be folded into it: a bound only
-// short-circuits when a ray is FAR, and the marcher still evaluates the real sdf
-// once inside the bound's margin band. The guard is a precondition on the
-// function; the bound is an accelerator. Both exist, deliberately.
-//
-// The guard's distance is scaled back to world units. Without the `size` factor
-// it OVERestimates for size < 1 (the marcher tunnels) and underestimates for
-// size > 1 (merely slow).
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// The network means nothing outside the unit ball, so the function returns a
+// sphere distance there instead. This guard must stay inside the function. A
+// bound cannot replace it: a bound is used only when the ray is far, and the
+// march still calls this function near the bound's edge.
 //----------------------------------------------------------------------------
 
 
@@ -24,13 +14,11 @@ float bunnyDistance(vec3 p, float size){
     p=p/(size);
     p=vec3(p.x,-p.z,p.y);
 
-    //DOMAIN GUARD — do not remove, and do not move to bunnyBound(). The network
-    //is garbage outside the unit ball (remove this to witness the abominations).
-    //See the file header for why a bound cannot do this job.
+    //the guard: outside the unit ball, a sphere distance (see the header)
     if (length(p) > 1.) {
         return size*(length(p)-.8);
     }
-    //neural networks can be really compact... when they want to be
+    //the network
     vec4 f00=sin(p.y*vec4(-3.02,1.95,-3.42,-.60)+p.z*vec4(3.08,.85,-2.25,-.24)-p.x*vec4(-.29,1.16,-3.74,2.89)+vec4(-.71,4.50,-3.24,-3.50));
 
     vec4 f01=sin(p.y*vec4(-.40,-3.61,3.23,-.14)+p.z*vec4(-.36,3.64,-3.91,2.66)-p.x*vec4(2.90,-.54,-2.75,2.71)+vec4(7.02,-5.41,-1.12,-7.41));
@@ -64,9 +52,8 @@ float bunnyDistance(vec3 p, float size){
 }
 
 
-// bounding sphere. The 0.85 leans on the same containment the domain guard
-// asserts (the bunny lies inside radius 0.8*size — the shadertoy's own
-// far-field bound), plus a hair of margin.
+// bounding sphere. The bunny is inside radius 0.8*size, the same radius the
+// guard uses; 0.85 leaves a margin.
 float bunnyBound(vec3 p, float size){
     return length(p) - 0.85*size;
 }

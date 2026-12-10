@@ -1,25 +1,20 @@
 //----------------------------------------------------------------------------
-// BREATHE — an abs-fold-rotate IFS (Connor Bell / macbooktall), carved to an
-// ellipsoid so the form is compact.
+// breathe: an iterated fold-and-rotate fractal (after Connor Bell), with a
+// hollow in the middle.
 //
-// What makes it "breathe": the per-iteration rotation angles depend on `time`
-// AND on the point's distance from the origin, so `time` does not spin the shape
-// — it sweeps a SPACE-VARYING deformation through it. time is in [0,1]; 0.5 is
-// the shadertoy's still pose, and it is a fine live knob.
+// The rotation angles at each iteration depend on `time` and on the point's
+// distance from the origin. So `time` does not spin the shape: it moves a
+// deformation through it. time is in [0,1], and 0.5 is the original's still.
 //
-// Exposes an orbit-trap DATA output (docs/shape-data.md): a material that reads
-// `orbitTrapData` gets it injected, with this object's own consts baked in.
+// The form is not centred on its origin: breathe_de shifts and rotates the
+// point first. Place it by eye. It has no bound for the same reason.
 //
-// NOT CENTRED ON ITS LOCAL ORIGIN: breathe_de shifts by y += 0.12 and rotates
-// before it starts, so the form sits off to one side of the object's `at:` point.
-// Place it by eye. (This is also why an origin-centred bounding sphere is the
-// wrong shape for it — see breatheBound's absence at the bottom of the file.)
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// Has an orbit trap for colouring: a material may read `orbitTrapData`
+// (docs/shape-data.md).
 //----------------------------------------------------------------------------
 
 
-// --- shape constants (the shadertoy's gui preset) ---
+// the shape's constants, from the original shadertoy
 const vec3  BR_ROT_PHASE   = vec3(0.591, 0.366, 0.5005);
 const vec3  BR_ANIM_PHASE  = vec3(-0.42, 0.33, 0.0);
 const vec3  BR_OFFSET      = vec3(0.66, 0.37, 0.18);
@@ -29,16 +24,12 @@ const float BR_START_SCALE = 1.5;
 const float BR_PLACE_SCALE = 0.3;
 const int   BR_ITERATIONS  = 20;
 
-// IFS DEs overestimate; a fudge keeps the marcher on the surface (the shadertoy
-// marched with understep 0.5). tune by eye, not by theory.
+// the estimate is too large, so the march steps by this fraction of it.
+// Chosen by eye; the original used 0.5.
 const float BR_FUDGE = 0.6;
 
 
-//the core estimator, also filling the orbit trap (min over the iterates).
-//
-//br_pR, br_smin and br_smax are GONE from the port: they were bit-for-bit the
-//engine's rot2, smin and smax (verified numerically), so this calls those. An
-//unused br_vmax went with them.
+//the estimate. Also fills the orbit trap, a min over the iterates.
 float breathe_de(vec3 p, float time, out float trap){
     p.y += 0.12;
     p.yz = rot2(0.75)*p.yz;
@@ -49,7 +40,7 @@ float breathe_de(vec3 p, float time, out float trap){
     float len   = length(p)*BR_SPACE_FREQ*2.0;
     float phase = time*PI*2.0 + len*-5.0;
 
-    //the rotation per iteration: space-varying (len) plus breathing (time)
+    //the rotation at each iteration: it varies in space (len) and in time
     vec3 anim = len + BR_ROT_PHASE*PI*2.0 + sin(phase + BR_ANIM_PHASE*PI*2.0)*BR_ANIM_AMP;
 
     trap = 1e20;
@@ -64,36 +55,27 @@ float breathe_de(vec3 p, float time, out float trap){
 
     float d = length(p)*pow(scale, -float(BR_ITERATIONS));
 
-    //SUBTRACT an ellipsoidal void from the middle. Note the sign: the second
-    //argument is POSITIVE inside the ellipsoid, so the smax pushes d positive
-    //there — the form is hollow, and what remains lives OUTSIDE the ellipsoid.
-    //The original's comment called this "carve to an ellipsoid so the form is
-    //compact", which reads as a clip and is backwards; the outer extent comes
-    //from the IFS, not from here.
+    //remove an ellipsoid from the middle. The second argument is positive
+    //inside the ellipsoid, so the form is hollow there. This is not a clip:
+    //the outer extent comes from the iteration.
     d = smax(d, -(length(pp*vec3(1.0, 1.0, 0.75)) - 0.4), 0.1);
     return d*BR_PLACE_SCALE;
 }
 
 
-// p is in the form's own coordinates. `time` in [0,1] sweeps the breathing cycle.
+// p is in the form's own coordinates. `time` in [0,1] is one cycle.
 float breatheDistance(vec3 p, float time){
     float trap;
     return BR_FUDGE*breathe_de(p, time, trap);
 }
 
 
-// the orbit trap (shape data): the min of |iterate| - scale over the orbit
+// the orbit trap: the min of |iterate| - scale over the orbit
 float breatheOrbitTrapData(vec3 p, float time){
     float trap;
     breathe_de(p, time, trap);
     return trap;
 }
 
-
-// NO BOUND, deliberately. A first attempt at one read the ellipsoid as a CLIP
-// containing the form and derived |p| <= 0.29 from it — which is exactly wrong,
-// since the ellipsoid is a void SUBTRACTED from the middle (see breathe_de). That
-// bound excluded almost the whole shape and rendered it invisible. The real outer
-// extent is set by the IFS escape, not by any closed form here, so it would have
-// to be MEASURED before it could be asserted. Left off until then: a wrong bound
-// silently deletes geometry, while a missing one only costs speed.
+// There is no bound. The ellipsoid above is a hollow, not a container, and
+// the outer extent would have to be measured.

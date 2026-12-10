@@ -1,16 +1,13 @@
 //----------------------------------------------------------------------------
-// BOXFRAME — the twelve edges of a box, as square struts: `halfSize` =
-// half-widths of the box, `edge` = strut thickness.
+// boxFrame: the twelve edges of a box, as square struts. `halfSize` is the
+// box's half-widths and `edge` the strut thickness.
 //
-// IQ's formula: the union of three axis-aligned strut bundles, each the box
-// shrunk to a line in one axis. Exact.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Inigo Quilez's formula, exact: the union of three bundles of struts, one
+// along each axis.
 //----------------------------------------------------------------------------
 
 
-// p is in the frame's own coordinates (origin at the box centre)
+// p is in the frame's own coordinates, with the origin at the centre
 float boxFrameDistance(vec3 p, vec3 halfSize, float edge){
     vec3 d = abs(p) - halfSize;
     vec3 q = abs(d + edge) - edge;

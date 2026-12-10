@@ -1,12 +1,5 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — misc
-// STANDARD FLOAT GLSL defining equations: the generator transpiles each
-// into one-pass dual-number code, and `gen.mjs --equations` verifies the
-// arithmetic on every run (docs/variety-builder.md §6.5).
-//
-// 3-ary (x, y, z) = affine. Trailing parameters are scene knob hooks;
-// //@default holds the classic values. (chmutov lives in chebyshev.glsl
-// with the rest of its family.)
+// Other surfaces. All affine. (chmutov is in chebyshev.glsl.)
 //-------------------------------------------------
 
 float gyroid(float x, float y, float z){
@@ -44,8 +37,7 @@ float enneper(float x, float y, float z){
     return -term1*term1*term1 + 6.0*z*term2*term2;
 }
 
-//Goldman's quartic family — the four moduli were wired to scratch knobs in
-//the hand catalogue; they are honest parameters now
+//Goldman's quartic family, with its four moduli as parameters
 //@default goldman.a 1.0
 //@default goldman.b 1.0
 //@default goldman.c 1.0
@@ -94,9 +86,9 @@ float mobiusStrip3TwistVariety(float x, float y, float z, float a, float b){
 }
 
 //Nadir's universal family over X15: t x^2 - x^3 - t y + (1 - t) x y + y^2,
-//the fiber coordinate riding z (the hand catalogue named it t). The xy
-//plane is compressed into a disk first, and the fiber parameter is cubed
-//and damped so the interesting fibers spread along the axis.
+//with the fiber coordinate t along z. The xy plane is compressed into a disk
+//first, and t is cubed and damped so the interesting fibers spread out along
+//the axis.
 float ellipticFibration(float x, float y, float z){
     float lengthScale = 3.5;
     float r = sqrt(x*x + y*y);
@@ -111,9 +103,9 @@ float ellipticFibration(float x, float y, float z){
     return t*x2 - x2*xs - t*ys + (1.0 - t)*xs*ys + y2;
 }
 
-//the same family drawn on its double cover: the xy plane lifts to the
-//sphere by inverse stereographic projection (inlined — plain algebra), and
-//tan() pulls the whole fiber line into the visible z range
+//the same family on its double cover: the xy plane is lifted to the sphere
+//by inverse stereographic projection, and tan() brings the whole fiber line
+//into the visible range of z
 float elliptic(float x, float y, float z){
     float t = tan(z);
     float denom = x*x + y*y + 1.0;
