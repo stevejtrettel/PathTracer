@@ -17,7 +17,7 @@
 //
 // CAVEAT INHERITED FROM THE CORPUS: these files were written to be compiled ONE
 // AT A TIME and their internal helper names collide with each other. Naming two
-// vendor models in a single scene may not compile — see docs/shape-library.md §7.
+// vendor models in a single scene may not compile — see docs/shape-library.md §5.
 //----------------------------------------------------------------------------
 
 /*

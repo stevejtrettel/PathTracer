@@ -1,24 +1,23 @@
 # The scene system
 
-Front door to how scenes work after the July 2026 rewrite (branch `scene-builder`).
-For emission detail see [generator.md](generator.md); for materials see
+The front door to how scenes work: what a scene is to the tracer. To write
+one see [scene-authoring.md](scene-authoring.md); for how its GLSL is
+generated see [generator.md](generator.md); for materials see
 [material-system.md](material-system.md).
 
 ---
 
 ## The goal
 
-Scenes are authored in JS (`src/scene.js`) and the **generator**
-(`js/scenegen/`, built July 2026) emits the GLSL at page load. The generator
-emits only glue and structure; all math lives in hand-written libraries. Every
-scene in `scenes/` runs this way. Authoring guide:
-[scene-authoring.md](scene-authoring.md); emitter contract and schema:
-[generator.md](generator.md).
+Scenes are written in JS (`src/scene.js`) and the **generator**
+(`js/scenegen/`) writes the GLSL when the page loads. The generator writes
+only glue; all the mathematics is in hand-written libraries. Every scene in
+`scenes/` runs this way.
 
 Two standing rules:
 
-- **The generator emits call sites and combinators, never math.** If it would need
-  to emit an expression more complex than a call, the library is missing a function.
+- **The generator writes calls, never mathematics.** If it would need to write
+  more than a call and a little arithmetic around it, the library is missing a function.
 - **Output reads like clean hand-written code.** Not the tightest code — where
   readability and speed disagree, readability wins and we pay the arithmetic.
 
@@ -42,8 +41,8 @@ signed `s` is drawn either way:
 - **surface** — march `abs(s)`. The ray stops on `{s=0}` and passes through
   `{s<0}`: the zero set as an infinitely thin two-sided membrane.
 
-The critical invariant: **`abs()` lives only at the marcher (`sdf_Scene`). The
-object's own `sdf` stays signed.** So its gradient is a real normal and its sign
+The critical invariant: **`abs()` lives only where the ray is marched (a
+sheet's `march_` function). The object's own `sdf` stays signed.** So its gradient is a real normal and its sign
 is the side, and front/back materials work with no special case in either mode.
 A "sheet" is just an object traced as a surface; `isSheet` additionally means "no
 interior" (excluded from containment, both sides index-matched).
@@ -71,46 +70,47 @@ never write interface case-analysis.
   `path.region`), and compiled out entirely unless the scene declares
   `SCENE_SUBSURFACE`.
 - Everything else (raymarch, scatter, spectral, ODE/curved transport) is unchanged.
-- No `Material` is ever built in GLSL by hand: each object's material function
-  is generated from a JS bundle ([generator.md](generator.md) §5).
+- Each object's material function is generated from values given in JS
+  ([generator.md](generator.md) §6).
 
 ---
 
-## The per-object contract
+## What a scene supplies
 
-Every object supplies, all taking a **world** point (placement baked in):
+Each object gets, all taking a **world** point (its position is inside):
 
 ```glsl
-float    sdf_<name>     (vec3 p);                        // SIGNED. always
-Vector   normal_<name>  (vec3 p);                        // 4-tap of sdf. always
-Material material_<name>(vec3 p, inout Vector n);        // regions
-Material material_<name>(vec3 p, inout Vector n, bool front);  // sheets: two faces
-Medium   medium_<name>  (vec3 p);                        // when it is the far side
-float    bound_<name>   (vec3 p);                        // optional, hand-written
-float    trace_<name>   (Vector tv);                     // optional, analytic
-bool     inside_<name>  (vec3 p);                        // only with SCENE_SUBSURFACE
+float    sdf_<name>     (vec3 p);                        // signed. always
+Material material_<name>(vec3 p, inout Vector n);        // an object
+Material material_<name>(vec3 p, inout Vector n, bool front);  // a sheet: two faces
+float    bound_<name>   (vec3 p);                        // when it is marched and has one
+float    trace_<name>   (Vector tv);                     // when it is intersected exactly
+float    march_<name>   (vec3 p);                        // a marched sheet: where the ray stops
 ```
 
-plus dispatchers (`sdfAll`, `normalOf`, `materialOf`, `mediumOf`, `isSheet`, and
-`insideOf` when subsurface), and the entry points `sdf_Scene` (marched union,
-bound-accelerated, `abs()` wrapped around surface-traced objects) and
-`trace_Scene` (analytic surfaces).
+and the scene as a whole gets the lists `sdfAll`, `sdfOf`, `materialOf`,
+`isSheet` (and `insideOf` when light scatters inside something), and the two
+functions a ray uses: `sdf_Scene` (everything marched, behind its bounds) and
+`trace_Scene` (everything intersected exactly). The normal of an object and
+the medium inside it are worked out by the tracer, from `sdfOf` and
+`materialOf`. [generator.md](generator.md) §2 has all of it.
 
-Two structural facts:
+Two facts about the structure:
 
-- **One shape can fill several object slots.** A multi-material object is one sdf
-  evaluation feeding several regions (`sdf_cocktail(p, out cup, out drink)`), so
-  `sdfAll` is organised by shape, not by object. Splitting them would evaluate the
-  shape twice — the thing composites exist to avoid.
-- **Bounds are the acceleration structure, and live only in `sdf_Scene`.** Never
-  in `sdfAll`: the classifier tests `|sdf| < AT_THRESH`, so a short-circuited sdf
-  there would stop an object being recognised at its own surface. Group bounds
-  cover an object and everything nested in it.
+- **One shape can fill several regions.** An object with several materials
+  is one evaluation feeding several regions
+  (`sdf_cocktail(p, out cocktail_glass, out cocktail_liquid)`), so `sdfAll` is
+  organised by shape, not by region. Splitting them would evaluate the shape
+  twice.
+- **Bounds are for marching only, and live only in `sdf_Scene`.** Never in
+  `sdfAll`: the classifier tests `|sdf| < AT_THRESH`, so a distance cut short
+  by a bound there would stop an object being recognised at its own surface.
 
-The generator derives what an author would forget: Lipschitz divisors for
-displacement, bound inflation, trace-vs-march routing, and the capability flags
-(`SCENE_SUBSURFACE`, `SCENE_INDEX_FIELD`, `SCENE_AMBIENT_MEDIUM`) that compile
-whole subsystems away. See [generator.md](generator.md) §3.
+The generator works out what an author would forget: the divisor for a
+displacement, how far each change pushes a bound, which objects are marched
+and which intersected exactly, and the switches (`SCENE_SUBSURFACE`,
+`SCENE_HAS_MEDIA`, `SCENE_AMBIENT_MEDIUM`) that compile whole parts of the
+tracer away.
 
 ---
 
@@ -119,14 +119,14 @@ whole subsystems away. See [generator.md](generator.md) §3.
 Plain functions of a point and some floats — no structs, no `Frame`, no
 `Material`. Two layers: the always-compiled vocabulary (primitives and the
 `op*` operators, `glsl/shapes/_vocabulary.glsl`) and the catalogue (models,
-fractals, tilings, vendor shapes, varieties), included only when a scene names
+fractals, tilings, vendor shapes), included only when a scene names
 it. [shape-library.md](shape-library.md) is the authority. The old struct-based
 `glsl/objects/` library is gone; what was not ported lives in `legacy/`.
 
-Varieties are the one new kind: authored as an equation `T eqn(T,T,T)` (dual
-numbers), from which the generator emits a four-line gradient evaluator
-(`data_<eqn>`, replacing the old `VARIETY_DATA` macro); `varietyDistance` turns it
-into a distance, `varietyShell` thickens a surface into a volume.
+Varieties are the one other kind: written as an equation in plain float
+GLSL, from which the generator writes code giving the value and the gradient
+together; `varietyDistance` turns those into a distance
+([varieties.md](varieties.md)).
 
 ---
 
@@ -138,7 +138,7 @@ case is `scenes/variety-barth`.
 | scene | pins down |
 |---|---|
 | `glassball` | the floor: everything analytic, nothing marches |
-| `cocktail` | one shape → two regions; a shared wall; group bound; library include |
+| `cocktail` | one shape → two regions; a shared wall; one bound for both; a library file pasted in |
 | `proto` | many objects; marched + analytic mixed; material as a field of position |
 | `rock` | displacement in the sdf; one height field driving geometry AND colour; Lipschitz divisor; bound inflation |
 | `subsurface` | the medium walk; nested regions; non-air/non-air interface; `SCENE_SUBSURFACE` |

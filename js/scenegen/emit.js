@@ -56,8 +56,12 @@ export function sheet(name, spec){
         shape: REQUIRED, front: REQUIRED, back: REQUIRED,
         bound: null, comment: null,
     });
-    return {__node: 'sheet', name, ...o, front: materialOf(`sheet '${name}': front`, o.front),
-                                         back:  materialOf(`sheet '${name}': back`, o.back)};
+    const front = materialOf(`sheet '${name}': front`, o.front), back = materialOf(`sheet '${name}': back`, o.back);
+    //a sheet has no inside: what is on either side of it is whatever it sits in
+    for(const [face, m] of [['front', front], ['back', back]]){
+        if(m.hasInterior) fail(`sheet '${name}': ${face} sets the inside of its material (ior, absorb, mfp, ...), and a sheet has no inside. Give it a material of the surface only, or make this an object().`);
+    }
+    return {__node: 'sheet', name, ...o, front, back};
 }
 
 //the knobs and fields declared while the scene file ran are collected here
@@ -177,6 +181,7 @@ function writeObject(node, cx){
     //traced exactly only if it is a bare library shape with a Trace, unturned,
     //and not a region light bends inside (that one must be marched)
     const traced  = !!s.trace && !turned && !cx.curved.has(name);
+    if(traced && node.bound) fail(`'${name}': a bound: is only used when an object is marched, and this one is intersected exactly. Remove the bound:`);
     const marched = isSheet && !traced;
     if(marched) defs.push(fn(`march_${name}`, stopOf(s)));
 
@@ -431,8 +436,10 @@ export function emit(description, settings = {}){
     const traces = units.filter(u => u.trace).map(u => `    d = min(d, ${u.trace});`);
     const lights = units.filter(u => u.light).map(u => u.light);
     out.push([banner('the scene'),
-        `float sdf_Scene(Vector tv){\n    vec3 p = tv.pos;\n    float d = maxDist;\n${steps.join('\n')}\n    return d;\n}`,
-        `float trace_Scene(Vector tv){\n    float d = maxDist;\n${traces.join('\n')}\n    return d;\n}`,
+        steps.length  ? `float sdf_Scene(Vector tv){\n    vec3 p = tv.pos;\n    float d = maxDist;\n${steps.join('\n')}\n    return d;\n}`
+                      : `float sdf_Scene(Vector tv){\n    return maxDist;  //nothing here is marched\n}`,
+        traces.length ? `float trace_Scene(Vector tv){\n    float d = maxDist;\n${traces.join('\n')}\n    return d;\n}`
+                      : `float trace_Scene(Vector tv){\n    return maxDist;  //nothing here is intersected exactly\n}`,
         `int numLights(){ return ${lights.length}; }`,
         `void lightSphere(int i, out vec3 c, out float r){\n`
             + (lights.length ? lights.map((l, i) => (i < lights.length - 1) ? `    if(i == ${i}){ ${l} return; }` : `    ${l}`).join('\n')

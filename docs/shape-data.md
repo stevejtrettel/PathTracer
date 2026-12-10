@@ -1,8 +1,8 @@
 # Shape data outputs: geometry-produced data for material coloring
 
 A shape can expose **data outputs** — named functions of the local point, beyond
-its distance — and a material colors by reading them. The emitter supplies each
-one to the material function with the object's own parameters baked in, exactly
+its distance — and a material colors by reading them. The generator supplies each
+one to the material function with the object's own parameters filled in, exactly
 the way it supplies `q`. The palette that maps the data to a colour stays authored (it
 is art); only the *channel* is mechanised.
 
@@ -13,13 +13,13 @@ kills its one rough edge (the material re-passing the shape's parameters).
 ## The one rule
 
 **A data output is a shape function named `<stem><Name>Data(vec3 q, …params)`;
-a material that reads `<name>Data` gets it injected.**
+a material that reads `<name>Data` is given it.**
 
 - The **`Data` suffix** marks it — self-identifying, so the catalogue
   auto-detects it (no annotation), and a private helper never becomes one by
   accident.
-- **params ⊆ the Distance parameters** (validated, like `<stem>Bound`), so the
-  emitter can bake the object's own consts into the call — the data can never
+- **params ⊆ the Distance parameters** (checked, like `<stem>Bound`), so the
+  generator can fill the object's own numbers into the call — the data can never
   drift from the geometry.
 - The injected variable name is the suffix with the stem stripped, first letter
   lowered: `kleinianSpiralOrbitTrapData → orbitTrapData`, `roomFaceData → faceData`.
@@ -46,12 +46,12 @@ glsl: [glsl`
 material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.1}),
 ```
 
-Emitted:
+Generated:
 ```glsl
 Material material_klein(vec3 p, inout Vector n){
     vec3 q = p - KLEIN_P;
-    vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, KLEIN_OFFSET, …);  // supplied, params baked
-    Material m = defaultMaterial();      //gloss
+    vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), …);  // supplied
+    Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = trapColor(orbitTrapData);
     m.surf.roughness = 0.1;
     m.surf.gloss     = 0.15;
@@ -59,8 +59,13 @@ Material material_klein(vec3 p, inout Vector n){
 }
 ```
 
-It is supplied only when a value or a `choose` condition names it (the `qLine`
-rule), so scenes that don't use data are byte-identical.
+It is supplied only when the material's text names it, the same way `q` is.
+
+**Under a method.** A shape keeps its data through the methods that move the
+point or change the distance. After `.repeat()`, `.mirror()` or `.radial()`
+the data is asked at the moved point, so each copy answers for itself. A
+`.union()` has none: with two shapes there is no single one to ask. A shape
+with several regions offers none either.
 
 ## The `int` / region-id variant is the same channel
 
@@ -79,13 +84,12 @@ material: choose(
 ),
 ```
 
-## `roomFace` is migrated onto this
+## The room is the model case
 
-`glsl/shapes/room.glsl`: `roomFace` → `roomFaceData`. The `room()` preset's
-material drops its hand-passed `half` and reads the injected `faceData`. Behaviour
-is identical (same function, same baked arg = `ROOM_HALFSIZE`); the emitted text
-changes, so every room scene's golden rebakes once. This is the validation that
-the mechanism works on a real, shipping scene — and it is simply cleaner.
+`glsl/shapes/environments/room.glsl` has `roomFaceData`, and the `room()`
+preset's material reads `faceData` to pick a wall. Before this existed the
+room's material called a function of the shape by hand and passed the room's
+size to it a second time, which is the one thing that could drift.
 
 ## The data output family (why this earns a mechanism)
 
@@ -95,7 +99,7 @@ Not a fractal one-off — the space is broad and leans toward the variety bucket
 |---|---|
 | `orbitTrapData` (vec4/vec3/float) | Kleinian / Apollonian fractals |
 | `regionData` (int) | hyperbolic honeycombs, tilings, the room (`faceData`) |
-| `cellData` (which lattice copy) | `repLim` lattices |
+| `cellData` (which cell) | `cubeGrid`; a `.repeat()` grid has none yet |
 | `uvData` (surface coordinates) | textured surfaces — the **variety** scenes |
 | `curvatureData` (Gaussian/mean) | mathematical surfaces — the **variety** scenes |
 | `aoData` / interior depth | crevice shading, subsurface depth |
@@ -104,27 +108,22 @@ Not a fractal one-off — the space is broad and leans toward the variety bucket
 
 | this design | the pattern it mirrors |
 |---|---|
-| inject `…Data` when the body reads it | `qLine` (inject `q` on reference) |
-| bake the object's consts into the call | `indexField_<name>(p − LENS_P)` (curved media) |
+| supply `…Data` when the body reads it | `q`, supplied the same way |
+| fill the object's numbers into the call | `indexField_<name>(p − LENS_P)` (curved media) |
 | catalogue parses the fn, params ⊆ Distance | `<stem>Bound` parsing |
 | palette authored, data supplied | a material value calling a scene function or a `field()` |
 
 ## What is NOT touched
 
-**Pure generator change** — catalogue parsing + one emitter injection. **No
-engine change.** (The Kleinian `maxDist`/`EPSILON` override is a separate,
+**Only the generator is involved** — the shape file is read for `…Data`
+names, and the material function is given what it reads. **No change to the
+tracer.** (The Kleinian `maxDist`/`EPSILON` override is a separate,
 spiral-only question, deferred.) The ad-hoc path still works too: a material may
 always call a shape function directly; the channel just adds param-baking and the
 clean injected name.
 
-## Staging
+## As built
 
-1. **The mechanism** — catalogue auto-detects `<stem>…Data`; emitter injects on
-   reference. Migrate `roomFace → roomFaceData` (rebakes room goldens,
-   behaviour-frozen). A test confirms injection + that renders are unchanged.
-2. **Prove it on the fractals** — orbit-trap scenes and the region-id honeycombs
-   author palettes over `orbitTrapData` / `regionData`.
-3. **Deferred** — the spiral's engine-const override; fractal-DE marching stability.
-
-**Done, December 2026:** `…Data` names work inside bundle values and `choose`
-conditions, which is now the only way scenes use them — the examples above.
+December 2026. `…Data` names are read in a material's values and in the
+conditions of a `choose`, which is how every scene uses them. The orbit-trap
+fractals and the hyperbolic honeycombs colour this way.

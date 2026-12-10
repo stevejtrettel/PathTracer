@@ -1,5 +1,5 @@
 //=====================================================================
-// MODIFIER — the escape hatch (docs/authored-modifiers.md).
+// MODIFIER — a change to a shape written in the scene (docs/scene-authoring.md §3).
 //
 // .modify() is the method beneath the named ones: the author writes the new
 // distance as a glsl`` EXPRESSION of `d` (the distance so far) and `q` (the

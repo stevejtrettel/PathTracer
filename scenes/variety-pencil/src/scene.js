@@ -1,7 +1,7 @@
 //=====================================================================
 // PENCIL — the equation is yours to play with.
 //
-// Two varieties written IN THIS FILE as equations (docs/variety-builder.md §5):
+// Two varieties written IN THIS FILE as equations (docs/varieties.md §2):
 //
 //   hesse    the Hesse pencil of cubics,
 //            x³ + y³ + z³ − 3a·xyz. The knob `a` is a COEFFICIENT OF THE

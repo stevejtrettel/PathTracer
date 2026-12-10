@@ -463,10 +463,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 //--- the scene ---------------------------------------------------------
 
 float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
-    float d = maxDist;
-
-    return d;
+    return maxDist;  //nothing here is marched
 }
 
 float trace_Scene(Vector tv){

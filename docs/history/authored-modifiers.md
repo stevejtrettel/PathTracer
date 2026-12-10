@@ -1,3 +1,7 @@
+> **A record, not a guide.** This is the July 2026 design for `modifier()`, a distance change written
+> in the scene. It is now the method `.modify(expr, {grow})`:
+> [../scene-authoring.md](../scene-authoring.md) §3. The promises in §3 below still hold.
+
 # Authored modifiers: the escape hatch
 
 **Status: BUILT (July 2026).** Design settled in conversation, built the same

@@ -63,9 +63,7 @@ float sdf_Scene(Vector tv){
 }
 
 float trace_Scene(Vector tv){
-    float d = maxDist;
-
-    return d;
+    return maxDist;  //nothing here is intersected exactly
 }
 
 int numLights(){ return 0; }

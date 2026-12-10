@@ -3,7 +3,7 @@
 //
 // A material is a set of values for the fields of the material model (the
 // Surface and Medium structs in glsl/tracer/interact/material.glsl; see
-// docs/generator.md §5). Every name here is a function that returns one.
+// docs/generator.md §6). Every name here is a function that returns one.
 // There are two groups, and they differ only in how many fields they fix:
 //
 //   the archetypes (matte to glow)       take the model's fields directly

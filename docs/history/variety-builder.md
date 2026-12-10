@@ -1,3 +1,6 @@
+> **A record, not a guide.** This is the July 2026 design for varieties. What is built now, and what
+> of this was kept: [../varieties.md](../varieties.md).
+
 # The variety builder: equations as first-class bases
 
 **Status: CORE BUILT (July 2026)** — the transpiler

@@ -1,10 +1,9 @@
 //=====================================================================
 // GLASS MARBLE — a delicate surface sealed inside a glass ball.
 //
-// The multi-material composite from the variety requirements (docs/
-// variety-builder.md §2): a SHEET variety — infinitely thin, a different
-// color on each face — floating inside a refracting glass sphere. Two
-// nodes sharing one center, declared inner-to-outer:
+// A sheet inside glass (docs/varieties.md): a SHEET variety — infinitely
+// thin, a different color on each face — floating inside a refracting glass
+// sphere. Two entries sharing one center, listed inner to outer:
 //
 //   veil     the enneper surface as a sheet, clipped to a ball slightly
 //            SMALLER than the marble so it never pokes through

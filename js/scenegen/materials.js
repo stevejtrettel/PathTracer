@@ -29,6 +29,8 @@
 //                     becomes a function of its own, whose call is handed back
 //                     to write()
 //     emits           its surface gives off light
+//     hasInterior     it sets a field of the Medium inside. a sheet has no
+//                     inside, so a face of one may not
 //-------------------------------------------------
 
 import {lit, isGlsl, resolveGlsl, bodyText, indent, glsl} from './glsl.js';
@@ -89,9 +91,10 @@ class Values extends Material{
     }
     named(name){ return new Values(this.surf, this.interior, name); }
 
-    get scatters(){ return this.interior.mfp !== undefined; }
-    get emits(){    return this.surf.emit !== undefined; }
-    get index(){    return isGlsl(this.interior.ior) ? resolveGlsl(this.interior.ior) : null; }
+    get scatters(){    return this.interior.mfp !== undefined; }
+    get emits(){       return this.surf.emit !== undefined; }
+    get index(){       return isGlsl(this.interior.ior) ? resolveGlsl(this.interior.ior) : null; }
+    get hasInterior(){ return Object.keys(this.interior).length > 0; }
 
     write(index = null){
         //the call of its index function stands where the expression was
@@ -137,9 +140,10 @@ class Choice extends Material{
                           this.otherwise.changed(where, part, set));
     }
 
-    get scatters(){ return this.branches.some(m => m.scatters); }
-    get emits(){    return false; }      //which branch a point has is not known ahead
-    get index(){    return null; }
+    get scatters(){    return this.branches.some(m => m.scatters); }
+    get emits(){       return false; }      //which branch a point has is not known ahead
+    get index(){       return null; }
+    get hasInterior(){ return this.branches.some(m => m.hasInterior); }
 
     write(){
         return [...this.cases.map(c => `    if(${resolveGlsl(c.condition)}){\n${indent(c.material.write(), 4)}\n    }`),
@@ -173,9 +177,10 @@ class Written extends Material{
 
     changed(where){ fail(`${where}: a material written as glsl\`...\` has no fields to change. Change its GLSL.`); }
 
-    get scatters(){ return true; }       //it cannot be read, so it is assumed it might
-    get emits(){    return false; }
-    get index(){    return null; }
+    get scatters(){    return true; }       //it cannot be read, so it is assumed it might
+    get emits(){       return false; }
+    get index(){       return null; }
+    get hasInterior(){ return false; }
 
     write(){ return indent(this.body, 4); }
 }
