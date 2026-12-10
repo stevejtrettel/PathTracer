@@ -28,8 +28,8 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
-import {fnum, fvec3} from './fmt.js';
-import {resolveGlsl, lit, F, vec, isOrigin} from './glslTag.js';
+import {fnum} from './fmt.js';
+import {resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glslTag.js';
 import {lib as files, catalogue} from './catalogue.js';
 import {variety as equation, planVariety} from './varieties.js';
 
@@ -80,15 +80,12 @@ class Shape{
     //n copies round an axis
     radial(n, {axis = 'y'} = {}){ return this.#moved(p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`); }
 
-    //moved, turned and scaled inside another shape
+    //moved, turned and scaled inside another shape: {at, rotate: {axis, angle}, scale}.
+    //the same placement an object has (glslTag.js localPoint)
     placed({at = [0, 0, 0], rotate = null, scale = null}){
         const move = (fn) => (b, p) => {
-            let q = `${p} - ${vec(at)}`;
-            if(rotate) q = `(${q}) * rot3AxisAngle(normalize(${fvec3(rotate.axis)}), ${F(rotate.angle)})`;
-            if(scale)  q = `(${q}) / ${fvec3(scale)}`;
-            const d = fn(b, b.let('vec3', q));
-            //a distance measured in the scaled frame is a true one once multiplied by the smallest scale
-            return scale ? `${b.let('float', d)} * ${fnum(Math.min(...scale))}` : d;
+            const d = fn(b, b.let('vec3', localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale})));
+            return scale ? `${b.let('float', d)} * ${smallestScale(scale)}` : d;
         };
         return new Shape({uses: this.uses, dist: move(this.dist), bound: this.bound && move(this.bound),
                           stop: this.stop && move(this.stop)});
@@ -162,15 +159,19 @@ class Shape{
         const hard = blend === 0, B = hard ? null : F(blend);
         const there  = (fn) => (b, p) => fn(b, isOrigin(at) ? p : b.let('vec3', `${p} - ${vec(at)}`));
         const cutter = there(c.dist);
+        //the cutter's bound. a blend needs no allowance: smax(a, b, k) is never
+        //below max(a, b), so a blended cut lies inside the sharp one
+        const fits   = there(outer(c));
         const join = (d, k) => isClip ? (hard ? `max(${d}, ${k})`        : `smax(${d}, ${k}, ${B})`)
                                       : (hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`);
         return new Shape({
             uses:  [...s.uses, ...c.uses],
             dist:  (b, p) => { const d = b.let('float', s.dist(b, p)); return join(d, cutter(b, p)); },
-            //what is cut to fit inside the cutter is bounded by the cutter (a blend bulges past it)
+            //what is left lies inside this shape. clipped, it lies inside the
+            //cutter too, so both bounds hold: take the tighter, which is the larger
             bound: !isClip ? outer(s)
-                 : hard    ? there(outer(c))
-                           : (b, p) => `${b.let('float', there(outer(c))(b, p))} - ${B}`,
+                 : s.bound ? (b, p) => `max(${b.let('float', s.bound(b, p))}, ${fits(b, p)})`
+                           : fits,
             //as a sheet: stop on the inner surface, and keep the cut edge sharp
             stop:  isClip ? (b, p) => `max(${stopOf(s)(b, p)}, ${cutter(b, p)})` : null,
             data:  s.data,
