@@ -1,31 +1,26 @@
 //----------------------------------------------------------------------------
-// HYPERBOLIC HONEYCOMB — the {4,4,5} Coxeter honeycomb of H^3, drawn in the
-// UPPER HALF-SPACE MODEL: points live in the Euclidean half-space z > 0 and the
-// plane z = 0 is the ideal boundary. We look at it along straight EUCLIDEAN
-// sightlines — a *model* view, not intrinsic geodesic rendering — which is
-// exactly why it drops into an ordinary sphere tracer.
+// hyperbolicHoneycomb: the {4,4,5} Coxeter honeycomb of H^3, in the upper
+// half-space model. Points are in the Euclidean half-space z > 0, and the
+// plane z = 0 is the ideal boundary. Rays are straight Euclidean lines: this
+// is a view of the model, not of hyperbolic space from inside.
 //
-// The trick: compute HYPERBOLIC distances to the chamber's edges / vertex /
-// face, then convert each to a Euclidean distance estimate (hc_toEuclid,
-// ds_euc = z·ds_hyp). All the hyperbolic geometry is sealed in here.
+// The method: find the hyperbolic distances to the chamber's edges, vertex
+// and face, and turn each into a Euclidean estimate (hc_toEuclid).
 //
-// TWO DATA OUTPUTS (docs/shape-data.md) carry the look to the scene:
-//   regionData  int   which chamber feature is nearest (HC_SEG_A … HC_FLOOR)
-//   floorData   vec2  the ideal-boundary grid: (checker cell, distance to the
-//                     nearest chamber wall). .x < 0 means the fold never
-//                     resolved. The palette AND the line width are the scene's.
-//
-// glsl/shapes/ is the math-only library: no structs, no Frame, no Material.
-// Ported from the Shadertoy via glsl/objects/fractals/hyperbolicHoneycomb.glsl
-// (math extracted verbatim).
+// Two data outputs (docs/shape-data.md):
+//   regionData  int   which part of the chamber is nearest (HC_SEG_A to
+//                     HC_FLOOR)
+//   floorData   vec2  the grid on the boundary: (checker cell, distance to
+//                     the nearest chamber wall). A cell below 0 means the
+//                     fold ran out of iterations.
 //----------------------------------------------------------------------------
 
 
-// --- chamber geometry (direct affine realization of the {4,4,5} chamber) ---
+// the chamber's geometry
 const float HC_INV_PHI       = 0.6180339887498948482;
 const float HC_INV_SQRT2     = 0.7071067811865475;
-const float HC_MIRROR_R      = 2.0 * HC_INV_PHI;      // mirror-sphere radius
-const vec3  HC_MIRROR_C      = vec3(0.0, 1.0, 0.0);   // mirror-sphere center
+const float HC_MIRROR_R      = 2.0 * HC_INV_PHI;      // radius of the mirror sphere
+const vec3  HC_MIRROR_C      = vec3(0.0, 1.0, 0.0);   // centre of the mirror sphere
 
 const vec3  HC_VERTEX_0      = vec3(0.0, 1.0, 2.0);
 const vec3  HC_FACE_BD_C     = vec3(1.0, 0.0, 0.0);
@@ -39,17 +34,17 @@ const vec2  HC_EDGE_C_TARGET = vec2(0.0, 1.0);
 const vec2  HC_EDGE_D_OTHER  = vec2(0.0,  2.2360679774997898);
 const vec2  HC_EDGE_D_TARGET = vec2(0.0, -2.2360679774997898);
 
-// --- feature sizes (edge/vertex/face thickness, floor height) ---
+// thickness of the edges, vertex and face, and the height of the floor
 const float HC_VERTEX_SIZE   = 0.085;
 const float HC_EDGE_SIZE     = 0.04254;
 const float HC_FACE_THICK    = 0.028;
 const float HC_FLOOR_Z       = 1.0e-3;
 
-// DEs here are honest distances; a mild fudge keeps the marcher off the thin
-// edge tubes. tune by eye (the Shadertoy marched with 1.0 + refine steps).
+// the march steps by this fraction of the distance, which keeps it from
+// stepping through the thin edges. Chosen by eye.
 const float HC_FUDGE         = 0.9;
 
-// --- region ids (returned by region(); the scene maps them to colors) ---
+// the parts of the chamber, as regionData reports them
 const int HC_NONE   = -1;
 const int HC_SEG_A  = 0;
 const int HC_SEG_B  = 1;
@@ -62,9 +57,7 @@ const int HC_FLOOR  = 6;
 struct HcMap{ float d; int mat; };
 
 
-// -----------------------------------------------------------------------------
-// hyperbolic geometry helpers (upper half-space model)
-// -----------------------------------------------------------------------------
+//--- hyperbolic geometry in the upper half-space model ----------------------
 
 float hc_asinh(float x){
     float ax = abs(x);
@@ -84,19 +77,19 @@ float hc_pointDist(vec3 a, vec3 b){
     return hc_acosh(ch);
 }
 
-//hyperbolic distance from p to the geodesic hemisphere of center c, radius r
+//hyperbolic distance from p to the hemisphere (a hyperbolic plane) with centre c and radius r
 float hc_spherePlaneDist(vec3 p, vec3 c, float r){
     vec3 q = p - c;
     return abs(hc_asinh((dot(q,q) - r*r) / (2.0*r*max(p.z, 1e-8))));
 }
 
-//inversion in the unit circle centered at a boundary point c
+//inversion in the unit sphere centred at a boundary point c
 vec3 hc_boundaryInvert(vec3 p, vec2 c){
     vec3 q = p - vec3(c, 0.0);
     return q / max(dot(q,q), 1e-20);
 }
 
-//carry a geodesic (endpoints a,b on the boundary) to the vertical axis
+//move the geodesic with ends a, b on the boundary to the vertical axis
 vec3 hc_geodesicToVertical(vec3 p, vec2 a, vec2 b){
     vec3 q = hc_boundaryInvert(p, b);
     vec2 ab = a - b;
@@ -104,7 +97,7 @@ vec3 hc_geodesicToVertical(vec3 p, vec2 a, vec2 b){
     return q;
 }
 
-//hyperbolic distance to a geodesic edge (a finite segment, capped at VERTEX_0)
+//hyperbolic distance to an edge: a geodesic that ends at VERTEX_0
 float hc_rayDistFinite(vec3 p, vec2 otherEnd, vec2 targetEnd){
     vec3 q  = hc_geodesicToVertical(p, otherEnd, targetEnd);
     vec3 q0 = hc_geodesicToVertical(HC_VERTEX_0, otherEnd, targetEnd);
@@ -112,7 +105,7 @@ float hc_rayDistFinite(vec3 p, vec2 otherEnd, vec2 targetEnd){
     return (length(q) >= q0.z) ? dLine : hc_pointDist(p, HC_VERTEX_0);
 }
 
-//same, for the edge that runs straight down to the boundary
+//the same, for the edge that runs straight down to the boundary
 float hc_rayDistVertical(vec3 p, vec2 targetEnd){
     vec3 q  = hc_boundaryInvert(p, targetEnd);
     vec3 q0 = hc_boundaryInvert(HC_VERTEX_0, targetEnd);
@@ -120,22 +113,16 @@ float hc_rayDistVertical(vec3 p, vec2 targetEnd){
     return (length(q) >= q0.z) ? dLine : hc_pointDist(p, HC_VERTEX_0);
 }
 
-//convert a signed hyperbolic distance to a conservative Euclidean one. A
-//hyperbolic ball of radius d about a point at height z is a Euclidean ball that
-//reaches down to z·e^-d, so the Euclidean distance is at least z·(1 - e^-d) —
-//on EITHER side of the surface. The legacy converted only the outside and
-//returned the raw hyperbolic depth inside, which near the ideal boundary is 1/z
-//times too deep: a ray landing a hair inside a thin tube read as far inside,
-//missed setData's AT_THRESH band, and passed through unclaimed (~0.45% of paths
-//per frame, nearly all later bounces near the floor; finer epsilons made it worse).
+//turn a signed hyperbolic distance into a Euclidean one that never oversteps.
+//A hyperbolic ball of radius d about a point at height z is a Euclidean ball
+//that reaches down to z·e^-d. So the Euclidean distance is at least
+//z·(1 - e^-d), on either side of the surface.
 float hc_toEuclid(float dh, float z){
     return sign(dh) * z * (1.0 - exp(-abs(dh)));
 }
 
 
-// -----------------------------------------------------------------------------
-// folding the point back into the fundamental chamber
-// -----------------------------------------------------------------------------
+//--- folding the point into the fundamental chamber --------------------------
 
 float hc_triWave(float x, inout int parity){
     float cell = floor(x);
@@ -144,14 +131,14 @@ float hc_triWave(float x, inout int parity){
     return f;
 }
 
-//the affine (4,4) triangle-group fold in the xy plane
+//the fold of the (4,4) triangle group in the xy plane
 void hc_foldAffine(inout vec2 p, inout int parity){
     p.x = hc_triWave(p.x, parity);
     p.y = hc_triWave(p.y, parity);
     if(p.x + p.y > 1.0){ p = vec2(1.0 - p.y, 1.0 - p.x); parity = 1 - parity; }
 }
 
-//fold a 3D point: alternate the affine fold with inversion in the mirror sphere
+//fold a 3D point: alternate that fold with inversion in the mirror sphere
 bool hc_foldPoint(inout vec3 p, out int parity, int maxIter){
     parity = 0;
     float r2 = HC_MIRROR_R * HC_MIRROR_R;
@@ -166,7 +153,7 @@ bool hc_foldPoint(inout vec3 p, out int parity, int maxIter){
     return false;
 }
 
-//fold a boundary point (2D), for the floor pattern
+//fold a point of the boundary (2D), for the floor pattern
 bool hc_foldBoundary(inout vec2 p, out int parity, int maxIter){
     parity = 0;
     float r2 = HC_MIRROR_R * HC_MIRROR_R;
@@ -189,7 +176,7 @@ float hc_boundaryMirrorDist(vec2 p){
     return min(min(dA, dD), min(dB, dC));
 }
 
-//chart conversions: render-space half-space <-> affine chamber
+//from the half-space the scene uses to the chamber's coordinates
 vec3 hc_toAffine(vec3 p){
     float r2 = max(dot(p,p), 1e-20);
     vec3 q = p / r2;
@@ -202,28 +189,24 @@ vec2 hc_boundaryToAffine(vec2 p){
 }
 
 
-// -----------------------------------------------------------------------------
-// the scene distance estimator (Euclidean DE + material id)
-// -----------------------------------------------------------------------------
+//--- the distance, and which part is nearest ---------------------------------
 
 HcMap hc_mapScene(vec3 worldP, int foldIter){
     HcMap res;
-    //the ideal-boundary floor
+    //the floor at the ideal boundary
     res.d = worldP.z - HC_FLOOR_Z;
     res.mat = HC_FLOOR;
 
-    //below the boundary the half-space model has nothing more to say, but the
-    //point is still INSIDE the floor. (This used to return +1e6 — "far away,
-    //empty" — so an over-relaxed step that landed below z = 0 read as a clear
-    //path and the ray went through the floor.)
+    //below the boundary the point is inside the floor, and there is nothing
+    //else to measure
     if(worldP.z <= 0.0) return res;
 
-    //fold into the fundamental chamber
+    //fold into the chamber
     vec3 p = hc_toAffine(worldP);
     int parity;
     if(!hc_foldPoint(p, parity, foldIter)) return res;
 
-    //hyperbolic distances to the chamber's 4 edges, vertex, and face
+    //hyperbolic distances to the chamber's four edges, its vertex and its face
     float hA = hc_rayDistFinite(p, HC_EDGE_A_OTHER, HC_EDGE_A_TARGET) - HC_EDGE_SIZE;
     float hB = hc_rayDistFinite(p, HC_EDGE_B_OTHER, HC_EDGE_B_TARGET) - HC_EDGE_SIZE;
     float hC = hc_rayDistVertical(p, HC_EDGE_C_TARGET)                - HC_EDGE_SIZE;
@@ -237,7 +220,7 @@ HcMap hc_mapScene(vec3 worldP, int foldIter){
         hF = hc_spherePlaneDist(p, HC_FACE_BD_C, HC_FACE_BD_R) - HC_FACE_THICK;
     }
 
-    //convert each to a Euclidean distance and keep the nearest
+    //turn each into a Euclidean distance and keep the nearest
     float z = worldP.z;
     float dA = hc_toEuclid(hA, z);
     float dB = hc_toEuclid(hB, z);
@@ -256,22 +239,20 @@ HcMap hc_mapScene(vec3 worldP, int foldIter){
 }
 
 
-// -----------------------------------------------------------------------------
-// the shape interface
-// -----------------------------------------------------------------------------
+//--- the shape ---------------------------------------------------------------
 
-// p in the honeycomb's own coordinates (the half-space z > 0)
+// p is in the honeycomb's own coordinates: the half-space z > 0
 float hyperbolicHoneycombDistance(vec3 p, int iterations){
     return HC_FUDGE * hc_mapScene(p, iterations).d;
 }
 
-// which chamber feature is nearest — HC_SEG_A … HC_FLOOR, or HC_NONE
+// which part of the chamber is nearest: HC_SEG_A to HC_FLOOR, or HC_NONE
 int hyperbolicHoneycombRegionData(vec3 q, int iterations){
     return hc_mapScene(q, iterations).mat;
 }
 
-// the ideal-boundary grid: (checker cell, distance to the nearest chamber wall).
-// cell is 0 or 1; -1 means the boundary fold ran out of iterations.
+// the grid on the boundary: (checker cell, distance to the nearest chamber
+// wall). The cell is 0 or 1, or -1 if the fold ran out of iterations.
 vec2 hyperbolicHoneycombFloorData(vec3 q, int iterations){
     vec2 p = hc_boundaryToAffine(q.xy);
     int parity;

@@ -5,46 +5,41 @@
 
 //--- library: glsl/shapes/models/trefoil.glsl ---
 //----------------------------------------------------------------------------
-// TREFOIL — a trefoil knot as a square-section tube, `size` across.
+// trefoil: a trefoil knot as a tube with a square section, `size` across.
 //
-// The construction is the classic one for a (2,3) torus knot: go to cylindrical
-// coordinates about y, shift to the tube's centre circle of radius `ring`, then
-// TWIST the cross-section by 1.5 times the azimuth. That 3/2 is the knot — the
-// section returns to itself only after two full turns, which is what makes the
-// curve close up as a trefoil rather than a circle. A second fold by PI/2 steps
-// gives the square section its four-fold symmetry, and the 2D box distance
-// thickens it into a tube.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// The usual construction of a (2,3) torus knot: go to cylindrical coordinates
+// about y, move to the tube's centre circle of radius `ring`, and twist the
+// cross-section by 1.5 times the angle around. The section comes back to
+// itself only after two turns, which closes the curve as a trefoil. A second
+// fold in steps of PI/2 makes the section square.
 //----------------------------------------------------------------------------
 
 
-//the far-field clamp the original carried: beyond this the returned distance
-//saturates rather than growing (harmless — the marcher is long gone by then)
+//the returned distance is never more than this
 const float TREFOIL_FAR = 100.0;
 
 
-//2D box distance, for the square cross-section (file-private)
+//2D box distance, for the square section
 float trefoil_box2d(vec2 p, vec2 b){
     vec2 d = abs(p) - b;
     return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
 }
 
 
-//2D rotation by a (file-private)
+//2D rotation by a
 vec2 trefoil_rot2d(vec2 q, float a){
     return q*cos(a) + q.yx*sin(a)*vec2(-1.0, 1.0);
 }
 
 
-//the knot itself, at unit scale, about a centre circle of radius `ring`
+//the knot at unit scale, about a centre circle of radius `ring`
 float trefoil_tube(vec3 p, float ring){
     float dMin = TREFOIL_FAR;
 
     vec3  q = p;
-    float a = atan(q.z, q.x);                     //azimuth about y
-    q.xz = vec2(length(q.xz) - ring, q.y);        //to tube-local coordinates
-    q.xz = trefoil_rot2d(q.xz, 1.5*a);            //the 3/2 twist: this IS the knot
+    float a = atan(q.z, q.x);                     //angle about y
+    q.xz = vec2(length(q.xz) - ring, q.y);        //to the tube's coordinates
+    q.xz = trefoil_rot2d(q.xz, 1.5*a);            //the 3/2 twist, which makes the knot
     q.xz = trefoil_rot2d(q.xz, -PI*(floor(atan(q.z, q.x)/PI + 0.5)));
     q.x -= 1.0;
 
@@ -54,10 +49,8 @@ float trefoil_tube(vec3 p, float ring){
 }
 
 
-// p is in the knot's own coordinates (origin at the centre, axis = y).
-// The swizzle stands the knot up. It replaces a full axis-angle rotation matrix
-// in the original — `p *= rotMat(vec3(1,0,0), PI/2)` is exactly this permutation,
-// verified, so the duplicated 10-line rotation helper is gone.
+// p is in the knot's own coordinates: origin at the centre, axis y. The
+// swizzle stands the knot up.
 float trefoilDistance(vec3 p, float size){
     vec3 q = vec3(p.x, -p.z, p.y);
     q /= 0.18*size;
@@ -65,11 +58,8 @@ float trefoilDistance(vec3 p, float size){
 }
 
 
-// bounding sphere, TIGHTENED IN THE PORT. The legacy claimed radius 1.9*size,
-// which is 2.8x looser than the knot: measured over 4M samples the solid reaches
-// |q| = 3.7604 in the knot's own scaled frame, and q = p/(0.18*size), so the true
-// world extent is 0.677*size. 0.80 keeps an 18% margin over that measurement.
-// A loose bound costs only speed, but 2.8x is a lot of wasted marching.
+// bounding sphere. The knot was measured to reach 0.677*size; 0.80 leaves a
+// margin.
 float trefoilBound(vec3 p, float size){
     return length(p) - 0.80*size;
 }
@@ -77,15 +67,11 @@ float trefoilBound(vec3 p, float size){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -97,20 +83,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -123,10 +107,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

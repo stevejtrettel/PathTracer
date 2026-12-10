@@ -1,11 +1,5 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — escudero
-// STANDARD FLOAT GLSL, from the published form (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Escudero's nonic. Never ported to the hand-T catalogue — the transpiler
-// makes its size a non-event. (The reference's Escudero9_2 is its
-// hand-written affine patch: skipped, the generator derives the patch.)
+// Escudero's nonic. From the published form (algVariety-reference.md).
 //-------------------------------------------------
 
 float escudero9(float x, float y, float z, float w){

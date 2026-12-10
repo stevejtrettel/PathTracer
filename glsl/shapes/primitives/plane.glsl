@@ -1,32 +1,26 @@
 //----------------------------------------------------------------------------
-// PLANE — a half-space, seen from the side its normal points toward.
+// plane: a half-space, seen from the side its normal points to.
 //
-// Exact and analytic, so a ray never marches toward it — worth having, since
-// the marched step is the PERPENDICULAR distance, which crawls on a ray running
-// nearly parallel to the plane, and a ground plane is used at exactly that angle.
+// It has an exact ray intersection, which matters for a floor: a marched step
+// is the perpendicular distance, and that is tiny for a ray running nearly
+// along the plane.
 //
-// CAVEAT, learned the hard way: an analytic plane is NOT a drop-in replacement
-// for a floor term inside a fractal's own DE. Folding `min(p.z - h, dFractal)`
-// into the estimator makes the floor CAP the fractal — it hides everything
-// below it. Split that floor out into a plane object and rays fall straight
-// through into the infinitely fine detail underneath, and the plane is never
-// reached. Use this for a floor the scene genuinely owns.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// Do not use this to replace a floor written inside a fractal's own distance
+// estimate, as min(p.z - h, dFractal). There the floor hides the fractal
+// below it. As a separate object it does not, and rays fall into the endless
+// detail underneath.
 //----------------------------------------------------------------------------
 
 
-// p is in the plane's own coordinates (origin ON the plane). Negative in the
-// solid half-space behind it, positive in the open half-space it faces.
+// p is in the plane's own coordinates, with the origin on the plane. Negative
+// in the solid half behind it and positive in the open half it faces.
 float planeDistance(vec3 p, vec3 normal){
     return dot(p, normal);
 }
 
 
 // Exact ray intersection, in world coordinates: the distance along tv to the
-// plane, or maxDist if it is not in front of us. A ray running away from the
-// plane, or parallel to it, never meets it — and costs nothing to find out.
+// plane, or maxDist if the ray is parallel to it or heading away.
 float planeTrace(Vector tv, vec3 centre, vec3 normal){
     float dn = dot(tv.dir, normal);
     if(abs(dn) < 1.0e-9){ return maxDist; }     //parallel

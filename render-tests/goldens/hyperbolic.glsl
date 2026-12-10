@@ -5,36 +5,26 @@
 
 //--- library: glsl/shapes/models/hypDod.glsl ---
 //----------------------------------------------------------------------------
-// HYPERBOLIC DODECAHEDRON — the right-angled dodecahedron of H^3, drawn in the
-// BALL (Poincare) model.
+// hypDod: the right-angled dodecahedron of H^3, in the ball (Poincaré) model.
 //
-// The construction is the whole idea: in the ball model a hyperbolic PLANE is a
-// Euclidean sphere meeting the unit sphere orthogonally. So the solid is the unit
-// ball with twelve such spheres carved out of it, one per face — and the carving
-// is `max(dist, -faceSphere)`, an intersection of the twelve outsides.
+// In the ball model a hyperbolic plane is a Euclidean sphere that meets the
+// unit sphere at right angles. So the solid is the unit ball with twelve such
+// spheres removed, one for each face.
 //
-// Orthogonality fixes the geometry with no freedom left: a face sphere at
-// distance d from the origin with radius r must satisfy d^2 = r^2 + 1, and for
-// the right-angled dodecahedron c = 2/phi gives r = sqrt(c), d = sqrt(c+1).
-// That is why this shape has no size parameter — it is THE right-angled
-// dodecahedron, not a family.
+// A face sphere at distance d with radius r meets the unit sphere at right
+// angles when d^2 = r^2 + 1. For the right-angled dodecahedron, c = 2/phi
+// gives r = sqrt(c) and d = sqrt(c + 1). So there is no size parameter.
 //
-// The face directions are the icosahedron's vertex directions, (0, ±1, ±phi)
-// cycled, since the dodecahedron's faces point at its dual's vertices — the same
-// duality primitives/dodecahedron.glsl uses.
+// The faces point in the icosahedron's vertex directions, (0, ±1, ±phi)
+// cycled, as in primitives/dodecahedron.glsl.
 //
-// `rCent` carves a sphere out of the middle, turning the solid into a shell;
-// rCent <= 0 leaves it solid.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// `rCent` removes a sphere from the middle, leaving a shell. At rCent <= 0
+// the solid is whole.
 //----------------------------------------------------------------------------
 
 
-// the six face directions, up to sign: (0, 1, phi) cycled over the axes.
-// phi = 1.6180340, |(0, 1, phi)| = 1.9021130. The legacy normalized a truncated
-// 1.618 instead of phi, which tilted every face by ~8e-6 — below anything
-// visible, but these are the directions that actually make the solid
-// right-angled, so the port uses exact phi.
+// the six face directions, up to sign: (0, 1, phi) cycled over the axes and
+// normalized. phi = 1.6180340 and |(0, 1, phi)| = 1.9021130.
 const vec3 HYPDOD_FACES[6] = vec3[6](
     vec3( 0.0,        0.5257311,  0.8506508),
     vec3( 0.8506508,  0.0,        0.5257311),
@@ -45,22 +35,21 @@ const vec3 HYPDOD_FACES[6] = vec3[6](
 );
 
 
-// p is in the solid's own coordinates (origin at the centre of the ball model)
+// p is in the solid's own coordinates, with the origin at the centre of the ball
 float hypDodDistance(vec3 p, float rCent){
-    //c = 2/phi; the orthogonality condition d^2 = r^2 + 1 then gives both
     const float HYPDOD_R = 1.1117859;                    // sqrt(c),     c = 2/phi
     const float HYPDOD_D = 1.4953488;                    // sqrt(c + 1)
 
     float dist = length(p) - 1.0;                        //the unit ball
 
-    //carve the twelve face spheres: each direction and its antipode
+    //remove the twelve face spheres: each direction and its opposite
     for(int i = 0; i < 6; i++){
         vec3 v = HYPDOD_FACES[i];
         dist = max(dist, -(length(p - HYPDOD_D*v) - HYPDOD_R));
         dist = max(dist, -(length(p + HYPDOD_D*v) - HYPDOD_R));
     }
 
-    //hollow out the middle, if asked
+    //remove the middle, if asked
     if(rCent > 0.0){
         dist = smax(dist, rCent - length(p), 0.1);
     }
@@ -68,9 +57,7 @@ float hypDodDistance(vec3 p, float rCent){
 }
 
 
-// the sdf starts at length(p) - 1 and is only ever max()'d LARGER (carving
-// spheres out of the unit ball), so the solid is contained in the unit sphere
-// and the ball's own first term is provably conservative.
+// the solid is the unit ball with parts removed, so the unit ball contains it
 float hypDodBound(vec3 p, float rCent){
     return length(p) - 1.0;
 }
@@ -78,60 +65,44 @@ float hypDodBound(vec3 p, float rCent){
 
 //--- library: glsl/shapes/models/hypCoxCube.glsl ---
 //----------------------------------------------------------------------------
-// HYPERBOLIC COXETER CUBE — a cube in H^3 whose dihedral angle is 2*pi/dihedral,
-// drawn in the BALL (Poincare) model.
+// hypCoxCube: a cube in H^3 with dihedral angle 2*pi/dihedral, in the ball
+// (Poincaré) model.
 //
-// Same construction as models/hypDod.glsl: in the ball model a hyperbolic plane
-// is a Euclidean sphere orthogonal to the unit sphere, so the solid is the unit
-// ball with six such spheres carved out, one per face, along the coordinate axes.
+// Built as models/hypDod.glsl is: in the ball model a hyperbolic plane is a
+// Euclidean sphere that meets the unit sphere at right angles. So the solid
+// is the unit ball with six such spheres removed, one for each face, along
+// the coordinate axes.
 //
-// Unlike the dodecahedron this IS a family, parametrized by `dihedral`. With
-// theta2 = pi/dihedral, orthogonality (d^2 = r^2 + 1) plus the dihedral condition
-// give the face-sphere geometry:
+// With theta2 = pi/dihedral, a face sphere is at distance d with radius r:
 //     d = 1/sqrt(1 - 1/(2 sin^2(theta2))),    r = sqrt(d*d - 1)
 //
-// VALID RANGE: dihedral < 4, strictly. The root needs 2 sin^2(theta2) > 1, i.e.
-// theta2 > pi/4, i.e. dihedral < 4; at exactly 4 the radicand is 0 and d blows up
-// (the flat, Euclidean limit), and above 4 it is negative — no such solid. Useful
-// values are around 2 to 3.9; d grows fast near the top (dihedral 3.99 puts the
-// face spheres out at d = 16).
+// dihedral must be below 4. At 4 the square root is of 0 and d is infinite
+// (the flat, Euclidean case); above 4 there is no such solid. Useful values
+// are about 2 to 3.9. At dihedral = 2.5 this gives the face spheres of the
+// right-angled dodecahedron in hypDod.glsl.
 //
-// A cross-check worth knowing: dihedral = 2.5 reproduces the right-angled
-// dodecahedron's face spheres exactly, d = 5^(1/4) = 1.4953488 and r = 1.1117859
-// — the same pair models/hypDod.glsl bakes in, since 1 + 2/phi = 2 phi - 1 = sqrt 5.
-//
-// FLAGGING FOR REVIEW: the legacy file called this parameter "the number of cubes
-// fitting around a vertex" and treated theta2 as HALF the dihedral angle, which
-// would make the hyperbolic (sub-right-angle) cases dihedral > 4 — exactly the
-// range where the formula has no real solution. The formula and that description
-// disagree, so the parameter's geometric name is left unclaimed here rather than
-// guessed. The math is carried over unchanged.
-//
-// `rCent` carves a sphere out of the middle, turning the solid into a shell;
-// rCent <= 0 leaves it solid.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// `rCent` removes a sphere from the middle, leaving a shell. At rCent <= 0
+// the solid is whole.
 //----------------------------------------------------------------------------
 
 
-// p is in the solid's own coordinates (origin at the centre of the ball model)
+// p is in the solid's own coordinates, with the origin at the centre of the ball
 float hypCoxCubeDistance(vec3 p, float dihedral, float rCent){
     float theta2 = PI/dihedral;                          //half the dihedral angle
     float denom  = 2.*sin(theta2)*sin(theta2);
-    float d      = 1./sqrt(1. - 1./denom);               //face-sphere centre distance
-    float r      = sqrt(d*d - 1.);                       //and its radius (orthogonality)
+    float d      = 1./sqrt(1. - 1./denom);               //distance to a face sphere's centre
+    float r      = sqrt(d*d - 1.);                       //and its radius
 
     float dist = length(p) - 1.0;                        //the unit ball
 
-    //carve the six face spheres, along +/- each coordinate axis
+    //remove the six face spheres, at + and - each axis
     for(int i = 0; i < 3; i++){
         vec3 v = vec3(i == 0 ? 1.0 : 0.0, i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0);
         dist = max(dist, -(length(p - d*v) - r));
         dist = max(dist, -(length(p + d*v) - r));
     }
 
-    //hollow out the middle, if asked (a HARD max here, unlike the dodecahedron's
-    //smooth one — preserved from the original)
+    //remove the middle, if asked
     if(rCent > 0.0){
         dist = max(dist, rCent - length(p));
     }
@@ -139,9 +110,7 @@ float hypCoxCubeDistance(vec3 p, float dihedral, float rCent){
 }
 
 
-// the sdf starts at length(p) - 1 and is only ever max()'d LARGER (carving
-// spheres out of the unit ball), so the solid is contained in the unit sphere
-// and the ball's own first term is provably conservative.
+// the solid is the unit ball with parts removed, so the unit ball contains it
 float hypCoxCubeBound(vec3 p, float dihedral, float rCent){
     return length(p) - 1.0;
 }
@@ -149,15 +118,11 @@ float hypCoxCubeBound(vec3 p, float dihedral, float rCent){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -169,20 +134,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -195,10 +158,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

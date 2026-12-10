@@ -5,22 +5,16 @@
 
 //--- library: glsl/shapes/fractals/kleinian.glsl ---
 //----------------------------------------------------------------------------
-// KLEINIAN — a Jos Leys / Knighty Kleinian-group limit set (the box-fold
-// distance estimator). ONE shape for the whole family: (kleinR, kleinI) are the
-// group generators, and `box`, `inversionCenter/Radius`, `size` and `fold`
-// choose WHICH Kleinian box those generators act in. The two classic presets —
-// the "standard box" of the kleinian-escape shadertoy (Muhammad Ahmad) and Jos
-// Leys' seahorse box (shadertoy XlVXzh) — are the SAME estimator at different
-// values of exactly those five. So the scenes really are this estimator's
-// parameter space; the named boxes live in js/presets/fractals.js.
+// kleinian: the limit set of a Kleinian group, by the box-fold distance
+// estimate of Jos Leys and Knighty. (kleinR, kleinI) are the group's
+// generators. `box`, `inversionCenter`, `inversionRadius`, `size` and `fold`
+// say which Kleinian box they act in; the named boxes are in
+// js/presets/fractals.js. `offset` picks the slice that sits at the origin.
 //
-// `offset` selects which slice of the fractal sits at the origin.
+// docs/kleinian-limit-sets.md says what this draws.
 //
-// What this actually draws — the Maskit-slice group, the orbit of a circle, and
-// which hyperbolic space it all lives in: docs/kleinian-limit-sets.md
-//
-// glsl/shapes/ is the math-only library. Exposes a vec3 orbit-trap DATA output
-// (docs/shape-data.md): the min of z over the orbit, for coloring.
+// Has an orbit trap for colouring, the min of z over the orbit: a material
+// may read `orbitTrapData` (docs/shape-data.md).
 //----------------------------------------------------------------------------
 
 
@@ -29,7 +23,7 @@ vec2 klein_wrap(vec2 x, vec2 a, vec2 s){
     return (x - a*floor(x/a)) + s;
 }
 
-//the core estimator; a=R, b=I are the group generators. also fills the orbit trap
+//the estimate. a = R and b = I are the generators. Also fills the orbit trap.
 float klein_de(vec3 z, float R, float I, int iter, vec3 offset,
                vec2 box, vec3 invCenter, float invRadius, float size, float fold,
                out vec3 trap){
@@ -55,13 +49,13 @@ float klein_de(vec3 z, float R, float I, int iter, vec3 offset,
         z.xz = klein_wrap(z.xz, 2.0*box, -box);
         z.x -= b/a*z.y;
 
-        //fold across the exponential separation line
+        //fold across the separation line
         if(z.y >= a*0.5 + f*(2.0*a-1.95)/4.0 * sign(z.x + b*0.5)
                         * (1.0 - exp(-(7.2-(1.95-a)*15.0)*abs(z.x + b*0.5)))){
             z = vec3(-b, a, 0.0) - z;
         }
 
-        float ir = 1.0/dot(z, z);          //Möbius generator
+        float ir = 1.0/dot(z, z);          //the Möbius generator
         z *= -ir;
         z.x = -b - z.x;
         z.y =  a + z.y;
@@ -69,25 +63,23 @@ float klein_de(vec3 z, float R, float I, int iter, vec3 offset,
 
         trap = min(trap, z);
 
-        if(dot(z-llz, z-llz) < 1e-5) break;   //bail on a 2-cycle
+        if(dot(z-llz, z-llz) < 1e-5) break;   //stop on a 2-cycle
         llz = lz; lz = z;
     }
 
     float y  = min(z.y, a - z.y);
     float DE = min(y, 0.24)/max(DF, 1.0);
-    //sphere-inversion correction: a distance D in the inverted space pulls back to
-    //D*d²/(R² + d*D). This used R where R² belongs — more cautious for R < 1,
-    //which every box's fudge was tuned on top of (the presets all use 0.8), but
-    //up to R times too far for R > 1 (kleinianSpiral's knob reaches 3): holes.
-    //max(R, R²) is exactly the old value at R <= 1 and the true one above it.
+    //undo the sphere inversion: a distance D in the inverted space is
+    //D*d²/(R² + d*D) in the original. For R < 1 this uses R in place of R²,
+    //which is smaller and so safe, and is what each box's fudge was tuned to.
     DE = DE * d2 / (invRadius*max(invRadius, 1.0) + d*DE);
     return size * DE;
 }
 
 
-// p in the fractal's own coordinates. `fudge` is the marcher's understep: the
-// estimator overestimates near the thin surface, and each box wants its own
-// factor — tune it by eye, not by theory (the presets carry a starting value).
+// p is in the fractal's own coordinates. The estimate is too large near the
+// thin surface, so the march steps by `fudge` times it. Each box needs its
+// own value, chosen by eye.
 float kleinianDistance(vec3 p, float kleinR, float kleinI, int iterations, vec3 offset,
                        vec2 box, vec3 inversionCenter, float inversionRadius,
                        float size, float fold, float fudge){
@@ -96,7 +88,7 @@ float kleinianDistance(vec3 p, float kleinR, float kleinI, int iterations, vec3 
                             box, inversionCenter, inversionRadius, size, fold, trap);
 }
 
-// the orbit trap (shape data): min of z over the orbit
+// the orbit trap: the min of z over the orbit
 vec3 kleinianOrbitTrapData(vec3 q, float kleinR, float kleinI, int iterations, vec3 offset,
                            vec2 box, vec3 inversionCenter, float inversionRadius,
                            float size, float fold){

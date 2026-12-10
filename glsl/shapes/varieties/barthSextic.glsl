@@ -1,10 +1,6 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — barthSextic
-// STANDARD FLOAT GLSL, from the published form (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Barth's sextic: 65 nodes in icosahedral symmetry. tau is the classic
-// 1 + 2φ = 2 + √5 by default, and live if a scene wants to detune it.
+// Barth's sextic: 65 nodes, with icosahedral symmetry. tau is 1 + 2φ =
+// 2 + √5 by default. From the published form (algVariety-reference.md).
 //-------------------------------------------------
 
 //@default barthSextic.tau 4.236068
@@ -20,10 +16,9 @@ float barthSextic(float x, float y, float z, float w, float tau){
     return tau*r2*r2*w2 - p1;
 }
 
-//the sextic under p -> 2p/(1 - p^2) — equivalent to the stereographic
-//double cover but with the icosahedral symmetries preserved: the plane at
-//infinity maps to the unit sphere, one copy inside, one outside
-//(the algebra pre-simplified in the reference doc)
+//the sextic under p -> 2p/(1 - p^2). This is the same as the stereographic
+//double cover, but keeps the icosahedral symmetry: the plane at infinity goes
+//to the unit sphere, with one copy inside and one outside.
 //@default barth6T.tau 4.236068
 float barth6T(float x, float y, float z, float tau){
     float phi  = 0.5*(1.0 + sqrt(5.0));

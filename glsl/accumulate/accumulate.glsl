@@ -38,7 +38,8 @@ void mainImage(out vec4 fragColor, in ivec2 pixelCoord )
     float len = length(new);
     new = (isnan(len) || isinf(len)) ? vec4(0,0,0,1) : new;
 
-    //blend them together
+    //blend them together. The alpha channel holds the weight of the last
+    //blend, which is 1/n after n frames, so this frame's weight is 1/(n+1).
     float blend = (frameNumber < 2. || prev.a == 0.0f) ? 1.0f :  1. / (1. + 1./prev.a);
     vec3 color = mix(prev.rgb,new.rgb,blend);
 

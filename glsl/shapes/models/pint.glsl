@@ -1,35 +1,33 @@
 //----------------------------------------------------------------------------
-// PINT — a pint glass: the smooth subtraction of two truncated cones (an outer
-// wall and a slightly-raised inner cone carved out to leave the cavity).
+// pint: a pint glass. An outer cone, with a slightly raised inner cone
+// removed to leave the cavity.
 //
-// glsl/shapes/ is the math-only library. Built from coneDistance + smax
-// (glsl/shapes/ops/ and math/math.glsl, always compiled).
-// `pintCavity` is the interior, for a drink region in a group (beer).
+// pintDistance is the glass. pintCavity is the inside, for a drink.
 //----------------------------------------------------------------------------
 
 
-//the carved-out inner cone — the cavity surface (file-private shared source)
+//the inner cone, which is the surface of the cavity
 float pint_inner(vec3 p, float height, float base, float flare, float thickness){
     vec3 pIn = p - vec3(0.0, 2.0*thickness + 0.4, 0.0);
     return coneDistance(pIn, height + 0.2, base - thickness, flare*(base - thickness));
 }
 
 
-// p is in the pint's own coordinates (origin at the centre). The glass SHELL:
-// the outer cone with the inner cone subtracted.
+// p is in the pint's own coordinates, with the origin at the centre. The
+// glass: the outer cone with the inner cone removed.
 float pintDistance(vec3 p, float height, float base, float flare, float thickness){
     float outerWall = coneDistance(p, height, base, flare*base) - 0.1;
     return smax(outerWall, -pint_inner(p, height, base, flare, thickness), 0.1);
 }
 
 
-// the interior cavity — the drink volume, for `drink = max(pintCavity(q,...), q.y - level)`
+// the cavity. For a drink in a group: `drink = max(pintCavity(q, ...), q.y - level)`.
 float pintCavity(vec3 p, float height, float base, float flare, float thickness){
     return pint_inner(p, height, base, flare, thickness);
 }
 
 
-// bounding cylinder over the flared cone
+// a bounding cylinder over the cone
 float pintBound(vec3 p, float height, float base, float flare){
     return cylinderSlab(p, max(base, flare*base) + 0.3, height + 1.0);
 }

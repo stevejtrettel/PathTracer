@@ -1,11 +1,6 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — sarti
-// STANDARD FLOAT GLSL, from the published forms (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Sarti's octic (144 nodes) and dodecic (600 nodes) — the bipolyhedral
-// symmetry family. (The dodecic file used to be sarti12.glsl; the family
-// shares a home now.)
+// Sarti's octic (144 nodes) and dodecic (600 nodes), the family with
+// bipolyhedral symmetry. From the published forms (algVariety-reference.md).
 //-------------------------------------------------
 
 //x^8+y^8+z^8+w^8 + 14(x^4(y^4+z^4+w^4) + y^4(z^4+w^4) + (zw)^4)

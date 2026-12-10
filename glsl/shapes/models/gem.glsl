@@ -1,35 +1,32 @@
 //----------------------------------------------------------------------------
-// GEM — a brilliant-ish cut stone, girdle radius `size`.
+// gem: a cut stone, with girdle radius `size`.
 //
-// 8 crown facets rising to an octagonal table, 8 pavilion facets falling to the
-// culet point, offset half a sector so the rings alternate (the classic
-// brilliant look), plus an octagonal girdle band. Built as an exact convex
-// intersection of planes: folding the angle into one wedge makes r*cos(folded)
-// the support function of every rotated facet copy, so max() over the plane set
-// is a true convex sdf that sphere-traces cleanly. Unit proportions: girdle
-// radius 1, table at y=0.38, culet at (0,-0.85).
+// Eight crown facets rise to an octagonal table. Eight pavilion facets fall
+// to the point, turned half a sector so the two rings alternate. An octagonal
+// band runs round the girdle. It is an intersection of planes: folding the
+// angle into one wedge makes r*cos(folded angle) cover every rotated copy of
+// a facet, so the max over the planes is an exact convex distance.
 //
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// At unit size: girdle radius 1, table at y = 0.38, point at (0, -0.85).
 //----------------------------------------------------------------------------
 
 
-//fold the angle into the +/- sector/2 wedge about phase, and return the folded
-//radial support r*cos(a) (file-private helper)
+//fold the angle into the wedge of width `sector` about `phase`, and return r*cos of it
 float gem_support(float r, float ang, float sector, float phase){
     float a = mod(ang + phase + 0.5*sector, sector) - 0.5*sector;
     return r*cos(a);
 }
 
 
-// p is in the gem's own coordinates (origin at the girdle centre)
+// p is in the gem's own coordinates, with the origin at the centre of the girdle
 float gemDistance(vec3 p, float size){
     p /= size;
     float r   = length(p.xz);
     float ang = atan(p.z, p.x);
     const float sector = 2.*PI/8.;
 
-    float rc = gem_support(r, ang, sector, 0.);            //crown + girdle wedge
-    float rp = gem_support(r, ang, sector, 0.5*sector);    //pavilion wedge (alternates)
+    float rc = gem_support(r, ang, sector, 0.);            //the wedge for the crown and girdle
+    float rp = gem_support(r, ang, sector, 0.5*sector);    //the wedge for the pavilion, half a sector round
 
     float table    = p.y - 0.38;
     float girdle   = rc - 1.;
@@ -40,7 +37,7 @@ float gemDistance(vec3 p, float size){
 }
 
 
-// bounding sphere: girdle polygon corners reach r = 1.082, all else is inside
+// bounding sphere: the corners of the girdle reach r = 1.082, and the rest is inside
 float gemBound(vec3 p, float size){
     return length(p) - 1.15*size;
 }

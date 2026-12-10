@@ -5,28 +5,25 @@
 
 //--- library: glsl/shapes/models/bottleTorus.glsl ---
 //----------------------------------------------------------------------------
-// BOTTLETORUS — a torus base and a capped-cone neck, smooth-unioned and hollowed
-// to a glass shell (a decanter-ish ring bottle).
-//
-// glsl/shapes/ is the math-only library. Built from torusDistance + coneDistance +
-// opSmoothUnion/Intersect/Onion (glsl/shapes/ops/, always compiled).
+// bottleTorus: a torus for the base and a cone for the neck, joined smoothly
+// and hollowed to a glass wall.
 //----------------------------------------------------------------------------
 
 
-// p is in the bottle's own coordinates (origin at the torus centre).
+// p is in the bottle's own coordinates, with the origin at the centre of the torus
 float bottleTorusDistance(vec3 p, float outer, float inner, float height,
                           float base, float flare, float smoothing, float thickness){
     vec3  conePos = p - vec3(0.0, outer + inner + height, 0.0);
     float torusD  = torusDistance(p, outer, inner);
     float neck    = coneDistance(conePos, 0.8*height, base, flare*base);
-    float solid   = opSmoothUnion(torusD, neck, smoothing);     //smooth union
-    float shell   = opOnion(solid, thickness);          //hollow to a wall
-    float top     = conePos.y - 1.7;                         //chop the neck open
+    float solid   = opSmoothUnion(torusD, neck, smoothing);
+    float shell   = opOnion(solid, thickness);          //hollow it to a wall
+    float top     = conePos.y - 1.7;                         //cut the neck open
     return opSmoothIntersect(shell, top, thickness);
 }
 
 
-// bounding cylinder over the whole ring + neck
+// a bounding cylinder over the ring and the neck
 float bottleTorusBound(vec3 p, float outer, float inner, float height, float thickness){
     return cylinderSlab(p, outer + inner + thickness + 0.3,
                            outer + inner + height + 2.5 + thickness);
@@ -35,15 +32,11 @@ float bottleTorusBound(vec3 p, float outer, float inner, float height, float thi
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -55,20 +48,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -81,10 +72,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

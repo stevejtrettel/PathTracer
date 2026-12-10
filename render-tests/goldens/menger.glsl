@@ -5,22 +5,15 @@
 
 //--- library: glsl/shapes/fractals/menger.glsl ---
 //----------------------------------------------------------------------------
-// MENGER SPONGE — IQ's classic, `size` across.
+// menger: the Menger sponge (Inigo Quilez's), `size` across.
 //
-// The construction is subtractive and that is what makes it cheap: start with a
-// box, then at each of seven scales fold space into a 3x3x3 cell (`mod(p*s, 2) - 1`)
-// and MAX out a cross of three square tubes. Each iteration triples s, so the
-// holes get three times finer, and seven levels is past the point where more
-// would show.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// Start with a box. At each of seven scales, fold space into a 3x3x3 cell
+// and remove a cross of three square tubes. The scale triples each time.
 //----------------------------------------------------------------------------
 
 
-//the cheap max-form box the sponge's own iteration uses (file-private).
-//NOT primitives/box.glsl: that one is exact, this returns min(maxcomp, length)
-//which underestimates outside the box. The DE is tuned around this form, so it
-//stays as it was rather than being unified with the vocabulary's exact box.
+//the box the iteration uses. It is not primitives/box.glsl: this one is too
+//small outside the box, and the estimate is tuned to it.
 float menger_box(vec3 p, vec3 b){
     vec3  d  = abs(p) - b;
     float mc = max(d.x, max(d.y, d.z));
@@ -28,12 +21,7 @@ float menger_box(vec3 p, vec3 b){
 }
 
 
-// p is in the sponge's own coordinates (origin at the centre).
-//
-// FIXED IN THE PORT: the legacy divided p by size but never scaled the returned
-// distance back, so for size < 1 it overestimated distance and the marcher could
-// tunnel (the same bug models/kleinBottle.glsl had). The sponge has never had a
-// scene, so nothing depended on the old behaviour.
+// p is in the sponge's own coordinates, with the origin at the centre
 float mengerDistance(vec3 p, float size){
     vec3  q = p/size;
     float d = menger_box(q, vec3(1.0));
@@ -44,7 +32,7 @@ float mengerDistance(vec3 p, float size){
         s *= 3.0;
         vec3 r = abs(1.0 - 3.0*abs(a));
 
-        //the cross of three square tubes carved out of this cell
+        //the cross of three square tubes removed from this cell
         float da = max(r.x, r.y);
         float db = max(r.y, r.z);
         float dc = max(r.z, r.x);
@@ -56,8 +44,8 @@ float mengerDistance(vec3 p, float size){
 }
 
 
-// bounding sphere: the sponge is the unit box carved DOWN, so it never leaves
-// the box, whose corners reach sqrt(3) = 1.7321. 1.9 keeps a 10% margin.
+// the sponge stays inside its box, whose corners are at sqrt(3) = 1.7321.
+// 1.9 leaves a margin.
 float mengerBound(vec3 p, float size){
     return length(p) - 1.9*size;
 }
@@ -65,15 +53,11 @@ float mengerBound(vec3 p, float size){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -85,20 +69,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -111,10 +93,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

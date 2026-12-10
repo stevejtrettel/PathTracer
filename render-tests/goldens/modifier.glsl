@@ -5,37 +5,34 @@
 
 //--- library: glsl/shapes/models/gem.glsl ---
 //----------------------------------------------------------------------------
-// GEM — a brilliant-ish cut stone, girdle radius `size`.
+// gem: a cut stone, with girdle radius `size`.
 //
-// 8 crown facets rising to an octagonal table, 8 pavilion facets falling to the
-// culet point, offset half a sector so the rings alternate (the classic
-// brilliant look), plus an octagonal girdle band. Built as an exact convex
-// intersection of planes: folding the angle into one wedge makes r*cos(folded)
-// the support function of every rotated facet copy, so max() over the plane set
-// is a true convex sdf that sphere-traces cleanly. Unit proportions: girdle
-// radius 1, table at y=0.38, culet at (0,-0.85).
+// Eight crown facets rise to an octagonal table. Eight pavilion facets fall
+// to the point, turned half a sector so the two rings alternate. An octagonal
+// band runs round the girdle. It is an intersection of planes: folding the
+// angle into one wedge makes r*cos(folded angle) cover every rotated copy of
+// a facet, so the max over the planes is an exact convex distance.
 //
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// At unit size: girdle radius 1, table at y = 0.38, point at (0, -0.85).
 //----------------------------------------------------------------------------
 
 
-//fold the angle into the +/- sector/2 wedge about phase, and return the folded
-//radial support r*cos(a) (file-private helper)
+//fold the angle into the wedge of width `sector` about `phase`, and return r*cos of it
 float gem_support(float r, float ang, float sector, float phase){
     float a = mod(ang + phase + 0.5*sector, sector) - 0.5*sector;
     return r*cos(a);
 }
 
 
-// p is in the gem's own coordinates (origin at the girdle centre)
+// p is in the gem's own coordinates, with the origin at the centre of the girdle
 float gemDistance(vec3 p, float size){
     p /= size;
     float r   = length(p.xz);
     float ang = atan(p.z, p.x);
     const float sector = 2.*PI/8.;
 
-    float rc = gem_support(r, ang, sector, 0.);            //crown + girdle wedge
-    float rp = gem_support(r, ang, sector, 0.5*sector);    //pavilion wedge (alternates)
+    float rc = gem_support(r, ang, sector, 0.);            //the wedge for the crown and girdle
+    float rp = gem_support(r, ang, sector, 0.5*sector);    //the wedge for the pavilion, half a sector round
 
     float table    = p.y - 0.38;
     float girdle   = rc - 1.;
@@ -46,7 +43,7 @@ float gemDistance(vec3 p, float size){
 }
 
 
-// bounding sphere: girdle polygon corners reach r = 1.082, all else is inside
+// bounding sphere: the corners of the girdle reach r = 1.082, and the rest is inside
 float gemBound(vec3 p, float size){
     return length(p) - 1.15*size;
 }
@@ -54,15 +51,11 @@ float gemBound(vec3 p, float size){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -74,20 +67,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -100,10 +91,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

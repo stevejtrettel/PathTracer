@@ -5,23 +5,13 @@
 
 //--- library: glsl/shapes/models/bunny.glsl ---
 //----------------------------------------------------------------------------
-// STANFORD BUNNY — the classic mesh, as a neural network. From the shadertoy
-// that fits it into four layers of 4x4 matrices: "neural networks can be really
-// compact... when they want to be".
+// bunny: the Stanford bunny as a small neural network, from a shadertoy that
+// fits it into four layers of 4x4 matrices.
 //
-// THE DOMAIN GUARD IS LOAD-BEARING AND MUST STAY INLINE. Outside the unit ball
-// the fitted network is not an approximation of anything — it paints garbage —
-// so the guard replaces it with a conservative sphere distance. This is NOT the
-// same thing as bunnyBound() and cannot be folded into it: a bound only
-// short-circuits when a ray is FAR, and the marcher still evaluates the real sdf
-// once inside the bound's margin band. The guard is a precondition on the
-// function; the bound is an accelerator. Both exist, deliberately.
-//
-// The guard's distance is scaled back to world units. Without the `size` factor
-// it OVERestimates for size < 1 (the marcher tunnels) and underestimates for
-// size > 1 (merely slow).
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// The network means nothing outside the unit ball, so the function returns a
+// sphere distance there instead. This guard must stay inside the function. A
+// bound cannot replace it: a bound is used only when the ray is far, and the
+// march still calls this function near the bound's edge.
 //----------------------------------------------------------------------------
 
 
@@ -30,13 +20,11 @@ float bunnyDistance(vec3 p, float size){
     p=p/(size);
     p=vec3(p.x,-p.z,p.y);
 
-    //DOMAIN GUARD — do not remove, and do not move to bunnyBound(). The network
-    //is garbage outside the unit ball (remove this to witness the abominations).
-    //See the file header for why a bound cannot do this job.
+    //the guard: outside the unit ball, a sphere distance (see the header)
     if (length(p) > 1.) {
         return size*(length(p)-.8);
     }
-    //neural networks can be really compact... when they want to be
+    //the network
     vec4 f00=sin(p.y*vec4(-3.02,1.95,-3.42,-.60)+p.z*vec4(3.08,.85,-2.25,-.24)-p.x*vec4(-.29,1.16,-3.74,2.89)+vec4(-.71,4.50,-3.24,-3.50));
 
     vec4 f01=sin(p.y*vec4(-.40,-3.61,3.23,-.14)+p.z*vec4(-.36,3.64,-3.91,2.66)-p.x*vec4(2.90,-.54,-2.75,2.71)+vec4(7.02,-5.41,-1.12,-7.41));
@@ -70,9 +58,8 @@ float bunnyDistance(vec3 p, float size){
 }
 
 
-// bounding sphere. The 0.85 leans on the same containment the domain guard
-// asserts (the bunny lies inside radius 0.8*size — the shadertoy's own
-// far-field bound), plus a hair of margin.
+// bounding sphere. The bunny is inside radius 0.8*size, the same radius the
+// guard uses; 0.85 leaves a margin.
 float bunnyBound(vec3 p, float size){
     return length(p) - 0.85*size;
 }
@@ -80,15 +67,11 @@ float bunnyBound(vec3 p, float size){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -100,20 +83,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -126,10 +107,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

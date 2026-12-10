@@ -1,12 +1,7 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — togliatti
-// STANDARD FLOAT GLSL, from the published forms (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// The world-record quintics: Togliatti's 31-node surface (closed form) and
-// the Dervish presentation (the five pentagonal planes explicit — the
-// h-products). The reference's third variant (Togliatti5 with an overall
-// factor Mu) is skipped: an overall factor cannot change a zero set.
+// The record quintics, with 31 nodes: Togliatti's surface in closed form,
+// and the Dervish form, which shows the five pentagonal planes as a product.
+// From the published forms (algVariety-reference.md).
 //-------------------------------------------------
 
 float togliatti(float x, float y, float z, float w){

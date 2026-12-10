@@ -1,17 +1,14 @@
 //----------------------------------------------------------------------------
-// CONE — a truncated cone (frustum) standing on the y axis: `height` = HALF-
-// height, `radiusLow` at the bottom, `radiusHigh` at the top. Equal radii give
-// a cylinder; a zero top radius gives a true cone.
+// cone: a truncated cone standing on the y axis. `height` is the half-height,
+// `radiusLow` the radius at the bottom and `radiusHigh` at the top. Equal
+// radii give a cylinder, and a zero top radius gives a pointed cone.
 //
-// IQ's exact capped cone. It is the profile component of the glassware —
-// models/pint.glsl and models/bottleTorus.glsl are both built on it.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Inigo Quilez's exact capped cone. The pint glass and the bottle are built
+// on it.
 //----------------------------------------------------------------------------
 
 
-// p is in the cone's own coordinates (origin at the centre of the axis, axis = y)
+// p is in the cone's own coordinates: origin at the middle of the axis, axis y
 float coneDistance(vec3 p, float height, float radiusLow, float radiusHigh){
     vec2 q  = vec2(length(p.xz), p.y);
     vec2 k1 = vec2(radiusHigh, height);

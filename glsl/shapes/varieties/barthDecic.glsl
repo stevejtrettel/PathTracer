@@ -1,11 +1,6 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — barthDecic
-// STANDARD FLOAT GLSL, from the published form (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Barth's decic, 345 nodes. NOTE: the hand-T version carried a known
-// "renders incorrectly somewhere" bug — it squared the (2 - φ) coefficient
-// in the last factor; the published form (used here) does not.
+// Barth's decic: 345 nodes. From the published form
+// (algVariety-reference.md).
 //-------------------------------------------------
 
 float barthDecic(float x, float y, float z, float w){

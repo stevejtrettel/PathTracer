@@ -5,23 +5,20 @@
 
 //--- library: glsl/shapes/models/kleinBottle.glsl ---
 //----------------------------------------------------------------------------
-// KLEIN BOTTLE — the figure-8 immersion, as a hollow surface of wall thickness
-// `thickness`, overall scale `size`. After shadertoy 4ltSW8.
+// kleinBottle: a Klein bottle as a surface with a wall of `thickness`, at
+// scale `size`. After shadertoy 4ltSW8.
 //
-// Assembled from four pieces, unioned: a SIDE HANDLE (a stretched cylinder about
-// xz), a LOWER BASE (half a torus, forming the open mouth), a MID BASE (a
-// stretched torus), and an UPPER HANDLE (half a torus about xy, cut off at a
-// fixed height). Each is hollowed by the same `abs(...) - thickness` shell trick,
-// so the result is a surface with a wall rather than a solid.
+// Four pieces, joined: a side handle (a stretched cylinder), a lower base
+// (half a torus, the open mouth), a mid base (a stretched torus), and an
+// upper handle (half a torus, cut off at a fixed height). Each is hollowed
+// with abs(...) - thickness.
 //
-// The pieces are shaped by `y`, a squared sine of height, which is what tapers
-// the handle and the mid base together so they meet without a seam.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and floats.
+// `y`, a squared sine of the height, tapers the handle and the mid base
+// together so that they meet.
 //----------------------------------------------------------------------------
 
 
-//the bottle at unit scale (file-private). `thickness` is the wall half-width.
+//the bottle at unit scale. `thickness` is half the wall's width.
 float kleinBottle_sd(vec3 p, float thickness){
     float d = maxDist;
 
@@ -30,28 +27,26 @@ float kleinBottle_sd(vec3 p, float thickness){
 
     vec3  q = p + vec3(1. - cos((1. - p.y)/3.*PI), 0, 0);
     float s = sin((1. - p.y)/3.*PI/2.);
-    float y = s*s;                                  //(not pow(s, 2.): undefined for s < 0)
+    float y = s*s;                                  //not pow(s, 2.), which is undefined for s < 0
 
-    // SIDE HANDLE (stretched xz cylinder), hollowed
+    //the side handle: a stretched cylinder, hollowed
     float sideHandle = max(max(abs(length(q.xz) - 0.5 + 0.25*y) - thickness, q.y - 1.0), -q.y - 2.0);
-    //the handle's centre and radius both slide with height, so this term changes
-    //up to 1.545x faster than distance (measured: audit/distance/klein.mjs) — the
-    //0.8 below left the whole bottle at 1.24, and an over-relaxed march can step
-    //through a thin wall. Scaling the one term keeps its zero set (the geometry
-    //is unchanged) and brings the bottle to 0.99 without slowing the other parts.
+    //the handle's centre and radius both move with height, so this term
+    //changes up to 1.545 times as fast as distance (measured). The 0.8 here,
+    //with the 0.8 at the end, brings it just under 1. The surface is the same.
     d = min(d, 0.8*sideHandle);
 
-    // LOWER BASE: the opening (half an xz torus)
+    //the lower base: half a torus, the open mouth
     q = p - vec3(0, 1, 0);
     float lowerBase = max(abs(length(vec2(length(q.xz) - 1.0, q.y)) - 0.5) - thickness, -q.y);
     d = min(d, lowerBase);
 
-    // MID BASE (stretched xz torus)
+    //the mid base: a stretched torus
     q = p;
     float midBase = max(max(abs(length(q.xz) - 1.5 + 1.25*y), q.y - 1.0), -q.y - 2.0) - thickness;
     d = min(d, midBase);
 
-    // UPPER HANDLE (half an xy torus), cut off at a fixed height
+    //the upper handle: half a torus, cut off at a fixed height
     q = p + vec3(1, 2, 0);
     float upperHandle = abs(length(vec2(length(q.xy) - 1.0, q.z)) - 0.25) - thickness;
     upperHandle = max(upperHandle, q.y);
@@ -61,24 +56,16 @@ float kleinBottle_sd(vec3 p, float thickness){
 }
 
 
-// p is in the bottle's own coordinates. The axis permutation is baked into the
-// shape (it is how the immersion is oriented), not a placement choice.
-// `thickness` is RELATIVE — a fraction of the unit bottle — so it scales with
-// size rather than fighting it. 0.05 is a good wall.
-//
-// FIXED IN THE PORT: the legacy divided p by size but never scaled the returned
-// distance back, so for size < 1 it overestimated distance and the marcher could
-// tunnel. Its only scene used size = 1.0, where every scaling is the identity,
-// so the bug was never exercised — this is byte-identical there and correct
-// elsewhere.
+// p is in the bottle's own coordinates. The permutation of the axes is how
+// the bottle is oriented. `thickness` is a fraction of the unit bottle, so it
+// scales with size; 0.05 is a good wall.
 float kleinBottleDistance(vec3 p, float size, float thickness){
     vec3 q = vec3(-p.y, p.z, p.x)/size;
     return size*kleinBottle_sd(q, thickness);
 }
 
 
-// bounding sphere: the bottle lies within radius 5.9 at unit scale, and the axis
-// permutation preserves length
+// bounding sphere: at unit scale the bottle is within radius 5.9
 float kleinBottleBound(vec3 p, float size){
     return length(p) - 5.9*size;
 }
@@ -86,15 +73,11 @@ float kleinBottleBound(vec3 p, float size){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -106,20 +89,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -132,10 +113,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

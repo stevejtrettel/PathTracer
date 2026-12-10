@@ -5,37 +5,24 @@
 
 //--- library: glsl/shapes/primitives/tetrahedron.glsl ---
 //----------------------------------------------------------------------------
-// TETRAHEDRON — a regular tetrahedron of CIRCUMRADIUS `size` (centre to
-// vertex), standing on a face: apex at y = size, base at y = -size/3 (a regular
-// tetrahedron's inradius is a third of its circumradius).
+// tetrahedron: a regular tetrahedron standing on a face.
 //
-// `size` is the CIRCUMRADIUS (centre to vertex), the same for all four platonic
-// solids here: at one size they fit the same ball, which is what makes a lineup
-// of them comparable. (It was the inradius until Sep 2026 — then a regular
-// tetrahedron, whose circumradius is 3 inradii, dwarfed the rest.)
+// `size` is the circumradius (centre to vertex), as for all four platonic
+// solids, so at one size they fit the same ball.
+// The apex is at y = size and the base at y = -size/3: the inradius is a
+// third of the circumradius.
 //
-// The same construction as primitives/icosahedron.glsl, but with half-spaces
-// instead of slabs — a tetrahedron is not centrally symmetric, so each of its
-// four faces needs its own normal: dot(p, n) <= r for every face, and the max
-// over the normals minus r is the distance estimate. Exact on the faces, a
-// conservative underestimate near edges and vertices.
-//
-// The normals: the base's straight down, and three sides rising at 1/3 (any two
-// faces of a regular tetrahedron meet with normals at cos = -1/3), their
-// horizontal parts at the same three bearings the old taper had.
-//
-// REWRITTEN (Sep 2026). The port's version was a cheap tapered max form: 2*size
-// tall on a base of side 1.73*size — too tall to be regular — with a `size`
-// that was no radius of it, and a taper that overstated distance by 3%.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Built as the icosahedron is (primitives/icosahedron.glsl), but with
+// half-spaces in place of slabs, since a tetrahedron has no opposite faces:
+// dot(p, n) <= r for each of the four faces. Exact on the faces and too small
+// near edges and vertices, so it never oversteps.
 //----------------------------------------------------------------------------
 
 
-// the four face normals: sqrt(8)/3 = 0.9428090 horizontal and 1/3 vertical on
-// the three sides, at bearings (cos, sin) = (0.8660254, 0.5), (-0.8660254, 0.5),
-// (0, -1) in the xz plane
+// the four face normals: the base's points straight down, and the three
+// sides' each rise by 1/3 (two faces of a regular tetrahedron have normals at
+// cos = -1/3). Their horizontal parts have length sqrt(8)/3 = 0.9428090, in
+// the xz directions (0.8660254, 0.5), (-0.8660254, 0.5) and (0, -1).
 const vec3 TETRA_NORMALS[4] = vec3[4](
     vec3( 0.0,       -1.0,        0.0),
     vec3( 0.8164966,  0.3333333,  0.4714045),
@@ -44,18 +31,17 @@ const vec3 TETRA_NORMALS[4] = vec3[4](
 );
 
 
-// p is in the tetrahedron's own coordinates (origin at the centre — for a
-// regular tetrahedron the incentre, centroid and circumcentre coincide)
+// p is in the tetrahedron's own coordinates, with the origin at the centre
 float tetrahedronDistance(vec3 p, float size){
     float d = dot(p, TETRA_NORMALS[0]);
     for(int i = 1; i < 4; i++){
         d = max(d, dot(p, TETRA_NORMALS[i]));
     }
-    return d - size/3.0;       //the faces sit at the inradius
+    return d - size/3.0;       //the faces are at the inradius
 }
 
 
-// the circumscribed sphere: the vertices sit exactly on it
+// the circumscribed sphere: the vertices are on it
 float tetrahedronBound(vec3 p, float size){
     return length(p) - size;
 }
@@ -63,27 +49,17 @@ float tetrahedronBound(vec3 p, float size){
 
 //--- library: glsl/shapes/primitives/octahedron.glsl ---
 //----------------------------------------------------------------------------
-// OCTAHEDRON — a regular octahedron with vertices `size` from the centre: its
-// CIRCUMRADIUS, as for all four platonic solids here (they fit the same ball).
+// octahedron: a regular octahedron.
 //
-// IQ's exact octahedron, valid everywhere.
+// `size` is the circumradius (centre to vertex), as for all four platonic
+// solids, so at one size they fit the same ball.
 //
-// TWO CHANGES IN THE PORT. It gained a `size` parameter (the legacy
-// objects/basic/octahedron.glsl was locked to one size), and its hand-rolled
-// far-field cull — an `if(length(p) > 1.) return length(p) - 0.9;` sitting
-// inside the sdf — became a proper `octahedronBound`. That cull was never a
-// domain guard (the sdf is exact at any range); it was a bounding volume
-// written in the wrong place, and the emitter does that job now. The bound is
-// also exact rather than the loose 0.9: an octahedron with vertices at `size`
-// is inscribed in the sphere of radius `size`.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Inigo Quilez's exact octahedron.
 //----------------------------------------------------------------------------
 
 
-// p is in the octahedron's own coordinates (origin at the centre).
-// 0.57735027 = 1/sqrt(3), the face-normal projection.
+// p is in the octahedron's own coordinates, with the origin at the centre.
+// 0.57735027 = 1/sqrt(3).
 float octahedronDistance(vec3 p, float size){
     vec3  a = abs(p);
     float m = a.x + a.y + a.z - size;
@@ -99,7 +75,7 @@ float octahedronDistance(vec3 p, float size){
 }
 
 
-// the circumscribed sphere: the vertices sit exactly on it
+// the circumscribed sphere: the vertices are on it
 float octahedronBound(vec3 p, float size){
     return length(p) - size;
 }
@@ -107,33 +83,21 @@ float octahedronBound(vec3 p, float size){
 
 //--- library: glsl/shapes/primitives/dodecahedron.glsl ---
 //----------------------------------------------------------------------------
-// DODECAHEDRON — a regular dodecahedron of CIRCUMRADIUS `size` (centre to
-// vertex); its inradius is size/1.2584086.
+// dodecahedron: a regular dodecahedron.
 //
-// `size` is the CIRCUMRADIUS (centre to vertex), the same for all four platonic
-// solids here: at one size they fit the same ball, which is what makes a lineup
-// of them comparable. (It was the inradius until Sep 2026 — then a regular
-// tetrahedron, whose circumradius is 3 inradii, dwarfed the rest.)
+// `size` is the circumradius (centre to vertex), as for all four platonic
+// solids, so at one size they fit the same ball.
+// The inradius is size/1.2584086.
 //
-// The dual of primitives/icosahedron.glsl, and the same construction: the
-// intersection of slabs |dot(p, n)| <= r over the face normals, exact on the
-// faces and a conservative underestimate near edges and vertices.
-//
-// SIX normals for twelve faces (|dot| covers each normal and its antipode), and
-// the six are the ICOSAHEDRON's vertex directions — the (0, phi, 1) family
-// cycled over the axes. Duality again: each solid's faces point at the other's
-// vertices.
-//
-// REWRITTEN IN THE PORT off the objects/basic/gdf.glsl macros, and gained a
-// `size` parameter — see primitives/icosahedron.glsl for the full note.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Built as the icosahedron is (primitives/icosahedron.glsl): the intersection
+// of the slabs |dot(p, n)| <= r over the face normals. Six normals cover the
+// twelve faces. They are the icosahedron's vertex directions, because the two
+// solids are dual.
 //----------------------------------------------------------------------------
 
 
-// the icosahedron's 12 vertex directions, up to sign: the (0, phi, 1) family
-// cycled over the three axes. phi = 1.6180340, |(0, phi, 1)| = 1.9021130.
+// the six normals: (0, phi, 1) cycled over the three axes, normalized.
+// phi = 1.6180340 and |(0, phi, 1)| = 1.9021130.
 const vec3 DODECA_NORMALS[6] = vec3[6](
     vec3( 0.0,        0.8506508,  0.5257311),
     vec3( 0.0,       -0.8506508,  0.5257311),
@@ -144,9 +108,9 @@ const vec3 DODECA_NORMALS[6] = vec3[6](
 );
 
 
-// p is in the dodecahedron's own coordinates (origin at the centre)
+// p is in the dodecahedron's own coordinates, with the origin at the centre
 float dodecahedronDistance(vec3 p, float size){
-    float r = size/1.2584086;      //the inradius: where the face slabs sit
+    float r = size/1.2584086;      //the inradius, where the faces are
     vec3  q = p/r;
     float d = 0.0;
     for(int i = 0; i < 6; i++){
@@ -156,9 +120,7 @@ float dodecahedronDistance(vec3 p, float size){
 }
 
 
-// the circumscribed sphere: the vertices sit exactly on it. (The circumradius
-// is 1.2584086 times the inradius — the SAME ratio as the icosahedron's, which
-// is a property dual Platonic solids share; verified to 7 places, not assumed.)
+// the circumscribed sphere: the vertices are on it
 float dodecahedronBound(vec3 p, float size){
     return length(p) - size;
 }
@@ -166,39 +128,26 @@ float dodecahedronBound(vec3 p, float size){
 
 //--- library: glsl/shapes/primitives/icosahedron.glsl ---
 //----------------------------------------------------------------------------
-// ICOSAHEDRON — a regular icosahedron of CIRCUMRADIUS `size` (centre to
-// vertex); its inradius is size/1.2584086.
+// icosahedron: a regular icosahedron.
 //
-// `size` is the CIRCUMRADIUS (centre to vertex), the same for all four platonic
-// solids here: at one size they fit the same ball, which is what makes a lineup
-// of them comparable. (It was the inradius until Sep 2026 — then a regular
-// tetrahedron, whose circumradius is 3 inradii, dwarfed the rest.)
+// `size` is the circumradius (centre to vertex), as for all four platonic
+// solids, so at one size they fit the same ball.
+// The inradius is size/1.2584086.
 //
-// A polyhedron as the INTERSECTION OF SLABS: for each face normal n, the solid
-// satisfies |dot(p, n)| <= r, so max over the normals minus r is a distance
-// estimate. Exact on the faces, a conservative underestimate near edges and
-// vertices — which is what a sphere tracer wants.
+// A polyhedron as an intersection of slabs: for each face normal n the solid
+// has |dot(p, n)| <= r, so the max over the normals, minus r, estimates the
+// distance. It is exact on the faces and too small near edges and vertices,
+// so it never oversteps.
 //
-// Only TEN normals are needed for twenty faces, because |dot| covers a normal
-// and its antipode at once. And the ten are exactly the DODECAHEDRON's vertex
-// directions — the two solids are duals, so each one's faces point at the
-// other's vertices. (See primitives/dodecahedron.glsl for the mirror image.)
-//
-// REWRITTEN IN THE PORT, not ported. The legacy pair lived on the `fGDFBegin` /
-// `fGDF(GDFVector7)` / `fGDFEnd` macro machinery of objects/basic/gdf.glsl,
-// which is hostile to a library of plain functions of a point and some floats —
-// and which hid the duality above behind numbered vector defines. The macros
-// are gone; the constants are written out normalized. It also gained a `size`
-// parameter (the legacy was locked to one size).
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Ten normals cover the twenty faces, since |dot| takes a normal and its
+// opposite together. They are the dodecahedron's vertex directions, because
+// the two solids are dual.
 //----------------------------------------------------------------------------
 
 
-// the dodecahedron's 20 vertex directions, up to sign: the four cube diagonals
-// (1,1,1)/sqrt(3), and the (0, 1, phi^2) family cycled over the three axes.
-// phi = 1.6180340, phi^2 = phi + 1 = 2.6180340, |(0, 1, phi^2)| = 2.8025171.
+// the ten normals: the four cube diagonals (1,1,1)/sqrt(3), and (0, 1, phi^2)
+// cycled over the three axes, normalized. phi = 1.6180340,
+// phi^2 = 2.6180340 and |(0, 1, phi^2)| = 2.8025171.
 const vec3 ICOSA_NORMALS[10] = vec3[10](
     vec3( 0.5773503,  0.5773503,  0.5773503),
     vec3(-0.5773503,  0.5773503,  0.5773503),
@@ -213,9 +162,9 @@ const vec3 ICOSA_NORMALS[10] = vec3[10](
 );
 
 
-// p is in the icosahedron's own coordinates (origin at the centre)
+// p is in the icosahedron's own coordinates, with the origin at the centre
 float icosahedronDistance(vec3 p, float size){
-    float r = size/1.2584086;      //the inradius: where the face slabs sit
+    float r = size/1.2584086;      //the inradius, where the faces are
     vec3  q = p/r;
     float d = 0.0;
     for(int i = 0; i < 10; i++){
@@ -225,8 +174,7 @@ float icosahedronDistance(vec3 p, float size){
 }
 
 
-// the circumscribed sphere: the vertices sit exactly on it (the circumradius
-// is 1.2584086 times the inradius)
+// the circumscribed sphere: the vertices are on it
 float icosahedronBound(vec3 p, float size){
     return length(p) - size;
 }
@@ -234,18 +182,12 @@ float icosahedronBound(vec3 p, float size){
 
 //--- library: glsl/shapes/primitives/capsule.glsl ---
 //----------------------------------------------------------------------------
-// CAPSULE — a line segment a -> b thickened by `radius`: the exact distance to
-// the segment, minus the radius.
-//
-// Exact everywhere and cheap (one clamp, two lengths), so it needs no bound —
-// its own sdf already is one.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// capsule: the segment from a to b, thickened by `radius`. Exact: the distance
+// to the segment, minus the radius.
 //----------------------------------------------------------------------------
 
 
-// p, a and b are all in the capsule's own coordinates (IQ's rounded segment)
+// p, a and b are in the capsule's own coordinates (Inigo Quilez's formula)
 float capsuleDistance(vec3 p, vec3 a, vec3 b, float radius){
     vec3  pa = p - a;
     vec3  ba = b - a;
@@ -256,24 +198,16 @@ float capsuleDistance(vec3 p, vec3 a, vec3 b, float radius){
 
 //--- library: glsl/shapes/primitives/ellipsoid.glsl ---
 //----------------------------------------------------------------------------
-// ELLIPSOID — `radii` = the three semi-axes.
+// ellipsoid: `radii` are the three semi-axes.
 //
-// IQ's APPROXIMATE ellipsoid: accurate near the surface, and a mild under/over-
-// estimate elsewhere. There is no closed-form exact distance to an ellipsoid,
-// so this is the standard compromise.
-//
-// It carries a bound even though it is cheap, and the bound is doing a SECOND
-// job: the approximation degrades far from the surface (badly, for an elongated
-// ellipsoid), so a marcher that reads the raw estimate at long range can
-// overstep. The bounding sphere replaces the far field with an honest distance
-// and only lets the estimate speak near the surface, where it is good.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Inigo Quilez's approximate ellipsoid. There is no closed form for the exact
+// distance. This one is accurate near the surface and gets worse far away,
+// badly so for a long thin ellipsoid, where a march could overstep. The
+// bounding sphere is used far away and the estimate only near the surface.
 //----------------------------------------------------------------------------
 
 
-// p is in the ellipsoid's own coordinates (origin at the centre)
+// p is in the ellipsoid's own coordinates, with the origin at the centre
 float ellipsoidDistance(vec3 p, vec3 radii){
     float k0 = length(p/radii);
     float k1 = length(p/(radii*radii));
@@ -281,7 +215,7 @@ float ellipsoidDistance(vec3 p, vec3 radii){
 }
 
 
-// the bounding sphere: the largest semi-axis
+// the bounding sphere, with the largest semi-axis as its radius
 float ellipsoidBound(vec3 p, vec3 radii){
     return length(p) - max(radii.x, max(radii.y, radii.z));
 }
@@ -289,18 +223,15 @@ float ellipsoidBound(vec3 p, vec3 radii){
 
 //--- library: glsl/shapes/primitives/boxFrame.glsl ---
 //----------------------------------------------------------------------------
-// BOXFRAME — the twelve edges of a box, as square struts: `halfSize` =
-// half-widths of the box, `edge` = strut thickness.
+// boxFrame: the twelve edges of a box, as square struts. `halfSize` is the
+// box's half-widths and `edge` the strut thickness.
 //
-// IQ's formula: the union of three axis-aligned strut bundles, each the box
-// shrunk to a line in one axis. Exact.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Inigo Quilez's formula, exact: the union of three bundles of struts, one
+// along each axis.
 //----------------------------------------------------------------------------
 
 
-// p is in the frame's own coordinates (origin at the box centre)
+// p is in the frame's own coordinates, with the origin at the centre
 float boxFrameDistance(vec3 p, vec3 halfSize, float edge){
     vec3 d = abs(p) - halfSize;
     vec3 q = abs(d + edge) - edge;
@@ -313,32 +244,22 @@ float boxFrameDistance(vec3 p, vec3 halfSize, float edge){
 
 //--- library: glsl/shapes/primitives/doubleCone.glsl ---
 //----------------------------------------------------------------------------
-// DOUBLECONE — an hourglass: two cones meeting at a point at the origin, each
-// `height` tall and flaring to `radius` at its open end. Total extent is
-// 2*height along y.
+// doubleCone: an hourglass. Two cones meet at a point at the origin, each
+// `height` tall and opening to `radius`. The whole is 2*height along y.
 //
-// PARAMETRIZED IN THE PORT. The legacy objects/basic/doubleCone.glsl hardcoded
-// a ~45-degree half-angle, a height of 2, and a waist sitting at y = 1 rather
-// than at the origin (an artefact of mirroring an already-offset cone). This
-// takes the same shape and gives it real parameters, centred.
-//
-// Built by folding y and evaluating ONE cone — the fold is exact (a reflection
-// is an isometry, and the shape is symmetric), and the crease it leaves at
-// y = 0 is the hourglass's genuine pinch, not an artefact.
-//
-// glsl/shapes/primitives/ is vocabulary: always compiled, callable from any
-// shape file and from authored scene GLSL with no declaration.
+// Built by folding y and evaluating one cone. The fold is a reflection and
+// the shape is symmetric, so this is exact.
 //----------------------------------------------------------------------------
 
 
-// p is in the hourglass's own coordinates (origin at the waist, axis = y)
+// p is in the hourglass's own coordinates: origin at the waist, axis y
 float doubleConeDistance(vec3 p, float height, float radius){
     vec3 q = opSymY(p);                                              //fold to y >= 0
     return coneDistance(q - vec3(0.0, 0.5*height, 0.0), 0.5*height, 0.0, radius);
 }
 
 
-// the bounding sphere: the rim of an open end, at (radius, height)
+// the bounding sphere, through the rim at (radius, height)
 float doubleConeBound(vec3 p, float height, float radius){
     return length(p) - length(vec2(radius, height));
 }
@@ -346,15 +267,11 @@ float doubleConeBound(vec3 p, float height, float radius){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -366,20 +283,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -392,10 +307,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 

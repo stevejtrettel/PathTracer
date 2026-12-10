@@ -1,11 +1,6 @@
 //-------------------------------------------------
-// VARIETY FORMULAS — kummer
-// STANDARD FLOAT GLSL, from the published form (algVariety-reference.md):
-// transpiled to dual code, gate-verified per run (variety-builder §6.5).
-//
-// Kummer's quartic — 16 nodes at muSqr > 1 (the classic picture); nice
-// genus-3 surfaces below 1 (the hand catalogue's alternate value was 0.7).
-// The modulus is LIVE now: knob it at the scene.
+// Kummer's quartic: 16 nodes when muSqr > 1, and smooth surfaces of genus 3
+// below 1 (try 0.7). From the published form (algVariety-reference.md).
 //-------------------------------------------------
 
 //https://en.wikipedia.org/wiki/Kummer_surface

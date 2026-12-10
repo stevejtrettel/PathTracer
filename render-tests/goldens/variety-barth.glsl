@@ -4,51 +4,36 @@
 
 
 //--- library: glsl/shapes/variety.glsl ---
-//@noshape — helpers, not a catalogue shape: the variety builder is its own
-//           (carefully designed) piece of the generator, still to come
+//@noshape
 //----------------------------------------------------------------------------
-// ALGEBRAIC VARIETIES
+// Algebraic varieties
 //
-// A variety is not authored as a distance function. It is authored as an
-// EQUATION — `T eqn(T x, T y, T z)` in dual numbers, from the catalogue in
-// glsl/objects/varieties/formulas/ — and everything else is derived:
+// A variety is written as an equation, in plain float GLSL (the formulas are
+// in glsl/shapes/varieties/). The rest is derived:
 //
-//   1. the gradient        three dual-number evaluations, one per partial.
-//                          GENERATED per equation: it is four lines of glue
-//                          from the equation's name and nothing else.
-//   2. the distance        DE(value, |gradient|) — a first-order estimate of the
-//                          distance to the zero set (math/dualNumbers.glsl).
-//   3. finite extent       the zero set is unbounded, so it is CLIPPED to some
-//                          shape with smax.
-//   4. thickness           a level set is infinitely thin. Left alone it is a
-//                          SHEET; thickened it becomes a REGION with an inside.
+//   1. the gradient    the generator writes code that computes the value and
+//                      the gradient together, for each equation a scene uses
+//   2. the distance    DE(value, |gradient|), a first-order estimate of the
+//                      distance to the zero set (math/dualNumbers.glsl)
+//   3. the extent      the zero set is unbounded, so it is clipped to a shape
+//   4. the thickness   a level set is infinitely thin. Left alone it is a
+//                      sheet; thickened, it has an inside.
 //
-// So the author supplies: an equation, a clip shape, a thickness (or none), and
-// a bound. That is the whole of a variety object.
-//
-// This file holds 2 and 4. The gradient is generated; the clip and the bound are
-// ordinary shapes from elsewhere in glsl/shapes/.
+// This file holds 2 and 4.
 //----------------------------------------------------------------------------
 
 
-// data.xyz = gradient, data.w = value, both at the SCALED point. `scale` is the
-// variety's internal zoom: the chain rule puts it on the gradient, which keeps
-// the returned distance in the object's own local units.
+// data.xyz is the gradient and data.w the value, both at the scaled point.
+// `scale` is the variety's zoom. By the chain rule it multiplies the gradient,
+// which keeps the distance in the object's own units.
 float varietyDistance(vec4 data, float scale){
     return DE(data.w, length(data.xyz)*scale);
 }
 
 
-// Thicken a level set into a shell with a real inside. `inner` pushes the
-// surface inward, `outer` outward, so the shell's total thickness is
-// inner + outer — keep that comfortably above 2*AT_THRESH or the classifier
-// cannot tell the two faces apart.
-//
-// Leave this OFF to keep the variety a sheet: infinitely thin, two-sided, no
-// interior and no refraction.
-//(solid where -inner < dist < outer: the same form the generator's shell()
-//emits. It used to read abs(dist + inner) - inner - outer, which reaches
-//2*inner + outer inward — twice the promised inner thickness.)
+// Thicken a level set into a shell with an inside: solid where
+// -inner < dist < outer, so the thickness is inner + outer. Keep that well
+// above 2*AT_THRESH, or the two faces cannot be told apart.
 float varietyShell(float dist, float inner, float outer){
     return abs(dist - 0.5*(outer - inner)) - 0.5*(inner + outer);
 }
@@ -56,15 +41,11 @@ float varietyShell(float dist, float inner, float outer){
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
-// ROOM — a closed box, seen from the inside.
+// room: a closed box, seen from the inside.
 //
-// The room is ONE region whose solid is everything OUTSIDE the box, so the
-// interior is open air and regionAt() returns ID_NONE there. Its six walls are
-// not six objects: they are a material FIELD over that one region, read off by
-// asking which face a point is nearest. roomFace() answers that.
-//
-// glsl/shapes/ is the math-only library: plain functions of a point and some
-// floats. No structs, no Frame, no Material.
+// The room is one region whose solid is everything outside the box, so the
+// inside is open air. Its six walls are not six objects: the material asks
+// which wall a point is on (roomFaceData).
 //----------------------------------------------------------------------------
 
 
@@ -76,20 +57,18 @@ const int ROOM_FRONT   = 4;
 const int ROOM_BACK    = 5;
 
 
-// p is in the room's own coordinates (origin at the box centre).
-// Negative in the WALLS, positive in the open interior — the sign convention
-// every other region uses, just turned inside out.
+// p is in the room's own coordinates, with the origin at the centre. Negative
+// in the walls and positive in the open inside: a box turned inside out.
 float roomDistance(vec3 p, vec3 halfSize){
     return -boxDistance(p, halfSize);
 }
 
 
-// Exact ray intersection, in world coordinates. Inside the box this is simply
-// the distance at which the ray leaves: the nearest of the three far slab
-// crossings. A camera may also sit OUTSIDE (behind the see-through fourth wall,
-// as about half the scenes do): then the far crossing is only a wall if the ray
-// actually passes through the box; a ray that misses it sees the sky, rather
-// than landing on a point that is on no wall (nothing claims it).
+// Exact ray intersection, in world coordinates. From inside the box it is the
+// distance at which the ray leaves: the nearest of the three far crossings.
+// The camera may also be outside, behind the see-through fourth wall. Then the
+// far crossing is a wall only if the ray passes through the box; a ray that
+// misses the box sees the sky.
 float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
     vec3  o  = tv.pos - centre;
     vec3  t0 = (-halfSize - o)/tv.dir;
@@ -102,10 +81,10 @@ float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
 }
 
 
-// Which wall p is on (or nearest to) — a shape DATA output (docs/shape-data.md):
-// a material that reads `faceData` gets it injected. d is negative inside the
-// room, so its LARGEST component names the axis the point is closest to leaving
-// through, and the sign of p picks which of that axis's two faces.
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
 int roomFaceData(vec3 p, vec3 halfSize){
     vec3 d = abs(p) - halfSize;
 
