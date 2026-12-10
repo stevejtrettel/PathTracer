@@ -1,8 +1,8 @@
 //-------------------------------------------------
 // WRITING THE SCENE
 //
-// a scene.js builds a list of entries: object(), sheet(), group(). emit()
-// turns the list into the GLSL the tracer needs (glsl/tracer/trace/hit.glsl):
+// a scene.js builds a list of entries: object() and sheet(). emit() turns
+// the list into the GLSL the tracer needs (glsl/tracer/trace/hit.glsl):
 //
 //   for each object, in order    its position, its sdf, its bound or its exact
 //                                trace, and its material
@@ -11,7 +11,7 @@
 //                                (what it intersects exactly), the lights
 //
 // a shape is only ever asked to write itself (dist, bound, stop: see
-// shapes.js). this file knows nothing about the library or the modifiers.
+// shapes.js). this file knows nothing about the library or the methods.
 //-------------------------------------------------
 
 import {indent, commentLines} from './fmt.js';
@@ -25,15 +25,14 @@ import {drainFields} from './fields.js';
 // the entries of a scene
 //-------------------------------------------------
 
-//one region of space: {at, rotate, scale, shape, material, bound, nestedIn}
+//one region of space: {at, rotate, scale, shape, material, bound, nestedIn}.
+//a shape with several regions (a glass and the liquid in it) takes
+//materials: {glass: ..., liquid: ...} in place of material:, and its regions
+//are named <object>_<region>
 export const object = (name, spec) => ({__node: 'object', name, ...spec});
 
 //a surface with two faces and no inside: {at, shape, front, back}
 export const sheet  = (name, spec) => ({__node: 'sheet', name, ...spec});
-
-//one evaluation, written in the scene, giving several regions:
-//{at, rotate, scale, sdf, consts, bound, uses, regions: {name: {material}}}
-export const group  = (name, spec) => ({__node: 'group', name, ...spec});
 
 //{objects, sky, glsl, ambient, march}. the knobs and fields declared while
 //the scene file ran are collected here
@@ -100,7 +99,8 @@ function writeObject(node, cx){
     const {P, here, local, back} = placement(node, defs);
     const turned = local !== here;
     const s = node.shape;
-    if(!s || !s.dist) throw new Error(`scenegen: '${name}' needs a shape — lib.<name>({...}), variety(...), or one of those modified`);
+    if(!s || !(s.dist || s.regions)) throw new Error(`scenegen: '${name}' needs a shape — lib.<name>({...}) or variety(...), with or without methods applied`);
+    if(s.regions) return writeSeveral(node, s, {here, local, back}, defs);
 
     //what a shape may ask of the object it is being written for
     const owner = {
@@ -143,7 +143,7 @@ function writeObject(node, cx){
     const call = marched ? `march_${name}(p)` : `sdf_${name}(p)`;
     return {
         name, defs, regions: [region],
-        uses:   [...(node.uses ?? []).map(u => u.entry), ...s.uses],
+        uses:   s.uses,
         sdfAll: `    gSDF[ID_${region.NAME}] = ${call};`,
         march:  traced ? null : {bound: !!bound, call},
         trace:  traced ? `trace_${name}(tv)` : null,
@@ -153,27 +153,37 @@ function writeObject(node, cx){
     };
 }
 
-function writeGroup(node){
-    const {name} = node, names = Object.keys(node.regions), list = names.join(', ');
-    const defs = [];
-    const {here, local, back} = placement(node, defs);
-    if(node.consts) defs.push(bodyText(node.consts));
+//an object whose shape gives several regions from one call: one function
+//fills them all, and each region also gets a function of its own for its normal
+function writeSeveral(node, s, {here, local, back}, defs){
+    const {name} = node;
+    const names = s.regions.map(r => `${name}_${r}`), list = names.join(', ');
+    for(const r of s.regions){
+        if(!node.materials || !node.materials[r]) throw new Error(`scenegen: '${name}' needs materials: {${s.regions.join(', ')}} — '${r}' is missing`);
+    }
 
-    const toWorld = back ? '\n' + names.map(r => `    ${r} *= ${back};`).join('\n') : '';
+    const b = new Body({name});
+    const q = b.let('vec3', local);
+    const lines = [...b.lines, `    ${s.fill(b, q, names)}`, ...(back ? names.map(n => `    ${n} *= ${back};`) : [])];
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '')
-        + `void sdf_${name}(vec3 p, ${names.map(r => `out float ${r}`).join(', ')}){\n`
-        + `    vec3 q = ${local};\n${indent(bodyText(node.sdf), 4)}${toWorld}\n}`);
-    //each region alone, for its normal
-    defs.push(names.map(r => `float sdf_${r}(vec3 p){ float ${list}; sdf_${name}(p, ${list}); return ${r}; }`).join('\n'));
-    if(node.bound) defs.push(`float bound_${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`);
+        + `void sdf_${name}(vec3 p, ${names.map(n => `out float ${n}`).join(', ')}){\n${lines.join('\n')}\n}`);
+    defs.push(names.map(n => `float sdf_${n}(vec3 p){ float ${list}; sdf_${name}(p, ${list}); return ${n}; }`).join('\n'));
+
+    let bound = null;
+    if(node.bound) bound = `float bound_${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`;
+    else if(s.bound){
+        const bb = new Body({name});
+        const result = s.bound(bb, bb.let('vec3', local));
+        bound = `float bound_${name}(vec3 p){\n${bb.text(back ? `(${result}) * ${back}` : result)}\n}`;
+    }
+    if(bound) defs.push(bound);
 
     return {
-        name, defs,
-        uses:    (node.uses ?? []).map(u => u.entry),
-        regions: names.map(r => ({name: r, NAME: r.toUpperCase(), local, sheet: false, data: [],
-                                  material: node.regions[r].material, nestedIn: node.regions[r].nestedIn ?? null})),
-        sdfAll:  `    sdf_${name}(p, ${names.map(r => `gSDF[ID_${r.toUpperCase()}]`).join(', ')});`,
-        march:   {bound: !!node.bound, group: names},
+        name, defs, uses: s.uses,
+        regions: names.map((n, i) => ({name: n, NAME: n.toUpperCase(), local, sheet: false, data: [],
+                                       material: node.materials[s.regions[i]], nestedIn: null})),
+        sdfAll:  `    sdf_${name}(p, ${names.map(n => `gSDF[ID_${n.toUpperCase()}]`).join(', ')});`,
+        march:   {bound: !!bound, several: names},
         trace: null, light: null,
     };
 }
@@ -259,11 +269,11 @@ export function emit(description, settings = {}){
     const curved = new Set();
     for(const node of objects){
         if(matIsMedium(node.material)) curved.add(node.name);
-        for(const [r, spec] of Object.entries(node.regions ?? {})) if(matIsMedium(spec.material)) curved.add(r);
+        for(const [r, m] of Object.entries(node.materials ?? {})) if(matIsMedium(m)) curved.add(`${node.name}_${r}`);
     }
 
     const cx = {curved, shared: [], scratch: {}};
-    const units   = objects.map(node => node.__node === 'group' ? writeGroup(node) : writeObject(node, cx));
+    const units   = objects.map(node => writeObject(node, cx));
     const regions = units.flatMap(u => u.regions);
     const walk    = regions.some(scatters);
 
@@ -280,11 +290,11 @@ export function emit(description, settings = {}){
     //the library files the scene names. the ones every shader has already are left out
     const seen = new Set();
     for(const e of units.flatMap(u => u.uses)){
-        if(e.vocabulary || seen.has(e.stem)) continue;
-        seen.add(e.stem);
+        if(e.vocabulary || seen.has(e.file)) continue;
+        seen.add(e.file);
         out.push(`//--- library: ${e.file} ---\n` + e.src.trimEnd());
     }
-    for(const block of description.glsl ?? []) out.push(bodyText(block));
+    for(const block of description.glsl ?? []) out.push(bodyText(block));     //the scene's own helper GLSL
 
     out.push(`//--- the objects, inner to outer\n`
         + regions.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')
@@ -324,9 +334,9 @@ export function emit(description, settings = {}){
     //--- what a ray marches, and what it intersects exactly --------------------
     const steps = units.filter(u => u.march).map(u => {
         const b = `b_${u.name}`;
-        if(u.march.group){
-            //one evaluation gives every region of the group
-            const g = u.march.group, list = g.join(', ');
+        if(u.march.several){
+            //one call gives every region of the object
+            const g = u.march.several, list = g.join(', ');
             const all = `float ${list};\n        sdf_${u.name}(p, ${list});\n        d = min(d, ${g.reduce((a, x) => `min(${a}, ${x})`)});`;
             return u.march.bound
                 ? `    float ${b} = bound_${u.name}(p);\n    if(${b} > BOUND_MARGIN){ d = min(d, ${b}); }\n    else{\n        ${all}\n    }`

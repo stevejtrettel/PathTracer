@@ -12,7 +12,7 @@
 // Colours are raw absorb, verbatim from the original (amber = blue absorbed most).
 //=====================================================================
 
-import {scene, group, lib, glsl, field, withSurface} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, field, withSurface} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, subsurface} from '../../../js/presets/index.js';
 
 
@@ -30,39 +30,26 @@ const foam = field(glsl`
 export default scene({
     objects: [
 
-        group('beer', {
-            at:   [-1.0, 1.3, -2.0],
-            uses: [lib.pint],
-            consts: glsl`
-                const float P_HEIGHT = 2.0;
-                const float P_BASE   = 0.75;
-                const float P_FLARE  = 1.5;
-                const float P_THICK  = 0.01;
-            `,
-            sdf: glsl`
-                cup   = pintDistance(q, P_HEIGHT, P_BASE, P_FLARE, P_THICK);
-                drink = max(pintCavity(q, P_HEIGHT, P_BASE, P_FLARE, P_THICK), q.y - ${level});
-            `,
-            bound: glsl`pintBound(q, P_HEIGHT, P_BASE, P_FLARE)`,
-            regions: {
-                cup: {material: glass({absorb: glsl`0.2*vec3(0.3, 0.05, 0.2)`, ior: 1.5})},
+        object('beer', {
+            at:    [-1.0, 1.3, -2.0],
+            shape: lib.filledPint({height: 2.0, base: 0.75, flare: 1.5, thickness: 0.01, level}),
+            materials: {
+                glass: glass({absorb: glsl`0.2*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
 
                 //amber beer whose head is a position-varying medium: blur ramps to
                 //isotropic and mfp thickens toward the surface (the foam field), and
                 //the top surface roughens into froth
-                drink: {
-                    material: withSurface(
-                        subsurface({
-                            absorb: glsl`2.5*vec3(0.03, 0.15, 0.9)`,
-                            ior:    1.2,
-                            mfp:    glsl`0.1*(1.0 + 3.0*exp(-pow(abs((q.y - ${level})/${thick}), 10.0)))`,
-                            blur:   glsl`${foam}(q)`,
-                            //the head's froth scatters right at its surface: a skin
-                            //as strong as the foam's own blur
-                            scatterAtSurface: glsl`${foam}(q)`,
-                        }),
-                        {roughness: glsl`0.6*${foam}(q)`}),
-                },
+                liquid: withSurface(
+                    subsurface({
+                        absorb: glsl`2.5*vec3(0.03, 0.15, 0.9)`,
+                        ior:    1.2,
+                        mfp:    glsl`0.1*(1.0 + 3.0*exp(-pow(abs((q.y - ${level})/${thick}), 10.0)))`,
+                        blur:   glsl`${foam}(q)`,
+                        //the head's froth scatters right at its surface: a skin
+                        //as strong as the foam's own blur
+                        scatterAtSurface: glsl`${foam}(q)`,
+                    }),
+                    {roughness: glsl`0.6*${foam}(q)`}),
             },
         }),
 

@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 to 4 of §10 are done; steps 5 to 10 are not started.
+Steps 1 to 5 of §10 are done; steps 6 to 10 are not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -150,11 +150,11 @@ was for.
 ## 3 · A scene file
 
 ```js
-import {scene, object, lib, shape, knob} from '../../../js/scenegen/index.js';
+import {scene, object, lib, shapes, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, gloss} from '../../../js/presets/index.js';
 import bottleSource from './filledBottle.glsl?raw';
 
-const filledBottle = shape(bottleSource);        // a shape file kept beside the scene
+const {filledBottle} = shapes(bottleSource);     // the shapes in a file kept beside the scene
 const bite = knob('bite', {label: 'Bite', min: 0.02, max: 0.4, value: 0.15});
 
 const bottle = (name, at, size, liquidColour) => object(name, {
@@ -186,8 +186,8 @@ export default scene({
 ### The rules
 
 1. **A shape comes from one of three places**, all in the same form:
-   `lib.name({...})` (a GLSL file in the library), `shape(source)` (a GLSL
-   file beside the scene), `variety(...)` (an equation).
+   `lib.name({...})` (a GLSL file in the library), `shapes(source).name({...})`
+   (a GLSL file beside the scene), `variety(...)` (an equation).
 
 2. **Methods on a shape**, each returning a new shape:
 
@@ -243,9 +243,17 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 ```
 
 The first four forms are today's (`docs/shape-library.md` §3). The last is
-new: today a shape with several outputs returns one and names the rest with a
-`//@shape stem -> a, b` comment, and can only be called from a group's body.
-The `//@shape` comment goes; the names are read from the `out` parameters.
+new: before, a shape with several outputs returned one and named the rest
+with a `//@shape stem -> a, b` comment, and could only be called from a
+group's body. The `//@shape` comment is gone; the names are read from the
+`out` parameters.
+
+A file may hold several shapes: every `<name>Distance(vec3 p, ...)` in it is
+one, and `<name>Bound`, `<name>Trace`, `<name>...Data` belong to the shape
+whose name they start with. Any other function is a helper (so
+`varietyDistance(vec4 data, ...)`, whose first parameter is not a point, is
+one, and the `//@noshape` comment is gone too). That is how `bottle.glsl`
+offers both `bottle` and `filledBottle`.
 
 ---
 
@@ -617,6 +625,39 @@ use `group` (`beer`, `bottleLiquid`, `cocktail`, `cubic`, `cubicPlane`,
 one in the library where it earns a place (a filled bottle, a filled glass).
 Remove `group`, `consts:`, `uses:` and the `//@shape` comment.
 *Check:* identical or rounding per scene.
+**DONE, 10 December 2026.**
+- `catalogue.js` was rewritten (121 lines of code, from 173): it reads every
+  `<name>Distance(vec3 p, ...)` in a file, so a file may hold several
+  shapes; a `void` one with `out float` parameters is a shape with regions.
+  `shapes(source)` gives the shapes of a file beside a scene, by name
+  (`const {tumbler} = shapes(source)`), and brings the library files that
+  source calls: a file is recognised by a name it defines that starts with
+  its own name or one of its shapes' (`bottleCavity`, `lineDistance`).
+  Only a scene's shape files are searched this way, not its `glsl:` blocks.
+- A shape with regions has `regions` and `fill(b, p, into)`; `emit.js`
+  writes `void sdf_<object>(p, out ...)`, one function for each region for
+  its normal, and the bound. Regions are `<object>_<region>`. Such a shape
+  refuses every method. `group`, `consts:`, `uses:` are gone.
+- The library gained `filledBottle`, `filledCocktailGlass`, `filledPint`
+  (regions `glass`, `liquid`), each beside the vessel it fills.
+  `cocktailGlass` alone is now an ordinary shape (the empty glass).
+- The eight scenes: `cocktail`, `bottleLiquid`, `negroniForOne` (one bottle
+  shape called three times), `beer` use the library shapes; `proto` has
+  `tumbler.glsl`; `cubicSurface` has `cubicFigure.glsl`, `cubicPlane` has
+  `blowUpDiagram.glsl`, `cubic` has `cubicPiece.glsl` with both. Each cubic
+  scene also has `dataTypes.glsl`, the structs its machine-written data
+  needs, pasted in before the data. The scene files went from 986 lines to
+  511.
+- Seven are pixel-identical. `cubic` differs by rounding (1.5% of pixels):
+  its GLSL is the same arithmetic one function call deeper, and with its
+  bound written back in the scene the difference stayed, so it is the
+  compiler and not the bound. Its reference was rebaked. Energy 24 of 24.
+- *Not done:* `nestedIn` for a region of a several-region object; a `glsl:`
+  block that needs a library file none of the scene's shapes use.
+- *Seen, not explained:* `chain` came back `rounding` by 2 pixels three
+  times, each in the first batch after the vite cache was cleared, and
+  `identical` four times run alone. Its generated GLSL was byte-identical
+  throughout.
 
 **6 · The small equation translator.**
 Bring `dual.js` in as part of `variety.js`. Delete `equations.js`,

@@ -21,7 +21,10 @@
 //     stop(b, p)     for a sheet: where a ray stops. left out, it is |dist|
 //     data           what a material may ask the shape (which face, which cell)
 //     trace(P)       text of an exact intersection: a bare library shape only
-//     uses           the library files its GLSL calls
+//     uses           the files its GLSL calls
+//
+// a shape with several regions has `regions` (their names) and, in place of
+// dist, fill(b, p, into): one statement filling a variable for each.
 //
 // p is the NAME of a vec3 variable, and b is the function being written:
 // b.let(type, expr) adds one line to it and returns the new variable's name.
@@ -30,7 +33,7 @@
 
 import {fnum} from './fmt.js';
 import {resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glslTag.js';
-import {lib as files, catalogue} from './catalogue.js';
+import {lib as library, shapes as readShapes, libraryFile} from './catalogue.js';
 import {variety as equation, planVariety} from './varieties.js';
 
 
@@ -41,7 +44,7 @@ const outer = (s) => s.bound ?? s.dist;
 const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
 
 function shapeOf(x){
-    if(x instanceof Shape) return x;
+    if(x instanceof Shape) return x.single();
     throw new Error('scenegen: expected a shape — lib.<name>({...}) or variety(...), with or without methods applied');
 }
 
@@ -53,6 +56,13 @@ const fbmArgs = ({octaves = 6, erosion = 1.0, gain = 0.5, blend = 0.15, seed = 0
 class Shape{
     constructor(parts){ Object.assign(this, parts); }
 
+    //a shape with several regions (glass and liquid from one call) is placed
+    //by its object and takes no methods: there is no one distance to change
+    single(){
+        if(!this.regions) return this;
+        throw new Error(`scenegen: a shape with several regions (${this.regions.join(', ')}) cannot be modified or combined`);
+    }
+
 
     //---------------------------------------------
     // move the point
@@ -61,6 +71,7 @@ class Shape{
     // its bound, where a sheet stops, and its data.
 
     #moved(f){
+        this.single();
         const at = (fn) => (b, p) => fn(b, b.let('vec3', f(p)));
         return new Shape({
             uses:  this.uses,
@@ -83,6 +94,7 @@ class Shape{
     //moved, turned and scaled inside another shape: {at, rotate: {axis, angle}, scale}.
     //the same placement an object has (glslTag.js localPoint)
     placed({at = [0, 0, 0], rotate = null, scale = null}){
+        this.single();
         const move = (fn) => (b, p) => {
             const d = fn(b, b.let('vec3', localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale})));
             return scale ? `${b.let('float', d)} * ${smallestScale(scale)}` : d;
@@ -100,7 +112,7 @@ class Shape{
     //grow is how far the surface can move outward (text), or null if it
     //cannot: the bound is this shape's, pushed out by that much.
     #changed(write, grow = null){
-        const s = this;
+        const s = this.single();
         return new Shape({
             uses:  s.uses,
             dist:  (b, p) => write(b, p, b.let('float', s.dist(b, p))),
@@ -155,7 +167,7 @@ class Shape{
 
     //intersect with, or cut away, another shape placed at `at`
     #cut(other, {at = [0, 0, 0], blend = 0} = {}, isClip){
-        const s = this, c = shapeOf(other);
+        const s = this.single(), c = shapeOf(other);
         const hard = blend === 0, B = hard ? null : F(blend);
         const there  = (fn) => (b, p) => fn(b, isOrigin(at) ? p : b.let('vec3', `${p} - ${vec(at)}`));
         const cutter = there(c.dist);
@@ -186,7 +198,7 @@ class Shape{
 
     //both shapes as one, optionally blended. a blend bulges outward by at most a quarter of it
     union(other, {blend = 0} = {}){
-        const a = this, c = shapeOf(other);
+        const a = this.single(), c = shapeOf(other);
         const both = (fa, fc, smooth) => (b, p) => {
             const x = b.let('float', fa(b, p)), y = b.let('float', fc(b, p));
             return smooth ? `opSmoothUnion(${x}, ${y}, ${F(blend)})` : `min(${x}, ${y})`;
@@ -208,14 +220,23 @@ class Shape{
 // where shapes come from
 //-------------------------------------------------
 
-//a library shape: calls into its file in glsl/shapes/ (read by catalogue.js)
-function libShape({entry: e, values}){
+//a shape from a file: it calls into the file's GLSL (read by catalogue.js)
+function fileShape({entry: e, values}){
     const arg  = Object.fromEntries(e.params.map(p => [p.name, lit(p.type, values[p.name])]));
     const call = (fn, first, names) => `${fn}(${[first, ...names.map(n => arg[n])].join(', ')})`;
+    const uses = [...(e.source.needs ?? []), e.source];
+    const bound = e.bound ? (b, p) => call(`${e.stem}Bound`, p, e.bound) : null;
+
+    //several regions: one statement fills a variable for each (emit.js names them)
+    if(e.regions) return new Shape({
+        uses, bound, regions: e.regions,
+        fill: (b, p, into) => `${e.stem}Distance(${[p, ...e.params.map(x => arg[x.name]), ...into].join(', ')});`,
+    });
+
     return new Shape({
-        uses:  [e],
+        uses,
         dist:  (b, p) => call(`${e.stem}Distance`, p, e.params.map(x => x.name)),
-        bound: e.bound ? (b, p) => call(`${e.stem}Bound`, p, e.bound) : null,
+        bound,
         data:  (e.dataOutputs ?? []).map(d => ({name: d.inject, type: d.type, call: (q) => call(d.fn, q, d.params)})),
         //only a bare library shape has these: a method returns a shape without them
         trace: e.trace ? (P) => call(`${e.stem}Trace`, `tv, ${P}`, e.trace) : null,
@@ -223,17 +244,20 @@ function libShape({entry: e, values}){
     });
 }
 
-//lib.sphere({radius: 1.2}) is a shape. the name alone (lib.bottle) stands
-//for the file, for a node whose own GLSL calls into it (uses: [lib.bottle])
+//lib.sphere({radius: 1.2}): a shape from glsl/shapes/
 export const lib = new Proxy({}, {
     get(_, name){
-        const file = files[name];
-        if(typeof file !== 'function') return file;
-        const make = (values) => libShape(file(values));
-        make.entry = file.entry;
-        return make;
+        const make = library[name];
+        return (typeof make === 'function') ? (values) => fileShape(make(values)) : make;
     },
 });
+
+//the shapes in a GLSL file kept beside a scene (imported with ?raw), by name:
+//    const {tumbler} = shapes(source);      tumbler({...}) is then a shape
+export function shapes(source){
+    return Object.fromEntries(Object.entries(readShapes(source)).map(
+        ([name, make]) => [name, (values) => fileShape(make(values))]));
+}
 
 //an equation's zero set. its gradient code is written once for each object
 //that uses it, in front of that object's sdf (varieties.js)
@@ -247,5 +271,5 @@ export function variety(source, options){
         b.owner.share(plan.shared);
         return plan;
     });
-    return new Shape({uses: [catalogue.get('variety')], bound: null, dist: (b, p) => planned(b).call(p)});
+    return new Shape({uses: [libraryFile('variety')], bound: null, dist: (b, p) => planned(b).call(p)});
 }

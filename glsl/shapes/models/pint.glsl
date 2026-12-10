@@ -21,7 +21,7 @@ float pintDistance(vec3 p, float height, float base, float flare, float thicknes
 }
 
 
-// the cavity. For a drink in a group: `drink = max(pintCavity(q, ...), q.y - level)`.
+// the cavity
 float pintCavity(vec3 p, float height, float base, float flare, float thickness){
     return pint_inner(p, height, base, flare, thickness);
 }
@@ -30,4 +30,17 @@ float pintCavity(vec3 p, float height, float base, float flare, float thickness)
 // a bounding cylinder over the cone
 float pintBound(vec3 p, float height, float base, float flare){
     return cylinderSlab(p, max(base, flare*base) + 0.3, height + 1.0);
+}
+
+
+// the pint with a drink in it, up to the height `level`. Two regions from one
+// call: the liquid is the cavity, cut off at the waterline.
+void filledPintDistance(vec3 p, float height, float base, float flare, float thickness, float level,
+                        out float glass, out float liquid){
+    glass  = pintDistance(p, height, base, flare, thickness);
+    liquid = max(pintCavity(p, height, base, flare, thickness), p.y - level);
+}
+
+float filledPintBound(vec3 p, float height, float base, float flare){
+    return pintBound(p, height, base, flare);
 }

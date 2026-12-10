@@ -13,12 +13,12 @@
 // Design + conventions: docs/generator.md (§2.7, §5).
 //-------------------------------------------------
 
-export {scene, object, group, sheet, emit} from './emit.js';
+export {scene, object, sheet, emit} from './emit.js';
 export {catalogue, catalogueInfo} from './catalogue.js';
 export {knob} from './knobs.js';
 export {glsl, valueText} from './glslTag.js';
 //a shape, and everything done to one, is in shapes.js: lib.sphere({...}).carve({...}).clip(...)
-export {lib, variety} from './shapes.js';
+export {lib, shapes, variety} from './shapes.js';
 export {varieties} from './varieties.js';
 export {field} from './fields.js';
 
