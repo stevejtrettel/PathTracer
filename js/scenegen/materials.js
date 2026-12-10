@@ -206,8 +206,8 @@ export function materialInfo(){
         '',
         'named materials are PRESETS over these — js/presets/materials.js:',
         '  archetypes: matte, gloss, metal, plastic, glass, subsurface, light, glow',
-        '  looks:      terracotta, rubber, mirror, gold..chrome,',
-        '              liquid, honey, diamond, neon,',
+        '  looks:      terracotta, rubber, gold..chrome,',
+        '              liquid, honey, diamond,',
         '              jade, porcelain, wax, milk, marble',
     ].join('\n');
 }

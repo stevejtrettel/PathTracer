@@ -75,9 +75,24 @@ this list when something is set aside; take an entry out when it is finished.
     on purpose. PathTracerGLSL has a key to level the camera.
 - **Light aiming, again.** It is one step after roulette now
   (`interact/aimLights.glsl`). The owner means to return to it.
-- **Finish reading the code outside the generator** for the same clean-up the
-  tracer and the harness have had: `js/presets/`, `glsl/shapes/`, and the
-  accumulate and display shaders.
+- **A material preset pass: build good ones.** The archetypes (`matte` to
+  `glow`) and the eight metals, which hold measured colours, are sound. Every
+  other named look (`terracotta`, `rubber`, `liquid`, `honey`, `diamond`,
+  `jade`, `porcelain`, `wax`, `milk`, `marble`) was added in one go in July
+  2026, no scene calls one (only the snow-cap field uses `porcelain`), and
+  none has been judged by eye. To settle then:
+  - *Which looks are worth a name.* A look should hold something that would
+    otherwise be looked up or tuned. Several are an archetype with two or
+    three numbers filled in.
+  - *How a look takes its colour.* Some take `tint` and supply a hidden depth
+    for `absorbFor(tint, depth)`: 0.3 for jade, 3.0 for milk. The leading
+    idea is that a look takes `absorb`, the model's own field, as `glass` and
+    `subsurface` do, and the scene sets it as it pleases. The original tracer
+    set the coefficient directly.
+  - *Scale.* A look with an interior fixes lengths (a depth, an `mfp`), so it
+    is tuned for one size of object. For a scattering look the colour seen
+    also depends on `mfp`, not on `absorb` alone.
+  - *The looks do not check their arguments;* the archetypes do.
 - **The generator** (`js/scenegen/`). It works and its output reads well, but
   the code itself is dense and over-explained. Set aside for a pass of its own.
 - **Bounds on rotated and scaled objects.** They must be written by hand, in

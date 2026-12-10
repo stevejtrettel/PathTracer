@@ -1,10 +1,10 @@
 //-------------------------------------------------
-// FRACTAL PRESETS — the named Kleinian boxes
+// Fractal presets: the named Kleinian boxes
 //
-// glsl/shapes/kleinian.glsl is ONE estimator: (kleinR, kleinI) are the group
-// generators, and box/inversion/size/fold choose which Kleinian box they act
-// in. Those are the CLASSIC PRESETS — knowledge, not scene content — so they
-// live here, and a scene names a box instead of retyping six constants.
+// glsl/shapes/fractals/kleinian.glsl is one distance estimator. (kleinR, kleinI) are
+// the group's generators, and box, inversion, size and fold say which
+// Kleinian box they act in. The well-known boxes are named here, so a scene
+// names one instead of typing its six constants.
 //-------------------------------------------------
 
 import {lib, checkArgs} from '../scenegen/index.js';
@@ -24,9 +24,9 @@ const STANDARD_BOX = {
 //Jos Leys' seahorse box (shadertoy XlVXzh): a narrower, skewed wrap, the
 //inversion sphere off the axis, and a gentler fold.
 //
-//FUDGE: the legacy object marched 0.55 against a DE that floored DF at 2.0;
-//this estimator floors at 1.0, so 0.55/2 is a step that is never longer than
-//the one that scene took — safe by construction, and raisable by eye.
+//fudge: the source marched at 0.55 with its derivative floored at 2.0. This
+//estimator floors it at 1.0, so 0.55/2 never steps further than the source
+//did. It can be raised by eye.
 const SEAHORSE_BOX = {
     box:             [-0.8089, 0.68],     // vec2(-0.40445, 0.34)*2
     inversionCenter: [0.0, 1.0, 1.0],
@@ -46,24 +46,23 @@ const kleinianIn = (name, boxPreset) => (spec) => {
 export const kleinianStandardBox = kleinianIn('kleinianStandardBox', STANDARD_BOX);
 export const kleinianSeahorse    = kleinianIn('kleinianSeahorse',    SEAHORSE_BOX);
 
-//THE SPIRAL BOX — an EXPERIMENT, not (yet) a settled preset.
+//the spiral box. This one is an experiment and is not settled.
 //
-//the legacy kleinianSpiral object (git history) is the same estimator as this one at
-//a particular point in its parameter space: every one of its magic constants is
-//one of this file's formulas evaluated at (a, b) = (1.965295, 0.0182628) —
+//The old kleinianSpiral object (in git history) is this estimator at
+//(kleinR, kleinI) = (a, b) = (1.965295, 0.0182628). Each of its constants is
+//one of the estimator's formulas at that point:
 //  shear 0.009292650 = b/a          half-I 0.0091314 = b/2
 //  sepBase 0.9826475 = a/2          sepAmp 0.4951475 = (2a - 1.95)/4
 //  sepDecay 7.429425 = 7.2 - (1.95 - a)*15
 //  wrap period 1.4142 = 2*box, offset -0.7071 = -box, with box = 1/sqrt(2)
 //
-//It differs in exactly two ways that PARAMETERS CANNOT REACH: it applies no
-//sphere inversion (this estimator always does, and there is no identity setting
-//— R^2/|z-C|^2 = 1 cannot hold everywhere), and it runs a 16-iteration
-//refinement tail with different clamps.
+//It differs in two ways that no parameter here can reach. It applies no
+//sphere inversion, and this estimator always applies one. It also runs 16
+//more refining iterations with different clamps.
 //
-//So the inversion is left OPEN here: the scene supplies it, because the point of
-//scenes/kleinianSpiral is to sweep it and see whether any setting gets close to
-//the real thing. If none does, port kleinianSpiral as its own file.
+//So this preset leaves the inversion to the scene. scenes/kleinianSpiral
+//sweeps it, to see whether any setting comes close to the original. If none
+//does, the spiral should be ported as its own shape file.
 const SPIRAL_BOX = {
     box:   [0.7071, 0.7071],   // period sqrt(2), the spiral's lattice
     size:  1.0,                // the spiral does no size division
