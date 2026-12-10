@@ -3,10 +3,10 @@
 //
 // A custom variety authored as STANDARD FLOAT GLSL, in its own file in
 // the scene folder: syntax-highlighted, standalone, copy-pasteable into
-// any shader. scene.js imports this file raw and hands it to variety() —
-// the generator transpiles it into one-pass dual-number code (value +
-// gradient together) and verifies the arithmetic against this float
-// original (docs/equation-transpiler.md).
+// any shader. scene.js imports this file raw and reads it with formulas().
+// The generator translates it into dual-number code (value and gradient
+// together), and `npm run gen -- --equations` checks that translation
+// against this float original (docs/varieties.md).
 //
 // The trailing parameter `c` becomes a knob at the scene level: the
 // classic constant is 11.8; lower it and the six arms fuse, raise it and

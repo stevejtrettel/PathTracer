@@ -17,7 +17,7 @@ Goal: let a scene's sky be a real HDR image (Radiance `.hdr`), so bright regions
 
 ## Where the sky lives today
 
-- `settings.sky` (or `description.sky`, which wins — `js/scenegen/emitter.js`):
+- `settings.sky` (or `description.sky`, which wins — `js/scenegen/emit.js`):
   `{type: 'image', src}` (default `/assets/office.jpg`), `{type: 'solid', color}`,
   `{type: 'gradient', top, bottom}`.
 - `js/shaderData/buildTraceShader.js` → `buildSky()` turns that into

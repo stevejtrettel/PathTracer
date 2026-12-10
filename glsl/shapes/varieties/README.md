@@ -1,30 +1,27 @@
-# Variety formula catalogue
+# Formulas for varieties
 
-Defining equations for algebraic (and transcendental) surfaces, written as
-**standard float GLSL** — one `float <name>(float x, float y, float z[, float w],
-…params)` per formula, straight-line bodies plus counted loops/branches
-(the statement whitelist, docs/equation-transpiler.md §3).
+Equations for algebraic (and a few transcendental) surfaces, each an ordinary
+float GLSL function:
 
-These files are **transpiler input, never chunk includes**: the generator
-emits one-pass dual-number code (value + gradient together) for exactly the
-formulas a scene uses, and `node scripts/gen.mjs --equations` verifies every
-formula's arithmetic — value, gradient, homogeneity, fitted degree — on
-every run.
+```glsl
+float <name>(float x, float y, float z[, float w], ...its own parameters)
+```
 
-- **3-ary** `(x, y, z)` = affine, drawable as-is.
-- **4-ary** `(x, y, z, w)` homogeneous = projective: drawable as the stereo
-  double cover (default) or the generated `w = 1` patch
-  (`view: 'affine'`). Capability is the signature — there is no automatic
-  lift (docs/variety-builder.md §4).
-- **Trailing parameters** are scene knob hooks (float or int). Annotate the
-  classic value: `//@default <fn>.<param> <value>` — a scene may omit the
-  parameter (the default bakes as a const) or pass a number/knob (live
-  moduli). The gate requires a default on every trailing parameter.
+These files are never compiled as they stand. For the formulas a scene uses,
+the generator writes a translation that gives the value and the gradient
+together. How a formula is written, what it may contain, the two views of a
+formula in four coordinates, and the test that checks every translation
+against its original: [docs/varieties.md](../../../docs/varieties.md).
 
-Use from a scene: `variety(varieties.<name>, {scale, view, params})` —
-`npm run gen -- --catalogue` lists everything here. Adding a formula = one
-float function in the right family file (canonical surfaces get their own
-file; families share a bucket — organization is free, nothing is included).
+- A formula in `x, y, z` is drawn where it is.
+- A formula in `x, y, z, w` is homogeneous. It is drawn as the stereo double
+  cover (the default) or where `w = 1` (`view: 'affine'`).
+- Parameters after the coordinates are set by a scene. Give the usual value
+  with `//@default <formula>.<parameter> <value>`.
+
+Use from a scene: `variety(varieties.<name>, {scale, view, params})`.
+`npm run gen -- --catalogue` lists everything here. Adding a formula is
+writing one function in the file of its family.
 
 `algVariety-reference.md` is the math archive: the published projective
 forms these were flattened from, with sources and provenance.

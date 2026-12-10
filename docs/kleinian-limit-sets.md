@@ -1,6 +1,6 @@
 # Kleinian limit sets — what `shapes/kleinian.glsl` actually draws
 
-The estimator in [`glsl/shapes/kleinian.glsl`](../glsl/shapes/kleinian.glsl) is
+The estimator in [`glsl/shapes/kleinian.glsl`](../glsl/shapes/fractals/kleinian.glsl) is
 Knighty's *pseudo-Kleinian* distance estimator (after Jos Leys' renderings).
 This note says what the parameters mean mathematically, what the rendered
 surface is, and which hyperbolic space the geometry lives in.
@@ -159,5 +159,5 @@ compact limit set" means in the legacy scene.
   the seahorse.
 - Jos Leys' Kleinian galleries; Knighty's Fragmentarium `pseudo-Kleinian`
   formula, from which this DE descends (via the shadertoys credited in
-  [`shapes/kleinian.glsl`](../glsl/shapes/kleinian.glsl)).
+  [`shapes/kleinian.glsl`](../glsl/shapes/fractals/kleinian.glsl)).
 - The named parameter bundles: [`js/presets/fractals.js`](../js/presets/fractals.js).

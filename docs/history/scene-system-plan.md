@@ -1,7 +1,11 @@
+> **A record, not a guide.** The plan and step-by-step record of the December 2026 rebuild of the
+> scene generator, finished that month. How the result works: [../generator.md](../generator.md).
+> Paths in it are as they were then; `docs/scene-system-prototype/` was deleted at the end.
+
 # The scene system rebuild: plan
 
-*Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 to 6, 8 and 9 of §10 are done; step 7 was dropped (decision 13); step 10 is not started.
+*Written 10 December 2026. Status: FINISHED, on branch `scene-rebuild`.
+Steps 1 to 6 and 8 to 10 of §10 are done; step 7 was dropped (decision 13).
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -844,6 +848,40 @@ output, starting from `test-scenes/`. Regenerate the saved copies of
 generated GLSL in `render-tests/goldens/`. Update CI. Delete
 `docs/scene-system-prototype/` once everything in it has landed.
 *Check:* all scenes, the energy test, and the owner's eye.
+**DONE, 10 December 2026**, except the owner's eye.
+- *The docs were first read in full against the code*, and that turned up
+  refusals the old docs promised which the rebuilt generator no longer made.
+  Restored, each with a case in `checks.mjs`: `.radial()` with a count that
+  is not a whole number of 2 or more (it gave a wrong picture, silently);
+  `.modify()` given a statement; a `bound:` on an object intersected exactly
+  (it was ignored); a sheet's face whose material sets an interior (the
+  tracer can read it: `regionAt` does not skip sheets). Tried and found to
+  work, so now allowed where the old generator refused: a sheet that is
+  shelled (two sheets, the faces of the skin), and a marched sheet that is
+  turned or scaled.
+- *Also fixed:* `.placed()` dropped the shape's data, where the other
+  methods that move the point keep it. A scene with nothing marched, or
+  nothing intersected exactly, now writes `return maxDist;` for that
+  function, in place of a body with a blank line in it.
+- *The doc set.* Current: `scene-system.md` (the model), `scene-authoring.md`
+  (rewritten), `generator.md` (rewritten: it takes §2 to §8 of this file and
+  what was still true in the old one), `shape-library.md` (rebuilt around
+  what is current), `varieties.md` (new), and `material-fields.md`,
+  `shape-data.md`, `curved-light-scenegen.md` (corrected). Moved to
+  `docs/history/`, each with a line at its top saying what replaced it: this
+  file, `shape-modifiers.md`, `authored-modifiers.md`, `variety-builder.md`,
+  `equation-transpiler.md`, the old `shape-library.md` (as
+  `shape-library-migration.md`), and `generator-internals.md`, which had
+  never been committed. `readme.md`, `ROADMAP.md`, `js/scenegen/README.md`
+  and `glsl/shapes/varieties/README.md` were corrected, and three ROADMAP
+  items closed. Comments in scenes and in the library that pointed at a
+  moved doc were repointed.
+- `docs/scene-system-prototype/` is deleted. CI needed no change.
+- *Check:* all 49 scenes against their references: 48 identical, `chain`
+  rounding in the full run and identical on its own (the flake noted in step
+  8). Energy 24 of 24. `--checks` 95 cases. `--equations` 42 formulas. Every
+  link in `docs/` leads somewhere, apart from three in the records here that
+  name files since deleted.
 
 ---
 

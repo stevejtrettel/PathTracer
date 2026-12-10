@@ -1,18 +1,20 @@
 # Writing a scene
 
-The practical guide to authoring scenes with scenegen. Design rationale lives
-in [generator.md](generator.md) and [scene-system.md](scene-system.md); the
-material model in [material-system.md](material-system.md). This is the
-how-to.
+How to write a scene. The model behind it (what an object is, how a hit is
+classified) is in [scene-system.md](scene-system.md). How the generator turns
+a scene file into GLSL, and why it is built the way it is, is in
+[generator.md](generator.md).
 
-Two rules govern everything here:
+Two rules run through everything here:
 
-- **Explicit descriptions, formulaic generator.** The generator derives only
-  fixed formulas over data the description declares; anything that *knows*
-  particular math (noise gradients, the standard room) is a preset you import.
-- **Authored GLSL references nothing magical.** Your GLSL may name only things
-  defined in authored GLSL, knobs declared in the same file, and interpolated
-  JS values — never the emitter's derived const names.
+- **The generator knows no mathematics.** It writes calls into hand-written
+  GLSL (`glsl/shapes/`, `glsl/tracer/`) and applies a few fixed formulas to
+  what a scene declares. Anything that knows particular numbers (the gradient
+  of a noise, the standard room) is a preset you import.
+- **A name in your GLSL is one you can see.** GLSL written in a scene may use
+  functions from the library, functions the scene itself defines, knobs
+  declared in the same file, and JS values put in with `${...}`. The generator
+  makes up no names for you to rely on.
 
 ---
 
@@ -20,14 +22,14 @@ Two rules govern everything here:
 
 ```
 scenes/<name>/
-  index.html            boilerplate page (copy from any scene)
-  main.js               the 7-line stub below
-  src/scene.js          THE SCENE — everything below is about this file
-  src/settings.js       machine-written: camera pose, uiParams, knob VALUES
+  index.html            the page (copy from any scene)
+  main.js               the stub below
+  src/scene.js          the scene: everything below is about this file
+  src/settings.js       written by the app: camera, panel settings, knob values
 ```
 
 ```js
-// main.js — identical in every scene
+// main.js, the same in every scene
 import createScene from "../../js/createScene.js";
 import {emit} from "../../js/scenegen/index.js";
 import description from "./src/scene.js";
@@ -55,242 +57,275 @@ export default scene({
 });
 ```
 
-Everything else — ids, dispatchers, 4-tap normals, trace wrappers, entry
-points — is emitted. Inspect the result any time:
+The GLSL is generated when the page loads and is not saved anywhere. To read
+it:
 
 ```
-npm run gen <scene>              print the emitted GLSL chunk
-npm run gen -- --catalogue       what the shape parser found in glsl/shapes/
-npm run gen -- --materials       the material model: the fields a material can set
-npm run gen -- --goldens         byte-compare every scene vs its committed golden
+npm run gen <scene>              print the scene's GLSL
+npm run gen -- --catalogue       every shape and formula the library offers
+npm run gen -- --materials       the fields a material can set
 ```
 
 ---
 
 ## 2 · Objects
 
-A scene is a list of nodes, **declared inner-to-outer** — declaration order is
-containment priority, and at a wall two objects share, the earlier one owns
-the Surface. Three node kinds:
+A scene is a list of entries, **listed inner to outer**. The order decides
+which object a point belongs to where two overlap, and which one owns a wall
+two objects share (the earlier). There are two kinds:
 
-- `object(name, {...})` — one region of space (a signed sdf; negative inside)
-- `group(name, {...})` — one authored sdf evaluation feeding several regions (§4)
-- `sheet(name, {...})` — a two-sided surface with no interior (§9)
+- `object(name, {...})`: one region of space. Its shape is a signed distance,
+  negative inside.
+- `sheet(name, {...})`: a surface with two faces and no inside (§11).
 
-Names (nodes and regions alike) share one scene-wide namespace and are
-checked loudly: unique (case-insensitively), never a GLSL keyword or one of
-the emitter's own locals (`d`, `p`, `q`, ...).
+A name is one word. Names are checked: no two alike (capitals do not count),
+and not a word the generated GLSL uses for itself (`d`, `q`, `p`, ...) or a
+GLSL keyword.
 
-Placement lives on the node: `at: [x,y,z]` always; optionally
-`scale: [sx,sy,sz]` and `rotate: {axis, angle}` (angle in degrees: a number, a knob, or a
-glsl`` expression). A
-component of `at:` may be a knob or a glsl`` expression too; such a position
-gets no `<NAME>_P` const and is written inline at each use. The
-emitter writes `toLocal_<name>` and, for a non-uniform scale, the
-min-singular-value Lipschitz factor. Normals need no fixup anywhere — the
-4-tap differentiates the world sdf and the chain rule does the rest.
-
-## 3 · Shapes
-
-**Library shapes** come from the catalogue, which is parsed straight out of
-`glsl/shapes/*.glsl` (there are no companion JS files):
+Where an object sits is written on it:
 
 ```js
-shape: lib.sphere({radius: 1.2})        //params by name; typos throw with the real names
-```
-
-A shapes file follows the naming convention (`<stem>Distance(vec3 p, ...)`
-required; `<stem>Trace(Vector tv, vec3 centre, ...)` and
-`<stem>Bound(vec3 p, ...)` optional; file name == stem; `//@shape stem -> a, b`
-names multi-outputs; `//@noshape` marks a helpers-only file — include-only,
-referenced via `uses: [lib.<stem>]`, an error to call). Adding a library
-shape = writing one `.glsl` file.
-
-**Routing is derived**: a plain library shape with a `Trace` is analytic (it
-never marches); displacing, repeating, or transforming it removes the closed
-form, so it marches.
-
-**Shape modifiers** take one shape and return one shape, so they **stack** —
-nesting order is application order, innermost first
-([shape-modifiers.md](shape-modifiers.md); `scenes/chain/` is the demo):
-
-```js
-shape: displace(lib.sphere({radius: 2.0}), {by: rockHeight, amp: rockAmp})   //§7
-shape: repLim(lib.sphere({radius: 0.32}), {spacing: 1.0, limit: [2, 0, 1]})
-shape: carve(lib.sphere({radius: 1.9}), {octaves: 6, erosion, gain, blend, seed: 0})
-shape: accrete(lib.sphere({radius: 1.4}), {erosion, gain})   //carve's mirror: blobs GROW on the surface (gain < 1)
-shape: mirror(lib.gem({size: 1.0}), {axes: 'xz'})            //fold across coordinate planes
-shape: radial(lib.box({halfSize: [...]}), {n: 7, axis: 'y'}) //n-fold symmetry about an axis
-shape: round(lib.box({halfSize: [...]}), {r: 0.1})           //offset the surface outward
-shape: shell(lib.gem({size: 1.4}), {thickness: 0.06})        //keep a skin (>= 0.006)
-shape: clip(base, {to: lib.plane({normal: [0,1,0]}), at, blend})     //intersect with a volume
-shape: subtract(base, {what: lib.sphere({radius: 1.25}), at, blend}) //carve a volume away
-
-//stacks: an eroded lattice disc; a grid of holes (the cutter is a chain too)
-shape: clip(repLim(lib.sphere({radius: 0.32}), {spacing: 1, limit: [3,0,3]}), {to: lib.sphere({radius: 2.4})})
-shape: subtract(lib.box({halfSize: [1,1,1]}), {what: repLim(lib.sphere({radius: 0.2}), {spacing: 0.5, limit: [1,1,1]})})
-
-//the ESCAPE HATCH: an authored field mod — expr reads d and the folded q,
-//and you DECLARE the bound ('keep' | {inflate: v}). authored-modifiers.md;
-//scenes/modifier/ is the demo
-shape: modifier(lib.sphere({radius: 1.0}), {expr: glsl`smax(d, 0.45 - length(q.xz), ${bite})`, bound: 'keep'})
-```
-
-Two rules order a stack, both checked loudly. A **domain** modifier
-(`repLim`, `mirror`, `radial` — they fold the query point) must sit inside
-any **field** modifier (everything else — they act on the distance). And
-`carve`/`round`/`shell` must sit inside any `displace` — displacement breaks
-the true-distance property they rely on.
-
-Frames: `carve` and `displace` act on the **folded** point, so every
-lattice/wedge copy gets identical detail. `clip`/`subtract` cutters are
-**placed volumes** — they act in the object's own (pre-fold) frame and cut
-the whole assembly. A material's `q` is always the unfolded point.
-`rotate`/`scale` on the node compose with all of it.
-
-`repLim` folds the query point into one lattice cell — one sdf evaluation no
-matter how many copies, all of them one region with one material. Keep the
-base shape centered and inside its cell (a sphere is always safe); an
-off-center shape can make the fold overestimate distance at cell walls, which
-the marcher punishes as tunneling.
-
-`carve` is displacement's structural opposite, and the difference is worth
-knowing before choosing between them. Displacement ADDS a height field, which is
-not a distance field: it costs a Lipschitz divisor at every march step and an
-inflated bound, so it stays affordable only for gentle bumps. Carving SUBTRACTS
-a distance field — an fbm of sphere lattices, smooth-maxed out of the solid
-(`opCarveFbm`, IQ's fbmSDF) — and a smooth max of distance fields is still one.
-So the detail is free to march, and because carving only ever ERODES, the
-**uncarved base is already a valid bound** and is emitted as one unchanged.
-`gain` is the dial: at `gain <= 1/lacunarity` (0.5) every octave is 1-Lipschitz
-and nothing is paid; above it the operator divides by the steepest octave, which
-the marcher feels. The carving field is built in, the way `repLim`'s fold is —
-letting a caller pass their own distance field is a later addition.
-
-Anything fancier than these is an **authored sdf body** (see §5), not a new
-wrapper.
-
-## 4 · Groups — one evaluation, several regions
-
-A multi-material object is one shape evaluation feeding several region slots
-(evaluating it once is the point). The body assigns each region name directly;
-`q` (local) is in scope, and region declaration order is containment priority:
-
-```js
-group('cocktail', {
-    at:   [-1.0, 0.1, -1.2],
-    uses: [lib.cocktailGlass],                  //authored code calls into this file
-    consts: glsl`
-        const float COCKTAIL_RADIUS    = 1.0;
-        const float COCKTAIL_HEIGHT    = 1.0;
-        const float COCKTAIL_THICKNESS = 0.1;
-        const float COCKTAIL_BASE      = 0.3;
-        const float DRINK_LEVEL        = COCKTAIL_HEIGHT/3.0;
-    `,
-    sdf: glsl`
-        float cavity;
-        cup   = cocktailGlassDistance(q, COCKTAIL_RADIUS, COCKTAIL_HEIGHT, COCKTAIL_THICKNESS, COCKTAIL_BASE, cavity);
-        drink = max(cavity, q.y - DRINK_LEVEL);
-    `,
-    bound: glsl`cocktailGlassBound(q, COCKTAIL_RADIUS, COCKTAIL_HEIGHT, COCKTAIL_BASE)`,
-    regions: {
-        cup:   {material: ...},                 //declared first: owns the shared wall
-        drink: {material: ...},
-    },
+object('body', {
+    at:     [-1.0, 1.2, -1.2],                          // left out, it is the origin
+    rotate: {axis: [0.25, 1.0, 0.15], angle: spin},     // degrees: a number or a knob
+    scale:  [1.5, 0.65, 1.0],                           // or one number
+    shape:  lib.sphere({radius: 1.0}),
+    material: ...,
 })
 ```
 
-The emitter writes the `out float` signature, the per-region wrappers the
-4-tap normals need, the shape-major `sdfAll` call, and the group form of
-`sdf_Scene` (the bound guards ONE evaluation).
+A part of `at` may be a knob or a `` glsl`...` `` expression. Nothing else
+needs doing for a turned or stretched object: its normals, its bound and its
+material all follow it.
 
-A group takes `rotate` and `scale` like an object, and they mean the same:
-the emitter writes `toLocal_<group>`, the body's `q` and every region's
-material `q` are that local point, and a scaled group has each region's
-distance multiplied back by the smallest scale component after the body.
-Two things follow for the author:
+---
 
-- **Under a scale, measure everything in `q`.** The closing multiply assumes
-  every distance the body assigns is in local units. World `p` is in scope,
-  and is the way to keep something fixed to the world while the group turns
-  (a tilted glass whose drink stays level: `max(cavity, p.y - LEVEL)`), but
-  with a scale too a world length has to be divided by it first
-  (`(p.y - LEVEL)/s`).
-- **The bound stays in the placement frame**, as on any transformed node
-  (§5): author it rotation-invariant, e.g. a sphere about the centre.
+## 3 · Shapes
 
-## 5 · Authored GLSL — the glsl`` tag
+A shape comes from one of three places:
 
-Any slot accepts authored GLSL: a `` glsl`...` `` fragment, a scene-local
-`.glsl` file imported `?raw`, or scene-level `glsl: [src]` blocks emitted
-verbatim before the objects (the home of helper functions). What each slot
-sees:
+```js
+lib.sphere({radius: 1.2})          // a GLSL file in glsl/shapes/
+shapes(source).tumbler()           // a GLSL file kept beside the scene (§4)
+variety('x^3 + y^3 + z^3 - 1')     // an equation (§10)
+```
 
-| slot | in scope | body is |
+Parameters are given by name. A misspelled one is refused, with the names the
+shape does take. How a shape file is written: [shape-library.md](shape-library.md).
+
+A plain library shape that has an exact ray intersection (a sphere, a box, a
+plane, the room) is intersected exactly and never marched. Any method below,
+or a `rotate` or `scale`, makes it a marched shape.
+
+### Methods
+
+Everything done to a shape is a method on it, and each returns a new shape:
+
+```js
+shape: lib.sphere({radius: 1.9})
+    .carve({erosion: 0.85, blend: bite})
+    .clip(lib.plane({normal: [0, 1, 0]}), {at: [0, 0.9, 0], blend: 0.05}),
+```
+
+| | method | what it does |
 |---|---|---|
-| `sdf:` (group) | `p`, `q`, region names as out params | statements assigning regions |
-| `bound:` | `p`, `q` | one expression |
-| `material:` (and a sheet's `front:` / `back:`) | `p`, `q`, `inout Vector n` | statements returning a `Material` — the basic form, see §6 |
-| field function | takes `vec3 q` | a complete function |
+| move the point | `.repeat({spacing, limit})` | a grid of copies, `limit` cells out from the middle each way |
+| | `.mirror('xz')` | reflect across coordinate planes: `'x'`, `'xz'`, `'xyz'`, ... |
+| | `.radial(n, {axis})` | `n` copies round an axis (`'y'` unless given) |
+| | `.placed({at, rotate, scale})` | move, turn and stretch a part inside a larger shape |
+| change the distance | `.round(r)` | push the surface out by `r`, rounding every edge |
+| | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
+| | `.carve({octaves, erosion, gain, blend, seed})` | erode with a noise made of spheres |
+| | `.accrete({...})` | the same noise grown on the surface. `gain` must stay below 1 |
+| | `.displace(field, amp)` | add `amp` times a height field (§8) |
+| | `.modify(expr, {grow})` | a change you write yourself (below) |
+| two shapes | `.clip(other, {at, blend})` | keep the part inside `other` |
+| | `.subtract(other, {at, blend})` | remove the part inside `other` |
+| | `.union(other, {blend})` | both as one, optionally blended together |
 
-`q`'s frame depends on the slot (it matters only on a transformed node):
-a **material** body reads the object's own local frame (`toLocal_<name>(p)`
-when transformed, so a texture rides the rotation/scale), while a **bound**
-reads the placement frame (`p - <at>`, a world-space enclosing volume — author
-it rotation-invariant, as the transform scene does). On a plain or displaced
-node the two coincide.
+`other` is any shape, with methods of its own if you like: a grid of holes is
+`box.subtract(lib.sphere({radius: 0.2}).repeat({spacing: 0.5, limit: [1, 1, 1]}))`.
+`at` places it relative to the shape being cut. A plane's distance is
+negative behind its normal, so clipping to `lib.plane({normal: [0, 1, 0]})`
+keeps what is below it.
 
-Interpolation `${...}` accepts knobs, fields, numbers, `[x,y,z]` vectors,
-and nested fragments. It is **required for fields**
-(that's how the emitter learns the dependency) and optional for knobs (they
-are global uniforms). To keep folded constants readable in the output, name
-them — `${{latticeHalf}}` (JS shorthand) emits `/*latticeHalf*/vec3(...)`:
+### The order is the order things happen
+
+```js
+lib.box({...}).carve({...}).radial(7)     // carve one box, then repeat it: seven identical boxes
+lib.box({...}).radial(7).carve({...})     // repeat the box, then carve the whole ring
+```
+
+Both are allowed and they are different pictures. The same holds for a cut:
+`.repeat(...).clip(sphere)` trims the whole grid to a ball, and
+`.clip(sphere).repeat(...)` repeats one trimmed piece.
+
+One order is refused. After `.displace()` the distance is only an
+underestimate, so `.round()`, `.shell()`, `.carve()`, `.accrete()` and
+`.modify()` may not follow it: do those first. `.clip()`, `.subtract()`,
+`.union()` and another `.displace()` may follow.
+
+### Things worth knowing about particular methods
+
+**`.repeat()`** folds space into one cell, so a grid costs one evaluation
+however many copies it has, and all the copies are one region with one
+material. Keep the shape centred and inside its cell (a sphere is always
+safe). A shape that pokes out of its cell makes the distance too large near
+the cell walls, and rays step through.
+
+**`.carve()` against `.displace()`.** Displacing adds a height field to the
+distance. The sum is not a distance any more, so every march step is divided
+down by how steep the field can be, and the bound is pushed out by how tall it
+is. That is affordable only for gentle bumps. Carving removes a noise that is
+itself built from distances, and the smooth maximum of distances is still one.
+So carved detail costs nothing extra to march, and because carving only
+removes, the uncarved shape is already a correct bound. `gain` is the dial: at
+0.5 or below nothing is paid; above it the operator divides by the steepest
+octave.
+
+**`.shell()`** thinner than the tracer can resolve shows as holes. The limit
+is about six thousandths at the default marching numbers (§11).
+
+**`.modify(expr, {grow})`** is for a change no method has yet. `expr` is one
+`` glsl`...` `` expression giving the new distance from `d` (the distance so
+far) and `q` (the point):
+
+```js
+lib.sphere({radius: 1.0}).modify(glsl`smax(d, 0.45 - length(q.xz), ${bite})`)   // a smooth borehole
+lib.gem({size: 1.3}).modify(glsl`min(d, abs(d - ${gap}) - 0.04)`, {grow: 0.64}) // a skin floating off it
+```
+
+You promise two things, and nothing can check either:
+
+1. The expression never gives more than the true distance to the surface it
+   describes. Smooth minimum and maximum of distances, offsets, and the
+   library's `op...` functions qualify. `d + noise(q)` does not: that is
+   displacement, and `.displace()` pays for it.
+2. `grow` is how far the surface can move outward. Left out, the surface
+   stays inside the shape. A wrong `grow` shows only as rays stepping through.
+
+Anything longer than a line belongs in `glsl/shapes/ops/` as a function the
+expression calls.
+
+---
+
+## 4 · A shape with several regions
+
+A glass and the drink in it are two regions from one evaluation. Such a shape
+is one GLSL function with an `out float` for each region, and its object takes
+`materials:`, one for each:
+
+```js
+object('cocktail', {
+    at:    [-1.0, 0.1, -1.2],
+    shape: lib.filledCocktailGlass({radius: 1.0, height: 1.0, thickness: 0.1, base: 0.3, level: 1/3}),
+    materials: {
+        glass:  glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
+        liquid: glass({absorb: drinkColour, ior: 1.2}),
+    },
+}),
+```
+
+The regions are named `<object>_<region>` (`cocktail_glass`). Their order in
+the function is their order in the scene, inner to outer, so the first owns a
+wall they share. Such a shape takes no methods, since there is no one distance
+to change; it is placed by its object, with `rotate` and `scale` if wanted.
+
+### A shape of your own, beside the scene
+
+A one-off shape is a `.glsl` file in the scene's `src/` folder, imported as
+text. It is written exactly as a library shape is:
+
+```glsl
+// src/tumbler.glsl
+void tumblerDistance(vec3 p, out float cup, out float drink){
+    float outer  = cylinderDistance(p, 1.1, 1.3, 0.08);
+    float cavity = cylinderDistance(p - vec3(0.0, 0.3, 0.0), 0.95, 1.15, 0.05);
+    cup   = max(outer, -cavity);
+    drink = max(cavity, p.y - 0.5);
+}
+
+float tumblerBound(vec3 p){ return cylinderSlab(p, 1.25, 1.45); }
+```
+
+```js
+import tumblerSource from './tumbler.glsl?raw';
+const {tumbler} = shapes(tumblerSource);
+...
+object('tumbler', {shape: tumbler(), materials: {cup: ..., drink: ...}}),
+```
+
+The file may call anything in the library. The library files it needs are
+found from the names it uses. It may take parameters like any shape, so one
+file can serve several objects.
+
+---
+
+## 5 · GLSL inside a scene file
+
+Whole functions live in `.glsl` files. What is written inside `scene.js` is
+short: an expression for a material's value, a bound, a field, a few helper
+functions.
+
+| where | what it is | what it may read |
+|---|---|---|
+| a material's value | one expression | `q`, the shape's data (§6) |
+| `material:` as a whole | statements that return a `Material` (§6) | `p`, `q`, `n`, the shape's data |
+| `bound:` | one expression | `q` |
+| `.modify(expr)` | one expression | `d`, `q` |
+| `field(...)` | a whole function of `vec3 q` | |
+| the scene's `glsl: [...]` | whole functions, written out ahead of the objects | |
+
+`q` is the point in the object's own coordinates. In a material that means
+turned and stretched with the object, so a pattern rides it. In a `bound:` it
+is the point seen from the object's position only, not turned: write a bound
+that holds whichever way the object is turned, such as a sphere about its
+centre. `p` is the world point.
+
+`${...}` puts a JS value into the text: a number, an array, a knob, a field,
+or another `` glsl`...` `` piece. A knob may also be written by its bare name,
+since it is a uniform. To keep a computed constant readable in the generated
+code, give it its name: `${{latticeHalf}}` writes `/*latticeHalf*/vec3(...)`.
 
 ```js
 const latticeHalf = limit.map(l => spacing*l + beadRadius);
-bound: glsl`bBox(q, ${{latticeHalf}})`,
+bound: glsl`boxDistance(q, ${{latticeHalf}})`,
 ```
 
-And the no-magic rule again, since this is where it bites: share values as
-plain JS bindings and interpolate them; never write `BEADS_SPACING` in
-authored code just because the emitter happens to generate that const.
+---
 
-## 6 · Materials and knobs
+## 6 · Materials
 
-A material is not code — it is a point in the parameter space of the ONE
-model (the `Surface`/`Medium` structs in `interact/material.glsl`). So a
-material is a **value bundle**, and *everything named is a preset*: one flat
-space imported from `js/presets/`, from the archetypes (the model's canonical
-menu) down through their specializations. Named arguments are the model's REAL
-field names — no renames — so a scene and its emitted chunk speak one
-vocabulary:
+There is one material model: a `Surface` and the `Medium` inside it
+(`glsl/tracer/interact/material.glsl`; the physics is in
+[material-system.md](material-system.md)). A material is a set of values for
+its fields, and the field names in a scene are the model's own:
 
 ```js
-material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5})   //transmit defaults to 1 (clear)
+material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5})
 material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, mfp: waxDensity, blur: waxBlur})
-material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})     //specular is the F0
-material: gold({roughness: 0.3})                                          //a look: a preset over metal
-material: withSurface(gold({roughness: 0.3}), {gloss: 0.9})                            //modifiers merge fields into a base
+material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})
+material: gold({roughness: 0.3})
 ```
 
-The one primitive is `material({surf: {...}, interior: {...}})` — the escape
-hatch for raw struct fields, the way authored `glsl\`\`` is the escape hatch for
-sdfs. It lives in `js/scenegen/`; every named material is a preset over it.
+Every named material is a function in `js/presets/materials.js`. Eight take
+the model's fields directly (`matte`, `gloss`, `metal`, `plastic`, `glass`,
+`subsurface`, `light`, `glow`); the rest fix most fields to chosen values.
+Underneath them all is `material({surf: {...}, interior: {...}})`, which sets
+any field.
 
-The emitter builds each object's material function from the bundle —
-`defaultMaterial()` plus assignments — and **each value is emitted exactly
-once**: Medium fields land in `medium_<name>`, and `material_<name>` composes
-it (`m.interior = medium_<name>(p)`). No duplication to keep in sync.
+A material is changed by a method, which returns a new one:
 
-KIND is derived structurally from *which fields the bundle sets* (never from
-values, so a knob stays live): setting `mfp` → subsurface; `transmit` plus any
-interior field → volume; otherwise surface. Kind does two jobs silently —
-`medium_` carries a real interior only for volume/subsurface, and any
-subsurface material derives `SCENE_SUBSURFACE` (compiling the medium walk in).
+```js
+gold({roughness: 0.3}).withSurface({gloss: 0.9})
+subsurface({...}).withSurface({roughness: 0.45}).named('wax')
+glass({...}).withInterior({mfp: 0.3})
+```
 
-**A value need not be a constant.** It may be a GLSL expression of the
-object's local point `q`, sampled fresh at every hit — that is all a *material
-field* is ([material-fields.md](material-fields.md)):
+`.named()` sets the comment beside the material in the generated GLSL.
+
+**A value need not be a constant.** It may be an expression of `q`, worked
+out afresh at every hit ([material-fields.md](material-fields.md)):
 
 ```js
 material: gloss({
@@ -301,30 +336,27 @@ material: gloss({
 ```
 
 An expression may call the noise and pattern functions in
-`math/noise.glsl` (`fbm`, `veins`, `patches`, ...), a `field()` or a
-function from the scene's `glsl:` block when the computation wants a name, and
-the shape's own data (`faceData`, `cellData`, ... — supplied to any value that
-names it, [shape-data.md](shape-data.md)).
+`glsl/tracer/math/noise.glsl`, a `field()`, a function from the scene's
+`glsl:` list, and whatever the shape says about the point (`faceData`,
+`cellData`, ...: [shape-data.md](shape-data.md)).
 
-When different parts of the surface are different MATERIALS, `choose` picks one
-by a condition; it is emitted as a plain `if` chain of ordinary bundle bodies:
+**`choose`** picks between materials by a condition. The first condition that
+holds wins, and the last argument is the material when none does:
 
 ```js
 material: choose(
     [glsl`cellData.x > 1.0 - ${lampChance}`, light({emit: glsl`...`})],
     [glsl`cellData.x < ${metalChance}`,      metal({specular: glsl`...`, roughness: barRough})],
-    gloss({diffuse: glsl`barPaint(cellData)`, gloss: 0.06, roughness: barRough}),   //none of the above
+    gloss({diffuse: glsl`barPaint(cellData)`, gloss: 0.06, roughness: barRough}),
 ),
 ```
 
-`mixMaterial(a, b, t)` is the random version (material `b` with probability
-`t`), and `js/presets/materialFields.js` is a library of looks built this way:
-marble, wood, rust over any metal, dust on anything
-(`scenes/materialFields` shows them all).
+`.withSurface()` on a `choose` changes every branch. `mixMaterial(a, b, t)`
+is the random version: material `b` with probability `t`. Looks built this
+way (marble, rust over any metal, dust on anything) are in
+`js/presets/materialFields.js`.
 
-**The basic form underneath all of this is the material function itself.**
-Every object ends up with one GLSL function, `material_<name>`, that returns a
-`Material`, and you may always write its body by hand:
+**A material may be written out by hand**, as the body of its GLSL function:
 
 ```js
 material: glsl`
@@ -335,51 +367,52 @@ material: glsl`
 `,
 ```
 
-The generator names it, places it, and supplies `q` and any shape data the
-body reads. A bundle is that same body written for you, one assignment per
-value; `choose` is that same body with an `if` chain. Reach for the hand-written
-form when a material is easier to say as code than as values. Its interior is
-whatever the body sets on `m.interior`; there is nothing to write twice.
+A material made of values is this same body, written for you. The generator
+cannot read a hand-written one, which has three consequences:
 
-The generator cannot read hand-written code, which has three consequences:
+- It cannot tell whether the inside scatters, so it assumes it might, and the
+  walk through a scattering interior is compiled into the scene. Nothing runs
+  unless a ray enters one.
+- A sphere that emits is not offered to light aiming, so it converges more
+  slowly. Use `light({...})` for a sphere light.
+- An index of refraction that varies from point to point bends light only
+  when it is the `ior` of a material made of values
+  ([curved-light-scenegen.md](curved-light-scenegen.md)). Written by hand it
+  is read once at the surface and the object is ordinary glass.
 
-- **Scattering just works.** Because it cannot tell whether the interior
-  scatters, it assumes it might, and compiles the subsurface walk into any scene
-  that has a hand-written body. Nothing runs unless a ray enters a scattering
-  interior.
-- **A light is not aimed at.** A hand-written emissive sphere renders correctly
-  but is not offered to the light-aiming code, so it converges more slowly. Use
-  the `light` bundle for a sphere light.
-- **Curved light needs a bundle.** An index that varies with position bends
-  light only when it is a bundle's `ior`, given as an expression
-  ([curved-light-scenegen.md](curved-light-scenegen.md)). Written by hand it is
-  read once at the surface, and the object is ordinary glass.
+---
 
-**Knobs** are live GUI controls, declared at their point of use and usable
+## 7 · Knobs
+
+A knob is a control in the panel, declared where it is used and written
 wherever a number goes:
 
 ```js
 const rockAmp = knob('rockAmp', {label: 'Displacement', min: 0, max: 0.6, step: 0.005, value: 0.28});
 ```
 
-A knob is declared in scene.js and nowhere else: its name, label, range, and
-`value`, which is the value it STARTS at. Its saved value lives in settings.js
-as `values: {rockAmp: 0.31, ...}`, and settings.js never repeats a declaration.
+Its options are `type` (`'float'` unless given; also `'int'`, `'bool'`,
+`'color'`, `'vec2'`), `label`, `min`, `max`, `step`, `value` and `group`.
+`value` is where it starts.
 
-Save to Scene writes a SNAPSHOT: the current value of every knob, moved or
-not. So once a scene has been saved, the starting values in scene.js are no
-longer what renders — settings.js is. A starting value is used only when
-settings.js has no entry for that knob: a knob added since the last save, or a
-scene that has never been saved. A saved value left behind by a renamed or
-removed knob is ignored with a console warning, and the next save drops it.
-Names are global uniforms: unique per scene, collisions are a loud error.
+A knob is declared in `scene.js` and nowhere else. The value saved from the
+panel is in `settings.js`, as `values: {rockAmp: 0.31, ...}`. Save to Scene
+writes every knob's current value, moved or not. So once a scene has been
+saved, `settings.js` is what renders, and the starting value in `scene.js` is
+used only for a knob with no saved value: one added since the last save.
 
-## 7 · Fields and displacement
+A saved value left behind by a renamed knob, or of the wrong kind for its
+knob, is ignored with a warning in the console, and the next save drops it.
 
-A field is one named function driving several things at once — the rock's
-height field displaces the sdf AND colours the surface, and the two cannot
-drift because they are the same function. One kind exists: a function you
-wrote, plus the facts the emitter cannot derive from code:
+A knob is a uniform, so its name is global in the shader: one name, one knob.
+
+---
+
+## 8 · Fields and displacement
+
+A field is one named GLSL function of a point, so that one function can drive
+several things. The rock's height displaces its surface and colours it, and
+the two cannot drift apart because they are the same function:
 
 ```js
 const rockHeight = field(glsl`
@@ -387,127 +420,182 @@ const rockHeight = field(glsl`
         return fbm2(${rockFreq}*q) - 0.5;
     }
 `, {gradBound: glsl`2.01*${rockFreq}`, range: [-0.5, 0.5]});
+
+shape: lib.sphere({radius: 2.0}).displace(rockHeight, rockAmp),
 ```
 
-`gradBound` and `range` are required only to displace; from them the emitter
-derives the Lipschitz divisor `1 + amp*(gradBound)` and the bound inflation
-`maxAbs(range)*amp` — the two numbers an author forgets, and forgetting is
-not "a bit slow", it lets the marcher miss the surface. The standard cases
-are presets with the declarations pre-filled (the noise gradient constants
-live THERE, not in the core):
+A field is written into GLSL as `${rockHeight}(q)`.
+
+`gradBound` (how steep it can be) and `range` (its lowest and highest value)
+are needed only to displace with it. From them come the two numbers an author
+forgets: the divisor `1 + amp*gradBound` on the distance, and the push
+`amp*(the larger end of range)` on the bound. Forgetting either is not "a bit
+slow": rays miss the surface. They cannot be read off the function's code, so
+they are declared. The usual cases are presets with them filled in:
 
 ```js
-const rockHeight = fbm2Height('rockHeight', rockFreq);    //|grad fbm2(f q)| <= 2.01 f
+const rockHeight = fbm2Height('rockHeight', rockFreq);    // |grad fbm2(f q)| <= 2.01 f
 ```
 
-## 8 · Bounds
+---
 
-Bounds are the marcher's acceleration structure (they exist only in
-`sdf_Scene`; `sdfAll` stays exact so the classifier can recognise surfaces).
-Derived where principled, authored otherwise:
+## 9 · Bounds
 
-- a library shape's `<stem>Bound` is used automatically — and a domain fold
-  (`repLim`/`mirror`/`radial`) folds it along: `<stem>Bound(opRepLim(...))`
-- a displaced shape's bound is the base pushed out by `maxAbs(range)*amp`;
-  a carved/subtracted one keeps the uncarved base; a shelled or rounded one
-  inflates it; a **clipped** one is *replaced by the cutter* — which is how a
-  lattice or a limit set gains a bound it could not otherwise have
-  (full table: [shape-modifiers.md](shape-modifiers.md) §5)
-- everything else (a bare `repLim` of a `Bound`-less shape, transformed
-  bodies, custom groups) takes an authored `bound:` expression — which also
-  *overrides* any derivation
+A bound is something cheap that is never larger than the true distance. The
+marcher asks it first and only evaluates the shape when the ray is near. It
+matters for expensive shapes; a plain sphere needs none.
 
-Cheap exact shapes (a plain sphere) need no bound: their sdf already is one.
+Bounds are worked out for you:
 
-## 9 · Sheets, nesting, sky
+- a library shape's own `<name>Bound` is used, at the moved point after
+  `.repeat()`, `.mirror()`, `.radial()` or `.placed()`
+- `.carve()` and `.subtract()` keep the bound of the shape they cut
+- `.round()`, `.shell()`, `.accrete()` and `.displace()` push it out by as far
+  as the surface can move
+- `.clip()` keeps the tighter of the shape's bound and the cutter's. This is
+  how a grid, a fractal or a variety, which has no bound of its own, gets one
+- `.union()` takes the nearer of the two
+- an object's `rotate` and `scale` are applied to its bound too
 
-**Sheets** are two-sided surfaces with no interior — both sides open onto
-whatever contains them (index-matched, no refraction), contributing only two
-Surfaces:
+A `bound:` written on the object replaces all of that (§5 says what its `q`
+is). An object that is intersected exactly is never marched, so it takes no
+bound.
+
+---
+
+## 10 · Varieties
+
+A variety is the surface where a polynomial is zero
+([varieties.md](varieties.md)):
+
+```js
+variety(varieties.kummer, {scale: kummerScale, view: 'affine'})     // from glsl/shapes/varieties/
+variety(formulas(source).tangle, {scale: tangleScale, params: {c}})  // from a file beside the scene
+variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})                // written in place
+```
+
+As an `object` it is the solid where the polynomial is negative. As a `sheet`
+it is the surface itself. With `.shell({inward, outward})` it is a skin of
+that thickness. It goes on forever, so it must be clipped to something, or
+its object given a `bound:`:
+
+```js
+sheet('barth', {
+    shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'})
+        .clip(lib.sphere({radius: 1.9}), {blend: 0.06}),
+    front: ..., back: ...,
+})
+```
+
+---
+
+## 11 · Sheets, nesting, fog, sky, marching
+
+**A sheet** is a surface with two faces and no inside. Light crosses it
+without bending, and what is on either side is whatever the sheet sits in:
 
 ```js
 sheet('bubble', {
     at:    [1.6, 1.3, -1.2],
     shape: lib.sphere({radius: 1.3}),
-    front: gloss({diffuse: frontTint, gloss: sheetGloss, roughness: 0.2}),     //front = gradient side
+    front: gloss({diffuse: frontTint, gloss: sheetGloss, roughness: 0.2}),     // the outside
     back:  gloss({diffuse: backTint,  gloss: sheetGloss, roughness: 0.2}),
 })
 ```
 
-`front:` and `back:` each take a material, written exactly as an object's
-`material:` is (§6): a bundle, a `choose()`, or a hand-written body. The one
-rule of their own: a sheet has no interior, so a face is a surface material —
-a bundle that sets interior fields is refused. (A hand-written body cannot
-be read, so an interior it sets is not refused; it is simply never used.)
+`front` is the side the distance is positive on. Each face is a material,
+written as an object's is. A sheet has no inside, so a face sets only the
+surface: one that sets the inside (`ior`, `absorb`, `mfp`, ...) is refused.
+Any shape will do: a clipped sheet stops at the cut
+with no cap over it, and a shelled one is two sheets, the inner and outer
+face of the skin.
 
-**Nesting is declared, never inferred.** A region inside another region's
-solid says so, and must be declared first (inner-to-outer):
+**Nesting is said, not worked out.** An object inside another's solid says
+so, and is listed first:
 
 ```js
-object('core',  {nestedIn: 'shell', ...}),      //yields the exclusion term in inside_shell
+object('core',  {nestedIn: 'shell', ...}),
 object('shell', {...}),
 ```
 
-This matters only in scattering scenes, where it feeds the emitted
-`inside_`/`insideOf` the medium walk queries.
+It matters where light scatters inside the outer one, or a ray marches
+through it: the outer object's inside is then everything within its surface
+that is not the inner object.
 
-**Sky** is scene identity, declared in the description:
-
-```js
-sky: {type: 'image', src: '/assets/office.jpg'}     //or {type:'solid'|'gradient', ...}
-```
-
-**Marching** is scene identity too, for the rare scene that needs it:
+**Fog** is a medium for the open air:
 
 ```js
-march: {epsilon: 0.00005, maxDist: 20, maxSteps: 2000}   //all optional
+ambient: fog({mfp: fogMfp, blur: 0.7}),
 ```
 
-Almost nothing should set this — the defaults (0.001, 100, 2000) are right for
-solid geometry. It exists for FRACTALS: at the default epsilon the marcher stops
-on a limit set's thin haze and reads it as a solid wall, and a finer one lets it
-see through into the detail. `maxDist` doubles as a ray-length cutoff, fading an
-infinite landscape into sky.
+**The sky** belongs to the scene:
 
-**`AT_THRESH` is derived from these, never set.** Its contract is that it must
-contain every point the marcher can land on, or `setData` silently sets nothing
-and the bounce reuses stale material — so a scene that made epsilon coarser
-against a frozen band would get a silent, intermittent wrong-material bug. The
-derivation (`1.2*epsilon*(2 + MARCH_CONE*maxDist)`) reproduces the old
-hand-tuned 0.003 exactly at the defaults.
+```js
+sky: {type: 'image', src: '/assets/office.jpg'}     // or {type: 'gradient', top, bottom}, {type: 'solid', color}
+```
 
-## 10 · Presets
+**Marching numbers**, for the rare scene that needs them:
 
-A preset is plain JS returning nodes or fields — ordinary schema use, written
-once, imported everywhere. `room()` (the six-wall box with its knobs;
-per-scene overrides via `knobs: {roomLight: {max: 3}}`), `sphereLight()`, the
-field presets, and the named Kleinian boxes (`kleinianStandardBox`,
-`kleinianSeahorse` — a shape's classic parameter bundles, `fractals.js`) live
-in `js/presets/` (one file per domain, own index) —
-**content, outside the generator**: presets import from scenegen's public
-surface, never the reverse. When a pattern repeats across ports, make it a
-preset — never new core machinery. Named *materials* are ordinary presets
-too — the archetypes (`matte`…`glow`) and their specializations alike, one
-flat space in `js/presets/materials.js` over the `material()` primitive, and
-the looks that vary over a surface in `js/presets/materialFields.js` (see
-§6, §11).
+```js
+march: {epsilon: 0.00005, maxDist: 20, maxSteps: 2000}   // each optional
+```
 
-## 11 · When you write new GLSL
+Almost nothing should set these. The defaults (0.001, 100, 2000) are right for
+solid shapes. They exist for fractals: at the default epsilon the marcher
+stops on the thin haze around a limit set and reads it as a wall, and a finer
+one lets it through to the detail. `maxDist` is also the length at which a
+ray gives up, which fades an endless landscape into sky.
 
-The extension contract — what each kind of addition requires:
+The tracer's `AT_THRESH` is worked out from these and never set. It must
+contain every point the marcher can stop at, or a hit finds no object and the
+bounce reuses the last material. The formula
+(`1.2*epsilon*(2 + MARCH_CONE*maxDist)`) gives the old hand-tuned 0.003 at
+the defaults ([marching.md](marching.md)).
 
-| you add | write | and that's it? |
+---
+
+## 12 · Presets
+
+A preset is a plain JS function that returns entries, shapes, fields or
+materials, written once and imported anywhere. They are in `js/presets/`, one
+file per subject:
+
+- `room()` (the six-walled box and its knobs; change one with
+  `knobs: {roomLight: {max: 3}}`), `sphereLight()`, `fog()`
+- the named materials, and the looks that vary over a surface
+- `fbmHeight`, `fbm2Height`: height fields with their steepness filled in
+- the named Kleinian boxes and the six regular 4-polytopes
+
+A preset uses only what a scene file can use. When a pattern turns up in
+several scenes it becomes a preset. If one cannot be written that way, the
+vocabulary is missing something, and that is a question about the vocabulary.
+
+---
+
+## 13 · Mistakes
+
+A mistake in a scene file is refused with a message that says where it is,
+what is wrong and what to write. It shows in the error box on the page. What
+is caught: a key or option that does not exist (a misspelling), something
+required left out, a value of the wrong kind, two things with one name, a
+method in an order that cannot work, a shape with several regions given the
+wrong materials, a variety left unbounded.
+
+What is not caught is anything inside your GLSL. That goes to the GLSL
+compiler, whose error shows in the same box.
+
+---
+
+## 14 · When you write new GLSL
+
+| you add | you write | anything else? |
 |---|---|---|
-| a shape | `glsl/shapes/<stem>.glsl` per the §3 convention | yes — `lib.<stem>` appears |
-| a shared helper file | a `glsl/shapes/` file topped with `//@noshape` | yes — reference it with `uses: [lib.<stem>]`; calling it as a shape is an error |
-| a named material (terracotta, honey, …) or a new archetype | nothing in GLSL — it's *values* | a function returning a bundle in `js/presets/materials.js` — over an archetype (`gloss`, `glass`, …), or over `material()` for a new archetype |
-| a new material *capability* (a field the model lacks) | the field on the `Surface`/`Medium` struct in `material.glsl` + its handling in the tracer | nothing in scenegen — `SURF_FIELDS`/`MEDIUM_FIELDS` are parsed from the struct, so `material({...})` accepts the new field automatically; add an archetype preset if it deserves a name. Genuine model surgery, rare by design |
-| a look that varies over the surface (rust, marble, …) | nothing in GLSL, unless it needs a new pattern function (next row) | a preset in `js/presets/materialFields.js`: a bundle whose values are expressions of `q`, or a `choose`/`mixMaterial` between bundles |
-| a noise / pattern / field function | the function in `math/noise.glsl` (derive its gradient bound in a comment there, if it will displace) | to DISPLACE with it, a field preset in `js/presets/fields.js` declaring `{gradBound, range}` — the bound is human math, it cannot be parsed. To read it in a material value, nothing |
-| an operator (`op...`) | `glsl/shapes/ops/` (vocabulary, always compiled) | yes — authored bodies see it; to make it a first-class `shape:` modifier, see the next row |
-| a shape modifier | the `op...` as above, its bound effect (and divisor, if distorting) derived in its comment | a short combinator in `js/scenegen/combinators.js` + an `index.js` export — the derivations are human math, *declared* there, never parsed. Recipe: `shape-modifiers.md` §11 |
-| a one-off modifier experiment | nothing — `modifier(base, {expr: glsl\`…\`, bound})` right in the scene | yes, but the declared bound is your promise (`authored-modifiers.md`); promote it per the row above when it earns a name |
-| a repeated scene pattern | a preset in `js/presets/` | yes — plain JS over the public schema |
-
-If an addition seems to need new machinery in `js/scenegen/`, stop and treat
-it as a schema-design question first.
+| a shape | a function `<name>Distance(vec3 p, ...)` in a file under `glsl/shapes/` ([shape-library.md](shape-library.md)) | no: `lib.<name>` exists |
+| a shape for one scene | the same, in the scene's `src/` folder | `shapes(source)` in the scene (§4) |
+| a formula for a variety | a plain float function in `glsl/shapes/varieties/`, or beside the scene | no ([varieties.md](varieties.md)) |
+| a named material, or a look that varies | nothing in GLSL: it is values | a function in `js/presets/materials.js` or `materialFields.js` |
+| a new field of the material model | the field in the `Surface` or `Medium` struct, and what the tracer does with it | nothing in the generator: the fields are read from the structs |
+| a noise or pattern function | the function in `glsl/tracer/math/noise.glsl` | to displace with it, a preset in `js/presets/fields.js` giving `{gradBound, range}` |
+| an operator | a function in `glsl/shapes/ops/` | no: `.modify()` and shape files can call it |
+| a method on shapes | the operator, as above, with its effect on the bound worked out in its comment | a few lines in the `Shape` class of `js/scenegen/shapes.js` ([generator.md](generator.md) §4.5) |
+| a pattern several scenes share | a preset in `js/presets/` | no |

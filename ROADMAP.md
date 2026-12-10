@@ -8,16 +8,18 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 
 - **Raw-WebGL2 harness.** three.js fully removed; renderer in `js/ComputeShader.js`,
   math vendored into `js/math/`. (`docs/webgl-migration.md`)
-- **Scene generator.** Scenes are declarative `src/scene.js` descriptions; the GLSL
-  scene chunk is emitted by `js/scenegen/`, all 49 scenes generated, hand-written
-  scene GLSL deleted. Byte-exact goldens in `render-tests/goldens/` gate the emitter
-  (`node scripts/gen.mjs --goldens`). (`docs/scene-authoring.md`, `docs/generator.md`)
+- **Scene generator.** Scenes are `src/scene.js` descriptions; their GLSL is written
+  by `js/scenegen/`, for all 49 scenes. Rebuilt in December 2026 to well under half its
+  size: a shape and a material each write their own GLSL, everything done to a shape
+  is a method on it, bounds are derived for turned and scaled objects, and two shapes
+  can be blended into one. (`docs/scene-authoring.md`, `docs/generator.md`; the record
+  of the rebuild is `docs/history/scene-system-plan.md`)
 - **Shape library.** `glsl/objects/` deleted; `glsl/shapes/` is a two-layer library —
   always-compiled vocabulary + on-demand catalogue (63 entries), per-scene `march:`
   constants with derived `AT_THRESH`. (`docs/shape-library.md`)
-- **Modifier chains.** Stacking wrappers `mirror/radial/repLim/round/shell/clip/
-  subtract/carve/accrete/displace` + the authored `modifier()` escape hatch.
-  (`docs/shape-modifiers.md` §10.5 as-built, `docs/authored-modifiers.md`)
+- **Methods on shapes.** `.repeat/.mirror/.radial/.placed`, `.round/.shell/.carve/
+  .accrete/.displace`, `.clip/.subtract/.union`, and `.modify()` for a change written
+  in the scene. The order written is the order they happen. (`docs/generator.md` §4)
 - **Materials defined only in JS.** GLSL holds the model (`Surface` + `Medium`
   structs, `interact/material.glsl`) and the math (noise and patterns,
   `math/noise.glsl`); every material is a JS bundle, emitted as `defaultMaterial()` +
@@ -26,7 +28,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   looks in `js/presets/materialFields.js` (`scenes/materialFields` shows them). The
   GLSL constructors, `presets.glsl`, thin film and the coat lobe were removed in
   December 2026. (`docs/material-system.md`, `docs/material-fields.md`,
-  `docs/generator.md` §5)
+  `docs/generator.md` §6)
 - **Comments and notes.** The comments in `glsl/tracer/` and in the JS harness say what
   the code does; the bug history and reasoning behind particular lines is in
   `docs/tracer-notes.md` and `docs/harness-notes.md`.
@@ -41,8 +43,9 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   (`docs/gui-design.md`)
 - **Debug suite.** 9 debug lenses (`uDebugMode`), bound shells, focus peaking,
   step-count heatmap. (`docs/debug-suite.md`)
-- **Equation transpiler.** Parse/verify/emit for variety formulas, gated behind
-  `gen.mjs --equations`, byte-exact fixtures. (`docs/equation-transpiler.md`)
+- **Varieties.** A shape from an equation: formulas are plain float GLSL, translated
+  into code that gives value and gradient together, and every translation is run
+  against its original by `gen.mjs --equations`. (`docs/varieties.md`)
 
 ## To do
 
@@ -93,11 +96,6 @@ this list when something is set aside; take an entry out when it is finished.
     is tuned for one size of object. For a scattering look the colour seen
     also depends on `mfp`, not on `absorb` alone.
   - *The looks do not check their arguments;* the archetypes do.
-- **The generator** (`js/scenegen/`). It works and its output reads well, but
-  the code itself is dense and over-explained. Set aside for a pass of its own.
-- **Bounds on rotated and scaled objects.** They must be written by hand, in
-  the unrotated frame (a July 2026 decision, `docs/generator.md`). A bound in
-  the object's own frame would let a tilted object keep its fitted bound.
 - **The name `choose()`**, a placeholder for picking a material by a condition.
 - **Thin lens as the default camera.** Intended (`docs/camera-plan.md` §6);
   Sphere Focus is the default for now.
@@ -113,10 +111,9 @@ this list when something is set aside; take an entry out when it is finished.
 - **SSS re-tune.** The July 2026 subsurface direction-normalization fix legitimately
   changed the look of ~21 `subSurface` scenes; `meanFreePath` wants a per-scene by-eye
   re-tune (then rebake the render-diff references).
-- **Variety builder, remaining phases.** Per `docs/variety-builder.md`: migrate the
-  legacy variety bucket (~14 scenes), the float-source catalogue end state,
-  `--catalogue` listing varieties, integrate the equation transpiler into the
-  `variety()` base, and the owner's by-eye pass on the pilot.
+- **Variety scenes.** The mechanism is built (`docs/varieties.md`). Still owed: the
+  variety scenes in `legacy/` (about 14) are not ported, and the five that exist have
+  not had the owner's by-eye pass.
 - **Deferred hero-wavelength sampling.** Fully designed in `docs/spectral-deferred.md`
   (draw λ lazily at the first dispersing refraction), not implemented — spectral rays
   still pay chroma variance on non-dispersing paths.
@@ -128,12 +125,12 @@ this list when something is set aside; take an entry out when it is finished.
 - **ComputeShader ABI shim.** `js/ComputeShader.js` keeps the three.js-era interface
   (`material.uniforms[name].value`, `gl_FragColor` rewriting); all callers are owned
   code, so it could be collapsed someday.
-- **Unwrapped ops.** `opRep` (infinite repeat), `opElongate`, `opTwist`,
-  `opRevolution`, `opExtrusion`, `opSmoothUnion`, `opSmoothIntersect` exist in
-  `glsl/shapes/ops/` with no scenegen wrapper — deliberate library surface, wrap on
-  demand. No per-cell ID comes out of `opRep/opRepLim`, so repeated copies are
-  necessarily identical; that plus a smooth-union between two catalogue shapes are
-  the known expressiveness gaps if they're ever wanted.
+- **Operators with no method.** `opRep` (endless repeat), `opElongate`, `opTwist`,
+  `opRevolution`, `opExtrusion`, `opSmoothIntersect` exist in `glsl/shapes/ops/` and
+  no method on a shape uses them: kept on purpose, to be given one when wanted
+  (`docs/generator.md` §4.5 says why twist is not simple). No number for the cell
+  comes out of `opRep/opRepLim`, so the copies of a `.repeat()` are necessarily
+  identical; that is the known gap if it is ever wanted.
 - **`pi` vs `PI`** both exist (lowercase used by vendored `sdf_gallery` files) —
   unify only if touching those files anyway.
 - **`CAMERA_OFFSET`** (`glsl/tracer/rays/camera.glsl`) is the camera's original
@@ -144,9 +141,10 @@ this list when something is set aside; take an entry out when it is finished.
 
 ## Gotchas worth re-reading
 
-- **Knob names are globals** in the assembled shader — avoid collisions with engine
-  symbols (`scatter`, `light`, `roughness`...). `checkReserved` throws at declaration
-  time for the known engine names.
+- **Knob names are globals** in the assembled shader, so a knob named like something
+  in the tracer (`scatter`, `light`, `roughness`...) collides with it. The generator
+  refuses GLSL's own words and the names it uses itself, but it does not know the
+  tracer's names: for those the GLSL compiler's error is what you get.
 - **render-test:** `vite-plugin-glsl` caches the inlined `tracer.glsl`, so editing an
   *included* `.glsl` without touching the parent serves a stale shader —
   `rm -rf node_modules/.vite` first. Kill stray dev servers (a squatter on :5173

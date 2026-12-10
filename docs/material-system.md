@@ -26,7 +26,7 @@ What a reader needs to know before the plan below:
 
   That file holds the structs, their defaults and `absorbFor`, and nothing else.
 - **Materials are defined only in JS**, as bundles of values for those fields,
-  and emitted as `defaultMaterial()` + assignments (generator.md §5). The GLSL
+  and emitted as `defaultMaterial()` + assignments (generator.md §6). The GLSL
   constructors (`makeMatte` … `makeLight`, `withCoat`), the GLSL named looks
   (`presets.glsl`) and the GLSL material fields that §7 and §9 mention were
   ported to JS presets and deleted. Named materials: `js/presets/materials.js`;

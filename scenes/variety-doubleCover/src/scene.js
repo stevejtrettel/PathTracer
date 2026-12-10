@@ -3,7 +3,7 @@
 //
 // Both objects come from the SAME catalogue reference — Kummer's quartic,
 // authored homogeneous in R⁴ (16 nodes, μ² = 1.5) — and differ only in
-// `view:` (docs/variety-builder.md §4: capability is the signature):
+// `view:` (docs/varieties.md §3: the formula's parameters decide its views):
 //
 //   chart   view 'affine' — the generated w = 1 patch: the quartic as it
 //           sits in ordinary space, its ends cut off by the clip ball

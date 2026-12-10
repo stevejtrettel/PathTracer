@@ -1,9 +1,7 @@
-> **Replaced, December 2026.** The translator this file describes
-> (`js/scenegen/equations.js`, about 1,100 lines, with loops, branches,
-> helper functions and its own verifier) was replaced by a small one of the
-> same name that reads straight-line formulas only. What it accepts and how
-> it is tested: `docs/scene-system-plan.md` §8 and step 6. The dual-number
-> arithmetic in §1 and §2 below is unchanged; the rest is history.
+> **A record, not a guide.** This is the July 2026 design of the equation translator. It was
+> replaced in December 2026 by a small one that reads straight-line formulas only:
+> [../varieties.md](../varieties.md). The dual-number arithmetic in §1 and §2 below is unchanged;
+> the rest is history.
 
 # The equation transpiler and the vec4 dual-number system
 

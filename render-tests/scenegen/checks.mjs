@@ -92,6 +92,16 @@ export default [
         /\.accrete\(\): gain must stay at or above 0 and below 1, not 1/),
     refuses('accrete with a gain knob that can reach 1', () => one(lib.sphere({radius: 1}).accrete({gain: knob('grow', {min: 0, max: 1, value: 0.5})})),
         /\.accrete\(\): gain must stay at or above 0 and below 1, so the knob 'grow' needs its min and max inside that/),
+    refuses('radial with a count that is not whole', () => one(lib.box({halfSize: [1, 1, 1]}).radial(2.5)),
+        /\.radial\(\): the number of copies is a whole number, 2 or more, not 2\.5/),
+    refuses('radial with a float knob', () => one(lib.box({halfSize: [1, 1, 1]}).radial(knob('folds', {min: 2, max: 9, value: 5}))),
+        /\.radial\(\): .* the knob 'folds' needs type: 'int' and a min of at least 2/),
+    refuses('modify given a statement', () => one(lib.sphere({radius: 1}).modify(glsl`d = d - 0.1;`)),
+        /\.modify\(\): needs one expression that gives the new distance/),
+    refuses('a bound on an object that is intersected exactly', () => scene({objects: [ball('a', {bound: glsl`length(q) - 2.0`})]}),
+        /'a': a bound: is only used when an object is marched/),
+    refuses('a sheet face with an inside', () => scene({objects: [sheet('s', {shape: lib.sphere({radius: 1}), front: clay(), back: glass({absorb: [0, 0, 0], ior: 1.5})})]}),
+        /sheet 's': back sets the inside of its material .* a sheet has no inside/),
     refuses('the stereo view of a formula in x, y, z', () => one(variety('x^2 + y^2 + z^2 - 1', {view: 'stereo'}).clip(ball2())),
         /the stereo view needs a formula in x, y, z, w/),
     refuses('a view that does not exist', () => one(variety(varieties.kummer, {view: 'afine'}).clip(ball2())),
@@ -166,6 +176,8 @@ export default [
     accepts('a nested object listed first', () => scene({objects: [ball('inner', {nestedIn: 'outer'}), ball('outer')]})),
     accepts('a knob named depth', () => one(lib.sphere({radius: knob('depth', {value: 1})}))),
     accepts('an object with no position', () => scene({objects: [object('a', {shape: lib.sphere({radius: 1}), material: clay()})]})),
+    accepts('radial with a whole-number knob', () => one(lib.box({halfSize: [1, 1, 1]}).radial(knob('folds', {type: 'int', min: 2, max: 9, value: 5})))),
+    accepts('modify with a comparison in it', () => one(lib.sphere({radius: 1}).modify(glsl`(q.y >= 0.0) ? d : max(d, 0.2 - length(q.xz))`))),
     accepts('accrete with a gain just below 1', () => one(lib.sphere({radius: 1}).accrete({gain: knob('grow', {min: 0, max: 0.95, value: 0.5})}))),
 
 
@@ -281,6 +293,12 @@ export default [
             shape: lib.room({halfSize: [1, 1, 1]}),
             material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})})]}),
         (g) => has(g, 'int faceData = roomFaceData(q, vec3(1.0));')),
+
+    //a part placed inside a shape still answers for itself, at its own point
+    writes('shape data after placed', () => scene({objects: [object('a', {
+            shape: lib.room({halfSize: [1, 1, 1]}).placed({at: [0, 1, 0]}),
+            material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})})]}),
+        (g) => has(g, 'int faceData = roomFaceData(q - vec3(0.0, 1.0, 0.0), vec3(1.0));')),
 
     //several regions: named from the object, filled by one call
     writes('a shape with several regions', () => scene({objects: [object('gin', {at: [0, 1, 0], shape: pint(), materials: {glass: clay(), liquid: clay()}})]}),

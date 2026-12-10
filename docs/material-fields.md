@@ -32,7 +32,7 @@ function, so it is sampled fresh at every hit:
 ```glsl
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
-    Material m = defaultMaterial();      //gloss
+    Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
     m.surf.roughness = 0.55;
     m.surf.gloss     = 0.03;
@@ -64,7 +64,7 @@ moved, rotated or scaled.
     something that takes the shape's data: `cubeGrid`'s `barPalette`)
 - **The shape's own data** (`faceData`, `cellData`, `orbitTrapData`, ...). A
   value or condition that names one gets it supplied, with the object's own
-  parameters baked in. See [shape-data.md](shape-data.md).
+  parameters filled in. See [shape-data.md](shape-data.md).
 
 A sub-expression used by several values is written out in each. It is evaluated
 once per hit, not once per march step, so the cost is small; give it a name
@@ -85,9 +85,14 @@ material: choose(
 
 Each condition is a GLSL bool expression; the first that holds picks its
 material. It is emitted as a plain `if` chain, each branch one ordinary block of
-assignments. A branch may itself be a `choose`, and may have an interior (glass,
-subsurface): the object's `medium_` function reads the interior off whichever
-material was chosen. A branch may not be a curved-light medium.
+assignments. A branch may itself be a `choose`, or a body written by hand,
+and may have an interior (glass, subsurface): the tracer reads an object's
+interior from this same function, so both follow the same conditions. A
+branch may not bend light: an `ior` that is an expression is refused there,
+since where light bends is decided for a whole region.
+
+`.withSurface({...})` and `.withInterior({...})` on a `choose` change every
+branch.
 
 ### Stochastic mixtures
 

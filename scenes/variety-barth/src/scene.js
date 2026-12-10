@@ -1,18 +1,18 @@
 //=====================================================================
 // VARIETY — the Barth sextic, confined to a ball in the room.
 //
-// The pilot of the variety builder (docs/variety-builder.md): an equation
-// as a first-class base, riding the modifier chain. The catalogue formula
-// is the homogeneous 4-ary (the hand 3-ary patch beside it is the
-// redundant rung — the generator derives the w = 1 patch itself, which is
-// what `view: 'affine'` draws: the classic 65-node icosahedral surface).
+// The first variety scene (docs/varieties.md): an equation as a shape,
+// taking the same methods as any other. The library's formula is the
+// homogeneous one in x, y, z, w; the generator makes the w = 1 patch from
+// it, which is what `view: 'affine'` draws: the classic 65-node icosahedral
+// surface.
 //
 // Drawn as a SHEET: the zero set itself, infinitely thin, front/back
 // materials on the s>0 / s<0 faces. The sdf stays SIGNED (classifier and
-// normals read it); abs() lives only in the emitted marched form. The clip
-// ball DONATES its bound — the whole acceleration story: the real sdf is
-// dual-number evaluations of a degree-6 polynomial, the bound is one
-// length().
+// normals read it); abs() lives only where the ray is marched. The clip
+// ball gives the variety its bound, which is the whole of what makes this
+// fast: the real sdf is a dual-number evaluation of a degree-6 polynomial,
+// and the bound is one length().
 //
 // (This scene replaced the last hand-written scene.glsl — git history has
 // it; it had been broken since the roomFace->roomFaceData migration.)

@@ -113,6 +113,10 @@ export class Shape{
     radial(n, options){
         const {axis} = take('.radial()', options, {axis: 'y'});
         if(n === undefined || typeof n === 'object' && !n.__knob) fail(`.radial(): needs how many copies first, e.g. .radial(7)`);
+        //the fold cuts the circle into n equal wedges, and they only meet up for a whole number
+        if(n.__knob ? (n.type !== 'int' || n.min < 2) : !(Number.isInteger(n) && n >= 2)){
+            fail(`.radial(): the number of copies is a whole number, 2 or more` + (n.__knob ? `, so the knob '${n.name}' needs type: 'int' and a min of at least 2` : `, not ${JSON.stringify(n)}`));
+        }
         if(!['x', 'y', 'z'].includes(axis)) fail(`.radial(): axis is 'x', 'y' or 'z', not ${JSON.stringify(axis)}`);
         return this.#moved('.radial()', p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
     }
@@ -122,12 +126,14 @@ export class Shape{
     placed(options){
         const {at, rotate, scale} = take('.placed()', options, {at: [0, 0, 0], rotate: null, scale: null});
         this.single('.placed()');
+        const inside = (p) => localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale});
         const move = (fn) => (b, p) => {
-            const d = fn(b, b.let('vec3', localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale})));
+            const d = fn(b, b.let('vec3', inside(p)));
             return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
         };
         return new Shape({exact: this.exact, endless: this.endless, uses: this.uses,
-                          dist: move(this.dist), bound: this.bound && move(this.bound), stop: this.stop && move(this.stop)});
+                          dist: move(this.dist), bound: this.bound && move(this.bound), stop: this.stop && move(this.stop),
+                          data: (this.data ?? []).map(d => ({...d, call: (q) => d.call(inside(q))}))});
     }
 
 
@@ -211,6 +217,10 @@ export class Shape{
         if(!expr || !expr.__glsl) fail('.modify(): needs a glsl`...` expression of d and q first');
         this.#needsExact('.modify()');
         const text = resolveGlsl(expr);
+        //it is written into the middle of a line, so it must be one expression
+        if(text.includes(';') || /(^|[^=!<>+\-*/])=(?!=)/.test(text)){
+            fail('.modify(): needs one expression that gives the new distance, such as glsl`smax(d, 0.4 - length(q.xz), 0.1)`. It has a ; or an = in it, which makes it a statement.');
+        }
         return this.#changed('.modify()', (b, p, d) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
                              grow === null ? null : F(grow));
     }

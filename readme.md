@@ -8,9 +8,9 @@ integration over light paths, accumulated frame-by-frame in a full-screen shader
 
 - `scenes/` — the 49 live scenes. Each is a short JavaScript description.
 - `docs/scene-authoring.md` — how to write one. Start here.
-- `ROADMAP.md` — what is built, with the design doc for each system, and what is
-  still open. Most files in `docs/` are design records for one system; each says
-  at its top whether it was built.
+- `ROADMAP.md` — what is built, with the doc for each system, and what is
+  still open. The files in `docs/` say how each system works now; the plans
+  they were built from are kept in `docs/history/`.
 - `legacy/` — scenes from before the scene generator that have not been ported.
   They do not compile and no script builds them.
 
@@ -43,7 +43,7 @@ any machine. (Open one case in the browser with `npm run dev` at
 `/render-tests/energy/?case=glass`.)
 
 **CI** (`.github/workflows/ci.yml`) runs on every push to `main`: the goldens, the
-equation fixtures and the generator checks, the energy test, and `render-diff --smoke --software`, which compiles and renders
+equation check and the generator checks, the energy test, and `render-diff --smoke --software`, which compiles and renders
 every scene for two frames in headless Chrome on SwiftShader (the runner has no GPU)
 and fails on a shader error, a JS error or a blank canvas. It compares no pixels —
 the references only mean something on the machine that baked them. Run the same
@@ -73,13 +73,13 @@ the order they are joined. Two of its lines are filled in by
 #pragma scene         the scene chunk, GENERATED from the scene's src/scene.js description
 ```
 
-The middle chunk is emitted by the scene generator (`js/scenegen/`) from a declarative
-JavaScript description — no scene GLSL is hand-written anymore. `npm run gen <scene>`
-prints the emitted chunk; the byte-exact copies in `render-tests/goldens/` are the
-emitter's regression gate (`node scripts/gen.mjs --goldens`). The goldens only cover
-inputs some scene uses, so `node scripts/gen.mjs --checks` runs the edge cases in
-`render-tests/scenegen/checks.mjs` too: inputs the generator must refuse with a clear
-error, or emit correctly.
+The scene's GLSL is written by the scene generator (`js/scenegen/`) from a
+JavaScript description (`docs/generator.md`). `npm run gen <scene>` prints it. The
+copies in `render-tests/goldens/` catch a change to the generator that alters its
+output (`node scripts/gen.mjs --goldens`). They only cover what some scene uses, so
+`node scripts/gen.mjs --checks` runs the cases in `render-tests/scenegen/checks.mjs`
+too: mistakes the generator must refuse with a clear message, and inputs no scene
+uses with the GLSL they must give.
 
 The tracer's files are in four folders, joined in this order: `math/` (math, random
 numbers, noise, dual numbers), `rays/` (the Vector and Frame structs, reflection and
@@ -91,29 +91,30 @@ shape library.
 
 ### The shape library (`glsl/shapes/`)
 
-Two layers. The **vocabulary** (`glsl/shapes/_vocabulary.glsl` — primitives, the `op*`
-fold/blend/carve toolbox, curve machinery) is always compiled. The **catalogue** —
-everything else under `glsl/shapes/` (fractals, models, tilings, vendor SDFs, varieties)
-— is auto-discovered and included only when a scene's description names it via `lib.*`.
-Each catalogue file is plain math in local coordinates, named by convention:
-`<stem>Distance(vec3 p, ...)`, with an optional `<stem>Trace` and `<stem>Bound`, and
-the file named after the stem. The catalogue is parsed from those signatures, so
-adding a shape is writing one `.glsl` file; `docs/shape-library.md` is the authority.
+Two layers. The **vocabulary** (`glsl/shapes/_vocabulary.glsl`: the six simplest
+primitives and the `op*` operators) is always compiled. Everything else under
+`glsl/shapes/` (fractals, models, tilings, vendor shapes) is found by the generator
+and put in a shader only when a scene names it with `lib.*`. A shape file is plain
+mathematics in the shape's own coordinates, and what it offers is read from its
+function names: `<name>Distance(vec3 p, ...)`, with an optional `<name>Bound`,
+`<name>Trace` and `<name>...Data`. So adding a shape is writing one `.glsl` file;
+`docs/shape-library.md` is the authority. `glsl/shapes/varieties/` holds equations,
+which become shapes another way (`docs/varieties.md`).
 
 ## Writing a scene
 
 A scene is a folder `scenes/<name>/` containing a boilerplate `main.js` (a five-line
 stub calling `emit`) plus two files under `src/`:
 
-**`src/scene.js`** — the scene itself: a declarative description built from
-`js/scenegen` (`scene()`, `object()`, `lib.*` shapes, modifier combinators like
-`repLim`/`mirror`/`carve`/`clip`/`subtract`) and `js/presets` (named materials,
-`room()`, `sphereLight()`, studio setups). Tunable controls are declared inline with
-`knob()` — each knob generates a GLSL uniform, a labeled GUI slider, and a line in
-saved settings. Authored GLSL covers anything the schema doesn't: a `` glsl`...` ``
-fragment is accepted in any slot (a group's sdf, a bound, a material body), and
-`modifier()` wraps one as a shape modifier. The complete guide is
-`docs/scene-authoring.md`; the generator's design is `docs/generator.md`.
+**`src/scene.js`** — the scene itself: a description built from `js/scenegen`
+(`scene()`, `object()`, `sheet()`, `lib.*` shapes and the methods on them, such as
+`.repeat()`, `.carve()`, `.clip()`, `.union()`) and `js/presets` (named materials,
+`room()`, `sphereLight()`). Controls are declared where they are used with `knob()`:
+each is a GLSL uniform, a labelled slider in the panel, and a line in the saved
+settings. A shape of the scene's own is a `.glsl` file beside it; short pieces of
+GLSL (a colour that depends on the point, a bound) are written in the scene file as
+`` glsl`...` ``. The complete guide is `docs/scene-authoring.md`; how the generator
+works is `docs/generator.md`.
 
 **`src/settings.js`** — saved *values* only: `uiParams` (aperture, focalLength,
 exposure, fov, ...), `location` (`{position, facing}` camera pose), `values` (the scene's knobs,

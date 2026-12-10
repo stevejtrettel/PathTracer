@@ -1,3 +1,8 @@
+> **A record, not a guide.** This is the July 2026 design for stacking modifiers on a shape, in the
+> generator that was replaced in December 2026. What each method does to a shape and its bound,
+> as built now: [../generator.md](../generator.md) §4. Writing them in a scene:
+> [../scene-authoring.md](../scene-authoring.md) §3.
+
 # Shape modifiers: a chain, not a slot
 
 **Status: BUILT (July 2026).** The chain, the six new modifiers, and the demo
@@ -313,7 +318,7 @@ non-black (`node scripts/render-test.mjs --budget 20000 chain`), then hand it ov
 
 ## 10 · House rules the implementation must follow
 
-From [`generator.md`](generator.md) and the surrounding code:
+From [`generator.md`](../generator.md) and the surrounding code:
 
 - **The emitter emits glue, never math.** New GLSL math (`opRadial*`) goes in
   `glsl/shapes/ops/` beside the other `op*`, and the planner only
@@ -326,8 +331,8 @@ From [`generator.md`](generator.md) and the surrounding code:
 - GLSL ES 3.00: no token pasting, `mat3` constructors are column-major, and a
   variable may not be named `T` (`#define T vec2`).
 - Update the docs in the same pass: the wrapper list in
-  [`scene-authoring.md`](scene-authoring.md) §3 (currently says "Three shape
-  wrappers"), and the derivations paragraph in [`generator.md`](generator.md).
+  [`scene-authoring.md`](../scene-authoring.md) §3 (currently says "Three shape
+  wrappers"), and the derivations paragraph in [`generator.md`](../generator.md).
 
 ## 10.5 · As built — where the build deviates from the plan above
 
