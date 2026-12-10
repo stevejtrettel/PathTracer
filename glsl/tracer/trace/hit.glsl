@@ -7,9 +7,8 @@
 //     const int N_OBJ;                                    how many
 //     float gSDF[N_OBJ];                                  scratch, filled below
 //     void  sdfAll( vec3 p );                             every object's sdf at p
-//     Vector   normalOf  ( int id, vec3 p );
+//     float    sdfOf     ( int id, vec3 p );              one object's sdf at p
 //     Material materialOf( int id, vec3 p, inout Vector n, bool front );
-//     Medium   mediumOf  ( int id, vec3 p );              medium only (ID_NONE = air)
 //     bool     isSheet   ( int id );                      a surface with no inside
 //
 //     float sdf_Scene  ( Vector tv );     everything that is marched
@@ -20,8 +19,44 @@
 //     bool insideOf( int id, vec3 p );    is p inside region `id`?
 //
 // this file works out, at a hit, which object we are on and what is on the
-// other side of its surface.
+// other side of its surface. the normal of an object and the medium inside
+// it are worked out here too, from its sdf and its material.
 //-------------------------------------------------
+
+
+//-------------------------------------------------
+// The normal of an object
+//-------------------------------------------------
+// the gradient of the object's own signed sdf, from four taps. the sdf is a
+// function of a world point, so a rotation or a scale inside it needs no
+// correction: the chain rule carries it.
+
+const float NRM_E = 0.0002;
+
+Vector normalOf( int id, vec3 p ){
+    vec2 k = vec2(1.0,-1.0)*0.5773;
+    return Vector(p, normalize( k.xyy*sdfOf(id, p + k.xyy*NRM_E) + k.yyx*sdfOf(id, p + k.yyx*NRM_E)
+                              + k.yxy*sdfOf(id, p + k.yxy*NRM_E) + k.xxx*sdfOf(id, p + k.xxx*NRM_E) ));
+}
+
+
+//-------------------------------------------------
+// The medium inside an object
+//-------------------------------------------------
+// the interior of its material. ID_NONE is open air (which a scene may fill
+// with fog: ambient.glsl).
+
+Medium mediumOf( int id, vec3 p ){
+    if(id == ID_NONE){
+#ifdef SCENE_AMBIENT_MEDIUM
+        return ambientMedium();
+#else
+        return defaultMedium();
+#endif
+    }
+    Vector n = Vector(p, vec3(0.));
+    return materialOf(id, p, n, true).interior;
+}
 
 
 //-------------------------------------------------

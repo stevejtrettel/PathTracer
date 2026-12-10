@@ -110,10 +110,10 @@ export function matIsMedium(m){
 //bundle body. A branch may itself be a choose().
 //
 //A branch may have an interior (glass, subsurface): its Medium fields are
-//written into its own branch, and the object's medium_<name> — used when the
-//object is the far side of a hit — reads the interior off the chosen material,
-//so both follow the same conditions. The one thing a branch may not be is a
-//curved-light medium (an ior that varies with position).
+//written into its own branch. When the object is the far side of a hit, the
+//tracer reads the interior off this same function, so both follow the same
+//conditions. The one thing a branch may not be is a curved-light medium (an
+//ior that varies with position).
 export function choose(...args){
     if(args.length < 2){
         throw new Error('scenegen: choose() takes [condition, material] pairs and then a final material '

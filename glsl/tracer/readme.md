@@ -17,9 +17,8 @@ them in when the shader is built:
   ```glsl
   const int N_OBJ;   float gSDF[N_OBJ];
   void     sdfAll    (vec3 p);                                   // every object's sdf at p
-  Vector   normalOf  (int id, vec3 p);
+  float    sdfOf     (int id, vec3 p);                           // one object's sdf at p
   Material materialOf(int id, vec3 p, inout Vector n, bool front);
-  Medium   mediumOf  (int id, vec3 p);
   bool     isSheet   (int id);
   float    sdf_Scene  (Vector tv);                               // everything that is marched
   float    trace_Scene(Vector tv);                               // exact intersections
