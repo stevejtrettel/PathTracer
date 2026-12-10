@@ -10,7 +10,7 @@
 // makes exact duplicates normal.
 //-------------------------------------------------
 
-import {checkReserved} from './fmt.js';
+import {nameOK} from './check.js';
 
 const registry = [];
 
@@ -20,10 +20,7 @@ const KNOB_TYPES = new Set(['float', 'int', 'bool', 'color', 'vec2']);
 
 
 export function knob(name, opts = {}){
-    if(typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)){
-        throw new Error(`scenegen: knob name must be a valid GLSL identifier, got ${JSON.stringify(name)}`);
-    }
-    checkReserved('knob', name);
+    nameOK('knob', name);
     if(opts.value === undefined){
         throw new Error(`scenegen: knob '${name}' needs a default value`);
     }

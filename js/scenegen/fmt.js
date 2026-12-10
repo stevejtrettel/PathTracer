@@ -63,28 +63,6 @@ export function fvec2(v){
 //right-pad to a column, for aligned const/dispatcher rows
 export const pad = (s, w) => s + ' '.repeat(Math.max(0, w - s.length));
 
-//names no scene-authored thing (node, region, knob, field) may take: the
-//emitter's own locals (a region named 'd' would SILENTLY shadow the sdf_Scene
-//accumulator — GLSL allows the nested redeclaration) and GLSL keywords that
-//pass the identifier regexes. Everything else dies later as a confusing
-//shader error; refusing here keeps the message good.
-const RESERVED = new Set([
-    'd', 'p', 'q', 'n', 'm', 'k', 'id', 'tv', 'front', 'rot', 'face',
-    'in', 'out', 'inout', 'uniform', 'const', 'void', 'float', 'int', 'bool',
-    'true', 'false', 'if', 'else', 'for', 'while', 'do', 'return', 'break',
-    'continue', 'discard', 'struct', 'switch', 'case', 'default',
-    'sample', 'filter', 'smooth', 'flat', 'patch', 'precise', 'invariant',
-    'layout', 'buffer', 'shared', 'coherent', 'volatile', 'restrict',
-    'readonly', 'writeonly', 'lowp', 'mediump', 'highp', 'precision',
-]);
-
-export function checkReserved(kind, name){
-    if(RESERVED.has(name) || name.startsWith('b_')){
-        throw new Error(`scenegen: ${kind} name '${name}' would collide with an emitter local `
-            + `or a GLSL keyword — pick another name`);
-    }
-}
-
 //an authored comment: every line //-prefixed
 export function commentLines(text){
     return text.split('\n').map(l => `//${l}`).join('\n');

@@ -19,24 +19,48 @@ import {resolveGlsl, bodyText, lit, vec, isOrigin, localPoint, smallestScale} fr
 import {isMat, isChoice, choiceLeaves, matKind, matIsMedium, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
 import {drainKnobs} from './knobs.js';
 import {drainFields} from './fields.js';
+import {fail, take, nameOK, REQUIRED} from './check.js';
 
 
 //-------------------------------------------------
 // the entries of a scene
 //-------------------------------------------------
 
-//one region of space: {at, rotate, scale, shape, material, bound, nestedIn}.
-//a shape with several regions (a glass and the liquid in it) takes
-//materials: {glass: ..., liquid: ...} in place of material:, and its regions
-//are named <object>_<region>
-export const object = (name, spec) => ({__node: 'object', name, ...spec});
+//one region of space. a shape with several regions (a glass and the liquid
+//in it) takes materials: {glass: ..., liquid: ...} in place of material:, and
+//its regions are named <object>_<region>
+export function object(name, spec){
+    nameOK('object', name);
+    return {__node: 'object', name, ...take(`object '${name}'`, spec, {
+        at: [0, 0, 0], rotate: null, scale: null,     //where it sits
+        shape: REQUIRED,
+        material: null, materials: null,              //one of the two
+        bound: null,                                  //a glsl`` expression of q, to use in place of the shape's own
+        nestedIn: null,                               //the name of the object this one is inside
+        comment: null,
+    })};
+}
 
-//a surface with two faces and no inside: {at, shape, front, back}
-export const sheet  = (name, spec) => ({__node: 'sheet', name, ...spec});
+//a surface with two faces and no inside
+export function sheet(name, spec){
+    nameOK('sheet', name);
+    return {__node: 'sheet', name, ...take(`sheet '${name}'`, spec, {
+        at: [0, 0, 0], rotate: null, scale: null,
+        shape: REQUIRED, front: REQUIRED, back: REQUIRED,
+        bound: null, comment: null,
+    })};
+}
 
-//{objects, sky, glsl, ambient, march}. the knobs and fields declared while
-//the scene file ran are collected here
-export const scene  = (spec) => ({__scene: true, knobs: drainKnobs(), fields: drainFields(), ...spec});
+//the knobs and fields declared while the scene file ran are collected here
+export function scene(spec){
+    const knobs = drainKnobs(), fields = drainFields();     //first, so a refused scene leaves none behind
+    return {__scene: true, knobs, fields, ...take('scene', spec, {
+        objects: REQUIRED,
+        sky: undefined, march: undefined,     //passed on to the harness as they are
+        glsl: [],                             //the scene's own helper GLSL
+        ambient: null,                        //fog: the medium of the open air
+    })};
+}
 
 
 //-------------------------------------------------
@@ -73,7 +97,11 @@ const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})
 //   back    what turns a local distance into a world one, when it is scaled
 
 function placement(node, defs){
-    const at = node.at ?? [0, 0, 0];
+    const {at, scale} = node;
+    if(!at || !(at.__glsl || (Array.isArray(at) && at.length === 3))) fail(`'${node.name}': at is [x, y, z], not ${JSON.stringify(at)}`);
+    if(scale !== null && !((typeof scale === 'number' ? [scale] : scale).every(x => x > 0))){
+        fail(`'${node.name}': a scale must be greater than 0, not ${JSON.stringify(scale)}. To reflect a shape use .mirror().`);
+    }
     let P = isOrigin(at) ? null : vec(at);
     //a position made of plain numbers gets a name: it is used in several places
     if(P && Array.isArray(at) && at.every(x => typeof x === 'number')){
@@ -99,8 +127,12 @@ function writeObject(node, cx){
     const {P, here, local, back} = placement(node, defs);
     const turned = local !== here;
     const s = node.shape;
-    if(!s || !(s.dist || s.regions)) throw new Error(`scenegen: '${name}' needs a shape — lib.<name>({...}) or variety(...), with or without methods applied`);
+    if(!s || !(s.dist || s.regions)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
+    if(s.endless && !node.bound) fail(`'${name}': a variety goes on forever. Clip it (.clip(shape)), or give the object a bound:`);
     if(s.regions) return writeSeveral(node, s, {here, local, back}, defs);
+    if(isSheet ? false : !node.material){
+        fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
+    }
 
     //what a shape may ask of the object it is being written for
     const owner = {
@@ -158,9 +190,13 @@ function writeObject(node, cx){
 function writeSeveral(node, s, {here, local, back}, defs){
     const {name} = node;
     const names = s.regions.map(r => `${name}_${r}`), list = names.join(', ');
-    for(const r of s.regions){
-        if(!node.materials || !node.materials[r]) throw new Error(`scenegen: '${name}' needs materials: {${s.regions.join(', ')}} — '${r}' is missing`);
+    const given = Object.keys(node.materials ?? {});
+    if(node.__node === 'sheet') fail(`'${name}': a sheet cannot have a shape with several regions`);
+    if(s.regions.some(r => !given.includes(r)) || given.some(r => !s.regions.includes(r))){
+        fail(`'${name}': its shape has the regions ${s.regions.join(', ')}, so it needs materials: {${s.regions.join(', ')}}`
+           + (given.length ? `, not {${given.join(', ')}}` : ''));
     }
+    if(node.nestedIn) fail(`'${name}': nestedIn is not available for an object with several regions`);
 
     const b = new Body({name});
     const q = b.let('vec3', local);
@@ -243,6 +279,34 @@ function scatters(r){
 // the whole scene
 //-------------------------------------------------
 
+//what can only be seen with the whole list in hand
+function checkScene(regions, objects, knobs, fields){
+    //one name, one thing. ids and position constants are written in capitals,
+    //so two names differing only by case would collide there
+    const seen = new Map();
+    for(const name of [...objects.map(o => o.name), ...regions.map(r => r.name)]){
+        const before = seen.get(name.toUpperCase());
+        if(before !== undefined && before !== name) fail(`'${before}' and '${name}' differ only by case. Give them different names.`);
+        seen.set(name.toUpperCase(), name);
+    }
+    for(const [name, n] of Object.entries(objects.reduce((c, o) => ({...c, [o.name]: (c[o.name] ?? 0) + 1}), {}))){
+        if(n > 1) fail(`'${name}' is the name of ${n} objects. Every object needs its own name.`);
+    }
+    //a knob or a field is a global name in the shader; a region is a local one in some of its functions
+    for(const k of [...knobs, ...fields]){
+        if(seen.has(k.name.toUpperCase())) fail(`'${k.name}' is both ${k.__knob ? 'a knob' : 'a field'} and an object or region. Rename one.`);
+    }
+
+    //objects are listed inner to outer, so a nested object comes before the one it is inside
+    regions.forEach((r, i) => {
+        if(!r.nestedIn) return;
+        const outer = regions.findIndex(x => x.name === r.nestedIn);
+        if(outer === -1) fail(`'${r.name}' is nestedIn '${r.nestedIn}', and there is no object of that name`);
+        if(outer < i)    fail(`'${r.name}' is nested in '${r.nestedIn}' but comes after it. List the inner object first.`);
+    });
+}
+
+
 const banner = (title) => `//--- ${title} ${'-'.repeat(Math.max(3, 66 - title.length))}`;
 
 //`if(id == ID_A){ return ...; }` for each region. with no `otherwise` the
@@ -261,8 +325,11 @@ const knobValues = (knobs, saved = {}) => knobs.map(({__knob, ...k}) => {
 });
 
 export function emit(description, settings = {}){
-    if(!description || !description.__scene) throw new Error('scenegen: emit() takes the default export of a scene.js');
-    const {objects, knobs = [], fields = [], ambient = null} = description;
+    if(!description || !description.__scene) fail('emit() takes what a scene.js exports: scene({...})');
+    const {objects, knobs, fields, ambient} = description;
+    if(!Array.isArray(objects) || !objects.length || objects.some(o => !o || !o.__node)){
+        fail('scene: objects is a list of object(...) and sheet(...) entries, with at least one');
+    }
 
     //a region whose index of refraction is an expression of the point bends
     //light inside it (trace/odeMarch.glsl), and its surface must be marched
@@ -276,6 +343,7 @@ export function emit(description, settings = {}){
     const units   = objects.map(node => writeObject(node, cx));
     const regions = units.flatMap(u => u.regions);
     const walk    = regions.some(scatters);
+    checkScene(regions, objects, knobs, fields);
 
     //the index is one function, read by the ray marcher and by the region's own material
     const media = regions.filter(r => curved.has(r.name));
@@ -294,7 +362,7 @@ export function emit(description, settings = {}){
         seen.add(e.file);
         out.push(`//--- library: ${e.file} ---\n` + e.src.trimEnd());
     }
-    for(const block of description.glsl ?? []) out.push(bodyText(block));     //the scene's own helper GLSL
+    for(const block of description.glsl) out.push(bodyText(block));     //the scene's own helper GLSL
 
     out.push(`//--- the objects, inner to outer\n`
         + regions.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')

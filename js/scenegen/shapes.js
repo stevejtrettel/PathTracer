@@ -26,6 +26,12 @@
 // a shape with several regions has `regions` (their names) and, in place of
 // dist, fill(b, p, into): one statement filling a variable for each.
 //
+// a shape also carries two facts, for catching mistakes (check.js):
+//     exact      its distance is a true distance. false once displaced, and
+//                then it cannot be rounded, shelled, carved or modified
+//     endless    it goes on forever (a variety not yet clipped), so the object
+//                it is given to must have a bound
+//
 // p is the NAME of a vec3 variable, and b is the function being written:
 // b.let(type, expr) adds one line to it and returns the new variable's name.
 // a method asks the shape it was called on first, and uses the answer.
@@ -34,6 +40,7 @@
 import {fnum} from './fmt.js';
 import {resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glslTag.js';
 import {lib as library, shapes as readShapes, libraryFile} from './catalogue.js';
+import {fail, take, REQUIRED} from './check.js';
 import {variety as equation, planVariety} from './varieties.js';
 
 
@@ -43,24 +50,33 @@ const outer = (s) => s.bound ?? s.dist;
 //a sheet is marched to its surface from both sides
 const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
 
-function shapeOf(x){
-    if(x instanceof Shape) return x.single();
-    throw new Error('scenegen: expected a shape — lib.<name>({...}) or variety(...), with or without methods applied');
+//the other shape a method is given
+function shapeOf(where, x){
+    if(x instanceof Shape) return x.single(where);
+    fail(`${where}: needs a shape first — lib.<name>({...}) or variety(...), with or without methods applied`);
 }
 
 //the arguments of the two fbm operators, in the order their GLSL takes them
-const fbmArgs = ({octaves = 6, erosion = 1.0, gain = 0.5, blend = 0.15, seed = 0.0} = {}) =>
-    [lit('int', octaves), F(erosion), F(gain), F(blend), F(seed)];
+function fbmArgs(where, options){
+    const o = take(where, options, {octaves: 6, erosion: 1.0, gain: 0.5, blend: 0.15, seed: 0.0});
+    return [lit('int', o.octaves), F(o.erosion), F(o.gain), F(o.blend), F(o.seed)];
+}
 
 
 class Shape{
-    constructor(parts){ Object.assign(this, parts); }
+    constructor(parts){ Object.assign(this, {exact: true, endless: false}, parts); }
 
     //a shape with several regions (glass and liquid from one call) is placed
     //by its object and takes no methods: there is no one distance to change
-    single(){
+    single(where){
         if(!this.regions) return this;
-        throw new Error(`scenegen: a shape with several regions (${this.regions.join(', ')}) cannot be modified or combined`);
+        fail(`${where}: a shape with several regions (${this.regions.join(', ')}) cannot be changed or combined`);
+    }
+
+    //a displaced shape's distance is only an underestimate, so nothing that
+    //needs a true distance may follow
+    #needsExact(where){
+        if(!this.exact) fail(`${where} after .displace(): a displaced shape's distance is no longer exact. Do this first, then displace.`);
     }
 
 
@@ -70,10 +86,11 @@ class Shape{
     // the shape is asked at a new point. so is everything else about it:
     // its bound, where a sheet stops, and its data.
 
-    #moved(f){
-        this.single();
+    #moved(where, f){
+        this.single(where);
         const at = (fn) => (b, p) => fn(b, b.let('vec3', f(p)));
         return new Shape({
+            exact: this.exact, endless: this.endless,
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
@@ -83,24 +100,36 @@ class Shape{
     }
 
     //a grid of copies, `spacing` apart, `limit` cells out from the middle each way
-    repeat({spacing, limit}){ return this.#moved(p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`); }
+    repeat(options){
+        const {spacing, limit} = take('.repeat()', options, {spacing: REQUIRED, limit: REQUIRED});
+        return this.#moved('.repeat()', p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
+    }
 
     //reflect across coordinate planes: 'x', 'xz', 'xyz', ...
-    mirror(axes){ return this.#moved(p => `opSym${axes.toUpperCase()}(${p})`); }
+    mirror(axes){
+        if(!['x', 'y', 'z', 'xy', 'xz', 'yz', 'xyz'].includes(axes)) fail(`.mirror(): needs the axes to reflect across — 'x', 'xz', 'xyz', ... — not ${JSON.stringify(axes)}`);
+        return this.#moved('.mirror()', p => `opSym${axes.toUpperCase()}(${p})`);
+    }
 
     //n copies round an axis
-    radial(n, {axis = 'y'} = {}){ return this.#moved(p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`); }
+    radial(n, options){
+        const {axis} = take('.radial()', options, {axis: 'y'});
+        if(n === undefined || typeof n === 'object' && !n.__knob) fail(`.radial(): needs how many copies first, e.g. .radial(7)`);
+        if(!['x', 'y', 'z'].includes(axis)) fail(`.radial(): axis is 'x', 'y' or 'z', not ${JSON.stringify(axis)}`);
+        return this.#moved('.radial()', p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
+    }
 
     //moved, turned and scaled inside another shape: {at, rotate: {axis, angle}, scale}.
     //the same placement an object has (glslTag.js localPoint)
-    placed({at = [0, 0, 0], rotate = null, scale = null}){
-        this.single();
+    placed(options){
+        const {at, rotate, scale} = take('.placed()', options, {at: [0, 0, 0], rotate: null, scale: null});
+        this.single('.placed()');
         const move = (fn) => (b, p) => {
             const d = fn(b, b.let('vec3', localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale})));
             return scale ? `${b.let('float', d)} * ${smallestScale(scale)}` : d;
         };
-        return new Shape({uses: this.uses, dist: move(this.dist), bound: this.bound && move(this.bound),
-                          stop: this.stop && move(this.stop)});
+        return new Shape({exact: this.exact, endless: this.endless, uses: this.uses,
+                          dist: move(this.dist), bound: this.bound && move(this.bound), stop: this.stop && move(this.stop)});
     }
 
 
@@ -111,9 +140,10 @@ class Shape{
     //write(b, p, d) is the new distance, given the old one in the variable d.
     //grow is how far the surface can move outward (text), or null if it
     //cannot: the bound is this shape's, pushed out by that much.
-    #changed(write, grow = null){
-        const s = this.single();
+    #changed(where, write, grow = null, exact = this.exact){
+        const s = this.single(where);
         return new Shape({
+            exact, endless: s.endless,
             uses:  s.uses,
             dist:  (b, p) => write(b, p, b.let('float', s.dist(b, p))),
             bound: grow ? (b, p) => `${b.let('float', outer(s)(b, p))} - ${grow}` : outer(s),
@@ -122,41 +152,61 @@ class Shape{
     }
 
     //move the surface outward by r, which rounds every convex edge
-    round(r){ return this.#changed((b, p, d) => `${d} - ${F(r)}`, F(r)); }
+    round(r){
+        if(r === undefined) fail(`.round(): needs how far, e.g. .round(0.1)`);
+        this.#needsExact('.round()');
+        return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`, F(r));
+    }
 
     //keep a skin around the surface: a thickness on both sides, or {inward, outward}
     shell(t){
-        if(typeof t === 'number' || (t && t.__knob)) return this.#changed((b, p, d) => `abs(${d}) - ${F(t)}`, F(t));
-        const I = F(t.inward ?? 0), O = F(t.outward ?? 0);
-        return this.#changed((b, p, d) => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`, O);
+        if(t === undefined) fail(`.shell(): needs a thickness, e.g. .shell(0.05), or {inward, outward}`);
+        this.#needsExact('.shell()');
+        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', (b, p, d) => `abs(${d}) - ${F(t)}`, F(t));
+        const {inward, outward} = take('.shell()', t, {inward: 0, outward: 0});
+        const I = F(inward), O = F(outward);
+        return this.#changed('.shell()', (b, p, d) => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`, O);
     }
 
     //erode with an fbm of sphere lattices: {octaves, erosion, gain, blend, seed}.
     //it only removes, so the bound is unchanged
-    carve(o){ return this.#changed((b, p, d) => `opCarveFbm(${p}, ${d}, ${fbmArgs(o).join(', ')})`); }
+    carve(options){
+        const a = fbmArgs('.carve()', options);
+        this.#needsExact('.carve()');
+        return this.#changed('.carve()', (b, p, d) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`);
+    }
 
     //the same lattice grown on the surface. its reach, summed over the octaves, pushes the bound out
-    accrete(o){
-        const a = fbmArgs(o);
-        return this.#changed((b, p, d) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
+    accrete(options){
+        const a = fbmArgs('.accrete()', options);
+        this.#needsExact('.accrete()');
+        return this.#changed('.accrete()', (b, p, d) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
                              `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`);
     }
 
     //add amp times a height field (fields.js). the sum is not a distance any
     //more, so it is divided by how fast it can change: 1 + amp*(the field's largest gradient)
     displace(field, amp){
+        if(!field || !field.__field || amp === undefined) fail(`.displace(): needs a field and how much, e.g. .displace(bumps, 0.2)`);
+        if(!field.gradBound || !field.range){
+            fail(`.displace(): the field '${field.name}' does not say how steep and how tall it is. `
+               + `Give it {gradBound, range} (js/presets/fields.js has ready-made ones).`);
+        }
         const size  = (amp && amp.__knob) ? (amp.min < 0 ? `abs(${F(amp)})` : F(amp)) : F(Math.abs(amp));
         const reach = Math.max(Math.abs(field.range[0]), Math.abs(field.range[1]));
-        return this.#changed((b, p, d) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
-                             `${fnum(reach)}*${size}`);
+        return this.#changed('.displace()', (b, p, d) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
+                             `${fnum(reach)}*${size}`, false);
     }
 
     //a change written in the scene: a glsl`` expression of d (the distance)
     //and q (the point). grow is how far it can move the surface outward; left
     //out, the surface stays inside
-    modify(expr, {grow = null} = {}){
+    modify(expr, options){
+        const {grow} = take('.modify()', options, {grow: null});
+        if(!expr || !expr.__glsl) fail('.modify(): needs a glsl`...` expression of d and q first');
+        this.#needsExact('.modify()');
         const text = resolveGlsl(expr);
-        return this.#changed((b, p, d) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
+        return this.#changed('.modify()', (b, p, d) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
                              grow === null ? null : F(grow));
     }
 
@@ -166,8 +216,9 @@ class Shape{
     //---------------------------------------------
 
     //intersect with, or cut away, another shape placed at `at`
-    #cut(other, {at = [0, 0, 0], blend = 0} = {}, isClip){
-        const s = this.single(), c = shapeOf(other);
+    #cut(where, other, options, isClip){
+        const {at, blend} = take(where, options, {at: [0, 0, 0], blend: 0});
+        const s = this.single(where), c = shapeOf(where, other);
         const hard = blend === 0, B = hard ? null : F(blend);
         const there  = (fn) => (b, p) => fn(b, isOrigin(at) ? p : b.let('vec3', `${p} - ${vec(at)}`));
         const cutter = there(c.dist);
@@ -177,6 +228,9 @@ class Shape{
         const join = (d, k) => isClip ? (hard ? `max(${d}, ${k})`        : `smax(${d}, ${k}, ${B})`)
                                       : (hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`);
         return new Shape({
+            exact: s.exact && c.exact,
+            //what is clipped to fit inside the cutter ends where the cutter ends
+            endless: isClip ? c.endless : s.endless,
             uses:  [...s.uses, ...c.uses],
             dist:  (b, p) => { const d = b.let('float', s.dist(b, p)); return join(d, cutter(b, p)); },
             //what is left lies inside this shape. clipped, it lies inside the
@@ -191,20 +245,22 @@ class Shape{
     }
 
     //keep the part inside `other`
-    clip(other, options){ return this.#cut(other, options, true); }
+    clip(other, options){ return this.#cut('.clip()', other, options, true); }
 
     //remove the part inside `other`
-    subtract(other, options){ return this.#cut(other, options, false); }
+    subtract(other, options){ return this.#cut('.subtract()', other, options, false); }
 
     //both shapes as one, optionally blended. a blend bulges outward by at most a quarter of it
-    union(other, {blend = 0} = {}){
-        const a = this.single(), c = shapeOf(other);
+    union(other, options){
+        const {blend} = take('.union()', options, {blend: 0});
+        const a = this.single('.union()'), c = shapeOf('.union()', other);
         const both = (fa, fc, smooth) => (b, p) => {
             const x = b.let('float', fa(b, p)), y = b.let('float', fc(b, p));
             return smooth ? `opSmoothUnion(${x}, ${y}, ${F(blend)})` : `min(${x}, ${y})`;
         };
         const near = both(outer(a), outer(c), false);
         return new Shape({
+            exact: a.exact && c.exact, endless: a.endless || c.endless,
             uses:  [...a.uses, ...c.uses],
             dist:  both(a.dist, c.dist, blend !== 0),
             //only worth having if a part has something cheaper than itself
@@ -271,5 +327,5 @@ export function variety(source, options){
         b.owner.share(plan.shared);
         return plan;
     });
-    return new Shape({uses: [libraryFile('variety')], bound: null, dist: (b, p) => planned(b).call(p)});
+    return new Shape({endless: true, uses: [libraryFile('variety')], bound: null, dist: (b, p) => planned(b).call(p)});
 }
