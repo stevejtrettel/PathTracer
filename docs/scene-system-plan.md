@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 and 2 of §10 are done; steps 3 to 10 are not started.
+Steps 1 to 3 of §10 are done; steps 4 to 10 are not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -551,6 +551,20 @@ switched on yet, and placement code exists twice (step 4).
 Make a shape carry its methods. Settle the argument forms of §3. Remove the
 free functions. Rewrite every scene's shapes in the chained form.
 *Check:* identical to step 2. It is a change of spelling only.
+**DONE, 10 December 2026.** `shapes.js` is now one `Shape` class whose
+methods are the whole list of what can be done to a shape; `lib.<name>()`
+and `variety()` return one. The free functions are gone from `index.js`.
+Forms as settled: `.repeat({spacing, limit})`, `.mirror('xz')`,
+`.radial(n, {axis})`, `.placed({at, rotate, scale})`, `.round(r)`,
+`.shell(t)` or `.shell({inward, outward})`, `.carve({...})`,
+`.accrete({...})`, `.displace(field, amp)`, `.modify(expr, {grow})`,
+`.union(other, {blend})`, `.clip(other, {at, blend})`,
+`.subtract(other, {at, blend})`. The rule: what the method is about goes
+first as a plain value, everything optional in braces after. 24 shape
+expressions in 13 scenes were rewritten (no preset or energy case used a
+modifier). The ten scenes and every rewritten scene are identical to step 2.
+`render-tests/scenegen/checks.mjs` still imports the removed functions, so
+`gen.mjs --checks` no longer loads at all until it is rewritten (step 10).
 
 **4 · One placement code; fitted bounds; tighter clip.**
 One function places both an object and a part. Derive the bound in the

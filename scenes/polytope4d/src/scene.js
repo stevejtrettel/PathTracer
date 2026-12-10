@@ -23,7 +23,7 @@
 // on it — the same channel the room uses for its six walls.
 //=====================================================================
 
-import {scene, object, clip, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, hypercube, sixteenCell, gloss} from '../../../js/presets/index.js';
 
 
@@ -53,16 +53,14 @@ export default scene({
         //the hypercube (8-cell)
         object('hyper', {
             at:       [0.0, 1.5, 0.0],
-            shape:    clip(hypercube({vertexRad, edgeRad, spinAngle: spin}),
-                           {to: lib.sphere({radius: 6.0})}),
+            shape:    hypercube({vertexRad, edgeRad, spinAngle: spin}).clip(lib.sphere({radius: 6.0})),
             material: wireframe(HYPER_VERTEX, HYPER_EDGE),
         }),
 
         //and its dual, in the same place
         object('dual', {
             at:       [0.0, 1.5, 0.0],
-            shape:    clip(sixteenCell({vertexRad, edgeRad, spinAngle: spin}),
-                           {to: lib.sphere({radius: 6.0})}),
+            shape:    sixteenCell({vertexRad, edgeRad, spinAngle: spin}).clip(lib.sphere({radius: 6.0})),
             material: wireframe(DUAL_VERTEX, DUAL_EDGE),
         }),
 

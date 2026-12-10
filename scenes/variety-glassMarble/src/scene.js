@@ -15,8 +15,7 @@
 // is that it is already short to write.
 //=====================================================================
 
-import {scene, object, sheet, lib, knob, absorbFor,
-        variety, varieties, clip} from '../../../js/scenegen/index.js';
+import {scene, object, sheet, lib, knob, absorbFor, variety, varieties} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, gloss} from '../../../js/presets/index.js';
 
 
@@ -31,8 +30,8 @@ export default scene({
 
         sheet('veil', {
             at:    [0.0, 1.5, 0.0],
-            shape: clip(variety(varieties.enneper, {scale: veilScale}),
-                        {to: lib.sphere({radius: 1.15}), blend: 0.04}),
+            shape: variety(varieties.enneper, {scale: veilScale})
+                .clip(lib.sphere({radius: 1.15}), {blend: 0.04}),
             front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.2}),
             back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.2}),
         }),

@@ -17,7 +17,7 @@
 // the only difference between the two objects is the view.
 //=====================================================================
 
-import {scene, object, lib, knob, variety, varieties, clip, shell} from '../../../js/scenegen/index.js';
+import {scene, object, lib, knob, variety, varieties} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -33,17 +33,17 @@ export default scene({
 
         object('chart', {
             at:    [-2.2, 1.9, -1.2],
-            shape: clip(shell(variety(varieties.kummer, {scale: kummerScale, view: 'affine'}),
-                              {inward: shellIn, outward: shellOut}),
-                        {to: lib.sphere({radius: 1.9}), blend: 0.06}),
+            shape: variety(varieties.kummer, {scale: kummerScale, view: 'affine'})
+                .shell({inward: shellIn, outward: shellOut})
+                .clip(lib.sphere({radius: 1.9}), {blend: 0.06}),
             material: stone,
         }),
 
         object('cover', {
             at:    [2.2, 1.9, -1.2],
-            shape: clip(shell(variety(varieties.kummer, {scale: kummerScale, view: 'stereo'}),
-                              {inward: shellIn, outward: shellOut}),
-                        {to: lib.sphere({radius: 1.9}), blend: 0.06}),
+            shape: variety(varieties.kummer, {scale: kummerScale, view: 'stereo'})
+                .shell({inward: shellIn, outward: shellOut})
+                .clip(lib.sphere({radius: 1.9}), {blend: 0.06}),
             material: stone,
         }),
 

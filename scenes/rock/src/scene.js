@@ -2,14 +2,14 @@
 // ROCK — one height field driving BOTH geometry and colour.
 //
 // The displacement scene. `rockHeight` is declared ONCE and used twice —
-// displace() moves the surface by it, the material body colours by it — so
+// .displace() moves the surface by it, the material body colours by it — so
 // the pale peaks and rusty valleys line up by construction. The emitter
 // derives what an author would forget: the Lipschitz divisor from the field's
 // gradient bound (fbm2: 2.01*freq), the bound inflation from its range, and
 // the trace routing (displaced -> marched).
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, field, displace} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob, field} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fbm2Height, gloss} from '../../../js/presets/index.js';
 
 
@@ -39,7 +39,7 @@ export default scene({
 
         object('rock', {
             at:    [0.0, 2.3, 0.0],
-            shape: displace(lib.sphere({radius: 2.0}), {by: rockHeight, amp: rockAmp}),
+            shape: lib.sphere({radius: 2.0}).displace(rockHeight, rockAmp),
 
             //THE CORRELATION: rockTone reads the same height that moved this piece
             //of surface — valleys dark iron red and rough, peaks pale and worn

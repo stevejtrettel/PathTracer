@@ -13,7 +13,7 @@
 // equation's constant term, live on a knob.
 //=====================================================================
 
-import {scene, object, lib, knob, absorbFor, variety, clip} from '../../../js/scenegen/index.js';
+import {scene, object, lib, knob, absorbFor, variety} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 import TANGLE from './tangle.glsl?raw';
@@ -30,8 +30,8 @@ export default scene({
 
         object('tangle', {
             at:    [0.0, 1.9, -0.5],
-            shape: clip(variety({fns: TANGLE, params: {c}}, {scale: tangleScale}),
-                        {to: lib.sphere({radius: 1.9}), blend: 0.05}),
+            shape: variety({fns: TANGLE, params: {c}}, {scale: tangleScale})
+                .clip(lib.sphere({radius: 1.9}), {blend: 0.05}),
             material: glass({absorb: absorbFor([0.72, 0.9, 0.8], 1.2), ior: 1.5}),
         }),
 
