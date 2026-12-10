@@ -64,7 +64,7 @@ each part already has one owner, and that does not change:
 
 | part | set by | uniforms |
 |---|---|---|
-| film | `PathTracer` (window size, HD render) | `iResolution`, `renderPanel`, `numPanels`, `panelToRender` |
+| film | `PathTracer` (window size, HD render) | `iResolution` |
 | lens | the Camera tab | `lens` (new), `fov`, `aperture`, `focalLength` |
 | pose | keyboard and mouse (`KeyControls`, `OrbitControls`) | `location`, `facing` |
 
