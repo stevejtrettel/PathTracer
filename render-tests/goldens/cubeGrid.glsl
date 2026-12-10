@@ -121,20 +121,18 @@ float gSDF[N_OBJ];
 
 //--- city --------------------------------------------------------------
 
-const vec3 CITY_P = vec3(0.0);
-
 float sdf_city(vec3 p){
-    vec3 q = p - CITY_P;
+    vec3 q = p;
     return cubeGridDistance(q, 1.0, 0.4, 0.1, towerHeight, districtSize, cellJitter, heightPower, citySeed, vec2(9.0, 9.0));
 }
 
 float bound_city(vec3 p){
-    vec3 q = p - CITY_P;
+    vec3 q = p;
     return cubeGridBound(q, 1.0, 0.1, towerHeight, vec2(9.0, 9.0));
 }
 
 Material material_city(vec3 p, inout Vector n){
-    vec3 q = p - CITY_P;
+    vec3 q = p;
     vec4 cellData = cubeGridCellData(q, 1.0, towerHeight, districtSize, cellJitter, heightPower, citySeed);
     if(cellData.x > 1.0 - lampChance){
         Material m = defaultMaterial();      //light
@@ -159,15 +157,13 @@ Material material_city(vec3 p, inout Vector n){
 
 //--- ground ------------------------------------------------------------
 
-const vec3 GROUND_P = vec3(0.0);
-
 float sdf_ground(vec3 p){
-    vec3 q = p - GROUND_P;
+    vec3 q = p;
     return planeDistance(q, vec3(0.0, 1.0, 0.0));
 }
 
 float trace_ground(Vector tv){
-    return planeTrace(tv, GROUND_P, vec3(0.0, 1.0, 0.0));
+    return planeTrace(tv, vec3(0.0), vec3(0.0, 1.0, 0.0));
 }
 
 Material material_ground(vec3 p, inout Vector n){

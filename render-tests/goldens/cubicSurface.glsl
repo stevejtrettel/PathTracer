@@ -207,14 +207,12 @@ float gSDF[N_OBJ];
 
 //--- cubic -------------------------------------------------------------
 
-const vec3 CUBIC_P = vec3(0.0);
-
 const float CUBIC_BALL   = 2.0;    //the sphere the whole figure is cut to
 const float CUBIC_ZOOM   = 1.0;    //the surface's internal scale
 const float CUBIC_BLEND  = 0.05;   //how softly the surface meets the cut
 
 void sdf_cubic(vec3 p, out float surface, out float pairs, out float conics, out float exceptional, out float ring){
-    vec3 q = p - CUBIC_P;
+    vec3 q = p;
     float ball = length(q) - CUBIC_BALL;
     vec3  s    = CUBIC_ZOOM*q;
     float val  = cubicF(s);
@@ -243,7 +241,7 @@ float sdf_exceptional(vec3 p){ float surface, pairs, conics, exceptional, ring; 
 float sdf_ring(vec3 p){ float surface, pairs, conics, exceptional, ring; sdf_cubic(p, surface, pairs, conics, exceptional, ring); return ring; }
 
 float bound_cubic(vec3 p){
-    vec3 q = p - CUBIC_P;
+    vec3 q = p;
     return length(q) - 2.5;
 }
 

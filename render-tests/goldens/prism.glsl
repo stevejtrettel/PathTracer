@@ -87,8 +87,7 @@ float gSDF[N_OBJ];
 const vec3 PRISM_P = vec3(0.0, 2.0, 0.0);
 
 vec3 toLocal_prism(vec3 p){
-    mat3 rot = rot3AxisAngle(normalize(vec3(0.0, 0.0, 1.0)), 12.0);
-    return (p - PRISM_P) * rot;
+    return (p - PRISM_P) * rot3AxisAngle(normalize(vec3(0.0, 0.0, 1.0)), 12.0);
 }
 
 float sdf_prism(vec3 p){

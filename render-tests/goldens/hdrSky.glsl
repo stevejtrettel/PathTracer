@@ -99,15 +99,13 @@ Material material_matteBall(vec3 p, inout Vector n){
 
 //--- ground ------------------------------------------------------------
 
-const vec3 GROUND_P = vec3(0.0);
-
 float sdf_ground(vec3 p){
-    vec3 q = p - GROUND_P;
+    vec3 q = p;
     return planeDistance(q, vec3(0.0, 1.0, 0.0));
 }
 
 float trace_ground(Vector tv){
-    return planeTrace(tv, GROUND_P, vec3(0.0, 1.0, 0.0));
+    return planeTrace(tv, vec3(0.0), vec3(0.0, 1.0, 0.0));
 }
 
 Material material_ground(vec3 p, inout Vector n){

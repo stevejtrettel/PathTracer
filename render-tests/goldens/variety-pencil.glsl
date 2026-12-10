@@ -173,8 +173,7 @@ float sdf_chmutov(vec3 p){
 
 float bound_chmutov(vec3 p){
     vec3 q = p - CHMUTOV_P;
-    float d = sphereDistance(q, 1.8);
-    return d - 0.06;
+    return sphereDistance(q, 1.8);
 }
 
 Material material_chmutov(vec3 p, inout Vector n){

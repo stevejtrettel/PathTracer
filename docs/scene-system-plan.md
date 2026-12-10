@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 to 3 of §10 are done; steps 4 to 10 are not started.
+Steps 1 to 4 of §10 are done; steps 5 to 10 are not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -386,7 +386,7 @@ The bound rules, each one line in its modifier:
 |---|---|
 | carve, subtract | the inner shape's bound (the result lies inside it) |
 | round, shell, accrete, displace | the inner bound pushed out by how far the surface can move |
-| clip | the tighter of the inner bound and the cutter's, less the blend |
+| clip | the tighter of the inner bound and the cutter's (a blended clip lies inside the sharp one, so the blend needs no allowance) |
 | union | the nearer of the two bounds, less a quarter of the blend |
 | repeat, mirror, radial, placed | the inner bound, asked at the moved point |
 
@@ -572,6 +572,41 @@ object's frame always. Clip keeps the tighter bound. Add the two defaults
 (`at` at the origin, `scale` as one number).
 *Check:* differences are float rounding only (the rays march differently but
 land in the same places); look at `chain` and `transform` by eye.
+**DONE, 10 December 2026.**
+- *One placement code:* `localPoint()` and `smallestScale()` in `glslTag.js`,
+  used by an object's own placement (`emit.js`) and by `.placed()`
+  (`shapes.js`). `at` may be left out; `scale` may be one number. An object
+  at the origin gets no position constant. 21 scenes identical.
+- *Fitted bounds:* a rotated or scaled object's bound is the shape's own,
+  asked in the object's frame. Two scenes have one: `gem`, `kleinBottle`.
+  Against no bound, at matched frame counts, they differ far less than a
+  re-seed does: `gem` 0.07 against 0.49 (256 frames; at 1024 the script finds
+  `gem` not repeatable), `kleinBottle` 0.04 against 0.71 (1024 frames).
+- *Tighter clip:* a clip of a shape that has a bound keeps
+  `max(its bound, the cutter's)`. Only `chain` is affected
+  (the mesa and the husk): 0.02 against a floor of 0.56 at 1024 frames.
+- *Speed*, old and new timed alternately, 120 frames: `chain` at 1280×960
+  21.2, 21.4, 21.2 s before and 13.7, 13.8 s after; `gem` and `kleinBottle`
+  at 3840×2880 unchanged within 2%. So the clip bound is a real gain and the
+  fitted bound on those two shapes is neutral.
+- `chain` and `transform` were rendered at 800×600 and looked at: whole, no
+  holes. The reference images were rebaked; the energy test passes.
+- *A caution about timing on this machine:* single readings of the same code
+  ranged widely (chain's old bound gave 19 s once and 41 s twice at
+  1920×1440), and three heavy runs drew a black canvas. Time old and new
+  alternately, several times, and at a size where both draw.
+- *The blend allowance on a clip's bound is removed.* The old rule shrank
+  the cutter's bound by the whole blend, on the stated ground that a smooth
+  clip bulges outward. It does not: over two million random samples of the
+  real formulas, `smax(a, b, k) - max(a, b)` lies in `[0, k/4]`, so a blended
+  clip lies inside the sharp one (the same holds for a blended subtract).
+  What does bulge outward, by up to a quarter of the blend, is a blended
+  UNION: `opSmoothUnion - min` lies in `[-k/4, 0]`. That is the bulge seen
+  where a bottle's neck joins its base, and `bottleBound` already allows
+  for it. With the allowance gone the six scenes with a blended clip differ
+  by rounding (five) or by noise (`variety-barth`, 2.3% of pixels, structure
+  0.01); `variety-barth` and `variety-tangle` were rendered at 800×600 and
+  the cut edges looked at: clean. Their references were rebaked.
 
 **5 · Shapes with several regions; shape files beside a scene.**
 `catalogue.js` reads `void <stem>Distance(..., out float a, out float b)` and

@@ -142,8 +142,7 @@ float march_barth(vec3 p){
 
 float bound_barth(vec3 p){
     vec3 q = p - BARTH_P;
-    float d = sphereDistance(q, 1.9);
-    return d - 0.06;
+    return sphereDistance(q, 1.9);
 }
 
 Material material_barth(vec3 p, inout Vector n, bool front){

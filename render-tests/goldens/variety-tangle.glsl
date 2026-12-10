@@ -129,8 +129,7 @@ float sdf_tangle(vec3 p){
 
 float bound_tangle(vec3 p){
     vec3 q = p - TANGLE_P;
-    float d = sphereDistance(q, 1.9);
-    return d - 0.05;
+    return sphereDistance(q, 1.9);
 }
 
 Material material_tangle(vec3 p, inout Vector n){

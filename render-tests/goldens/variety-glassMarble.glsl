@@ -140,8 +140,7 @@ float march_veil(vec3 p){
 
 float bound_veil(vec3 p){
     vec3 q = p - VEIL_P;
-    float d = sphereDistance(q, 1.15);
-    return d - 0.04;
+    return sphereDistance(q, 1.15);
 }
 
 Material material_veil(vec3 p, inout Vector n, bool front){

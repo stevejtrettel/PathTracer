@@ -290,15 +290,13 @@ float gSDF[N_OBJ];
 
 //--- honey -------------------------------------------------------------
 
-const vec3 HONEY_P = vec3(0.0);
-
 float sdf_honey(vec3 p){
-    vec3 q = p - HONEY_P;
+    vec3 q = p;
     return hyperbolicHoneycombDistance(q, foldDepth);
 }
 
 Material material_honey(vec3 p, inout Vector n){
-    vec3 q = p - HONEY_P;
+    vec3 q = p;
     int regionData = hyperbolicHoneycombRegionData(q, foldDepth);
     vec2 floorData = hyperbolicHoneycombFloorData(q, foldDepth);
     Material m = defaultMaterial();      //gloss

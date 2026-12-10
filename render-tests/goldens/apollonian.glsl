@@ -72,20 +72,18 @@ float gSDF[N_OBJ];
 
 //--- gasket ------------------------------------------------------------
 
-const vec3 GASKET_P = vec3(0.0);
-
 float sdf_gasket(vec3 p){
-    vec3 q = p - GASKET_P;
+    vec3 q = p;
     return apollonianDistance(q, morph);
 }
 
 float bound_gasket(vec3 p){
-    vec3 q = p - GASKET_P;
+    vec3 q = p;
     return apollonianBound(q);
 }
 
 Material material_gasket(vec3 p, inout Vector n){
-    vec3 q = p - GASKET_P;
+    vec3 q = p;
     vec4 orbitTrapData = apollonianOrbitTrapData(q, morph);
     Material m = defaultMaterial();      //gloss
     m.surf.diffuse = trapColor(orbitTrapData);

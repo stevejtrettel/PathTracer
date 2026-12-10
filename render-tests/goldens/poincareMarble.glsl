@@ -140,6 +140,11 @@ float sdf_core(vec3 p){
     return (hypDodDistance(q, coreRadius)) * 2.5;
 }
 
+float bound_core(vec3 p){
+    vec3 q = toLocal_core(p);
+    return (hypDodBound(q, coreRadius)) * 2.5;
+}
+
 Material material_core(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
@@ -266,7 +271,8 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;
-    d = min(d, sdf_core(p));
+    float b_core = bound_core(p);
+    d = min(d, (b_core > BOUND_MARGIN) ? b_core : sdf_core(p));
     d = min(d, max(sdf_marble(p), -sdf_core(p)));
     return d;
 }

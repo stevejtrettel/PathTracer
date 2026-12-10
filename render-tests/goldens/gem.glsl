@@ -118,13 +118,17 @@ float gSDF[N_OBJ];
 const vec3 STONE_P = vec3(0.0, 2.3, 0.0);
 
 vec3 toLocal_stone(vec3 p){
-    mat3 rot = rot3AxisAngle(normalize(vec3(0.0, 0.0, 1.0)), gemTilt);
-    return (p - STONE_P) * rot;
+    return (p - STONE_P) * rot3AxisAngle(normalize(vec3(0.0, 0.0, 1.0)), gemTilt);
 }
 
 float sdf_stone(vec3 p){
     vec3 q = toLocal_stone(p);
     return gemDistance(q, 2.0);
+}
+
+float bound_stone(vec3 p){
+    vec3 q = toLocal_stone(p);
+    return gemBound(q, 2.0);
 }
 
 Material material_stone(vec3 p, inout Vector n){
@@ -251,7 +255,8 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;
-    d = min(d, sdf_stone(p));
+    float b_stone = bound_stone(p);
+    d = min(d, (b_stone > BOUND_MARGIN) ? b_stone : sdf_stone(p));
     return d;
 }
 

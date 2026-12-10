@@ -14,8 +14,8 @@
 // shapes.js). this file knows nothing about the library or the modifiers.
 //-------------------------------------------------
 
-import {fnum, fvec3, indent, commentLines} from './fmt.js';
-import {resolveGlsl, bodyText, lit, F, vec} from './glslTag.js';
+import {indent, commentLines} from './fmt.js';
+import {resolveGlsl, bodyText, lit, vec, isOrigin, localPoint, smallestScale} from './glslTag.js';
 import {isMat, isChoice, choiceLeaves, matKind, matIsMedium, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
 import {drainKnobs} from './knobs.js';
 import {drainFields} from './fields.js';
@@ -66,28 +66,27 @@ const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})
 //-------------------------------------------------
 // where an entry sits
 //-------------------------------------------------
-// P is the text of its position, local the text of a world point p seen from
-// the entry, and back what turns a local distance into a world one.
+// an entry has {at, rotate, scale}, all optional (at is the origin when left
+// out). from them:
+//   P       the text of its position
+//   here    a world point p seen from its position only
+//   local   p seen from the entry itself: turned and scaled too
+//   back    what turns a local distance into a world one, when it is scaled
 
 function placement(node, defs){
-    let P = vec(node.at);
-    if(Array.isArray(node.at) && node.at.every(x => typeof x === 'number')){
+    const at = node.at ?? [0, 0, 0];
+    let P = isOrigin(at) ? null : vec(at);
+    //a position made of plain numbers gets a name: it is used in several places
+    if(P && Array.isArray(at) && at.every(x => typeof x === 'number')){
         defs.push(`const vec3 ${node.name.toUpperCase()}_P = ${P};`);
         P = `${node.name.toUpperCase()}_P`;
     }
-    if(!node.rotate && !node.scale) return {P, local: `p - ${P}`, back: null, turned: false};
+    const here = localPoint('p', P);
+    if(!node.rotate && !node.scale) return {P: P ?? 'vec3(0.0)', here, local: here, back: null};
 
-    //world to local: undo the position, then the rotation (v*M applies M's inverse), then the scale
-    let point = `p - ${P}`, rot = '';
-    if(node.rotate){
-        rot   = `    mat3 rot = rot3AxisAngle(normalize(${fvec3(node.rotate.axis)}), ${F(node.rotate.angle)});\n`;
-        point = `(${point}) * rot`;
-    }
-    if(node.scale) point = `(${point}) / ${fvec3(node.scale)}`;
-    defs.push(`vec3 toLocal_${node.name}(vec3 p){\n${rot}    return ${point};\n}`);
-
-    //the smallest scale keeps the distance from overestimating
-    return {P, local: `toLocal_${node.name}(p)`, back: node.scale ? fnum(Math.min(...node.scale)) : null, turned: true};
+    defs.push(`vec3 toLocal_${node.name}(vec3 p){\n    return ${localPoint('p', P, node)};\n}`);
+    return {P: P ?? 'vec3(0.0)', here, local: `toLocal_${node.name}(p)`,
+            back: node.scale ? smallestScale(node.scale) : null};
 }
 
 
@@ -98,7 +97,8 @@ function placement(node, defs){
 function writeObject(node, cx){
     const {name} = node, isSheet = node.__node === 'sheet';
     const defs = [], before = [], kept = new Map();
-    const {P, local, back, turned} = placement(node, defs);
+    const {P, here, local, back} = placement(node, defs);
+    const turned = local !== here;
     const s = node.shape;
     if(!s || !s.dist) throw new Error(`scenegen: '${name}' needs a shape — lib.<name>({...}), variety(...), or one of those modified`);
 
@@ -124,11 +124,12 @@ function writeObject(node, cx){
     const marched = isSheet && !traced;
     if(marched) defs.push(fn(`march_${name}`, stopOf(s)));
 
-    //the bound: written in the scene (in the frame of its position), else the shape's own
+    //the bound: written in the scene (in the frame of its position), else the
+    //shape's own, asked in the object's own frame so it fits when turned or scaled
     let bound = null;
     if(!traced){
-        if(node.bound)                 bound = `float bound_${name}(vec3 p){\n    vec3 q = p - ${P};\n    return ${bodyText(node.bound)};\n}`;
-        else if(s.bound && !turned)    bound = fn(`bound_${name}`, s.bound);
+        if(node.bound)                 bound = `float bound_${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`;
+        else if(s.bound)               bound = fn(`bound_${name}`, s.bound);
     }
     if(bound)  defs.push(bound);
     if(traced) defs.push(`float trace_${name}(Vector tv){\n    return ${s.trace(P)};\n}`);
@@ -155,7 +156,7 @@ function writeObject(node, cx){
 function writeGroup(node){
     const {name} = node, names = Object.keys(node.regions), list = names.join(', ');
     const defs = [];
-    const {P, local, back} = placement(node, defs);
+    const {here, local, back} = placement(node, defs);
     if(node.consts) defs.push(bodyText(node.consts));
 
     const toWorld = back ? '\n' + names.map(r => `    ${r} *= ${back};`).join('\n') : '';
@@ -164,7 +165,7 @@ function writeGroup(node){
         + `    vec3 q = ${local};\n${indent(bodyText(node.sdf), 4)}${toWorld}\n}`);
     //each region alone, for its normal
     defs.push(names.map(r => `float sdf_${r}(vec3 p){ float ${list}; sdf_${name}(p, ${list}); return ${r}; }`).join('\n'));
-    if(node.bound) defs.push(`float bound_${name}(vec3 p){\n    vec3 q = p - ${P};\n    return ${bodyText(node.bound)};\n}`);
+    if(node.bound) defs.push(`float bound_${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`);
 
     return {
         name, defs,

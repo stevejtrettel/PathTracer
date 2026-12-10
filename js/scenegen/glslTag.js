@@ -88,6 +88,21 @@ export function vec(at){
 
 export const isOrigin = (at) => Array.isArray(at) && at.every(x => x === 0);
 
+//a point p, seen from something placed at P (text, or null for the origin),
+//turned by `rotate` and sized by `scale`: undo the position, then the
+//rotation (v*M applies M's inverse), then the scale. scale is one number or
+//[sx, sy, sz]
+export function localPoint(p, P, {rotate = null, scale = null} = {}){
+    let q = P ? `${p} - ${P}` : p;
+    if(rotate) q = `(${q}) * rot3AxisAngle(normalize(${fvec3(rotate.axis)}), ${F(rotate.angle)})`;
+    if(scale)  q = `(${q}) / ${typeof scale === 'number' ? fnum(scale) : fvec3(scale)}`;
+    return q;
+}
+
+//a distance measured in a scaled frame is a true one once multiplied by the
+//smallest scale: it never overestimates
+export const smallestScale = (scale) => fnum(typeof scale === 'number' ? scale : Math.min(...scale));
+
 
 //an authored glsl`` body (or a raw string from a ?raw import), dedented
 export function bodyText(x){

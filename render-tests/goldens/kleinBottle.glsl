@@ -139,13 +139,17 @@ float gSDF[N_OBJ];
 const vec3 KLEIN_P = vec3(-1.4, 3.0, 0.0);
 
 vec3 toLocal_klein(vec3 p){
-    mat3 rot = rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 60.0);
-    return (p - KLEIN_P) * rot;
+    return (p - KLEIN_P) * rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 60.0);
 }
 
 float sdf_klein(vec3 p){
     vec3 q = toLocal_klein(p);
     return kleinBottleDistance(q, bottleSize, wallThick);
+}
+
+float bound_klein(vec3 p){
+    vec3 q = toLocal_klein(p);
+    return kleinBottleBound(q, bottleSize);
 }
 
 Material material_klein(vec3 p, inout Vector n){
@@ -249,7 +253,8 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;
-    d = min(d, sdf_klein(p));
+    float b_klein = bound_klein(p);
+    d = min(d, (b_klein > BOUND_MARGIN) ? b_klein : sdf_klein(p));
     return d;
 }
 

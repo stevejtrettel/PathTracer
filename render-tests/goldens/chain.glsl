@@ -131,9 +131,9 @@ float sdf_mesa(vec3 p){
 
 float bound_mesa(vec3 p){
     vec3 q = p - MESA_P;
+    float d = sphereDistance(q, 1.9);
     vec3 q2 = q - vec3(0.0, 0.9, 0.0);
-    float d = planeDistance(q2, vec3(0.0, 1.0, 0.0));
-    return d - 0.05;
+    return max(d, planeDistance(q2, vec3(0.0, 1.0, 0.0)));
 }
 
 Material material_mesa(vec3 p, inout Vector n){
@@ -208,9 +208,10 @@ float sdf_husk(vec3 p){
 
 float bound_husk(vec3 p){
     vec3 q = p - HUSK_P;
+    float d = gemBound(q, 1.4);
     vec3 q2 = q - vec3(0.0, 0.0, 1.2);
-    float d = boxDistance(q2, vec3(2.0, 2.0, 1.0));
-    return d - thickness;
+    float d2 = max(d, boxDistance(q2, vec3(2.0, 2.0, 1.0)));
+    return d2 - thickness;
 }
 
 Material material_husk(vec3 p, inout Vector n){

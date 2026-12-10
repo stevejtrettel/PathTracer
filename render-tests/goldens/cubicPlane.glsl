@@ -195,8 +195,6 @@ float gSDF[N_OBJ];
 
 //--- diagram -----------------------------------------------------------
 
-const vec3 DIAGRAM_P = vec3(0.0);
-
 const float PLATE_HALF  = 2.0;    //the plate's xz half-width
 const float PLATE_THICK = 0.05;   //and its half-thickness
 const float PLATE_ROUND = 0.02;   //edge fillet (inflates, as the old Box did)
@@ -206,7 +204,7 @@ const float CHECK_ROUND = 0.01;
 const float CHECK_Y     = 0.08;   //checkers sit above the plate
 
 void sdf_diagram(vec3 p, out float plate, out float checkers, out float lines, out float conics){
-    vec3 q = p - DIAGRAM_P;
+    vec3 q = p;
     float region = plateRegion(q, PLATE_HALF);
 
     //the glass plate: a rounded slab. The old Box subtracted its
@@ -229,7 +227,7 @@ float sdf_lines(vec3 p){ float plate, checkers, lines, conics; sdf_diagram(p, pl
 float sdf_conics(vec3 p){ float plate, checkers, lines, conics; sdf_diagram(p, plate, checkers, lines, conics); return conics; }
 
 float bound_diagram(vec3 p){
-    vec3 q = p - DIAGRAM_P;
+    vec3 q = p;
     return length(q - vec3(0.0, 0.05, 0.0)) - 2.95;
 }
 

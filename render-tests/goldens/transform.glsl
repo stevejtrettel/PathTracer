@@ -72,8 +72,7 @@ float gSDF[N_OBJ];
 const vec3 BODY_P = vec3(-1.0, 1.2, -1.2);
 
 vec3 toLocal_body(vec3 p){
-    mat3 rot = rot3AxisAngle(normalize(vec3(0.25, 1.0, 0.15)), spin);
-    return ((p - BODY_P) * rot) / vec3(1.5, 0.65, 1.0);
+    return ((p - BODY_P) * rot3AxisAngle(normalize(vec3(0.25, 1.0, 0.15)), spin)) / vec3(1.5, 0.65, 1.0);
 }
 
 float sdf_body(vec3 p){

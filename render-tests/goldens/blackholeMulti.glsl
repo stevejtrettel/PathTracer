@@ -15,17 +15,15 @@ float indexField_space(vec3 q){
 
 //--- space -------------------------------------------------------------
 
-const vec3 SPACE_P = vec3(0.0);
-
 float sdf_space(vec3 p){
-    vec3 q = p - SPACE_P;
+    vec3 q = p;
     return sphereDistance(q, 40.0);
 }
 
 Material material_space(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
-    m.interior.ior = indexField_space(p - SPACE_P);
+    m.interior.ior = indexField_space(p);
     m.interior.absorb = vec3(0.0);
     return m;
 }
@@ -50,7 +48,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 bool isMedium(int id){ return id == ID_SPACE; }
 
 float indexFieldOf(int id, vec3 p){
-    if(id == ID_SPACE){ return indexField_space(p - SPACE_P); }
+    if(id == ID_SPACE){ return indexField_space(p); }
     return 1.0;
 }
 

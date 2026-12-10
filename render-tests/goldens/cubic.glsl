@@ -308,8 +308,7 @@ float gSDF[N_OBJ];
 const vec3 SURFACEGROUP_P = vec3(3.5, 0.0, 0.0);
 
 vec3 toLocal_surfaceGroup(vec3 p){
-    mat3 rot = rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 360.0*rotation);
-    return (p - SURFACEGROUP_P) * rot;
+    return (p - SURFACEGROUP_P) * rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 360.0*rotation);
 }
 
 const float CUBIC_BALL  = 2.0;

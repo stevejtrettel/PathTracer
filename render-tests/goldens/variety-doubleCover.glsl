@@ -137,8 +137,9 @@ float sdf_chart(vec3 p){
 
 float bound_chart(vec3 p){
     vec3 q = p - CHART_P;
-    float d = sphereDistance(q, 1.9);
-    return d - 0.06;
+    float d = varietyDistance(data_chart(kummerScale*q), kummerScale);
+    float d2 = d - shellOut;
+    return max(d2, sphereDistance(q, 1.9));
 }
 
 Material material_chart(vec3 p, inout Vector n){
@@ -172,8 +173,9 @@ float sdf_cover(vec3 p){
 
 float bound_cover(vec3 p){
     vec3 q = p - COVER_P;
-    float d = sphereDistance(q, 1.9);
-    return d - 0.06;
+    float d = varietyDistance(data_cover(kummerScale*q), kummerScale);
+    float d2 = d - shellOut;
+    return max(d2, sphereDistance(q, 1.9));
 }
 
 Material material_cover(vec3 p, inout Vector n){

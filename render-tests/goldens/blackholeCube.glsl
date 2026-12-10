@@ -12,17 +12,15 @@ float indexField_cube(vec3 q){
 
 //--- cube --------------------------------------------------------------
 
-const vec3 CUBE_P = vec3(0.0);
-
 float sdf_cube(vec3 p){
-    vec3 q = p - CUBE_P;
+    vec3 q = p;
     return boxDistance(q, vec3(1.8));
 }
 
 Material material_cube(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
     m.surf.transmit = 1.0;
-    m.interior.ior = indexField_cube(p - CUBE_P);
+    m.interior.ior = indexField_cube(p);
     m.interior.absorb = vec3(0.0);
     return m;
 }
@@ -47,7 +45,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 bool isMedium(int id){ return id == ID_CUBE; }
 
 float indexFieldOf(int id, vec3 p){
-    if(id == ID_CUBE){ return indexField_cube(p - CUBE_P); }
+    if(id == ID_CUBE){ return indexField_cube(p); }
     return 1.0;
 }
 

@@ -193,6 +193,11 @@ float sdf_dodec(vec3 p){
     return (hypDodDistance(q, coreRadius)) * 3.2;
 }
 
+float bound_dodec(vec3 p){
+    vec3 q = toLocal_dodec(p);
+    return (hypDodBound(q, coreRadius)) * 3.2;
+}
+
 Material material_dodec(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.78, 0.74, 0.68);
@@ -211,6 +216,11 @@ vec3 toLocal_coxcube(vec3 p){
 float sdf_coxcube(vec3 p){
     vec3 q = toLocal_coxcube(p);
     return (hypCoxCubeDistance(q, dihedral, coreRadius)) * 3.2;
+}
+
+float bound_coxcube(vec3 p){
+    vec3 q = toLocal_coxcube(p);
+    return (hypCoxCubeBound(q, dihedral, coreRadius)) * 3.2;
 }
 
 Material material_coxcube(vec3 p, inout Vector n){
@@ -315,8 +325,10 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 float sdf_Scene(Vector tv){
     vec3 p = tv.pos;
     float d = maxDist;
-    d = min(d, sdf_dodec(p));
-    d = min(d, sdf_coxcube(p));
+    float b_dodec = bound_dodec(p);
+    d = min(d, (b_dodec > BOUND_MARGIN) ? b_dodec : sdf_dodec(p));
+    float b_coxcube = bound_coxcube(p);
+    d = min(d, (b_coxcube > BOUND_MARGIN) ? b_coxcube : sdf_coxcube(p));
     return d;
 }
 

@@ -110,15 +110,13 @@ float gSDF[N_OBJ];
 
 //--- klein -------------------------------------------------------------
 
-const vec3 KLEIN_P = vec3(0.0);
-
 float sdf_klein(vec3 p){
-    vec3 q = p - KLEIN_P;
+    vec3 q = p;
     return kleinianDistance(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0, 1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0, 0.8);
 }
 
 Material material_klein(vec3 p, inout Vector n){
-    vec3 q = p - KLEIN_P;
+    vec3 q = p;
     vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0, 1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0);
     Material m = defaultMaterial();      //gloss
     m.surf.diffuse = trapColor(orbitTrapData);
