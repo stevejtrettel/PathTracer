@@ -1,0 +1,108 @@
+// For every formula: translate it with dual.js, then RUN the translated GLSL
+// text (with GLSL's own rules for vec4 arithmetic) and compare its value and
+// gradient with the original float formula, differentiated numerically.
+//
+//   node docs/scene-system-prototype/check_dual.mjs
+import {readFileSync, readdirSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {parseFunctions, emitFunctions} from './dual.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const dir = path.join(root, 'glsl/shapes/varieties') + '/';
+const extra = [path.join(root, 'scenes/variety-tangle/src/tangle.glsl')];
+const files = [...readdirSync(dir).filter(f => f.endsWith('.glsl') && f !== 'chebyshev.glsl').map(f => dir + f), ...extra];
+
+//---- a tiny interpreter for the emitted GLSL, with GLSL's semantics ---------
+const isV = Array.isArray;
+const bin = (f) => (a, b) => isV(a) ? a.map((x, i) => f(x, isV(b) ? b[i] : b)) : isV(b) ? b.map(y => f(a, y)) : f(a, b);
+const add = bin((x, y) => x + y), sub = bin((x, y) => x - y), mul = bin((x, y) => x*y), div = bin((x, y) => x/y);
+const tmul2 = (a, b) => [a[0]*b[0], a[0]*b[1] + b[0]*a[1], a[0]*b[2] + b[0]*a[2], a[0]*b[3] + b[0]*a[3]];
+const chain = (v, dv, a) => [v, dv*a[1], dv*a[2], dv*a[3]];
+const FN = {
+    vec4: (a, b, c, d) => [a, b, c, d],
+    tmul: (...v) => v.reduce(tmul2),
+    tsqr: (a) => tmul2(a, a),
+    tinv: (a) => chain(1/a[0], -1/(a[0]*a[0]), a),
+    tdiv: (a, b) => tmul2(a, chain(1/b[0], -1/(b[0]*b[0]), b)),
+    tsqrt: (a) => chain(Math.sqrt(a[0]), 0.5/Math.sqrt(a[0]), a),
+    tsin: (a) => chain(Math.sin(a[0]), Math.cos(a[0]), a),
+    tcos: (a) => chain(Math.cos(a[0]), -Math.sin(a[0]), a),
+    ttan: (a) => chain(Math.tan(a[0]), 1/Math.cos(a[0])**2, a),
+    texp: (a) => chain(Math.exp(a[0]), Math.exp(a[0]), a),
+    sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp,
+};
+function run(expr, env){
+    const t = expr.match(/\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+|[A-Za-z_]\w*|\S/g);
+    let i = 0;
+    const atom = () => {
+        const k = t[i++];
+        if(/^[\d.]/.test(k)) return parseFloat(k);
+        if(k === '('){ const v = sum(); i++; return v; }
+        if(k === '-') return mul(-1, atom());
+        if(t[i] === '('){ i++; const args = []; if(t[i] !== ')'){ do{ args.push(sum()); }while(t[i++] === ','); } else i++;
+                          if(!FN[k]) throw new Error('unknown function ' + k); return FN[k](...args); }
+        if(!(k in env)) throw new Error('unknown name ' + k);
+        return env[k];
+    };
+    const prod = () => { let v = atom(); while(t[i] === '*' || t[i] === '/'){ const o = t[i++]; v = (o === '*' ? mul : div)(v, atom()); } return v; };
+    const sum  = () => { let v = prod(); while(t[i] === '+' || t[i] === '-'){ const o = t[i++]; v = (o === '+' ? add : sub)(v, prod()); } return v; };
+    const v = sum();
+    if(i < t.length) throw new Error('leftover: ' + t.slice(i).join(' '));
+    return v;
+}
+function runTwin(text, env){
+    env = {...env};
+    for(const line of text.slice(text.indexOf('{') + 1, text.lastIndexOf('}')).split(';').map(s => s.trim()).filter(Boolean)){
+        const r = line.match(/^return\s+([\s\S]*)$/);
+        if(r) return run(r[1], env);
+        const a = line.match(/^(?:(vec4|float)\s+)?(\w+)\s*=\s*([\s\S]*)$/);
+        const v = run(a[3], env);
+        if(a[1] && (a[1] === 'vec4') !== isV(v)) throw new Error(`'${a[2]}' is declared ${a[1]} but holds a ${isV(v) ? 'vec4' : 'float'}`);
+        env[a[2]] = v;
+    }
+}
+
+//---- the original float formula, run as JavaScript ------------------------
+function oracle(src, name){
+    const code = src.replace(/\/\/[^\n]*/g, '');
+    const m = code.match(new RegExp(`float\\s+${name}\\s*\\(([^)]*)\\)\\s*\\{([^}]*)\\}`));
+    const params = m[1].split(',').map(s => s.trim().split(/\s+/)[1]);
+    const body = m[2].replace(/\bfloat\s+/g, 'let ').replace(/\b(sqrt|sin|cos|tan|exp)\(/g, 'Math.$1(');
+    return new Function(...params, body);
+}
+
+let rng = 12345; const rand = () => (rng = (rng*1664525 + 1013904223) >>> 0) / 2**32;
+let formulas = 0, points = 0, worst = 0, failed = [];
+for(const file of files){
+    const src = readFileSync(file, 'utf8');
+    const defaults = {};
+    for(const m of src.matchAll(/\/\/@default\s+(\w+)\.(\w+)\s+(-?[\d.eE+]+)/g)) (defaults[m[1]] ??= {})[m[2]] = parseFloat(m[3]);
+    let defs;
+    try{ defs = parseFunctions(src); }catch(e){ failed.push(`${file.split('/').pop()}: ${e.message}`); continue; }
+    for(const f of defs.values()){
+        formulas++;
+        try{
+            const twin = emitFunctions({name: 't', src, formula: f.name, refs: {}}).pieces[0].text;
+            const F = oracle(src, f.name);
+            const par = f.trailing.map(t => defaults[f.name]?.[t.name] ?? 0.5 + rand());
+            let bad = 0;
+            for(let k = 0; k < 200; k++){
+                const c = f.coords.map(() => 3*rand() - 1.5);
+                const env = Object.fromEntries(f.trailing.map((t, j) => [t.name, par[j]]));
+                f.coords.forEach((n, j) => env[n] = [c[j], j === 0 ? 1 : 0, j === 1 ? 1 : 0, j === 2 ? 1 : 0]);   //a 4th coordinate: constant
+                const got = runTwin(twin, env);
+                const val = F(...c, ...par);
+                if(!Number.isFinite(val) || !got.every(Number.isFinite)) continue;
+                const h = 1e-6, grad = [0, 1, 2].map(j => { const a = [...c], b = [...c]; a[j] += h; b[j] -= h; return (F(...a, ...par) - F(...b, ...par))/(2*h); });
+                const size = 1 + Math.abs(val) + Math.hypot(...grad);
+                const err = Math.max(Math.abs(got[0] - val), ...grad.map((g, j) => Math.abs(got[j + 1] - g)))/size;
+                points++; worst = Math.max(worst, err);
+                if(err > 1e-5) bad++;
+            }
+            if(bad) failed.push(`${f.name}: ${bad} of 200 points disagree`);
+        }catch(e){ failed.push(`${f.name}: ${e.message}`); }
+    }
+}
+console.log(`${formulas} formulas, ${points} points checked, worst relative error ${worst.toExponential(2)}`);
+console.log(failed.length ? 'FAILED:\n  ' + failed.join('\n  ') : 'all agree');
