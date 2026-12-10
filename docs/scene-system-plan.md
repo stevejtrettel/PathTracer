@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 to 6 of §10 are done; steps 7 to 10 are not started.
+Steps 1 to 6 and 8 of §10 are done; step 7 was dropped (decision 13); steps 9 and 10 are not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -131,7 +131,13 @@ was for.
     needing loops, an integer parameter and a shared helper. **No
     finite-difference gradient**: dual numbers are exact and already there.
 
-13. **Objects with the same material share one material function.**
+13. **Every object's block is complete: materials are not shared.** An
+    earlier version of this plan had objects with the same material share one
+    material function. Dropped on 10 December 2026, by the owner: "every
+    item's block is complete is a clear rule". Measured first: 19 of the 221
+    material functions across the scenes are exact repeats of another (10 of
+    them in `primitives`), about 115 generated lines in all. The repeats are
+    harmless, and no sharing rule is simpler than any sharing rule.
 
 14. **`at` defaults to the origin; `scale` may be one number.**
 
@@ -411,17 +417,38 @@ is a bare library shape with a `Trace`, it is not rotated or scaled, and it is
 not a curved-light region. A region whose material's `ior` is a GLSL
 expression is a curved-light region and is always marched.
 
-### 7.4 The errors worth a message
+### 7.4 Catching a mistake in a scene file
 
-- two things with the same name; a knob named like a generated local
-  (`d`, `d2`, `q`, `q2`, ...), which the generated function would silently hide
-- a knob of the wrong type for the slot it fills
-- round, shell or carve applied after a displace (the distance is no longer
-  true by then). This needs one flag carried on the shape.
-- a variety with no bound (it must be clipped, or given a `bound:`)
-- a shell thinner than the tracer can resolve (2 × `AT_THRESH`)
-- a nested object declared after the object it is nested in
-- a modifier applied to a shape with several regions
+Built in step 8. A mistake is caught by whichever part is first to know:
+
+| when | what | where |
+|---|---|---|
+| when you call something | a key or option it does not have, a value missing or of the wrong kind | the function you called, through `take()` |
+| a fact a shape carries | `exact` (false once displaced), `endless` (a variety not yet clipped) | set and read by the methods in `shapes.js`; `endless` is read by `emit.js` |
+| when the scene is put together | two things with one name, a nested object in the wrong place | `checkScene()` in `emit.js` |
+
+`js/scenegen/check.js` holds the three helpers and imports nothing:
+`fail(message)`, the one way a mistake is reported; `take(where, given,
+defaults)`, which refuses an unknown key, refuses a missing `REQUIRED` one
+and fills in defaults, so that what a function accepts is written once, at
+its top; and `nameOK(kind, name)`, a plain word that the generated code does
+not use for itself.
+
+Every message has one form: where, what is wrong, what to write. For the
+first kind the error is thrown at the call, so it points at the line of the
+scene file.
+
+What is checked was chosen by trying 29 mistakes against the generator and
+seeing what each did. Ten produced a wrong picture and no message at all
+(a misspelled key such as `rotat:`, a misspelled option such as `blnd:`, a
+knob named `d2`, round after displace, a nested object out of order, ...);
+those were the ones that had to be caught. Not checked, on purpose: a shell
+too thin for the tracer to resolve. The limit depends on each scene's
+marching numbers, so a fixed one would wrongly refuse a fine shell, and a
+too-thin shell shows in the picture.
+
+Checks that predate this (in `catalogue.js`, `materials.js`,
+`varieties.js`, `equations.js`, `knobs.js`) still throw their own way.
 
 ---
 
@@ -690,9 +717,21 @@ rounding.
 Objects whose material text is the same, and does not read the point, share
 one function.
 *Check:* identical.
+**DROPPED, 10 December 2026** (decision 13 of §2). Nothing was changed.
 
 **8 · The error messages of §7.4.**
 *Check:* one small case per message.
+**DONE, 10 December 2026**, as described in §7.4. New: `js/scenegen/check.js`
+(38 lines of code). `shapes.js` and `emit.js` grew by about 110 lines
+between them, most of it the lists of what each function accepts; the
+generator is 1,324 lines of code. The reserved-name list moved out of
+`fmt.js`.
+`render-tests/scenegen/checks.mjs` was rewritten and runs again
+(`npm run gen -- --checks`): 37 mistakes that must be refused with their
+message, 8 look-alikes that must be accepted, and 15 inputs no scene uses
+with the GLSL they must give. All 60 pass. No scene's generated GLSL
+changed (all 49 byte-identical), so nothing was rendered for this step
+beyond the ten scenes and the energy test, which pass.
 
 **9 · The files not yet examined.**
 Read `catalogue.js`, `materials.js`, `knobs.js`, `fields.js`, `glslTag.js`,

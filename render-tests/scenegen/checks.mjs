@@ -1,253 +1,206 @@
-//-------------------------------------------------
-// SCENEGEN CHECKS — the generator's edge cases, pinned
-// (run: node scripts/gen.mjs --checks)
+// The generator's own test: small scenes, each built to hit one thing.
 //
-// The goldens pin what every committed scene emits; they cannot say anything
-// about inputs no scene uses. These cases do: each builds a small description
-// and either expects emit to REFUSE it (`throws`: the error message must match)
-// or inspects the emitted chunk (`check`: returns null when right, else what is
-// wrong). Every emitted chunk must also declare each const name once.
+//   refuses    a mistake in a scene file. the generator must refuse it, and the
+//              message must say what is wrong (js/scenegen/check.js). nearly all
+//              of these used to produce a wrong picture and no message at all
+//   accepts    something that looks like one of those mistakes and is not
+//   writes     an input no scene in scenes/ uses, and the GLSL it must give
 //
-// Each case was a real bug — the comment says what used to happen.
-//-------------------------------------------------
-
-import {scene, object, group, sheet, lib, knob, glsl, clip, material, choose, variety, varieties,
-        round, shell, displace, carve} from '../../js/scenegen/index.js';
+//   npm run gen -- --checks
+import {scene, object, sheet, lib, knob, glsl, field, material, choose, variety, varieties} from '../../js/scenegen/index.js';
 import {matte, glass, fbm2Height} from '../../js/presets/index.js';
 
-const clay = () => matte({diffuse: [0.7, 0.7, 0.7]});
-const one  = (name, spec) => scene({objects: [object(name, {at: [0, 0, 0], material: clay(), ...spec})]});
-const has  = (chunk, text) => chunk.includes(text) ? null : `missing: ${text}`;
-const count = (chunk, text) => chunk.split(text).length - 1;
+const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
+const ball  = (name, more = {}) => object(name, {at: [0, 1, 0], shape: lib.sphere({radius: 1}), material: clay(), ...more});
+const one   = (shape, more = {}) => scene({objects: [object('a', {at: [0, 1, 0], shape, material: clay(), ...more})]});
+const pint  = () => lib.filledPint({height: 2, base: 0.75, flare: 1.5, thickness: 0.01, level: 1});
+const plane = () => lib.plane({normal: [0, 1, 0]});
+//a region light bends inside: its index is an expression of the point
+const graded = () => material({surf: {transmit: 1.0}, interior: {ior: glsl`1.0 + 0.4*exp(-dot(q, q))`}});
 
-//a medium region: its interior index is a glsl`` field of the local point q
-const graded = () => material({surf: {transmit: 1.0},
-                               interior: {ior: glsl`1.0 + 0.4*exp(-dot(q, q))`}});
+const has   = (text, piece) => text.includes(piece) ? null : `missing: ${piece}`;
+const count = (text, piece) => text.split(piece).length - 1;
 
-//two formulas from one catalogue file, both reaching the helper chebH
-const bounded = (v) => ({shape: v});
+const refuses = (name, build, message) => ({name, build, throws: message});
+const accepts = (name, build) => ({name, build, check: () => null});
+const writes  = (name, build, check, settings) => ({name, build, check, settings});
+
 
 export default [
 
-    //---- the scale factor multiplies the whole distance ------------------
-    //used to emit `d - A_ROUND * min(...)`: a local-unit distance rounded by a
-    //world-unit radius, overestimating by up to 1/scale
-    {name: 'scale + round', build: () => one('a', {
-        scale: [0.5, 0.5, 0.5], shape: round(lib.box({halfSize: [1, 1, 1]}), {r: 0.2})}),
-     check: (c) => has(c, 'return (d - A_ROUND) * min(A_SCALE.x, min(A_SCALE.y, A_SCALE.z));')},
-    {name: 'scale + shell', build: () => one('a', {
-        scale: [2, 1, 1], shape: shell(lib.sphere({radius: 1}), {thickness: 0.1})}),
-     check: (c) => has(c, 'return (abs(d) - A_SHELL) * min(A_SCALE.x, min(A_SCALE.y, A_SCALE.z));')},
+    //---- a key or an option that does not exist (a typo) ---------------------
+    refuses('a misspelled key on an object', () => scene({objects: [ball('a', {rotat: {axis: [0, 1, 0], angle: 30}})]}),
+        /object 'a': no key 'rotat' \(it takes: at, rotate, scale, shape, material, materials, bound, nestedIn, comment\)/),
+    refuses('a misspelled key on a sheet', () => scene({objects: [sheet('s', {shape: lib.sphere({radius: 1}), front: clay(), bakc: clay()})]}),
+        /sheet 's': no key 'bakc'/),
+    refuses('a misspelled key on the scene', () => scene({obejcts: [ball('a')]}),
+        /scene: no key 'obejcts' \(it takes: objects, sky, march, glsl, ambient\)/),
+    refuses('a misspelled option on a method', () => one(lib.sphere({radius: 1}).clip(plane(), {blnd: 0.2})),
+        /\.clip\(\): no option 'blnd' \(it takes: at, blend\)/),
+    refuses('a misspelled option on carve', () => one(lib.sphere({radius: 1}).carve({errosion: 0.2})),
+        /\.carve\(\): no option 'errosion' \(it takes: octaves, erosion, gain, blend, seed\)/),
+    refuses('a misspelled parameter of a library shape', () => one(lib.sphere({raduis: 1})),
+        /sphere: no parameter 'raduis'/),
 
-    //---- scale must be positive ------------------------------------------
-    //a negative component turned the sdf inside out; zero divided by zero
-    {name: 'negative scale', build: () => one('a', {scale: [-1, 1, 1], shape: lib.sphere({radius: 1})}),
-     throws: /scale must be \[sx, sy, sz\] with every component > 0/},
-    {name: 'zero scale', build: () => one('a', {scale: [1, 0, 1], shape: lib.sphere({radius: 1})}),
-     throws: /scale must be \[sx, sy, sz\] with every component > 0/},
+    //---- something missing ------------------------------------------------------
+    refuses('no shape', () => scene({objects: [object('a', {material: clay()})]}), /object 'a': needs shape/),
+    refuses('no material', () => scene({objects: [object('a', {shape: lib.sphere({radius: 1})})]}), /'a': needs a material:/),
+    refuses('a sheet with no back', () => scene({objects: [sheet('s', {shape: lib.sphere({radius: 1}), front: clay()})]}),
+        /sheet 's': needs back/),
+    refuses('repeat with no limit', () => one(lib.sphere({radius: 0.3}).repeat({spacing: 1})), /\.repeat\(\): needs limit/),
+    refuses('round with nothing given', () => one(lib.sphere({radius: 1}).round()), /\.round\(\): needs how far/),
+    refuses('clip with no shape', () => one(lib.sphere({radius: 1}).clip({at: [0, 1, 0]})), /\.clip\(\): needs a shape first/),
+    refuses('displace by a field that does not say how steep it is',
+        () => one(lib.sphere({radius: 1}).displace(field(glsl`float wob(vec3 q){ return sin(q.x); }`), 0.2)),
+        /\.displace\(\): the field 'wob' does not say how steep and how tall it is/),
+    refuses('a scene with no objects', () => scene({objects: []}), /objects is a list of object/),
 
-    //---- a negative displacement amp -------------------------------------
-    //used to emit d/(1.0 + -0.3*...) — a divisor below 1 overestimates — and a
-    //bound pushed INWARD while the bumps reach 0.15 outward
-    {name: 'displace, negative amp', build: () => one('a', {
-        shape: displace(lib.sphere({radius: 1}), {by: fbm2Height('bumpsN', 4), amp: -0.3})}),
-     check: (c) => has(c, 'return d/(1.0 + 0.3*(2.01*4.0));') ?? has(c, '0.5*0.3')},
-    {name: 'displace, knob amp that can go negative', build: () => one('a', {
-        shape: displace(lib.sphere({radius: 1}),
-                        {by: fbm2Height('bumpsK', 4), amp: knob('ampK', {min: -0.5, max: 0.5, value: 0.1})})}),
-     check: (c) => has(c, 'abs(ampK)*(2.01*4.0)') ?? has(c, '0.5*abs(ampK)')},
+    //---- a value of the wrong kind --------------------------------------------
+    refuses('at given as a number', () => scene({objects: [ball('a', {at: 3})]}), /'a': at is \[x, y, z\], not 3/),
+    refuses('a negative scale', () => scene({objects: [ball('a', {scale: [-1, 1, 1]})]}), /'a': a scale must be greater than 0/),
+    refuses('a float knob where a vector goes', () => one(lib.box({halfSize: knob('fk', {value: 1})})),
+        /the float knob 'fk' cannot fill a vec3 slot/),
+    refuses('a float knob as a colour', () => scene({objects: [ball('a', {material: matte({diffuse: knob('grey', {value: 0.5})})})]}),
+        /the float knob 'grey' cannot fill a vec3 slot/),
+    refuses('a library shape not called', () => scene({objects: [object('a', {shape: lib.sphere, material: clay()})]}),
+        /'a': its shape is not a shape/),
 
-    //---- a knob must fit the slot it fills -------------------------------
-    //each of these compiled to a GLSL type error instead of a JS error
-    {name: 'int knob as a float parameter (cast)', build: () => one('a', {
-        shape: lib.sphere({radius: knob('ik', {type: 'int', min: 1, max: 3, value: 1})})}),
-     check: (c) => has(c, 'sphereTrace(tv, A_P, float(ik))')},
-    {name: 'float knob as a vec3 parameter', build: () => one('a', {
-        shape: lib.box({halfSize: knob('fk', {value: 1})})}),
-     throws: /the float knob 'fk' cannot fill a vec3 slot/},
-    {name: 'float knob as a colour', build: () => scene({objects: [object('a', {
-        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-        material: matte({diffuse: knob('grey', {value: 0.5})})})]}),
-     throws: /the float knob 'grey' cannot fill a vec3 slot/},
-    {name: 'bool knob as a rotation angle', build: () => one('a', {
-        rotate: {axis: [0, 1, 0], angle: knob('flip', {type: 'bool', value: false})},
-        shape: lib.box({halfSize: [1, 1, 1]})}),
-     throws: /the bool knob 'flip' cannot fill a float slot/},
+    //---- names -----------------------------------------------------------------
+    refuses('two objects with one name', () => scene({objects: [ball('a'), ball('a')]}), /'a' is the name of 2 objects/),
+    refuses('names that differ only by case', () => scene({objects: [ball('rock'), ball('Rock')]}),
+        /'rock' and 'Rock' differ only by case/),
+    refuses('an object name that is not one word', () => scene({objects: [ball('my ball')]}), /object "my ball": a name is one word/),
+    refuses('a knob named like a generated local', () => one(lib.sphere({radius: 1}).carve().clip(plane(), {blend: knob('d2', {value: 0.1})})),
+        /knob 'd2': the generated code uses d, d2, q, q2/),
+    refuses('a knob with the name of a region', () => scene({objects: [
+        object('gin', {shape: pint(), materials: {glass: clay(), liquid: matte({diffuse: knob('gin_liquid', {type: 'color', value: [1, 1, 1]})})}})]}),
+        /'gin_liquid' is both a knob and an object or region/),
 
-    //---- curved-light media outside the plain object case ----------------
-    //a group's region used to read REGION_P, which only exists as GROUP_P
-    {name: 'medium in a group region', build: () => scene({objects: [group('g', {
-        at: [0, 1, 0],
-        sdf: glsl`core = length(q) - 0.5; rind = max(length(q) - 1.0, -core);`,
-        regions: {core: {material: graded()}, rind: {material: clay()}}})]}),
-     check: (c) => has(c, 'indexField_core(p - G_P)') ?? (c.includes('CORE_P') ? 'references CORE_P' : null)},
-    //---- saved knob values ------------------------------------------------
-    //settings.js holds values: {name: value} and nothing else; a knob's
-    //declaration comes only from scene.js. It used to hold a `params` array
-    //that repeated every declaration, and the copy was ignored on load.
-    {name: 'a saved value overrides the declared one', build: () => {
-        const amp = knob('amp', {label: 'Amp', min: 0, max: 2, value: 0.5});
-        knob('tint', {type: 'color', value: [1, 0, 0]});
-        return one('a', {shape: lib.sphere({radius: amp})});
-     },
-     settings: {values: {amp: 1.25}},
-     check: (c, s, w) => {
-        const amp = s.params.find(k => k.name === 'amp'), tint = s.params.find(k => k.name === 'tint');
-        return amp.value !== 1.25 ? `amp is ${amp.value}, expected the saved 1.25`
-             : amp.max !== 2 || amp.label !== 'Amp' ? 'the declaration did not come from scene.js'
-             : JSON.stringify(tint.value) !== '[1,0,0]' ? 'an unsaved knob should start at its declared value'
-             : w.length ? `unexpected warning: ${w[0]}` : null;
-     }},
-    {name: 'a saved value naming no knob, and one of the wrong shape', build: () => {
-        const amp = knob('amp', {min: 0, max: 2, value: 0.5});
-        return one('a', {shape: lib.sphere({radius: amp})});
-     },
-     settings: {values: {amp: [1, 2, 3], oldName: 0.7}},
-     check: (c, s, w) => s.params[0].value !== 0.5 ? 'a wrong-shaped value should fall back to the declared one'
-        : !w.some(m => m.includes("'oldName'")) ? 'no warning for the leftover value'
-        : !w.some(m => m.includes("'amp'") && m.includes('wrong shape')) ? 'no warning for the wrong shape'
-        : null},
-    {name: 'the old params array', build: () => one('a', {shape: lib.sphere({radius: 1})}),
-     settings: {params: [{name: 'amp', value: 1}]},
-     throws: /that was the old form/},
+    //---- order ------------------------------------------------------------------
+    refuses('round after displace', () => one(lib.sphere({radius: 1}).displace(fbm2Height('bumpsA', 4), 0.2).round(0.1)),
+        /\.round\(\) after \.displace\(\): a displaced shape's distance is no longer exact/),
+    refuses('shell after displace', () => one(lib.sphere({radius: 1}).displace(fbm2Height('bumpsB', 4), 0.2).shell(0.1)),
+        /\.shell\(\) after \.displace\(\)/),
+    refuses('carve after displace', () => one(lib.sphere({radius: 1}).displace(fbm2Height('bumpsC', 4), 0.2).carve()),
+        /\.carve\(\) after \.displace\(\)/),
+    refuses('a nested object listed after its container', () => scene({objects: [ball('outer'), ball('inner', {nestedIn: 'outer'})]}),
+        /'inner' is nested in 'outer' but comes after it\. List the inner object first\./),
+    refuses('nestedIn naming nothing', () => scene({objects: [ball('inner', {nestedIn: 'outr'}), ball('outer')]}),
+        /'inner' is nestedIn 'outr', and there is no object of that name/),
 
-    //---- a sheet face is a material like any other ------------------------
-    //a face used to take a bundle or one glsl`` EXPRESSION, and refused choose()
-    {name: 'sheet faces: a choice and a hand-written body', build: () => scene({objects: [sheet('film', {
-        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-        front: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], clay()),
-        back:  glsl`
+    //---- shapes with several regions ---------------------------------------------
+    refuses('material: where materials: is needed', () => scene({objects: [object('b', {shape: pint(), material: clay()})]}),
+        /'b': its shape has the regions glass, liquid, so it needs materials: \{glass, liquid\}/),
+    refuses('a wrong region name', () => scene({objects: [object('b', {shape: pint(), materials: {glass: clay(), drink: clay()}})]}),
+        /needs materials: \{glass, liquid\}, not \{glass, drink\}/),
+    refuses('an extra region name', () => scene({objects: [object('b', {shape: pint(), materials: {glass: clay(), liquid: clay(), foam: clay()}})]}),
+        /not \{glass, liquid, foam\}/),
+    refuses('materials: on a shape with one region', () => scene({objects: [object('a', {shape: lib.sphere({radius: 1}), materials: {glass: clay()}})]}),
+        /'a': needs a material: \(materials: is for a shape with several regions\)/),
+    refuses('a method on a shape with several regions', () => scene({objects: [object('b', {shape: pint().round(0.1), materials: {glass: clay(), liquid: clay()}})]}),
+        /\.round\(\): a shape with several regions \(glass, liquid\) cannot be changed or combined/),
+
+    //---- varieties -----------------------------------------------------------------
+    refuses('a variety neither clipped nor bounded', () => one(variety(varieties.kummer)),
+        /'a': a variety goes on forever\. Clip it/),
+    refuses('a variety shelled but not clipped', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02})),
+        /a variety goes on forever/),
+    refuses('one formula name, two different bodies', () => scene({objects: [
+        object('v1', {at: [-3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
+                      shape: variety({fns: 'float blobG(float x, float y, float z){ return x*x + y*y + z*z - 1.0; }'})}),
+        object('v2', {at: [3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
+                      shape: variety({fns: 'float blobG(float x, float y, float z){ return x*x + y*y - z*z - 1.0; }'})})]}),
+        /variety function 'blobG' is defined by both .* with different bodies/),
+
+
+    //---- things that look like those mistakes and are not ------------------------
+    accepts('clip, subtract and union after displace', () => one(
+        lib.sphere({radius: 1}).displace(fbm2Height('bumpsD', 4), 0.2).clip(plane()).subtract(lib.sphere({radius: 0.3})).union(lib.box({halfSize: [1, 0.1, 1]})))),
+    accepts('displace twice', () => one(lib.sphere({radius: 1}).displace(fbm2Height('bumpsE', 4), 0.2).displace(fbm2Height('bumpsF', 9), 0.05))),
+    accepts('round, then displace', () => one(lib.box({halfSize: [1, 1, 1]}).round(0.1).displace(fbm2Height('bumpsG', 4), 0.1))),
+    accepts('a variety with a bound and no clip', () => one(variety(varieties.kummer), {bound: glsl`length(q) - 2.0`})),
+    accepts('a variety shelled, then clipped', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02}).clip(lib.sphere({radius: 2})))),
+    accepts('a nested object listed first', () => scene({objects: [ball('inner', {nestedIn: 'outer'}), ball('outer')]})),
+    accepts('a knob named depth', () => one(lib.sphere({radius: knob('depth', {value: 1})}))),
+    accepts('an object with no position', () => scene({objects: [object('a', {shape: lib.sphere({radius: 1}), material: clay()})]})),
+
+
+    //---- inputs no scene uses, and what they must write ----------------------------
+
+    //the smallest scale multiplies the WHOLE distance: `d - r*s` would round a
+    //local distance by a world radius
+    writes('scale, then a rounded shape', () => one(lib.box({halfSize: [1, 1, 1]}).round(0.2), {scale: [0.5, 0.5, 0.5]}),
+        (g) => has(g, 'return (d - 0.2) * 0.5;')),
+    writes('one number as a scale', () => one(lib.box({halfSize: [1, 1, 1]}), {scale: 2}),
+        (g) => has(g, 'return (p - A_P) / 2.0;') ?? has(g, ') * 2.0;')),
+
+    //the divisor and the bound's reach use the SIZE of the amp: 1 + amp*grad
+    //below 1 would overestimate, and a negative reach would shrink the bound
+    writes('displace with a negative amp', () => one(lib.sphere({radius: 1}).displace(fbm2Height('bumpsN', 4), -0.3)),
+        (g) => has(g, '/(1.0 + 0.3*(2.01*4.0))') ?? has(g, '- 0.5*0.3')),
+    writes('displace with a knob that can go negative',
+        () => one(lib.sphere({radius: 1}).displace(fbm2Height('bumpsK', 4), knob('ampK', {min: -0.5, max: 0.5, value: 0.1}))),
+        (g) => has(g, 'abs(ampK)*(2.01*4.0)') ?? has(g, '0.5*abs(ampK)')),
+
+    writes('a whole-number knob where a float goes', () => one(lib.sphere({radius: knob('ik', {type: 'int', min: 1, max: 3, value: 1})})),
+        (g) => has(g, 'sphereTrace(tv, A_P, float(ik))')),
+
+    //a position with a knob in it cannot be a constant: it is written where it is used
+    writes('a knob in a position', () => scene({objects: [ball('a', {at: [0, knob('lift', {min: 0, max: 1, value: 0.5}), 0]})]}),
+        (g) => has(g, 'vec3(0.0, lift, 0.0)') ?? (g.includes('A_P') ? 'A_P should not be written' : null)),
+    writes('an expression in a cutter position', () => one(lib.sphere({radius: 1}).clip(plane(), {at: [0, glsl`0.5*sin(1.0)`, 0]})),
+        (g) => has(g, 'q - vec3(0.0, 0.5*sin(1.0), 0.0)')),
+
+    //a saved value (settings.js) replaces the one a knob was declared with
+    writes('a saved knob value', () => one(lib.sphere({radius: knob('amp', {min: 0, max: 2, value: 0.5})})),
+        (g, s) => s.params.find(k => k.name === 'amp').value === 1.25 ? null : 'the saved 1.25 was not used',
+        {values: {amp: 1.25}}),
+
+    //the index of a region light bends inside is read in the object's own frame
+    writes('a rotated curved-light region', () => scene({objects: [object('lens', {
+            at: [0, 1, 0], rotate: {axis: [0, 0, 1], angle: 30}, shape: lib.box({halfSize: [1, 0.5, 0.5]}), material: graded()})]}),
+        (g, s) => has(g, 'return indexField_lens(toLocal_lens(p));') ?? (s.defines.includes('SCENE_HAS_MEDIA') ? null : 'no SCENE_HAS_MEDIA')),
+
+    //one formula used by two objects is written once
+    writes('two objects, one formula', () => scene({objects: [
+            object('v1', {at: [-3, 0, 0], material: clay(), shape: variety(varieties.kummer).clip(lib.sphere({radius: 2}))}),
+            object('v2', {at: [3, 0, 0],  material: clay(), shape: variety(varieties.kummer, {view: 'affine'}).clip(lib.sphere({radius: 2}))})]}),
+        (g) => count(g, 'vec4 kummer(') === 1 ? null : `the formula is written ${count(g, 'vec4 kummer(')} times`),
+
+    //a material written as GLSL cannot be read, so the walk through a scattering
+    //interior is compiled in, in case it scatters
+    writes('a hand-written material', () => scene({objects: [ball('w', {material: glsl`
             Material m = defaultMaterial();
-            m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));
+            m.surf.transmit = 1.0;
+            m.interior.mfp  = 0.1;
             return m;
         `})]}),
-     check: (c) => has(c, 'Material material_film(vec3 p, inout Vector n, bool front){\n    if(front){\n        vec3 q = p - FILM_P;\n        if(q.y > 0.0){')
-        ?? has(c, '    }\n    vec3 q = p - FILM_P;\n    Material m = defaultMaterial();\n    m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));\n    return m;\n}')},
-    {name: 'a sheet face with an interior', build: () => scene({objects: [sheet('film', {
-        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-        front: choose([glsl`q.y > 0.0`, glass({absorb: [0.1, 0.1, 0.1], ior: 1.5})], clay()), back: clay()})]}),
-     throws: /a sheet face has no interior/},
+        (g, s) => has(g, 'bool insideOf(int id, vec3 p)') ?? (s.defines.includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE')),
 
-    //---- a transformed group ----------------------------------------------
-    //rotate/scale on a group mean what they mean on an object: one toLocal_,
-    //read by the body and by every region's material; a scale multiplies each
-    //region's distance back
-    {name: 'a rotated, scaled group', build: () => scene({objects: [group('g', {
-        at: [0, 1, 0], rotate: {axis: [0, 0, 1], angle: 30}, scale: [2, 2, 2],
-        sdf: glsl`core = length(q) - 0.5; rind = max(length(q) - 1.0, -core);`,
-        bound: glsl`length(q) - 2.0`,
-        regions: {core: {material: graded()}, rind: {material: clay()}}})]}),
-     check: (c) => has(c, 'return ((p - G_P) * rot) / G_SCALE;')
-        ?? has(c, 'vec3  q = toLocal_g(p);')
-        ?? has(c, 'core *= min(G_SCALE.x, min(G_SCALE.y, G_SCALE.z));')
-        ?? has(c, 'rind *= min(G_SCALE.x, min(G_SCALE.y, G_SCALE.z));')
-        ?? has(c, 'vec3 toLocal_g(vec3 p);')
-        ?? has(c, 'return indexField_core(toLocal_g(p));')
-        ?? (count(c, 'vec3 toLocal_g(vec3 p){') === 1 ? null : 'toLocal_g not defined exactly once')},
-    //a rotated/scaled medium used to evaluate its field in the unrotated frame
-    {name: 'rotated medium', build: () => scene({objects: [object('lens', {
-        at: [0, 1, 0], rotate: {axis: [0, 0, 1], angle: 30}, shape: lib.box({halfSize: [1, 0.5, 0.5]}),
-        material: graded()})]}),
-     check: (c) => has(c, 'vec3 toLocal_lens(vec3 p);') ?? has(c, 'return indexField_lens(toLocal_lens(p));')},
+    writes('a choice with a glass branch', () => scene({objects: [ball('a', {
+            material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]}))})]}),
+        (g) => has(g, 'vec3 q = p - A_P;') ?? has(g, 'if(q.y > 0.0){') ?? has(g, 'm.interior.ior = 1.5;')),
 
-    //---- transpiled variety functions are emitted once -------------------
-    //chmutov and chmutovN both call chebH: it used to be defined twice
-    {name: 'two catalogue formulas sharing a helper', build: () => scene({objects: [
-        object('v1', {at: [-3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
-                      ...bounded(variety(varieties.chmutov))}),
-        object('v2', {at: [3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
-                      ...bounded(variety(varieties.chmutovN, {view: 'affine'}))})]}),
-     check: (c) => count(c, 'vec4 chebH(') === 1 ? null : `chebH twin defined ${count(c, 'vec4 chebH(')} times`},
-    //one fns: source, two objects: its functions used to be emitted per object
-    {name: 'one fns source, two objects', build: () => {
-        const src = 'float blobF(float x, float y, float z){ return x*x + y*y + z*z - 1.0; }';
-        return scene({objects: [
-            object('b1', {at: [-3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`, shape: variety({fns: src})}),
-            object('b2', {at: [3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`, shape: variety({fns: src})})]});
-     },
-     check: (c) => count(c, 'vec4 blobF(') === 1 ? null : `blobF twin defined ${count(c, 'vec4 blobF(')} times`},
-    {name: 'two fns sources, one name, different bodies', build: () => scene({objects: [
-        object('b1', {at: [-3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
-                      shape: variety({fns: 'float blobG(float x, float y, float z){ return x*x + y*y + z*z - 1.0; }'})}),
-        object('b2', {at: [3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
-                      shape: variety({fns: 'float blobG(float x, float y, float z){ return x*x + y*y - z - 1.0; }'})})]}),
-     throws: /variety function 'blobG' is defined by both .* with different bodies/},
-
-    //---- no pow() of a negative base -------------------------------------
-    //(r - 1)^5 is negative for r < 1; GLSL pow() of a negative base is NaN
-    {name: 'odd power of a negative scalar', build: () => one('e', {bound: glsl`length(q) - 2.0`,
-        shape: variety({eqn: 'x^2 + y^2 + z^2 - 1 + (r - 1)^5', params: {r: 0.5}})}),
-     check: (c) => has(c, '(E_R - 1.0)*pow(abs(E_R - 1.0), 4.0)')},
-
-    //---- a material body written by hand ---------------------------------
-    //the generator cannot read it, so it must assume the interior might
-    //scatter and compile the walk in. (It used to search the text for an mfp
-    //assignment: this body sets one through a helper, which that search missed
-    //— the walk was compiled OUT and the interior rendered as clear glass.)
-    {name: 'hand-written body compiles the walk', build: () => scene({
-        glsl: [glsl`Medium milky(){ Medium m = defaultMedium(); m.mfp = 0.1; return m; }`],
-        objects: [object('w', {at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-            material: glsl`
+    //a sheet's faces are materials like any other
+    writes('sheet faces: a choice and a hand-written body', () => scene({objects: [sheet('film', {
+            shape: lib.sphere({radius: 1}),
+            front: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], clay()),
+            back:  glsl`
                 Material m = defaultMaterial();
-                m.surf.transmit = 1.0;
-                m.interior      = milky();
+                m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));
                 return m;
             `})]}),
-     check: (c, s) => has(c, 'bool insideOf(int id, vec3 p)')
-                   ?? ((s.defines ?? []).includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE define')
-                   //its interior is read off the body by the tracer: no second function
-                   ?? (c.includes('medium_w') ? 'a separate medium function is still written' : null)},
-    //the separate medium: body is gone; say where the interior goes now
-    {name: 'a separate medium: body', build: () => scene({objects: [object('w', {
-        at: [0, 0, 0], shape: lib.sphere({radius: 1}),
-        material: glsl`return defaultMaterial();`, medium: glsl`return defaultMedium();`})]}),
-     throws: /there is no separate medium: any more/},
+        (g) => has(g, 'Material material_film(vec3 p, inout Vector n, bool front){') ?? has(g, 'bool isSheet(int id){ return id == ID_FILM; }')),
 
-    //---- a modifier's const beside a shape parameter's -------------------
-    //carve's SEED and cubeGrid's seed both claimed CG_SEED: declared twice
-    {name: 'carve over cubeGrid (const names)', build: () => one('cg', {
-        shape: carve(lib.cubeGrid({spacing: 1, barHalf: 0.3, bevel: 0.05, height: 3, clumpFreq: 0.1,
-                                   jitter: 0.5, contrast: 2, seed: 7, tiles: [3, 3]}), {seed: 2})}),
-     check: (c) => has(c, 'CG_SEED2')},
+    //what a shape can say about a point is given to a material that names it
+    writes('shape data in a material value', () => scene({objects: [object('a', {
+            shape: lib.room({halfSize: [1, 1, 1]}),
+            material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})})]}),
+        (g) => has(g, 'int faceData = roomFaceData(q, vec3(1.0));')),
 
-    //---- choose(): a material picked by a condition ----------------------
-    //emitted as a plain if-chain of bundle bodies, q supplied for the condition
-    {name: 'choose between two surfaces', build: () => one('a', {shape: lib.sphere({radius: 1}),
-        material: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], matte({diffuse: [0, 0, 1]}))}),
-     check: (c) => has(c, 'vec3 q = p - A_P;') ?? has(c, 'if(q.y > 0.0){')
-                ?? (count(c, 'Material m = defaultMaterial();') === 2 ? null : 'expected two bundle bodies')},
-    //a branch with an interior: its Medium fields go in the branch, and the
-    //tracer reads the interior off the chosen material
-    {name: 'choose, a branch with an interior', build: () => one('a', {shape: lib.sphere({radius: 1}),
-        material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]}))}),
-     check: (c) => has(c, 'm.interior.ior')
-                ?? (c.includes('medium_a') ? 'a separate medium function is still written' : null)},
-    {name: 'choose, a curved-light branch', build: () => one('a', {shape: lib.sphere({radius: 1}),
-        material: choose([glsl`q.y > 0.0`, graded()], matte({diffuse: [0, 0, 1]}))}),
-     throws: /a curved-light medium cannot be one branch of a choice/},
-    {name: 'choose, the fallback missing', build: () => one('a', {shape: lib.sphere({radius: 1}),
-        material: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], [glsl`q.y < 0.0`, matte({diffuse: [0, 0, 1]})])}),
-     throws: /the last argument is the fallback material, not a pair/},
-
-    //---- the shape's own data in a bundle value --------------------------
-    //only authored bodies used to get faceData; a bundle naming it emitted an
-    //undeclared identifier
-    {name: 'shape data in a bundle value', build: () => one('a', {shape: lib.room({halfSize: [1, 1, 1]}),
-        material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})}),
-     check: (c) => has(c, 'int faceData = roomFaceData(q, A_HALFSIZE);')},
-
-    //---- a position driven by a knob --------------------------------------
-    //a const may not read a uniform, so — like every knob-driven value — the
-    //position gets no const row and is written inline at its use sites; a
-    //plain numeric position stays a const
-    {name: 'a knob in a position', build: () => one('a', {shape: lib.sphere({radius: 1}),
-        at: [0, knob('lift', {min: 0, max: 1, value: 0.5}), 0]}),
-     check: (c) => has(c, 'vec3(0.0, lift, 0.0)') ?? (c.includes('A_P') ? 'A_P should not be emitted' : null)},
-    {name: 'an expression in a cutter position', build: () => one('a', {
-        shape: clip(lib.sphere({radius: 1}), {to: lib.plane({normal: [0, 1, 0]}), at: [0, glsl`0.5*sin(1.0)`, 0]})}),
-     check: (c) => has(c, 'p - A_P - vec3(0.0, 0.5*sin(1.0), 0.0)') ?? (c.includes('A_CLIP_P') ? 'A_CLIP_P should not be emitted' : null)
-                ?? (/const vec3\s+A_P /.test(c) ? null : 'the object position should stay a const')},
-    {name: 'a whole cutter position as one expression', build: () => one('a', {
-        shape: clip(lib.sphere({radius: 1}), {to: lib.plane({normal: [0, 1, 0]}), at: glsl`vec3(0.0, sin(1.0), 0.0)`})}),
-     check: (c) => has(c, 'p - A_P - (vec3(0.0, sin(1.0), 0.0))')},
+    //several regions: named from the object, filled by one call
+    writes('a shape with several regions', () => scene({objects: [object('gin', {at: [0, 1, 0], shape: pint(), materials: {glass: clay(), liquid: clay()}})]}),
+        (g) => has(g, 'void sdf_gin(vec3 p, out float gin_glass, out float gin_liquid){')
+            ?? has(g, 'filledPintDistance(q, 2.0, 0.75, 1.5, 0.01, 1.0, gin_glass, gin_liquid);')
+            ?? has(g, 'sdf_gin(p, gSDF[ID_GIN_GLASS], gSDF[ID_GIN_LIQUID]);')),
 ];

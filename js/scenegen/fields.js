@@ -19,7 +19,7 @@
 //-------------------------------------------------
 
 import {bodyText} from './glslTag.js';
-import {checkReserved} from './fmt.js';
+import {nameOK} from './check.js';
 
 const registry = [];
 
@@ -32,7 +32,7 @@ export function field(src, {name, gradBound, range} = {}){
         throw new Error(`scenegen: field(): cannot find 'float <name>(vec3 q)' in the source — `
             + `name it explicitly with {name}`);
     }
-    checkReserved('field', fname);
+    nameOK('field', fname);
     const f = {
         __field: true,
         name: fname, body,
