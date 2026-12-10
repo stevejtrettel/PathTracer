@@ -139,7 +139,7 @@ gallery entry.
   speed boost; the fly Speed slider lives on the Camera tab. Optionally the view
   traces at quarter resolution while the camera moves (Render tab: Fast Preview
   While Moving — off unless the scene's settings set `previewWhileMoving: true`).
-- Mouse orbit (toggle on the Camera tab): drag to orbit the origin, pinch/scroll to zoom.
+- Mouse orbit (toggle on the Camera tab): drag to orbit the origin, pinch on a trackpad to zoom (a scroll wheel does nothing).
 - Keys: **H** shows/hides the panel, **X** saves the image, **P** pauses/resumes.
 - Knobs: double-click a knob's name to reset it to the scene's value; click a
   slider's value to type one.
