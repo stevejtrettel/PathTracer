@@ -21,7 +21,7 @@
 // only; a 4-ary source defaults to stereo (the S³ double cover) and may opt
 // into the generated w = 1 patch. There is no automatic lift.
 //
-// planVariety() is the plan.js hook: given the fold context it returns the
+// planVariety() is what shapes.js calls: given how to write a value it returns the
 // emitted data_ helper text, the base-call closure the chain folds, and the
 // library entries to include.
 //-------------------------------------------------

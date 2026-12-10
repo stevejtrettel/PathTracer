@@ -11,7 +11,7 @@
 // (resolve + dedent) and qLine (provide q only when the body reads it).
 //-------------------------------------------------
 
-import {fnum, fvec3, dedent} from './fmt.js';
+import {fnum, fvec2, fvec3, fvec4, dedent} from './fmt.js';
 
 
 export function glsl(strings, ...values){
@@ -24,7 +24,7 @@ export function isGlsl(x){
 
 
 //any interpolatable value, as GLSL text. Also the formatter for the values of
-//a material bundle's fields (emitter.js) — one rule for what a "value" is.
+//a material bundle's fields (emit.js) — one rule for what a "value" is.
 //
 //A single-key object is a NAMED value: `${{latticeHalf}}` (JS shorthand)
 //emits `/*latticeHalf*/vec3(...)`, so folded constants keep their meaning
@@ -52,6 +52,41 @@ export function resolveGlsl(frag){
     }
     return out;
 }
+
+
+//a value filling a slot of GLSL type `type`: a knob is its uniform's name
+//(an int knob in a float slot is cast), a glsl`` fragment is its text, and a
+//number or an array is a literal. A knob that cannot fill the slot is an
+//error here, where it can be named, and not later in the shader.
+const KNOB_GLSL = {float: 'float', int: 'int', bool: 'bool', color: 'vec3', vec2: 'vec2'};
+
+export function lit(type, v){
+    if(v && v.__knob){
+        const kt = KNOB_GLSL[v.type];
+        if(kt === type) return v.name;
+        if(type === 'float' && kt === 'int') return `float(${v.name})`;
+        throw new Error(`scenegen: the ${v.type} knob '${v.name}' cannot fill a ${type} slot`);
+    }
+    if(v && typeof v === 'object' && !Array.isArray(v)) return valueText(v);   //a fragment, or a named value
+    if(type === 'int')  return String(v);
+    if(type === 'vec2') return fvec2(v);
+    if(type === 'vec3') return fvec3(v);
+    if(type === 'vec4') return fvec4(v);
+    return fnum(v);
+}
+
+//a float slot
+export const F = (v) => lit('float', v);
+
+//a position: all numbers make one vec3 literal; a knob or a fragment among
+//them is written in place; a whole position may also be one fragment
+export function vec(at){
+    if(isGlsl(at)) return `(${resolveGlsl(at)})`;
+    if(at.every(x => typeof x === 'number')) return fvec3(at);
+    return `vec3(${at.map(F).join(', ')})`;
+}
+
+export const isOrigin = (at) => Array.isArray(at) && at.every(x => x === 0);
 
 
 //an authored glsl`` body (or a raw string from a ?raw import), dedented
