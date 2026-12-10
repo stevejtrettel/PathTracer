@@ -1,31 +1,39 @@
 //-------------------------------------------------
-// SCENEGEN — the public surface
+// THE GENERATOR — what a scene file imports
 //
-// A scene is authored as src/scene.js:
+// a scene is written as src/scene.js:
 //
-//     import {scene, object, lib, mat, knob, glsl, ...} from '../../../js/scenegen/index.js';
-//     export default scene({ objects: [...] });
+//     import {scene, object, lib, knob, glsl} from '../../../js/scenegen/index.js';
+//     export default scene({objects: [...]});
 //
-// and its main.js hands the description straight to the engine:
+// and its main.js hands that to the tracer:
 //
 //     createScene(emit(description, settings));
 //
-// Design + conventions: docs/generator.md (§2.7, §5).
+// the files, each with one job:
+//
+//   check.js        catching a mistake in a scene file
+//   glsl.js         a value as GLSL text, and glsl`...`
+//   declare.js      knob() and field(): what a scene declares by name
+//   catalogue.js    reading the shape files in glsl/shapes/
+//   shapes.js       a shape, and the methods that change one
+//   variety.js      a shape from an equation
+//   equations.js    an equation as GLSL that gives its value and gradient
+//   materials.js    a material, and how it writes itself
+//   emit.js         object(), sheet(), scene(), and writing the scene's GLSL
+//
+// what has a name (matte, glass, room, sphereLight, ...) is in js/presets/,
+// which imports from here and is never imported by it.
 //-------------------------------------------------
 
 export {scene, object, sheet, emit} from './emit.js';
-export {catalogue, catalogueInfo} from './catalogue.js';
-export {knob} from './knobs.js';
-export {glsl, valueText} from './glslTag.js';
-//a shape, and everything done to one, is in shapes.js: lib.sphere({...}).carve({...}).clip(...)
-export {lib, shapes, variety} from './shapes.js';
-export {varieties} from './varieties.js';
-export {field} from './fields.js';
 
-//the material PRIMITIVES only — every named material is a preset over these
-//in js/presets/materials.js (material() is the escape hatch for raw fields)
-export {material, choose, withSurface, withMedium, named,
-        absorbFor, matKind, matIsMedium, checkArgs, materialInfo} from './materials.js';
+export {lib, shapes} from './shapes.js';
+export {variety, varieties, formulas} from './variety.js';
+export {material, choose, absorbFor} from './materials.js';
 
-//content (room, sphereLight, the field presets) lives in js/presets/ —
-//presets import FROM this surface, never the reverse
+export {knob, field} from './declare.js';
+export {glsl, lit} from './glsl.js';
+
+//for the functions in js/presets/, to check what they are given
+export {take, REQUIRED, fail} from './check.js';

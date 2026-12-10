@@ -2,7 +2,7 @@
 // SHAPES
 //
 // a shape comes from the library (lib.sphere({radius: 1.2})) or from an
-// equation (variety(...)), and everything done to it is a method on it, read
+// equation (variety(...), in variety.js), and everything done to it is a method on it, read
 // left to right:
 //
 //     lib.box({halfSize: [0.35, 1.2, 0.35]})
@@ -37,11 +37,9 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
-import {fnum} from './fmt.js';
-import {resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glslTag.js';
-import {lib as library, shapes as readShapes, libraryFile} from './catalogue.js';
+import {fnum, resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glsl.js';
+import {lib as library, shapes as readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
-import {variety as equation, planVariety} from './varieties.js';
 
 
 //a bound for anything that lies inside s: its own bound, or s itself
@@ -63,7 +61,7 @@ function fbmArgs(where, options){
 }
 
 
-class Shape{
+export class Shape{
     constructor(parts){ Object.assign(this, {exact: true, endless: false}, parts); }
 
     //a shape with several regions (glass and liquid from one call) is placed
@@ -120,13 +118,13 @@ class Shape{
     }
 
     //moved, turned and scaled inside another shape: {at, rotate: {axis, angle}, scale}.
-    //the same placement an object has (glslTag.js localPoint)
+    //the same placement an object has (glsl.js localPoint)
     placed(options){
         const {at, rotate, scale} = take('.placed()', options, {at: [0, 0, 0], rotate: null, scale: null});
         this.single('.placed()');
         const move = (fn) => (b, p) => {
             const d = fn(b, b.let('vec3', localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale})));
-            return scale ? `${b.let('float', d)} * ${smallestScale(scale)}` : d;
+            return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
         };
         return new Shape({exact: this.exact, endless: this.endless, uses: this.uses,
                           dist: move(this.dist), bound: this.bound && move(this.bound), stop: this.stop && move(this.stop)});
@@ -176,15 +174,22 @@ class Shape{
         return this.#changed('.carve()', (b, p, d) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`);
     }
 
-    //the same lattice grown on the surface. its reach, summed over the octaves, pushes the bound out
+    //the same lattice grown on the surface. its reach, summed over the octaves,
+    //pushes the bound out: each octave reaches `gain` times as far as the one
+    //before, so the sum is finite only while gain stays below 1
     accrete(options){
         const a = fbmArgs('.accrete()', options);
+        const gain = options?.gain ?? 0.5;
+        if(gain.__knob ? (gain.min < 0 || gain.max >= 1) : !(gain >= 0 && gain < 1)){
+            fail(`.accrete(): gain must stay at or above 0 and below 1` + (gain.__knob ? `, so the knob '${gain.name}' needs its min and max inside that` : `, not ${JSON.stringify(gain)}`)
+               + `. At 1 the growth, and the bound, have no end.`);
+        }
         this.#needsExact('.accrete()');
         return this.#changed('.accrete()', (b, p, d) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
                              `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`);
     }
 
-    //add amp times a height field (fields.js). the sum is not a distance any
+    //add amp times a height field (declare.js). the sum is not a distance any
     //more, so it is divided by how fast it can change: 1 + amp*(the field's largest gradient)
     displace(field, amp){
         if(!field || !field.__field || amp === undefined) fail(`.displace(): needs a field and how much, e.g. .displace(bumps, 0.2)`);
@@ -313,19 +318,4 @@ export const lib = new Proxy({}, {
 export function shapes(source){
     return Object.fromEntries(Object.entries(readShapes(source)).map(
         ([name, make]) => [name, (values) => fileShape(make(values))]));
-}
-
-//an equation's zero set. its gradient code is written once for each object
-//that uses it, in front of that object's sdf (varieties.js)
-export function variety(source, options){
-    const v = equation(source, options).__variety;
-    const planned = (b) => b.owner.once(v, () => {
-        const scene = b.owner.scene;
-        const plan = planVariety(v, b.owner.name, {value: (type, suffix, val) => lit(type, val)},
-                                 (scene.varietyFunctions ??= new Map()));
-        b.owner.define(plan.defs);
-        b.owner.share(plan.shared);
-        return plan;
-    });
-    return new Shape({endless: true, uses: [libraryFile('variety')], bound: null, dist: (b, p) => planned(b).call(p)});
 }

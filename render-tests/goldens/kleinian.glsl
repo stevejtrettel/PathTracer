@@ -112,16 +112,16 @@ float gSDF[N_OBJ];
 
 float sdf_klein(vec3 p){
     vec3 q = p;
-    return kleinianDistance(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0, 1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0, 0.8);
+    return kleinianDistance(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0, 0.8);
 }
 
 Material material_klein(vec3 p, inout Vector n){
     vec3 q = p;
-    vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0, 1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0);
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = trapColor(orbitTrapData);
+    vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = trapColor(orbitTrapData);
     m.surf.roughness = 0.1;
-    m.surf.gloss = 0.15;
+    m.surf.gloss     = 0.15;
     return m;
 }
 
@@ -140,7 +140,7 @@ float trace_light(Vector tv){
 }
 
 Material material_light(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 26.0*vec3(1.0, 0.92, 0.8);
     return m;
 }

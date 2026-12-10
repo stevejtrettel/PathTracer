@@ -81,9 +81,9 @@ float sdf_lens(vec3 p){
 }
 
 Material material_lens(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = indexField_lens(p - LENS_P);
+    Material m = defaultMaterial();  //glass
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = indexField_lens(p - LENS_P);
     m.interior.absorb = vec3(0.0);
     return m;
 }
@@ -103,7 +103,7 @@ float trace_backlight(Vector tv){
 }
 
 Material material_backlight(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = lightPower*vec3(1.0);
     return m;
 }
@@ -128,26 +128,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(30.0, 15.0, 24.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

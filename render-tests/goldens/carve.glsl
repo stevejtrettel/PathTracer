@@ -154,10 +154,10 @@ float bound_rock(vec3 p){
 
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = mix(/*ironCol*/vec3(0.31, 0.16, 0.1), /*stoneCol*/vec3(0.52, 0.47, 0.4), smoothstep(0.35, 0.7, fbm(6.0*q)));
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = mix(/*ironCol*/vec3(0.31, 0.16, 0.1), /*stoneCol*/vec3(0.52, 0.47, 0.4), smoothstep(0.35, 0.7, fbm(6.0*q)));
     m.surf.roughness = mix(0.75, 0.45, fbm(6.0*q));
-    m.surf.gloss = 0.02;
+    m.surf.gloss     = 0.02;
     return m;
 }
 
@@ -179,10 +179,10 @@ float bound_block(vec3 p){
 
 Material material_block(vec3 p, inout Vector n){
     vec3 q = p - BLOCK_P;
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = mix(/*stoneCol*/vec3(0.52, 0.47, 0.4), vec3(0.72, 0.70, 0.66), fbm(5.0*q));
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = mix(/*stoneCol*/vec3(0.52, 0.47, 0.4), vec3(0.72, 0.70, 0.66), fbm(5.0*q));
     m.surf.roughness = 0.5;
-    m.surf.gloss = 0.03;
+    m.surf.gloss     = 0.03;
     return m;
 }
 
@@ -204,11 +204,11 @@ float bound_nugget(vec3 p){
 
 Material material_nugget(vec3 p, inout Vector n){
     vec3 q = p - NUGGET_P;
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = mix(/*copperCol*/vec3(0.62, 0.35, 0.18), vec3(0.75, 0.55, 0.35), fbm(8.0*q));
-    m.surf.specular = mix(/*copperCol*/vec3(0.62, 0.35, 0.18), vec3(0.75, 0.55, 0.35), fbm(8.0*q));
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = mix(/*copperCol*/vec3(0.62, 0.35, 0.18), vec3(0.75, 0.55, 0.35), fbm(8.0*q));
+    m.surf.specular  = mix(/*copperCol*/vec3(0.62, 0.35, 0.18), vec3(0.75, 0.55, 0.35), fbm(8.0*q));
     m.surf.roughness = mix(0.45, 0.2, fbm(8.0*q));
-    m.surf.gloss = 1.0;
+    m.surf.gloss     = 1.0;
     return m;
 }
 
@@ -227,7 +227,7 @@ float trace_lamp(Vector tv){
 }
 
 Material material_lamp(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
@@ -252,26 +252,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

@@ -18,9 +18,9 @@
 // allowed in a formula: `float a = ...;`, `a = ...;`, `return ...;`, the
 // operators + - * /, brackets, a whole-number power with ^ (in an expression
 // string), and sqrt sin cos tan exp. a formula that needs more (a loop, a
-// branch) is written by hand over dual numbers: variety({data: glsl`...`}).
+// branch) is written by hand over dual numbers: variety(glsl`...`).
 //
-// used by varieties.js. tested by render-tests/equations/check.mjs, which
+// used by variety.js. tested by render-tests/equations/check.mjs, which
 // runs every translated formula against its original.
 //-------------------------------------------------
 
@@ -196,10 +196,10 @@ function seeds(arity, view){
                 `    invStereo(${d('x', 0)},\n              ${d('y', 1)},\n              ${d('z', 2)}, x, y, z, w);`];
     }
     return [...['x', 'y', 'z'].map((c, k) => `    vec4 ${c} = ${d(c, k)};`),
-            ...(arity === 4 ? [`    vec4 w = vec4(1.0, 0.0, 0.0, 0.0);      //the affine patch: w = 1`] : [])];
+            ...(arity === 4 ? [`    vec4 w = vec4(1.0, 0.0, 0.0, 0.0);  //the affine patch: w = 1`] : [])];
 }
 
-//a formula from a source of functions: its dual twin, and data_<name>, which
+//a formula from a source of functions: its dual twin, and a function `name`, which
 //seeds the coordinates, calls it, and returns vec4(gradient, value)
 export function emitFunctions({name, src, formula, refs = {}, view = null}){
     const all = parseFunctions(src);
@@ -208,14 +208,14 @@ export function emitFunctions({name, src, formula, refs = {}, view = null}){
     const twin = `vec4 ${f.name}(${[...f.coords.map(c => `vec4 ${c}`), ...f.trailing.map(t => `float ${t.name}`)].join(', ')}){\n`
                + bodyLines(f, kinds).join('\n') + `\n}`;
     const call = `${f.name}(${[...f.coords, ...f.trailing.map(t => refs[t.name])].join(', ')})`;
-    const wrapper = `vec4 data_${name}(vec3 p){\n${seeds(f.arity, view).join('\n')}\n    vec4 v = ${call};\n    return v.yzwx;\n}`;
-    return {wrapper, pieces: [{key: `dual ${f.name}`, text: twin}]};
+    const wrapper = `vec4 ${name}(vec3 p){\n${seeds(f.arity, view).join('\n')}\n    vec4 v = ${call};\n    return v.yzwx;\n}`;
+    return {wrapper, twin};
 }
 
-//one expression: written straight into data_<name>
+//one expression: written straight into the function `name`
 export function emitEquation({name, src, refs = {}, view = null}){
     const eq = parseEquation(src);
     const kinds = kindsOf(eq, refs);
     const v = bodyLines(eq, kinds)[0].replace('return ', 'vec4 v = ');
-    return `vec4 data_${name}(vec3 p){\n${seeds(eq.arity, view).join('\n')}\n${v}\n    return v.yzwx;\n}`;
+    return `vec4 ${name}(vec3 p){\n${seeds(eq.arity, view).join('\n')}\n${v}\n    return v.yzwx;\n}`;
 }

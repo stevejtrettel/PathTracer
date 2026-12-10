@@ -19,7 +19,7 @@
 //   shapes(source).filledBottle({...})    a shape from a file beside the scene
 //
 // two folders of glsl/shapes/ are not read here: ops/ (the operators, which
-// every shader has already) and varieties/ (the equations: varieties.js).
+// every shader has already) and varieties/ (the equations: variety.js).
 //-------------------------------------------------
 
 const RAW = import.meta.glob(['../../glsl/shapes/**/*.glsl',

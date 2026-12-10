@@ -16,7 +16,7 @@
 // material is evaluated once per hit, not once per march step.
 //-------------------------------------------------
 
-import {glsl, choose, withSurface, named} from '../scenegen/index.js';
+import {glsl, choose} from '../scenegen/index.js';
 import {matte, gloss, metal, glass, subsurface, gold, porcelain} from './materials.js';
 
 
@@ -33,11 +33,11 @@ export function mixMaterial(a, b, t){
 //veined marble: ivory stone, rough slate veins, the polish fading on the veins
 export function marbleField({freq = 3.5, polish = 0.25} = {}){
     const v = glsl`veins(q, ${freq}, 4.0)`;
-    return named('marbleField', gloss({
+    return gloss({
         diffuse:   glsl`mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), ${v})`,
         gloss:     glsl`${polish}*(1.0 - 0.7*${v})`,
         roughness: glsl`mix(0.02, 0.4, ${v})`,
-    }));
+    }).named('marbleField');
 }
 
 //wood: the tone darkens on the rings, and the dark wood is slightly rougher.
@@ -47,22 +47,22 @@ export function marbleField({freq = 3.5, polish = 0.25} = {}){
 //Turn the grain with rotate:.
 export function woodField({tone = [0.58, 0.34, 0.18]} = {}){
     const r = glsl`rings(q + vec3(1.4, 0.0, 0.5), 2.5, 4.0)`;
-    return named('woodField', gloss({
+    return gloss({
         diffuse:   glsl`${tone}*mix(1.0, 0.55, ${r})`,
         gloss:     0.06,
         roughness: glsl`mix(0.15, 0.35, ${r})`,
-    }));
+    }).named('woodField');
 }
 
 //polished granite: mottled greys with dark flecks
 export function graniteField(){
     const grey   = glsl`mix(vec3(0.55, 0.53, 0.50), vec3(0.34, 0.33, 0.36), fbm(6.0*q))`;
     const flecks = glsl`0.8*speckle(q, 24.0, 0.3)`;
-    return named('graniteField', gloss({
+    return gloss({
         diffuse:   glsl`mix(${grey}, vec3(0.10), ${flecks})`,
         gloss:     0.15,
         roughness: 0.12,
-    }));
+    }).named('graniteField');
 }
 
 //lapis lazuli: deep blue stone flecked with pyrite. The flecks are the gold
@@ -80,9 +80,9 @@ export function lapisField(){
 export function agateField(){
     const bands = glsl`rings(fieldWarp(q, 0.6) + vec3(0.9, 0.0, 0.4), 3.5, 2.0)`;
     const tint  = glsl`mix(vec3(0.75, 0.45, 0.28), vec3(0.92, 0.86, 0.78), ${bands})`;
-    return named('agateField', withSurface(
-        subsurface({absorb: glsl`absorbFor(${tint}, 0.35)`, ior: 1.5, mfp: 0.08, blur: 1.0}),
-        {roughness: 0.05}));
+    return subsurface({absorb: glsl`absorbFor(${tint}, 0.35)`, ior: 1.5, mfp: 0.08, blur: 1.0})
+        .withSurface({roughness: 0.05})
+        .named('agateField');
 }
 
 
@@ -91,10 +91,10 @@ export function agateField(){
 //damascus steel: folded bands of two steels (damascusBands, noise.glsl)
 export function damascusField(){
     const band = glsl`damascusBands(q)`;
-    return named('damascusField', metal({
+    return metal({
         specular:  glsl`mix(vec3(0.35, 0.36, 0.38), vec3(0.62, 0.63, 0.66), ${band})`,
         roughness: glsl`mix(0.12, 0.3, ${band})`,
-    }));
+    }).named('damascusField');
 }
 
 //weathered metal: patches of matte rust over the base metal. `metal` is any
@@ -125,16 +125,16 @@ export function patinaField({metal: base, weathering}){
 export function lavaField({heat}){
     const cracks = glsl`smoothstep(0.25, 0.05, worleyEdge(q, 3.0))`;
     const molten = glsl`mix(vec3(1.0, 0.15, 0.0), vec3(1.0, 0.55, 0.05), fbm(6.0*q))`;
-    return named('lavaField', withSurface(
-        gloss({diffuse: [0.09, 0.08, 0.08], gloss: 0.03, roughness: 0.5}),
-        {emit: glsl`${heat}*${cracks}*${molten}`}));
+    return gloss({diffuse: [0.09, 0.08, 0.08], gloss: 0.03, roughness: 0.5})
+        .withSurface({emit: glsl`${heat}*${cracks}*${molten}`})
+        .named('lavaField');
 }
 
 //smudged glass: fingerprints and haze, which change only the roughness
 export function smudgeField({ior}){
-    return named('smudgeField', withSurface(
-        glass({absorb: [0.0, 0.0, 0.0], ior}),
-        {roughness: glsl`0.35*patches(q, 6.0, 0.35)`}));
+    return glass({absorb: [0.0, 0.0, 0.0], ior})
+        .withSurface({roughness: glsl`0.35*patches(q, 6.0, 0.35)`})
+        .named('smudgeField');
 }
 
 

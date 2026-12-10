@@ -109,13 +109,13 @@ float bound_donut(vec3 p){
 }
 
 Material material_donut(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //subsurface
-    m.surf.roughness = 0.0;
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.6;
+    Material m = defaultMaterial();  //subsurface
+    m.surf.roughness  = 0.0;
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = 1.6;
     m.interior.absorb = 0.3*vec3(0.3, 0.05, 0.2);
-    m.interior.mfp = 0.02;
-    m.interior.blur = sssScatter;
+    m.interior.mfp    = 0.02;
+    m.interior.blur   = sssScatter;
     return m;
 }
 
@@ -135,10 +135,10 @@ float bound_lacquer(vec3 p){
 }
 
 Material material_lacquer(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.gloss = 0.05;
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.4;
+    Material m = defaultMaterial();  //glass
+    m.surf.gloss      = 0.05;
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = 1.4;
     m.interior.absorb = vec3(0.0);
     return m;
 }
@@ -158,7 +158,7 @@ float trace_light(Vector tv){
 }
 
 Material material_light(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
@@ -183,26 +183,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(14.25, 8.25, 15.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

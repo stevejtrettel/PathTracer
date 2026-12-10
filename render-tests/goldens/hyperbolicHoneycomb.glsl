@@ -299,10 +299,10 @@ Material material_honey(vec3 p, inout Vector n){
     vec3 q = p;
     int regionData = hyperbolicHoneycombRegionData(q, foldDepth);
     vec2 floorData = hyperbolicHoneycombFloorData(q, foldDepth);
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = honeycombColor(regionData, floorData);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = honeycombColor(regionData, floorData);
     m.surf.roughness = 0.15;
-    m.surf.gloss = 0.2;
+    m.surf.gloss     = 0.2;
     return m;
 }
 
@@ -321,7 +321,7 @@ float trace_light(Vector tv){
 }
 
 Material material_light(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 22.0*vec3(0.95, 0.88, 0.77);
     return m;
 }

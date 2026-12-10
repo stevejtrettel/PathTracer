@@ -13,7 +13,7 @@
 // engine did with the same numbers (it applied absorb as Beer extinction too).
 //=====================================================================
 
-import {scene, object, glsl, knob, withSurface} from '../../../js/scenegen/index.js';
+import {scene, object, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, kleinianSeahorse} from '../../../js/presets/index.js';
 
 
@@ -37,13 +37,12 @@ export default scene({
             //glass that scatters: light crosses the surface (transmit 1 by
             //construction), diffuses through the interior, and leaves through a
             //nearly smooth exit — the polish is what keeps the highlights sharp
-            material: withSurface(
-                subsurface({absorb: [2.8, 1.75, 0.35], ior: 1.5,
-                            mfp: glsl`0.5*${sssDensity}`, blur: sssScatter,
-                            //the milky sheen: a scattering skin over the
-                            //deep blue body, as strong as the interior's blur
-                            scatterAtSurface: sssScatter}),
-                {roughness: 0.04}),
+            material: subsurface({absorb: [2.8, 1.75, 0.35], ior: 1.5,
+                                  mfp: glsl`0.5*${sssDensity}`, blur: sssScatter,
+                                  //the milky sheen: a scattering skin over the
+                                  //deep blue body, as strong as the interior's blur
+                                  scatterAtSurface: sssScatter})
+                          .withSurface({roughness: 0.04}),
         }),
 
         sphereLight({at: [-7.0, 8.0, 2.0], radius: 1.0, color: [0.9, 0.9, 0.9], power: 100}),

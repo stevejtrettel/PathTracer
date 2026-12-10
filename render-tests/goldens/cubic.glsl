@@ -390,7 +390,7 @@ float gSDF[N_OBJ];
 const vec3 CUBIC_P = vec3(3.5, 0.0, 0.0);
 
 vec3 toLocal_cubic(vec3 p){
-    return (p - CUBIC_P) * rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 360.0*rotation);
+    return (p - CUBIC_P)*rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 360.0*rotation);
 }
 
 void sdf_cubic(vec3 p, out float cubic_surface, out float cubic_pairs, out float cubic_conics, out float cubic_exceptional, out float cubic_ring){
@@ -410,46 +410,46 @@ float bound_cubic(vec3 p){
 }
 
 Material material_cubic_surface(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.5;
+    Material m = defaultMaterial();  //glass
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = 1.5;
     m.interior.absorb = vec3(0.6, 0.1, 0.4);
     return m;
 }
 
 Material material_cubic_pairs(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.4);
-    m.surf.specular = vec3(0.4);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.4);
+    m.surf.specular  = vec3(0.4);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
 Material material_cubic_conics(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.1, 0.2, 0.7);
-    m.surf.specular = vec3(0.1, 0.2, 0.7);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.1, 0.2, 0.7);
+    m.surf.specular  = vec3(0.1, 0.2, 0.7);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
 Material material_cubic_exceptional(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.7, 0.1, 0.1);
-    m.surf.specular = vec3(0.7, 0.1, 0.1);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.7, 0.1, 0.1);
+    m.surf.specular  = vec3(0.7, 0.1, 0.1);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
 Material material_cubic_ring(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.1);
-    m.surf.specular = vec3(0.1);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.1);
+    m.surf.specular  = vec3(0.1);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
@@ -474,37 +474,37 @@ float bound_diagram(vec3 p){
 }
 
 Material material_diagram_plate(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.5;
+    Material m = defaultMaterial();  //glass
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = 1.5;
     m.interior.absorb = vec3(0.3, 0.05, 0.2);
     return m;
 }
 
 Material material_diagram_checkers(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.7, 0.1, 0.1);
-    m.surf.specular = vec3(0.7, 0.1, 0.1);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.7, 0.1, 0.1);
+    m.surf.specular  = vec3(0.7, 0.1, 0.1);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
 Material material_diagram_lines(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.4);
-    m.surf.specular = vec3(0.4);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.4);
+    m.surf.specular  = vec3(0.4);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
 Material material_diagram_conics(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //metal
-    m.surf.diffuse = vec3(0.1, 0.2, 0.7);
-    m.surf.specular = vec3(0.1, 0.2, 0.7);
+    Material m = defaultMaterial();  //metal
+    m.surf.diffuse   = vec3(0.1, 0.2, 0.7);
+    m.surf.specular  = vec3(0.1, 0.2, 0.7);
     m.surf.roughness = 0.4;
-    m.surf.gloss = 0.3;
+    m.surf.gloss     = 0.3;
     return m;
 }
 
@@ -523,7 +523,7 @@ float trace_key(Vector tv){
 }
 
 Material material_key(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
@@ -548,26 +548,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(20.0, 8.25, 15.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

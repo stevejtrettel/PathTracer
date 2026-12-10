@@ -168,7 +168,7 @@ const vec3 SPIRAL_P = vec3(0.0, 1.2, 0.0);
 
 float sdf_spiral(vec3 p){
     vec3 q = p - SPIRAL_P;
-    float d = kleinianDistance(q, 1.965295, 0.0182628, detail, vec3(0.0), vec2(0.7071, 0.7071), vec3(invCenter, 0.0), invRadius, 1.0, 1.0, fudge);
+    float d = kleinianDistance(q, 1.965295, 0.0182628, detail, vec3(0.0), vec2(0.7071), vec3(invCenter, 0.0), invRadius, 1.0, 1.0, fudge);
     vec3 q2 = q - vec3(0.6, 0.8, -0.7);
     return max(d, boxDistance(q2, vec3(0.8, 0.7, 0.8)));
 }
@@ -180,10 +180,10 @@ float bound_spiral(vec3 p){
 }
 
 Material material_spiral(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.62, 0.58, 0.52);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.62, 0.58, 0.52);
     m.surf.roughness = 0.25;
-    m.surf.gloss = 0.15;
+    m.surf.gloss     = 0.15;
     return m;
 }
 
@@ -202,7 +202,7 @@ float trace_key(Vector tv){
 }
 
 Material material_key(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 400.0*vec3(0.9);
     return m;
 }
@@ -227,26 +227,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(16.0, 8.0, 18.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

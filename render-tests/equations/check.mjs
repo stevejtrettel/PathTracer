@@ -103,7 +103,7 @@ for(const file of files){
     for(const f of defs.values()){
         formulas++;
         try{
-            const twin = emitFunctions({name: 't', src, formula: f.name, refs: {}}).pieces[0].text;
+            const twin = emitFunctions({name: 't', src, formula: f.name, refs: {}}).twin;
             const F    = original(src, f.name);
             const par  = f.trailing.map(t => defaults[f.name]?.[t.name] ?? 0.5 + rand());
             let bad = 0;

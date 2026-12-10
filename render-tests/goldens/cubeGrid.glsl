@@ -123,34 +123,34 @@ float gSDF[N_OBJ];
 
 float sdf_city(vec3 p){
     vec3 q = p;
-    return cubeGridDistance(q, 1.0, 0.4, 0.1, towerHeight, districtSize, cellJitter, heightPower, citySeed, vec2(9.0, 9.0));
+    return cubeGridDistance(q, 1.0, 0.4, 0.1, towerHeight, districtSize, cellJitter, heightPower, citySeed, vec2(9.0));
 }
 
 float bound_city(vec3 p){
     vec3 q = p;
-    return cubeGridBound(q, 1.0, 0.1, towerHeight, vec2(9.0, 9.0));
+    return cubeGridBound(q, 1.0, 0.1, towerHeight, vec2(9.0));
 }
 
 Material material_city(vec3 p, inout Vector n){
     vec3 q = p;
     vec4 cellData = cubeGridCellData(q, 1.0, towerHeight, districtSize, cellJitter, heightPower, citySeed);
     if(cellData.x > 1.0 - lampChance){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = (lampPower*(0.35 + cellData.y))*mix(barPalette(cellData), vec3(1.0), 0.15);
         return m;
     }
     if(cellData.x < metalChance){
-        Material m = defaultMaterial();      //metal
-        m.surf.diffuse = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
-        m.surf.specular = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
+        Material m = defaultMaterial();  //metal
+        m.surf.diffuse   = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
+        m.surf.specular  = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
         m.surf.roughness = barRough;
-        m.surf.gloss = 1.0;
+        m.surf.gloss     = 1.0;
         return m;
     }
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = barPaint(cellData);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = barPaint(cellData);
     m.surf.roughness = barRough;
-    m.surf.gloss = 0.06;
+    m.surf.gloss     = 0.06;
     return m;
 }
 
@@ -167,10 +167,10 @@ float trace_ground(Vector tv){
 }
 
 Material material_ground(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.055, 0.052, 0.06);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.055, 0.052, 0.06);
     m.surf.roughness = 0.35;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -189,7 +189,7 @@ float trace_light(Vector tv){
 }
 
 Material material_light(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 26.0*vec3(1.0, 0.88, 0.72);
     return m;
 }

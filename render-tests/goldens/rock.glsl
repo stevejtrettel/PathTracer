@@ -95,10 +95,10 @@ float bound_rock(vec3 p){
 
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
     m.surf.roughness = mix(0.70, 0.32, rockTone(q));
-    m.surf.gloss = 0.02;
+    m.surf.gloss     = 0.02;
     return m;
 }
 
@@ -117,7 +117,7 @@ float trace_lamp(Vector tv){
 }
 
 Material material_lamp(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
@@ -142,26 +142,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

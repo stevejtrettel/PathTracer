@@ -91,10 +91,10 @@ float trace_ball0(Vector tv){
 }
 
 Material material_ball0(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.75, 0.25, 0.2);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.75, 0.25, 0.2);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -113,10 +113,10 @@ float trace_ball1(Vector tv){
 }
 
 Material material_ball1(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.8, 0.55, 0.2);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.8, 0.55, 0.2);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -135,10 +135,10 @@ float trace_ball2(Vector tv){
 }
 
 Material material_ball2(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.75, 0.7, 0.25);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.75, 0.7, 0.25);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -157,10 +157,10 @@ float trace_ball3(Vector tv){
 }
 
 Material material_ball3(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.35, 0.65, 0.3);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.35, 0.65, 0.3);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -179,10 +179,10 @@ float trace_ball4(Vector tv){
 }
 
 Material material_ball4(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.25, 0.55, 0.7);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.25, 0.55, 0.7);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -201,10 +201,10 @@ float trace_ball5(Vector tv){
 }
 
 Material material_ball5(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.35, 0.35, 0.75);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.35, 0.35, 0.75);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -223,10 +223,10 @@ float trace_ball6(Vector tv){
 }
 
 Material material_ball6(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.6, 0.3, 0.65);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.6, 0.3, 0.65);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -245,10 +245,10 @@ float trace_deep0(Vector tv){
 }
 
 Material material_deep0(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.85, 0.85, 0.82);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -267,10 +267,10 @@ float trace_deep1(Vector tv){
 }
 
 Material material_deep1(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.85, 0.85, 0.82);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -289,10 +289,10 @@ float trace_deep2(Vector tv){
 }
 
 Material material_deep2(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.85, 0.85, 0.82);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -311,10 +311,10 @@ float trace_deep3(Vector tv){
 }
 
 Material material_deep3(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = vec3(0.85, 0.85, 0.82);
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
-    m.surf.gloss = 0.04;
+    m.surf.gloss     = 0.04;
     return m;
 }
 
@@ -334,7 +334,7 @@ float trace_floor(Vector tv){
 
 Material material_floor(vec3 p, inout Vector n){
     vec3 q = p - FLOOR_P;
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1);
     return m;
 }
@@ -354,7 +354,7 @@ float trace_key(Vector tv){
 }
 
 Material material_key(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = 160.0*vec3(0.9);
     return m;
 }
@@ -379,26 +379,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(16.0, 8.0, 22.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

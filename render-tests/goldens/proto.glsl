@@ -126,17 +126,17 @@ float bound_tumbler(vec3 p){
 }
 
 Material material_tumbler_cup(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.5;
+    Material m = defaultMaterial();  //glass
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = 1.5;
     m.interior.absorb = absorbFor(vec3(0.86, 0.9, 0.88), 1.2);
     return m;
 }
 
 Material material_tumbler_drink(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = 1.34;
+    Material m = defaultMaterial();  //glass
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = 1.34;
     m.interior.absorb = absorbFor(vec3(0.75, 0.22, 0.12), 0.8);
     return m;
 }
@@ -157,10 +157,10 @@ float trace_marble(Vector tv){
 
 Material material_marble(vec3 p, inout Vector n){
     vec3 q = p - MARBLE_P;
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), veining(q));
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), veining(q));
     m.surf.roughness = mix(0.02, 0.4, veining(q));
-    m.surf.gloss = polish*(1.0 - 0.7*veining(q));
+    m.surf.gloss     = polish*(1.0 - 0.7*veining(q));
     return m;
 }
 
@@ -183,10 +183,10 @@ float bound_rock(vec3 p){
 
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
-    Material m = defaultMaterial();      //gloss
-    m.surf.diffuse = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
     m.surf.roughness = 0.55;
-    m.surf.gloss = 0.03;
+    m.surf.gloss     = 0.03;
     return m;
 }
 
@@ -205,7 +205,7 @@ float trace_lamp(Vector tv){
 }
 
 Material material_lamp(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //light
+    Material m = defaultMaterial();  //light
     m.surf.emit = lampPower*vec3(1.0, 0.94, 0.86);
     return m;
 }
@@ -230,26 +230,26 @@ Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
-        Material m = defaultMaterial();      //light
+        Material m = defaultMaterial();  //light
         m.surf.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
-        Material m = defaultMaterial();      //matte
+        Material m = defaultMaterial();  //matte
         m.surf.diffuse = coolColor;
         return m;
     }
-    Material m = defaultMaterial();      //matte
+    Material m = defaultMaterial();  //matte
     m.surf.diffuse = wallColor;
     return m;
 }

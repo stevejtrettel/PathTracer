@@ -18,9 +18,9 @@ float sdf_cube(vec3 p){
 }
 
 Material material_cube(vec3 p, inout Vector n){
-    Material m = defaultMaterial();      //glass
-    m.surf.transmit = 1.0;
-    m.interior.ior = indexField_cube(p);
+    Material m = defaultMaterial();  //glass
+    m.surf.transmit   = 1.0;
+    m.interior.ior    = indexField_cube(p);
     m.interior.absorb = vec3(0.0);
     return m;
 }

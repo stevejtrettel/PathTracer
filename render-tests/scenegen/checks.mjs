@@ -7,8 +7,8 @@
 //   writes     an input no scene in scenes/ uses, and the GLSL it must give
 //
 //   npm run gen -- --checks
-import {scene, object, sheet, lib, knob, glsl, field, material, choose, variety, varieties} from '../../js/scenegen/index.js';
-import {matte, glass, fbm2Height} from '../../js/presets/index.js';
+import {scene, object, sheet, lib, knob, glsl, field, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
+import {matte, glass, subsurface, fog, fbm2Height} from '../../js/presets/index.js';
 
 const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
 const ball  = (name, more = {}) => object(name, {at: [0, 1, 0], shape: lib.sphere({radius: 1}), material: clay(), ...more});
@@ -18,8 +18,15 @@ const plane = () => lib.plane({normal: [0, 1, 0]});
 //a region light bends inside: its index is an expression of the point
 const graded = () => material({surf: {transmit: 1.0}, interior: {ior: glsl`1.0 + 0.4*exp(-dot(q, q))`}});
 
-const has   = (text, piece) => text.includes(piece) ? null : `missing: ${piece}`;
-const count = (text, piece) => text.split(piece).length - 1;
+//a formula kept beside a scene, by its body
+const blob = (body) => formulas(`float blobG(float x, float y, float z){ return ${body}; }`).blobG;
+const ball2 = () => lib.sphere({radius: 2});
+
+//the generated text is compared with every run of spaces as one, so a case
+//does not depend on how far the = signs of a material were moved to line up
+const flat  = (text) => text.replace(/[ \t]+/g, ' ');
+const has   = (text, piece) => flat(text).includes(flat(piece)) ? null : `missing: ${piece}`;
+const count = (text, piece) => flat(text).split(flat(piece)).length - 1;
 
 const refuses = (name, build, message) => ({name, build, throws: message});
 const accepts = (name, build) => ({name, build, check: () => null});
@@ -41,6 +48,18 @@ export default [
         /\.carve\(\): no option 'errosion' \(it takes: octaves, erosion, gain, blend, seed\)/),
     refuses('a misspelled parameter of a library shape', () => one(lib.sphere({raduis: 1})),
         /sphere: no parameter 'raduis'/),
+    refuses('a misspelled option on a knob', () => one(lib.sphere({radius: knob('amp', {lable: 'Amp', value: 1})})),
+        /knob 'amp': no key 'lable' \(it takes: type, label, min, max, step, value, group\)/),
+    refuses('a misspelled field of a material', () => scene({objects: [ball('a', {material: material({surf: {difuse: [1, 0, 0]}})})]}),
+        /material\(\) surf: no key 'difuse' \(it takes: diffuse, specular, emit, transmitTint, roughness, gloss, transmit\)/),
+    refuses('a misspelled field in withSurface', () => scene({objects: [ball('a', {material: clay().withSurface({roughnes: 0.2})})]}),
+        /\.withSurface\(\): no option 'roughnes'/),
+    refuses('a misspelled argument of a named material', () => scene({objects: [ball('a', {material: matte({difuse: [1, 0, 0]})})]}),
+        /matte\(\): no key 'difuse' \(it takes: diffuse\)/),
+    refuses('a misspelled field of the fog', () => scene({objects: [ball('a')], ambient: {mpf: 12}}),
+        /ambient: no key 'mpf' \(it takes: ior, absorb, emit, mfp, blur, scatterAtSurface\)/),
+    refuses('a misspelled option on a variety', () => one(variety(varieties.kummer, {scael: 2}).clip(ball2())),
+        /variety\(\): no key 'scael' \(it takes: scale, view, params\)/),
 
     //---- something missing ------------------------------------------------------
     refuses('no shape', () => scene({objects: [object('a', {material: clay()})]}), /object 'a': needs shape/),
@@ -54,6 +73,9 @@ export default [
         () => one(lib.sphere({radius: 1}).displace(field(glsl`float wob(vec3 q){ return sin(q.x); }`), 0.2)),
         /\.displace\(\): the field 'wob' does not say how steep and how tall it is/),
     refuses('a scene with no objects', () => scene({objects: []}), /objects is a list of object/),
+    refuses('a knob with no value', () => one(lib.sphere({radius: knob('amp', {min: 0, max: 2})})), /knob 'amp': needs value/),
+    refuses('an equation with a parameter not given', () => one(variety('x^2 + y^2 + z^2 - r').clip(ball2())),
+        /variety\(\): the equation needs a value for 'r'/),
 
     //---- a value of the wrong kind --------------------------------------------
     refuses('at given as a number', () => scene({objects: [ball('a', {at: 3})]}), /'a': at is \[x, y, z\], not 3/),
@@ -64,6 +86,16 @@ export default [
         /the float knob 'grey' cannot fill a vec3 slot/),
     refuses('a library shape not called', () => scene({objects: [object('a', {shape: lib.sphere, material: clay()})]}),
         /'a': its shape is not a shape/),
+    refuses('a material not called', () => scene({objects: [object('a', {shape: lib.sphere({radius: 1}), material: clay})]}),
+        /object 'a': material: expected a material .* This is a function: call it\./),
+    refuses('accrete with a gain of 1', () => one(lib.sphere({radius: 1}).accrete({gain: 1})),
+        /\.accrete\(\): gain must stay at or above 0 and below 1, not 1/),
+    refuses('accrete with a gain knob that can reach 1', () => one(lib.sphere({radius: 1}).accrete({gain: knob('grow', {min: 0, max: 1, value: 0.5})})),
+        /\.accrete\(\): gain must stay at or above 0 and below 1, so the knob 'grow' needs its min and max inside that/),
+    refuses('the stereo view of a formula in x, y, z', () => one(variety('x^2 + y^2 + z^2 - 1', {view: 'stereo'}).clip(ball2())),
+        /the stereo view needs a formula in x, y, z, w/),
+    refuses('a view that does not exist', () => one(variety(varieties.kummer, {view: 'afine'}).clip(ball2())),
+        /variety\(\): view is 'affine' or 'stereo', not "afine"/),
 
     //---- names -----------------------------------------------------------------
     refuses('two objects with one name', () => scene({objects: [ball('a'), ball('a')]}), /'a' is the name of 2 objects/),
@@ -72,6 +104,9 @@ export default [
     refuses('an object name that is not one word', () => scene({objects: [ball('my ball')]}), /object "my ball": a name is one word/),
     refuses('a knob named like a generated local', () => one(lib.sphere({radius: 1}).carve().clip(plane(), {blend: knob('d2', {value: 0.1})})),
         /knob 'd2': the generated code uses d, d2, q, q2/),
+    refuses('a knob and a field with one name', () => scene({objects: [ball('a', {material: matte({
+            diffuse: glsl`vec3(${field(glsl`float wob(vec3 q){ return sin(q.x); }`)}(q))*${knob('wob', {value: 1})}`})})]}),
+        /'wob' is both a knob and a field/),
     refuses('a knob with the name of a region', () => scene({objects: [
         object('gin', {shape: pint(), materials: {glass: clay(), liquid: matte({diffuse: knob('gin_liquid', {type: 'color', value: [1, 1, 1]})})}})]}),
         /'gin_liquid' is both a knob and an object or region/),
@@ -106,11 +141,19 @@ export default [
     refuses('a variety shelled but not clipped', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02})),
         /a variety goes on forever/),
     refuses('one formula name, two different bodies', () => scene({objects: [
-        object('v1', {at: [-3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
-                      shape: variety({fns: 'float blobG(float x, float y, float z){ return x*x + y*y + z*z - 1.0; }'})}),
-        object('v2', {at: [3, 0, 0], material: clay(), bound: glsl`length(q) - 2.0`,
-                      shape: variety({fns: 'float blobG(float x, float y, float z){ return x*x + y*y - z*z - 1.0; }'})})]}),
-        /variety function 'blobG' is defined by both .* with different bodies/),
+        object('v1', {at: [-3, 0, 0], material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).clip(ball2())}),
+        object('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y - z*z - 1.0')).clip(ball2())})]}),
+        /'v2': two different GLSL functions are named 'blobG' .* for 'v1'\. Rename one\./),
+
+    //---- materials ------------------------------------------------------------------
+    refuses('a change to a material written as GLSL', () => scene({objects: [ball('a', {
+            material: choose([glsl`q.y > 0.0`, glsl`return defaultMaterial();`], clay()).withSurface({roughness: 0.3})})]}),
+        /\.withSurface\(\): a material written as glsl`\.\.\.` has no fields to change/),
+    refuses('a name for a choice', () => scene({objects: [ball('a', {material: choose([glsl`q.y > 0.0`, clay()], clay()).named('two')})]}),
+        /\.named\(\): only a material made of fields takes a name/),
+    refuses('a choice with a branch that bends light', () => scene({objects: [ball('a', {material: choose([glsl`q.y > 0.0`, graded()], clay())})]}),
+        /choose\(\): a branch cannot have an index of refraction that varies from point to point/),
+    refuses('fog with no fields', () => scene({objects: [ball('a')], ambient: {}}), /ambient: needs at least one field/),
 
 
     //---- things that look like those mistakes and are not ------------------------
@@ -123,6 +166,7 @@ export default [
     accepts('a nested object listed first', () => scene({objects: [ball('inner', {nestedIn: 'outer'}), ball('outer')]})),
     accepts('a knob named depth', () => one(lib.sphere({radius: knob('depth', {value: 1})}))),
     accepts('an object with no position', () => scene({objects: [object('a', {shape: lib.sphere({radius: 1}), material: clay()})]})),
+    accepts('accrete with a gain just below 1', () => one(lib.sphere({radius: 1}).accrete({gain: knob('grow', {min: 0, max: 0.95, value: 0.5})}))),
 
 
     //---- inputs no scene uses, and what they must write ----------------------------
@@ -130,9 +174,9 @@ export default [
     //the smallest scale multiplies the WHOLE distance: `d - r*s` would round a
     //local distance by a world radius
     writes('scale, then a rounded shape', () => one(lib.box({halfSize: [1, 1, 1]}).round(0.2), {scale: [0.5, 0.5, 0.5]}),
-        (g) => has(g, 'return (d - 0.2) * 0.5;')),
+        (g) => has(g, 'return (d - 0.2)*0.5;')),
     writes('one number as a scale', () => one(lib.box({halfSize: [1, 1, 1]}), {scale: 2}),
-        (g) => has(g, 'return (p - A_P) / 2.0;') ?? has(g, ') * 2.0;')),
+        (g) => has(g, 'return (p - A_P)/2.0;') ?? has(g, 'return boxDistance(q, vec3(1.0))*2.0;')),
 
     //the divisor and the bound's reach use the SIZE of the amp: 1 + amp*grad
     //below 1 would overestimate, and a negative reach would shrink the bound
@@ -153,8 +197,16 @@ export default [
 
     //a saved value (settings.js) replaces the one a knob was declared with
     writes('a saved knob value', () => one(lib.sphere({radius: knob('amp', {min: 0, max: 2, value: 0.5})})),
-        (g, s) => s.params.find(k => k.name === 'amp').value === 1.25 ? null : 'the saved 1.25 was not used',
+        (g, s, w) => s.params.find(k => k.name === 'amp').value !== 1.25 ? 'the saved 1.25 was not used'
+                   : w.length ? `a warning that should not be: ${w[0]}` : null,
         {values: {amp: 1.25}}),
+    //one that no longer fits is said, and the scene still runs: a knob gets
+    //renamed, or changes type, and its value must not go without a word
+    writes('a saved value for no knob, and one of the wrong kind', () => one(lib.sphere({radius: knob('amp', {min: 0, max: 2, value: 0.5})})),
+        (g, s, w) => s.params[0].value !== 0.5 ? 'a value of the wrong kind was used'
+                   : !w.some(m => m.includes("'oldName'")) ? 'nothing said about the value for no knob'
+                   : !w.some(m => m.includes("'amp'") && m.includes('wrong kind')) ? 'nothing said about the value of the wrong kind' : null,
+        {values: {amp: [1, 2, 3], oldName: 0.7}}),
 
     //the index of a region light bends inside is read in the object's own frame
     writes('a rotated curved-light region', () => scene({objects: [object('lens', {
@@ -166,6 +218,38 @@ export default [
             object('v1', {at: [-3, 0, 0], material: clay(), shape: variety(varieties.kummer).clip(lib.sphere({radius: 2}))}),
             object('v2', {at: [3, 0, 0],  material: clay(), shape: variety(varieties.kummer, {view: 'affine'}).clip(lib.sphere({radius: 2}))})]}),
         (g) => count(g, 'vec4 kummer(') === 1 ? null : `the formula is written ${count(g, 'vec4 kummer(')} times`),
+
+    //a formula kept beside the scene is written once too, in front of the first object that uses it
+    writes('two objects, one formula of the scene', () => scene({objects: [
+            object('v1', {at: [-3, 0, 0], material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).clip(ball2())}),
+            object('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0'), {scale: 2}).clip(ball2())})]}),
+        (g) => count(g, 'vec4 blobG(') !== 1 ? `the formula is written ${count(g, 'vec4 blobG(')} times`
+             : g.indexOf('vec4 blobG(') > g.indexOf('float sdf_v1(') ? 'the formula comes after the sdf that calls it'
+             : has(g, 'varietyDistance(data_v2(2.0*q), 2.0)')),
+
+    //each variety of an object has its own function for the value and gradient
+    writes('two varieties in one object', () => one(variety('x^2 + y^2 + z^2 - 1').union(variety('x^2 + y^2 - z^2 - 1')).clip(ball2())),
+        (g) => has(g, 'vec4 data_a(vec3 p){') ?? has(g, 'vec4 data_a2(vec3 p){') ?? has(g, 'varietyDistance(data_a2(q), 1.0)')),
+
+    writes('a variety written as GLSL', () => one(variety(glsl`return vec4(2.0*p, dot(p, p) - 1.0);`).clip(ball2())),
+        (g) => has(g, 'vec4 data_a(vec3 p){\n    return vec4(2.0*p, dot(p, p) - 1.0);\n}')),
+
+    //a material is changed by a method, and a choice passes the change to every branch
+    writes('withSurface and withInterior', () => scene({objects: [ball('a', {
+            material: subsurface({absorb: [1, 1, 1], ior: 1.5, mfp: 0.1, blur: 0.5}).withSurface({roughness: 0.25}).withInterior({mfp: 0.3}).named('mine')})]}),
+        (g) => has(g, 'Material m = defaultMaterial();  //mine') ?? has(g, 'm.surf.roughness = 0.25;') ?? has(g, 'm.interior.mfp = 0.3;')
+            ?? (g.includes('m.interior.mfp = 0.1;') ? 'the old mfp is still written' : null)),
+    writes('withSurface on a choice', () => scene({objects: [ball('a', {
+            material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]})).withSurface({roughness: 0.25})})]}),
+        (g) => count(g, 'm.surf.roughness = 0.25;') === 2 ? null : `roughness is written ${count(g, 'm.surf.roughness = 0.25;')} times, not on both branches`),
+
+    //the fields of a material are written with their = signs in one column
+    writes('material fields lined up', () => scene({objects: [ball('a', {material: glass({absorb: [0, 0, 0], ior: 1.5})})]}),
+        (g) => g.includes('    m.surf.transmit   = 1.0;\n    m.interior.ior    = 1.5;\n    m.interior.absorb = vec3(0.0);') ? null : 'the = signs are not in one column'),
+
+    writes('fog', () => scene({objects: [ball('a')], ambient: fog({mfp: 12})}),
+        (g, s) => has(g, 'Medium ambientMedium(){\n    Medium m = defaultMedium();\n    m.mfp = 12.0;\n    m.blur = 0.7;\n    return m;\n}')
+               ?? (s.defines.includes('SCENE_AMBIENT_MEDIUM') ? null : 'no SCENE_AMBIENT_MEDIUM')),
 
     //a material written as GLSL cannot be read, so the walk through a scattering
     //interior is compiled in, in case it scatters
