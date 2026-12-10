@@ -22,7 +22,7 @@
 // reflection, down and it dominates.
 //=====================================================================
 
-import {scene, object, clip, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, kleinianSpiralBox, gloss} from '../../../js/presets/index.js';
 
 
@@ -61,7 +61,7 @@ export default scene({
             //the spiral is an INFINITE tiling; the legacy scene carved this
             //exact block out of it ("the spiral we're looking at"), and clip
             //also donates the bound the estimator cannot derive
-            shape: clip(kleinianSpiralBox({
+            shape: kleinianSpiralBox({
                 kleinR:          KLEIN_R,
                 kleinI:          KLEIN_I,
                 iterations:      detail,
@@ -69,7 +69,7 @@ export default scene({
                 inversionCenter: glsl`vec3(${invCenter}, 0.0)`,
                 inversionRadius: invRadius,
                 fudge:           fudge,
-            }), {to: lib.box({halfSize: [0.8, 0.7, 0.8]}), at: [0.6, 0.8, -0.7]}),
+            }).clip(lib.box({halfSize: [0.8, 0.7, 0.8]}), {at: [0.6, 0.8, -0.7]}),
             material: gloss({diffuse: [0.62, 0.58, 0.52], gloss: 0.15, roughness: 0.25}),
         }),
 

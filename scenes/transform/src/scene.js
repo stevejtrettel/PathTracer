@@ -5,14 +5,14 @@
 // the min-singular-value Lipschitz factor; the 4-tap normal needs no fixup
 // anywhere (chain rule — the body is polished metal precisely so a wrong
 // normal would show in its reflection). The rotation angle is a live knob.
-// The beads are ONE region made of many copies via repLim.
+// The beads are ONE region made of many copies via .repeat().
 //
 // The authored bounds reference nothing magical: shared values are plain JS
 // consts, interpolated as named values (`${{latticeHalf}}` emits the folded
 // vec3 with its name as a comment).
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, repLim} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, metal, gloss} from '../../../js/presets/index.js';
 
 
@@ -45,7 +45,7 @@ export default scene({
 
         object('beads', {
             at:    [2.6, -0.68, 0.5],
-            shape: repLim(lib.sphere({radius: beadRadius}), {spacing, limit}),
+            shape: lib.sphere({radius: beadRadius}).repeat({spacing, limit}),
             //one box over the whole lattice: the outermost cell centre plus a bead radius
             bound: glsl`boxDistance(q, ${{latticeHalf}})`,
             material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.2}),

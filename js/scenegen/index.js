@@ -17,10 +17,8 @@ export {scene, object, group, sheet, emit} from './emit.js';
 export {catalogue, catalogueInfo} from './catalogue.js';
 export {knob} from './knobs.js';
 export {glsl, valueText} from './glslTag.js';
-export {lib, variety,
-        repLim, mirror, radial, placed,
-        round, shell, carve, accrete, displace, modifier,
-        clip, subtract, union} from './shapes.js';
+//a shape, and everything done to one, is in shapes.js: lib.sphere({...}).carve({...}).clip(...)
+export {lib, variety} from './shapes.js';
 export {varieties} from './varieties.js';
 export {field} from './fields.js';
 

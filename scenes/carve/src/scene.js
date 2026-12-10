@@ -1,7 +1,7 @@
 //=====================================================================
 // CARVE — erosion as an operator: the SAME carve, over three different bases.
 //
-// carve() is the structural opposite of displace(). Displacement ADDS a height
+// .carve() is the structural opposite of .displace(). Displacement ADDS a height
 // field, which is not a distance field, so scenes/rock pays a Lipschitz divisor
 // at every march step and has to inflate its bound. This SUBTRACTS a distance
 // field — an fbm of sphere lattices, smooth-maxed out of the solid (IQ's
@@ -14,7 +14,7 @@
 // above it the operator starts dividing, which is the marcher's speed.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, carve} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 
@@ -37,7 +37,7 @@ export default scene({
         //a carved SPHERE: the asteroid case
         object('rock', {
             at:    [-2.9, 2.0, 0.4],
-            shape: carve(lib.sphere({radius: 1.9}), eaten(0.0)),
+            shape: lib.sphere({radius: 1.9}).carve(eaten(0.0)),
             //the crevices are where the material should darken; with no data
             //channel yet, the local point does the job by hand
             material: gloss({
@@ -51,7 +51,7 @@ export default scene({
         //surviving between the bites
         object('block', {
             at:    [1.4, 1.7, -0.6],
-            shape: carve(lib.box({halfSize: [1.6, 1.6, 1.6]}), eaten(17.0)),
+            shape: lib.box({halfSize: [1.6, 1.6, 1.6]}).carve(eaten(17.0)),
             material: gloss({
                 diffuse:   glsl`mix(${{stoneCol}}, vec3(0.72, 0.70, 0.66), fbm(5.0*q))`,
                 gloss:     0.03,
@@ -63,11 +63,11 @@ export default scene({
         //— and the silhouette that makes the point, since you can still read it
         object('nugget', {
             at:    [4.0, 0.0, 2.4],
-            shape: carve(lib.bottle({
+            shape: lib.bottle({
                 baseRadius: 1.25, baseHeight: 1.5,
                 neckRadius: 0.3,  neckHeight: 1.0,
                 thickness:  0.1,  rounded: 0.1, smoothJoin: 0.3, bump: 1.0,
-            }), eaten(93.0)),
+            }).carve(eaten(93.0)),
             material: metal({
                 specular:  glsl`mix(${{copperCol}}, vec3(0.75, 0.55, 0.35), fbm(8.0*q))`,
                 roughness: glsl`mix(0.45, 0.2, fbm(8.0*q))`,

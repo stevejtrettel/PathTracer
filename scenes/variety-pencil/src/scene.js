@@ -17,7 +17,7 @@
 // HARD (blend 0), chmutov's soft — the two clip flavors side by side.
 //=====================================================================
 
-import {scene, object, lib, knob, variety, clip} from '../../../js/scenegen/index.js';
+import {scene, object, lib, knob, variety} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -40,15 +40,15 @@ export default scene({
 
         object('hesse', {
             at:    [-2.2, 1.9, -1.0],
-            shape: clip(variety({eqn: 'x^3 + y^3 + z^3 - 3*a*x*y*z', params: {a}}),
-                        {to: lib.sphere({radius: 1.8})}),
+            shape: variety({eqn: 'x^3 + y^3 + z^3 - 3*a*x*y*z', params: {a}})
+                .clip(lib.sphere({radius: 1.8})),
             material: gloss({diffuse: [0.75, 0.33, 0.24], gloss: 0.06, roughness: 0.3}),
         }),
 
         object('chmutov', {
             at:    [2.2, 1.9, -1.0],
-            shape: clip(variety({fns: CHMUTOV}),
-                        {to: lib.sphere({radius: 1.8}), blend: 0.06}),
+            shape: variety({fns: CHMUTOV})
+                .clip(lib.sphere({radius: 1.8}), {blend: 0.06}),
             material: gloss({diffuse: [0.3, 0.42, 0.58], gloss: 0.06, roughness: 0.3}),
         }),
 

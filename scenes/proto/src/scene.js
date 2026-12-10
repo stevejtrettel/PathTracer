@@ -7,8 +7,7 @@
 // traced lamp, and the room — marched and analytic mixed in one scene.
 //=====================================================================
 
-import {scene, object, group, lib, glsl, knob, field, displace,
-        absorbFor} from '../../../js/scenegen/index.js';
+import {scene, object, group, lib, glsl, knob, field, absorbFor} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fbm2Height, glass, gloss} from '../../../js/presets/index.js';
 
 
@@ -68,7 +67,7 @@ export default scene({
 
         object('rock', {
             at:    [2.9, 1.35, 0.0],
-            shape: displace(lib.sphere({radius: 1.05}), {by: rockHeight, amp: 0.18}),
+            shape: lib.sphere({radius: 1.05}).displace(rockHeight, 0.18),
             material: gloss({
                 diffuse:   glsl`mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q))`,
                 gloss:     0.03,
