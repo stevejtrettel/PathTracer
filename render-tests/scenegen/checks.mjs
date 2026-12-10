@@ -195,8 +195,8 @@ export default [
             `})]}),
      check: (c, s) => has(c, 'bool insideOf(int id, vec3 p)')
                    ?? ((s.defines ?? []).includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE define')
-                   //its interior is read off the body: no second copy to write
-                   ?? has(c, 'return material_w(p, n).interior;')},
+                   //its interior is read off the body by the tracer: no second function
+                   ?? (c.includes('medium_w') ? 'a separate medium function is still written' : null)},
     //the separate medium: body is gone; say where the interior goes now
     {name: 'a separate medium: body', build: () => scene({objects: [object('w', {
         at: [0, 0, 0], shape: lib.sphere({radius: 1}),
@@ -216,11 +216,12 @@ export default [
         material: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], matte({diffuse: [0, 0, 1]}))}),
      check: (c) => has(c, 'vec3 q = p - A_P;') ?? has(c, 'if(q.y > 0.0){')
                 ?? (count(c, 'Material m = defaultMaterial();') === 2 ? null : 'expected two bundle bodies')},
-    //a branch with an interior: its Medium fields go in the branch, and
-    //medium_ reads the interior off the chosen material
+    //a branch with an interior: its Medium fields go in the branch, and the
+    //tracer reads the interior off the chosen material
     {name: 'choose, a branch with an interior', build: () => one('a', {shape: lib.sphere({radius: 1}),
         material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]}))}),
-     check: (c) => has(c, 'm.interior.ior') ?? has(c, 'return material_a(p, n).interior;')},
+     check: (c) => has(c, 'm.interior.ior')
+                ?? (c.includes('medium_a') ? 'a separate medium function is still written' : null)},
     {name: 'choose, a curved-light branch', build: () => one('a', {shape: lib.sphere({radius: 1}),
         material: choose([glsl`q.y > 0.0`, graded()], matte({diffuse: [0, 0, 1]}))}),
      throws: /a curved-light medium cannot be one branch of a choice/},

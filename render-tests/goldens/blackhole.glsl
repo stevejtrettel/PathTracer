@@ -41,33 +41,15 @@ float sdf_space(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_space(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_space(p + k.xyy*NRM_E) + k.yyx*sdf_space(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_space(p + k.yxy*NRM_E) + k.xxx*sdf_space(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_space(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = indexField_space(p - SPACE_P);
-    m.absorb = vec3(0.0);
-    return m;
-}
 Material material_space(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_space(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = indexField_space(p - SPACE_P);
+    m.interior.absorb = vec3(0.0);
     return m;
 }
 
@@ -80,9 +62,9 @@ void sdfAll(vec3 p){
     gSDF[ID_SPACE] = sdf_space(p);
 }
 
-Vector normalOf(int id, vec3 p){
+float sdfOf(int id, vec3 p){
 
-    return normal_space(p);
+    return sdf_space(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -91,11 +73,6 @@ bool isSheet(int id){ return false; }
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
     return material_space(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_SPACE){ return medium_space(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

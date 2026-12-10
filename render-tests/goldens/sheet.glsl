@@ -33,27 +33,8 @@ float sdf_ball(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_bubble(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_bubble(p + k.xyy*NRM_E) + k.yyx*sdf_bubble(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_bubble(p + k.yxy*NRM_E) + k.xxx*sdf_bubble(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball(p + k.xyy*NRM_E) + k.yyx*sdf_ball(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball(p + k.yxy*NRM_E) + k.xxx*sdf_ball(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_bubble(vec3 p, inout Vector n, bool front){
@@ -72,18 +53,12 @@ Material material_bubble(vec3 p, inout Vector n, bool front){
     m.surf.transmit     = 1.0;
     return m;
 }
-Medium medium_bubble(vec3 p){ return defaultMedium(); }
 
-Medium medium_ball(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = ballIOR;
-    m.absorb = absorbFor(vec3(0.8, 0.88, 0.92), 2.0);
-    return m;
-}
 Material material_ball(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_ball(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = ballIOR;
+    m.interior.absorb = absorbFor(vec3(0.8, 0.88, 0.92), 2.0);
     return m;
 }
 
@@ -110,9 +85,9 @@ void sdfAll(vec3 p){
     gSDF[ID_BALL  ] = sdf_ball(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_BUBBLE){ return normal_bubble(p); }
-    return normal_ball(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_BUBBLE){ return sdf_bubble(p); }
+    return sdf_ball(p);
 }
 
 //sheets: two-sided surfaces with no interior, excluded from containment
@@ -121,12 +96,6 @@ bool isSheet(int id){ return id == ID_BUBBLE; }
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_BUBBLE){ return material_bubble(p, n, front); }
     return material_ball(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_BUBBLE){ return medium_bubble(p); }
-    if(id == ID_BALL  ){ return medium_ball(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

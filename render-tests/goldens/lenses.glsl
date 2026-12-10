@@ -190,99 +190,8 @@ float sdf_room(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_ball0(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball0(p + k.xyy*NRM_E) + k.yyx*sdf_ball0(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball0(p + k.yxy*NRM_E) + k.xxx*sdf_ball0(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball1(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball1(p + k.xyy*NRM_E) + k.yyx*sdf_ball1(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball1(p + k.yxy*NRM_E) + k.xxx*sdf_ball1(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball2(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball2(p + k.xyy*NRM_E) + k.yyx*sdf_ball2(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball2(p + k.yxy*NRM_E) + k.xxx*sdf_ball2(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball3(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball3(p + k.xyy*NRM_E) + k.yyx*sdf_ball3(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball3(p + k.yxy*NRM_E) + k.xxx*sdf_ball3(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball4(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball4(p + k.xyy*NRM_E) + k.yyx*sdf_ball4(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball4(p + k.yxy*NRM_E) + k.xxx*sdf_ball4(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball5(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball5(p + k.xyy*NRM_E) + k.yyx*sdf_ball5(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball5(p + k.yxy*NRM_E) + k.xxx*sdf_ball5(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ball6(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ball6(p + k.xyy*NRM_E) + k.yyx*sdf_ball6(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ball6(p + k.yxy*NRM_E) + k.xxx*sdf_ball6(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_deep0(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_deep0(p + k.xyy*NRM_E) + k.yyx*sdf_deep0(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_deep0(p + k.yxy*NRM_E) + k.xxx*sdf_deep0(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_deep1(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_deep1(p + k.xyy*NRM_E) + k.yyx*sdf_deep1(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_deep1(p + k.yxy*NRM_E) + k.xxx*sdf_deep1(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_deep2(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_deep2(p + k.xyy*NRM_E) + k.yyx*sdf_deep2(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_deep2(p + k.yxy*NRM_E) + k.xxx*sdf_deep2(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_deep3(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_deep3(p + k.xyy*NRM_E) + k.yyx*sdf_deep3(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_deep3(p + k.yxy*NRM_E) + k.xxx*sdf_deep3(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_floor(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_floor(p + k.xyy*NRM_E) + k.yyx*sdf_floor(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_floor(p + k.yxy*NRM_E) + k.xxx*sdf_floor(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_key(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_key(p + k.xyy*NRM_E) + k.yyx*sdf_key(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_key(p + k.yxy*NRM_E) + k.xxx*sdf_key(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_ball0(vec3 p, inout Vector n){
@@ -292,7 +201,6 @@ Material material_ball0(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball0  (vec3 p){ return defaultMedium(); }
 
 Material material_ball1(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -301,7 +209,6 @@ Material material_ball1(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball1  (vec3 p){ return defaultMedium(); }
 
 Material material_ball2(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -310,7 +217,6 @@ Material material_ball2(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball2  (vec3 p){ return defaultMedium(); }
 
 Material material_ball3(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -319,7 +225,6 @@ Material material_ball3(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball3  (vec3 p){ return defaultMedium(); }
 
 Material material_ball4(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -328,7 +233,6 @@ Material material_ball4(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball4  (vec3 p){ return defaultMedium(); }
 
 Material material_ball5(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -337,7 +241,6 @@ Material material_ball5(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball5  (vec3 p){ return defaultMedium(); }
 
 Material material_ball6(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -346,7 +249,6 @@ Material material_ball6(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_ball6  (vec3 p){ return defaultMedium(); }
 
 Material material_deep0(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -355,7 +257,6 @@ Material material_deep0(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_deep0  (vec3 p){ return defaultMedium(); }
 
 Material material_deep1(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -364,7 +265,6 @@ Material material_deep1(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_deep1  (vec3 p){ return defaultMedium(); }
 
 Material material_deep2(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -373,7 +273,6 @@ Material material_deep2(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_deep2  (vec3 p){ return defaultMedium(); }
 
 Material material_deep3(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -382,7 +281,6 @@ Material material_deep3(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_deep3  (vec3 p){ return defaultMedium(); }
 
 Material material_floor(vec3 p, inout Vector n){
     vec3 q = p - FLOOR_P;
@@ -390,14 +288,12 @@ Material material_floor(vec3 p, inout Vector n){
     m.surf.diffuse = mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1);
     return m;
 }
-Medium   medium_floor  (vec3 p){ return defaultMedium(); }
 
 Material material_key(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 160.0*vec3(0.9);
     return m;
 }
-Medium   medium_key  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -426,7 +322,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -511,21 +406,21 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_BALL0){ return normal_ball0(p); }
-    if(id == ID_BALL1){ return normal_ball1(p); }
-    if(id == ID_BALL2){ return normal_ball2(p); }
-    if(id == ID_BALL3){ return normal_ball3(p); }
-    if(id == ID_BALL4){ return normal_ball4(p); }
-    if(id == ID_BALL5){ return normal_ball5(p); }
-    if(id == ID_BALL6){ return normal_ball6(p); }
-    if(id == ID_DEEP0){ return normal_deep0(p); }
-    if(id == ID_DEEP1){ return normal_deep1(p); }
-    if(id == ID_DEEP2){ return normal_deep2(p); }
-    if(id == ID_DEEP3){ return normal_deep3(p); }
-    if(id == ID_FLOOR){ return normal_floor(p); }
-    if(id == ID_KEY  ){ return normal_key(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_BALL0){ return sdf_ball0(p); }
+    if(id == ID_BALL1){ return sdf_ball1(p); }
+    if(id == ID_BALL2){ return sdf_ball2(p); }
+    if(id == ID_BALL3){ return sdf_ball3(p); }
+    if(id == ID_BALL4){ return sdf_ball4(p); }
+    if(id == ID_BALL5){ return sdf_ball5(p); }
+    if(id == ID_BALL6){ return sdf_ball6(p); }
+    if(id == ID_DEEP0){ return sdf_deep0(p); }
+    if(id == ID_DEEP1){ return sdf_deep1(p); }
+    if(id == ID_DEEP2){ return sdf_deep2(p); }
+    if(id == ID_DEEP3){ return sdf_deep3(p); }
+    if(id == ID_FLOOR){ return sdf_floor(p); }
+    if(id == ID_KEY  ){ return sdf_key(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -546,24 +441,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_FLOOR){ return material_floor(p, n); }
     if(id == ID_KEY  ){ return material_key(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_BALL0){ return medium_ball0(p); }
-    if(id == ID_BALL1){ return medium_ball1(p); }
-    if(id == ID_BALL2){ return medium_ball2(p); }
-    if(id == ID_BALL3){ return medium_ball3(p); }
-    if(id == ID_BALL4){ return medium_ball4(p); }
-    if(id == ID_BALL5){ return medium_ball5(p); }
-    if(id == ID_BALL6){ return medium_ball6(p); }
-    if(id == ID_DEEP0){ return medium_deep0(p); }
-    if(id == ID_DEEP1){ return medium_deep1(p); }
-    if(id == ID_DEEP2){ return medium_deep2(p); }
-    if(id == ID_DEEP3){ return medium_deep3(p); }
-    if(id == ID_FLOOR){ return medium_floor(p); }
-    if(id == ID_KEY  ){ return medium_key(p); }
-    if(id == ID_ROOM ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

@@ -314,27 +314,8 @@ float sdf_light(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_honey(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_honey(p + k.xyy*NRM_E) + k.yyx*sdf_honey(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_honey(p + k.yxy*NRM_E) + k.xxx*sdf_honey(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_light(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_light(p + k.xyy*NRM_E) + k.yyx*sdf_light(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_light(p + k.yxy*NRM_E) + k.xxx*sdf_light(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_honey(vec3 p, inout Vector n){
@@ -347,14 +328,12 @@ Material material_honey(vec3 p, inout Vector n){
     m.surf.gloss     = 0.2;
     return m;
 }
-Medium   medium_honey  (vec3 p){ return defaultMedium(); }
 
 Material material_light(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 22.0*vec3(0.95, 0.88, 0.77);
     return m;
 }
-Medium   medium_light  (vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -375,9 +354,9 @@ void sdfAll(vec3 p){
     gSDF[ID_LIGHT] = sdf_light(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_HONEY){ return normal_honey(p); }
-    return normal_light(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_HONEY){ return sdf_honey(p); }
+    return sdf_light(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -386,12 +365,6 @@ bool isSheet(int id){ return false; }
 Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_HONEY){ return material_honey(p, n); }
     return material_light(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_HONEY){ return medium_honey(p); }
-    if(id == ID_LIGHT){ return medium_light(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

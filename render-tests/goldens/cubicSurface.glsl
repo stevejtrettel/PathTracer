@@ -279,69 +279,15 @@ float bound_cubic(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_surface(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_surface(p + k.xyy*NRM_E) + k.yyx*sdf_surface(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_surface(p + k.yxy*NRM_E) + k.xxx*sdf_surface(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_pairs(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_pairs(p + k.xyy*NRM_E) + k.yyx*sdf_pairs(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_pairs(p + k.yxy*NRM_E) + k.xxx*sdf_pairs(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_conics(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_conics(p + k.xyy*NRM_E) + k.yyx*sdf_conics(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_conics(p + k.yxy*NRM_E) + k.xxx*sdf_conics(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_exceptional(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_exceptional(p + k.xyy*NRM_E) + k.yyx*sdf_exceptional(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_exceptional(p + k.yxy*NRM_E) + k.xxx*sdf_exceptional(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ring(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ring(p + k.xyy*NRM_E) + k.yyx*sdf_ring(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ring(p + k.yxy*NRM_E) + k.xxx*sdf_ring(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_key(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_key(p + k.xyy*NRM_E) + k.yyx*sdf_key(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_key(p + k.yxy*NRM_E) + k.xxx*sdf_key(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_surface(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = vec3(0.5, 0.3, 0.1);
-    return m;
-}
 Material material_surface(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_surface(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = vec3(0.5, 0.3, 0.1);
     return m;
 }
 
@@ -353,7 +299,6 @@ Material material_pairs(vec3 p, inout Vector n){
     m.surf.gloss     = 0.8;
     return m;
 }
-Medium   medium_pairs  (vec3 p){ return defaultMedium(); }
 
 Material material_conics(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -363,7 +308,6 @@ Material material_conics(vec3 p, inout Vector n){
     m.surf.gloss     = 0.8;
     return m;
 }
-Medium   medium_conics  (vec3 p){ return defaultMedium(); }
 
 Material material_exceptional(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -373,7 +317,6 @@ Material material_exceptional(vec3 p, inout Vector n){
     m.surf.gloss     = 0.8;
     return m;
 }
-Medium   medium_exceptional  (vec3 p){ return defaultMedium(); }
 
 Material material_ring(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -383,14 +326,12 @@ Material material_ring(vec3 p, inout Vector n){
     m.surf.gloss     = 0.6;
     return m;
 }
-Medium   medium_ring  (vec3 p){ return defaultMedium(); }
 
 Material material_key(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
-Medium   medium_key  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -419,7 +360,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -445,14 +385,14 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM       ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_SURFACE    ){ return normal_surface(p); }
-    if(id == ID_PAIRS      ){ return normal_pairs(p); }
-    if(id == ID_CONICS     ){ return normal_conics(p); }
-    if(id == ID_EXCEPTIONAL){ return normal_exceptional(p); }
-    if(id == ID_RING       ){ return normal_ring(p); }
-    if(id == ID_KEY        ){ return normal_key(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_SURFACE    ){ return sdf_surface(p); }
+    if(id == ID_PAIRS      ){ return sdf_pairs(p); }
+    if(id == ID_CONICS     ){ return sdf_conics(p); }
+    if(id == ID_EXCEPTIONAL){ return sdf_exceptional(p); }
+    if(id == ID_RING       ){ return sdf_ring(p); }
+    if(id == ID_KEY        ){ return sdf_key(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -466,17 +406,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_RING       ){ return material_ring(p, n); }
     if(id == ID_KEY        ){ return material_key(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_SURFACE    ){ return medium_surface(p); }
-    if(id == ID_PAIRS      ){ return medium_pairs(p); }
-    if(id == ID_CONICS     ){ return medium_conics(p); }
-    if(id == ID_EXCEPTIONAL){ return medium_exceptional(p); }
-    if(id == ID_RING       ){ return medium_ring(p); }
-    if(id == ID_KEY        ){ return medium_key(p); }
-    if(id == ID_ROOM       ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

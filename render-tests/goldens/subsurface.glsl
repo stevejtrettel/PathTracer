@@ -140,106 +140,43 @@ bool inside_room(vec3 p){ return sdf_room(p) < 0.0; }
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_core(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_core(p + k.xyy*NRM_E) + k.yyx*sdf_core(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_core(p + k.yxy*NRM_E) + k.xxx*sdf_core(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_shell(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_shell(p + k.xyy*NRM_E) + k.yyx*sdf_shell(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_shell(p + k.yxy*NRM_E) + k.xxx*sdf_shell(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_wax(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_wax(p + k.xyy*NRM_E) + k.yyx*sdf_wax(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_wax(p + k.yxy*NRM_E) + k.xxx*sdf_wax(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_glass(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_glass(p + k.xyy*NRM_E) + k.yyx*sdf_glass(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_glass(p + k.yxy*NRM_E) + k.xxx*sdf_glass(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_light(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_light(p + k.xyy*NRM_E) + k.yyx*sdf_light(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_light(p + k.yxy*NRM_E) + k.xxx*sdf_light(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_core(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.4;
-    m.absorb = absorbFor(coreTint, coreDepth);
-    m.mfp    = coreDensity;
-    m.blur   = 1.0;
-    return m;
-}
 Material material_core(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //subsurface
-    m.interior = medium_core(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.4;
+    m.interior.absorb = absorbFor(coreTint, coreDepth);
+    m.interior.mfp    = coreDensity;
+    m.interior.blur   = 1.0;
     return m;
 }
 
-Medium medium_shell(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = absorbFor(vec3(0.9, 0.93, 0.96), 3.0);
-    return m;
-}
 Material material_shell(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_shell(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = absorbFor(vec3(0.9, 0.93, 0.96), 3.0);
     return m;
 }
 
-Medium medium_wax(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.45;
-    m.absorb = absorbFor(waxTint, waxDepth);
-    m.mfp    = waxDensity;
-    m.blur   = waxBlur;
-    return m;
-}
 Material material_wax(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //subsurface
-    m.interior = medium_wax(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.45;
+    m.interior.absorb = absorbFor(waxTint, waxDepth);
+    m.interior.mfp    = waxDensity;
+    m.interior.blur   = waxBlur;
     return m;
 }
 
-Medium medium_glass(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = absorbFor(vec3(0.85, 0.92, 0.9), 2.0);
-    return m;
-}
 Material material_glass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_glass(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = absorbFor(vec3(0.85, 0.92, 0.9), 2.0);
     return m;
 }
 
@@ -248,7 +185,6 @@ Material material_light(vec3 p, inout Vector n){
     m.surf.emit = 100.0*vec3(0.9);
     return m;
 }
-Medium   medium_light  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -277,7 +213,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -332,13 +267,13 @@ bool insideOf(int id, vec3 p){
     return false;                //ID_NONE: open air
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_CORE ){ return normal_core(p); }
-    if(id == ID_SHELL){ return normal_shell(p); }
-    if(id == ID_WAX  ){ return normal_wax(p); }
-    if(id == ID_GLASS){ return normal_glass(p); }
-    if(id == ID_LIGHT){ return normal_light(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_CORE ){ return sdf_core(p); }
+    if(id == ID_SHELL){ return sdf_shell(p); }
+    if(id == ID_WAX  ){ return sdf_wax(p); }
+    if(id == ID_GLASS){ return sdf_glass(p); }
+    if(id == ID_LIGHT){ return sdf_light(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -351,16 +286,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_GLASS){ return material_glass(p, n); }
     if(id == ID_LIGHT){ return material_light(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_CORE ){ return medium_core(p); }
-    if(id == ID_SHELL){ return medium_shell(p); }
-    if(id == ID_WAX  ){ return medium_wax(p); }
-    if(id == ID_GLASS){ return medium_glass(p); }
-    if(id == ID_LIGHT){ return medium_light(p); }
-    if(id == ID_ROOM ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

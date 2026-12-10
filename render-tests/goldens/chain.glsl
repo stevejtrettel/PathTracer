@@ -249,63 +249,8 @@ float bound_reef(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_mesa(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_mesa(p + k.xyy*NRM_E) + k.yyx*sdf_mesa(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_mesa(p + k.yxy*NRM_E) + k.xxx*sdf_mesa(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_beads(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_beads(p + k.xyy*NRM_E) + k.yyx*sdf_beads(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_beads(p + k.yxy*NRM_E) + k.xxx*sdf_beads(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_pillar(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_pillar(p + k.xyy*NRM_E) + k.yyx*sdf_pillar(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_pillar(p + k.yxy*NRM_E) + k.xxx*sdf_pillar(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_husk(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_husk(p + k.xyy*NRM_E) + k.yyx*sdf_husk(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_husk(p + k.yxy*NRM_E) + k.xxx*sdf_husk(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_dice(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_dice(p + k.xyy*NRM_E) + k.yyx*sdf_dice(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_dice(p + k.yxy*NRM_E) + k.xxx*sdf_dice(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_reef(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_reef(p + k.xyy*NRM_E) + k.yyx*sdf_reef(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_reef(p + k.yxy*NRM_E) + k.xxx*sdf_reef(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_lamp(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_lamp(p + k.xyy*NRM_E) + k.yyx*sdf_lamp(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_lamp(p + k.yxy*NRM_E) + k.xxx*sdf_lamp(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_mesa(vec3 p, inout Vector n){
@@ -315,7 +260,6 @@ Material material_mesa(vec3 p, inout Vector n){
     m.surf.gloss     = 0.02;
     return m;
 }
-Medium   medium_mesa  (vec3 p){ return defaultMedium(); }
 
 Material material_beads(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -324,14 +268,12 @@ Material material_beads(vec3 p, inout Vector n){
     m.surf.gloss     = 0.1;
     return m;
 }
-Medium   medium_beads  (vec3 p){ return defaultMedium(); }
 
 Material material_pillar(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.72, 0.68, 0.6);
     return m;
 }
-Medium   medium_pillar  (vec3 p){ return defaultMedium(); }
 
 Material material_husk(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -341,18 +283,12 @@ Material material_husk(vec3 p, inout Vector n){
     m.surf.gloss     = 1.0;
     return m;
 }
-Medium   medium_husk  (vec3 p){ return defaultMedium(); }
 
-Medium medium_dice(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = vec3(0.03, 0.005, 0.02);
-    return m;
-}
 Material material_dice(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_dice(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = vec3(0.03, 0.005, 0.02);
     return m;
 }
 
@@ -363,14 +299,12 @@ Material material_reef(vec3 p, inout Vector n){
     m.surf.gloss     = 0.04;
     return m;
 }
-Medium   medium_reef  (vec3 p){ return defaultMedium(); }
 
 Material material_lamp(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-Medium   medium_lamp  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -399,7 +333,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -430,15 +363,15 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM  ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_MESA  ){ return normal_mesa(p); }
-    if(id == ID_BEADS ){ return normal_beads(p); }
-    if(id == ID_PILLAR){ return normal_pillar(p); }
-    if(id == ID_HUSK  ){ return normal_husk(p); }
-    if(id == ID_DICE  ){ return normal_dice(p); }
-    if(id == ID_REEF  ){ return normal_reef(p); }
-    if(id == ID_LAMP  ){ return normal_lamp(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_MESA  ){ return sdf_mesa(p); }
+    if(id == ID_BEADS ){ return sdf_beads(p); }
+    if(id == ID_PILLAR){ return sdf_pillar(p); }
+    if(id == ID_HUSK  ){ return sdf_husk(p); }
+    if(id == ID_DICE  ){ return sdf_dice(p); }
+    if(id == ID_REEF  ){ return sdf_reef(p); }
+    if(id == ID_LAMP  ){ return sdf_lamp(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -453,18 +386,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_REEF  ){ return material_reef(p, n); }
     if(id == ID_LAMP  ){ return material_lamp(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_MESA  ){ return medium_mesa(p); }
-    if(id == ID_BEADS ){ return medium_beads(p); }
-    if(id == ID_PILLAR){ return medium_pillar(p); }
-    if(id == ID_HUSK  ){ return medium_husk(p); }
-    if(id == ID_DICE  ){ return medium_dice(p); }
-    if(id == ID_REEF  ){ return medium_reef(p); }
-    if(id == ID_LAMP  ){ return medium_lamp(p); }
-    if(id == ID_ROOM  ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

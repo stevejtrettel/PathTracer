@@ -301,178 +301,71 @@ float bound_vermouthBottle(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_negroniGlass(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_negroniGlass(p + k.xyy*NRM_E) + k.yyx*sdf_negroniGlass(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_negroniGlass(p + k.yxy*NRM_E) + k.xxx*sdf_negroniGlass(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_negroni(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_negroni(p + k.xyy*NRM_E) + k.yyx*sdf_negroni(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_negroni(p + k.yxy*NRM_E) + k.xxx*sdf_negroni(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ginGlass(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ginGlass(p + k.xyy*NRM_E) + k.yyx*sdf_ginGlass(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ginGlass(p + k.yxy*NRM_E) + k.xxx*sdf_ginGlass(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_gin(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_gin(p + k.xyy*NRM_E) + k.yyx*sdf_gin(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_gin(p + k.yxy*NRM_E) + k.xxx*sdf_gin(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_campariGlass(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_campariGlass(p + k.xyy*NRM_E) + k.yyx*sdf_campariGlass(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_campariGlass(p + k.yxy*NRM_E) + k.xxx*sdf_campariGlass(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_campari(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_campari(p + k.xyy*NRM_E) + k.yyx*sdf_campari(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_campari(p + k.yxy*NRM_E) + k.xxx*sdf_campari(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_vermouthGlass(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_vermouthGlass(p + k.xyy*NRM_E) + k.yyx*sdf_vermouthGlass(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_vermouthGlass(p + k.yxy*NRM_E) + k.xxx*sdf_vermouthGlass(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_vermouth(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_vermouth(p + k.xyy*NRM_E) + k.yyx*sdf_vermouth(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_vermouth(p + k.yxy*NRM_E) + k.xxx*sdf_vermouth(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_light(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_light(p + k.xyy*NRM_E) + k.yyx*sdf_light(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_light(p + k.yxy*NRM_E) + k.xxx*sdf_light(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_negroniGlass(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = 0.1*vec3(0.3, 0.05, 0.2);
-    return m;
-}
 Material material_negroniGlass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_negroniGlass(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = 0.1*vec3(0.3, 0.05, 0.2);
     return m;
 }
 
-Medium medium_negroni(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.2;
-    m.absorb = 3.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0 + 0.25*vec3(0.2, 1.0, 0.6));
-    return m;
-}
 Material material_negroni(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_negroni(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.2;
+    m.interior.absorb = 3.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0 + 0.25*vec3(0.2, 1.0, 0.6));
     return m;
 }
 
-Medium medium_ginGlass(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = 0.5*vec3(0.3, 0.05, 0.08);
-    return m;
-}
 Material material_ginGlass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_ginGlass(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = 0.5*vec3(0.3, 0.05, 0.08);
     return m;
 }
 
-Medium medium_gin(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.3;
-    m.absorb = vec3(0.1, 0.05, 0.0);
-    return m;
-}
 Material material_gin(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_gin(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.3;
+    m.interior.absorb = vec3(0.1, 0.05, 0.0);
     return m;
 }
 
-Medium medium_campariGlass(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = 0.1*vec3(0.3, 0.05, 0.05);
-    return m;
-}
 Material material_campariGlass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_campariGlass(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = 0.1*vec3(0.3, 0.05, 0.05);
     return m;
 }
 
-Medium medium_campari(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.3;
-    m.absorb = 2.5*vec3(0.2, 1.0, 0.6);
-    return m;
-}
 Material material_campari(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_campari(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.3;
+    m.interior.absorb = 2.5*vec3(0.2, 1.0, 0.6);
     return m;
 }
 
-Medium medium_vermouthGlass(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = 0.5*vec3(0.3, 0.05, 0.08);
-    return m;
-}
 Material material_vermouthGlass(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_vermouthGlass(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = 0.5*vec3(0.3, 0.05, 0.08);
     return m;
 }
 
-Medium medium_vermouth(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.3;
-    m.absorb = 5.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0);
-    return m;
-}
 Material material_vermouth(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_vermouth(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.3;
+    m.interior.absorb = 5.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0);
     return m;
 }
 
@@ -481,7 +374,6 @@ Material material_light(vec3 p, inout Vector n){
     m.surf.emit = 200.0*vec3(1.0);
     return m;
 }
-Medium   medium_light  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -510,7 +402,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -539,17 +430,17 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM         ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_NEGRONIGLASS ){ return normal_negroniGlass(p); }
-    if(id == ID_NEGRONI      ){ return normal_negroni(p); }
-    if(id == ID_GINGLASS     ){ return normal_ginGlass(p); }
-    if(id == ID_GIN          ){ return normal_gin(p); }
-    if(id == ID_CAMPARIGLASS ){ return normal_campariGlass(p); }
-    if(id == ID_CAMPARI      ){ return normal_campari(p); }
-    if(id == ID_VERMOUTHGLASS){ return normal_vermouthGlass(p); }
-    if(id == ID_VERMOUTH     ){ return normal_vermouth(p); }
-    if(id == ID_LIGHT        ){ return normal_light(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_NEGRONIGLASS ){ return sdf_negroniGlass(p); }
+    if(id == ID_NEGRONI      ){ return sdf_negroni(p); }
+    if(id == ID_GINGLASS     ){ return sdf_ginGlass(p); }
+    if(id == ID_GIN          ){ return sdf_gin(p); }
+    if(id == ID_CAMPARIGLASS ){ return sdf_campariGlass(p); }
+    if(id == ID_CAMPARI      ){ return sdf_campari(p); }
+    if(id == ID_VERMOUTHGLASS){ return sdf_vermouthGlass(p); }
+    if(id == ID_VERMOUTH     ){ return sdf_vermouth(p); }
+    if(id == ID_LIGHT        ){ return sdf_light(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -566,20 +457,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_VERMOUTH     ){ return material_vermouth(p, n); }
     if(id == ID_LIGHT        ){ return material_light(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_NEGRONIGLASS ){ return medium_negroniGlass(p); }
-    if(id == ID_NEGRONI      ){ return medium_negroni(p); }
-    if(id == ID_GINGLASS     ){ return medium_ginGlass(p); }
-    if(id == ID_GIN          ){ return medium_gin(p); }
-    if(id == ID_CAMPARIGLASS ){ return medium_campariGlass(p); }
-    if(id == ID_CAMPARI      ){ return medium_campari(p); }
-    if(id == ID_VERMOUTHGLASS){ return medium_vermouthGlass(p); }
-    if(id == ID_VERMOUTH     ){ return medium_vermouth(p); }
-    if(id == ID_LIGHT        ){ return medium_light(p); }
-    if(id == ID_ROOM         ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

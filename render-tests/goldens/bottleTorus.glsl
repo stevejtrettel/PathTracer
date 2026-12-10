@@ -155,48 +155,18 @@ float bound_donut(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_donut(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_donut(p + k.xyy*NRM_E) + k.yyx*sdf_donut(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_donut(p + k.yxy*NRM_E) + k.xxx*sdf_donut(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_light(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_light(p + k.xyy*NRM_E) + k.yyx*sdf_light(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_light(p + k.yxy*NRM_E) + k.xxx*sdf_light(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_donut(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.6;
-    m.absorb = 0.3*vec3(0.3, 0.05, 0.2);
-    m.mfp    = 0.02;
-    m.blur   = sssScatter;
-    return m;
-}
 Material material_donut(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //subsurface
-    m.interior = medium_donut(p);
     m.surf.roughness = 0.0;
     m.surf.transmit  = 1.0;
+    m.interior.ior    = 1.6;
+    m.interior.absorb = 0.3*vec3(0.3, 0.05, 0.2);
+    m.interior.mfp    = 0.02;
+    m.interior.blur   = sssScatter;
     return m;
 }
 
@@ -205,7 +175,6 @@ Material material_light(vec3 p, inout Vector n){
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
-Medium   medium_light  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -234,7 +203,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -267,10 +235,10 @@ bool insideOf(int id, vec3 p){
     return false;                //ID_NONE: open air
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_DONUT){ return normal_donut(p); }
-    if(id == ID_LIGHT){ return normal_light(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_DONUT){ return sdf_donut(p); }
+    if(id == ID_LIGHT){ return sdf_light(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -280,13 +248,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_DONUT){ return material_donut(p, n); }
     if(id == ID_LIGHT){ return material_light(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_DONUT){ return medium_donut(p); }
-    if(id == ID_LIGHT){ return medium_light(p); }
-    if(id == ID_ROOM ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

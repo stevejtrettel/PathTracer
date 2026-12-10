@@ -230,111 +230,8 @@ bool inside_room(vec3 p){ return sdf_room(p) < 0.0; }
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_marble(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_marble(p + k.xyy*NRM_E) + k.yyx*sdf_marble(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_marble(p + k.yxy*NRM_E) + k.xxx*sdf_marble(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_wood(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_wood(p + k.xyy*NRM_E) + k.yyx*sdf_wood(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_wood(p + k.yxy*NRM_E) + k.xxx*sdf_wood(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_granite(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_granite(p + k.xyy*NRM_E) + k.yyx*sdf_granite(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_granite(p + k.yxy*NRM_E) + k.xxx*sdf_granite(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_lapis(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_lapis(p + k.xyy*NRM_E) + k.yyx*sdf_lapis(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_lapis(p + k.yxy*NRM_E) + k.xxx*sdf_lapis(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_agate(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_agate(p + k.xyy*NRM_E) + k.yyx*sdf_agate(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_agate(p + k.yxy*NRM_E) + k.xxx*sdf_agate(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_damascus(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_damascus(p + k.xyy*NRM_E) + k.yyx*sdf_damascus(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_damascus(p + k.yxy*NRM_E) + k.xxx*sdf_damascus(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_rust(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_rust(p + k.xyy*NRM_E) + k.yyx*sdf_rust(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_rust(p + k.yxy*NRM_E) + k.xxx*sdf_rust(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_patina(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_patina(p + k.xyy*NRM_E) + k.yyx*sdf_patina(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_patina(p + k.yxy*NRM_E) + k.xxx*sdf_patina(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_lava(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_lava(p + k.xyy*NRM_E) + k.yyx*sdf_lava(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_lava(p + k.yxy*NRM_E) + k.xxx*sdf_lava(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_smudge(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_smudge(p + k.xyy*NRM_E) + k.yyx*sdf_smudge(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_smudge(p + k.yxy*NRM_E) + k.xxx*sdf_smudge(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_dust(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_dust(p + k.xyy*NRM_E) + k.yyx*sdf_dust(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_dust(p + k.yxy*NRM_E) + k.xxx*sdf_dust(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_snow(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_snow(p + k.xyy*NRM_E) + k.yyx*sdf_snow(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_snow(p + k.yxy*NRM_E) + k.xxx*sdf_snow(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_lichen(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_lichen(p + k.xyy*NRM_E) + k.yyx*sdf_lichen(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_lichen(p + k.yxy*NRM_E) + k.xxx*sdf_lichen(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_planet(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_planet(p + k.xyy*NRM_E) + k.yyx*sdf_planet(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_planet(p + k.yxy*NRM_E) + k.xxx*sdf_planet(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_light(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_light(p + k.xyy*NRM_E) + k.yyx*sdf_light(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_light(p + k.yxy*NRM_E) + k.xxx*sdf_light(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_marble(vec3 p, inout Vector n){
@@ -345,7 +242,6 @@ Material material_marble(vec3 p, inout Vector n){
     m.surf.gloss     = polish*(1.0 - 0.7*veins(q, 3.5, 4.0));
     return m;
 }
-Medium   medium_marble  (vec3 p){ return defaultMedium(); }
 
 Material material_wood(vec3 p, inout Vector n){
     vec3 q = p - WOOD_P;
@@ -355,7 +251,6 @@ Material material_wood(vec3 p, inout Vector n){
     m.surf.gloss     = 0.06;
     return m;
 }
-Medium   medium_wood  (vec3 p){ return defaultMedium(); }
 
 Material material_granite(vec3 p, inout Vector n){
     vec3 q = p - GRANITE_P;
@@ -365,7 +260,6 @@ Material material_granite(vec3 p, inout Vector n){
     m.surf.gloss     = 0.15;
     return m;
 }
-Medium   medium_granite  (vec3 p){ return defaultMedium(); }
 
 Material material_lapis(vec3 p, inout Vector n){
     vec3 q = p - LAPIS_P;
@@ -383,22 +277,16 @@ Material material_lapis(vec3 p, inout Vector n){
     m.surf.gloss     = 0.15;
     return m;
 }
-Medium medium_lapis(vec3 p){ return defaultMedium(); }
 
-Medium medium_agate(vec3 p){
-    Medium m = defaultMedium();
-    vec3 q = p - AGATE_P;
-    m.ior    = 1.5;
-    m.absorb = absorbFor(mix(vec3(0.75, 0.45, 0.28), vec3(0.92, 0.86, 0.78), rings(fieldWarp(q, 0.6) + vec3(0.9, 0.0, 0.4), 3.5, 2.0)), 0.35);
-    m.mfp    = 0.08;
-    m.blur   = 1.0;
-    return m;
-}
 Material material_agate(vec3 p, inout Vector n){
+    vec3 q = p - AGATE_P;
     Material m = defaultMaterial();      //agateField
-    m.interior = medium_agate(p);
     m.surf.roughness = 0.05;
     m.surf.transmit  = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = absorbFor(mix(vec3(0.75, 0.45, 0.28), vec3(0.92, 0.86, 0.78), rings(fieldWarp(q, 0.6) + vec3(0.9, 0.0, 0.4), 3.5, 2.0)), 0.35);
+    m.interior.mfp    = 0.08;
+    m.interior.blur   = 1.0;
     return m;
 }
 
@@ -411,7 +299,6 @@ Material material_damascus(vec3 p, inout Vector n){
     m.surf.gloss     = 1.0;
     return m;
 }
-Medium   medium_damascus  (vec3 p){ return defaultMedium(); }
 
 Material material_rust(vec3 p, inout Vector n){
     vec3 q = p - RUST_P;
@@ -429,7 +316,6 @@ Material material_rust(vec3 p, inout Vector n){
     m.surf.gloss     = 1.0;
     return m;
 }
-Medium medium_rust(vec3 p){ return defaultMedium(); }
 
 Material material_patina(vec3 p, inout Vector n){
     vec3 q = p - PATINA_P;
@@ -447,7 +333,6 @@ Material material_patina(vec3 p, inout Vector n){
     m.surf.gloss     = 1.0;
     return m;
 }
-Medium medium_patina(vec3 p){ return defaultMedium(); }
 
 Material material_lava(vec3 p, inout Vector n){
     vec3 q = p - LAVA_P;
@@ -458,20 +343,14 @@ Material material_lava(vec3 p, inout Vector n){
     m.surf.gloss     = 0.03;
     return m;
 }
-Medium   medium_lava  (vec3 p){ return defaultMedium(); }
 
-Medium medium_smudge(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = vec3(0.0);
-    return m;
-}
 Material material_smudge(vec3 p, inout Vector n){
     vec3 q = p - SMUDGE_P;
     Material m = defaultMaterial();      //smudgeField
-    m.interior = medium_smudge(p);
     m.surf.roughness = 0.35*patches(q, 6.0, 0.35);
     m.surf.transmit  = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = vec3(0.0);
     return m;
 }
 
@@ -488,7 +367,6 @@ Material material_dust(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium medium_dust(vec3 p){ return defaultMedium(); }
 
 Material material_snow(vec3 p, inout Vector n){
     vec3 q = p - SNOW_P;
@@ -504,10 +382,6 @@ Material material_snow(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.15, 0.25, 0.5);
     return m;
-}
-Medium medium_snow(vec3 p){
-    Vector n = Vector(p, vec3(0.0));
-    return material_snow(p, n).interior;
 }
 
 Material material_lichen(vec3 p, inout Vector n){
@@ -530,7 +404,6 @@ Material material_lichen(vec3 p, inout Vector n){
     m.surf.diffuse = vec3(0.4, 0.4, 0.42);
     return m;
 }
-Medium medium_lichen(vec3 p){ return defaultMedium(); }
 
 Material material_planet(vec3 p, inout Vector n){
     vec3 q = p - PLANET_P;
@@ -550,14 +423,12 @@ Material material_planet(vec3 p, inout Vector n){
     m.surf.gloss     = 0.08;
     return m;
 }
-Medium medium_planet(vec3 p){ return defaultMedium(); }
 
 Material material_light(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 60.0*vec3(1.0, 0.96, 0.9);
     return m;
 }
-Medium   medium_light  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -586,7 +457,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -701,23 +571,23 @@ bool insideOf(int id, vec3 p){
     return false;                //ID_NONE: open air
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_MARBLE  ){ return normal_marble(p); }
-    if(id == ID_WOOD    ){ return normal_wood(p); }
-    if(id == ID_GRANITE ){ return normal_granite(p); }
-    if(id == ID_LAPIS   ){ return normal_lapis(p); }
-    if(id == ID_AGATE   ){ return normal_agate(p); }
-    if(id == ID_DAMASCUS){ return normal_damascus(p); }
-    if(id == ID_RUST    ){ return normal_rust(p); }
-    if(id == ID_PATINA  ){ return normal_patina(p); }
-    if(id == ID_LAVA    ){ return normal_lava(p); }
-    if(id == ID_SMUDGE  ){ return normal_smudge(p); }
-    if(id == ID_DUST    ){ return normal_dust(p); }
-    if(id == ID_SNOW    ){ return normal_snow(p); }
-    if(id == ID_LICHEN  ){ return normal_lichen(p); }
-    if(id == ID_PLANET  ){ return normal_planet(p); }
-    if(id == ID_LIGHT   ){ return normal_light(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_MARBLE  ){ return sdf_marble(p); }
+    if(id == ID_WOOD    ){ return sdf_wood(p); }
+    if(id == ID_GRANITE ){ return sdf_granite(p); }
+    if(id == ID_LAPIS   ){ return sdf_lapis(p); }
+    if(id == ID_AGATE   ){ return sdf_agate(p); }
+    if(id == ID_DAMASCUS){ return sdf_damascus(p); }
+    if(id == ID_RUST    ){ return sdf_rust(p); }
+    if(id == ID_PATINA  ){ return sdf_patina(p); }
+    if(id == ID_LAVA    ){ return sdf_lava(p); }
+    if(id == ID_SMUDGE  ){ return sdf_smudge(p); }
+    if(id == ID_DUST    ){ return sdf_dust(p); }
+    if(id == ID_SNOW    ){ return sdf_snow(p); }
+    if(id == ID_LICHEN  ){ return sdf_lichen(p); }
+    if(id == ID_PLANET  ){ return sdf_planet(p); }
+    if(id == ID_LIGHT   ){ return sdf_light(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -740,26 +610,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_PLANET  ){ return material_planet(p, n); }
     if(id == ID_LIGHT   ){ return material_light(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_MARBLE  ){ return medium_marble(p); }
-    if(id == ID_WOOD    ){ return medium_wood(p); }
-    if(id == ID_GRANITE ){ return medium_granite(p); }
-    if(id == ID_LAPIS   ){ return medium_lapis(p); }
-    if(id == ID_AGATE   ){ return medium_agate(p); }
-    if(id == ID_DAMASCUS){ return medium_damascus(p); }
-    if(id == ID_RUST    ){ return medium_rust(p); }
-    if(id == ID_PATINA  ){ return medium_patina(p); }
-    if(id == ID_LAVA    ){ return medium_lava(p); }
-    if(id == ID_SMUDGE  ){ return medium_smudge(p); }
-    if(id == ID_DUST    ){ return medium_dust(p); }
-    if(id == ID_SNOW    ){ return medium_snow(p); }
-    if(id == ID_LICHEN  ){ return medium_lichen(p); }
-    if(id == ID_PLANET  ){ return medium_planet(p); }
-    if(id == ID_LIGHT   ){ return medium_light(p); }
-    if(id == ID_ROOM    ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

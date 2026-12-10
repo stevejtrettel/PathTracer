@@ -178,33 +178,8 @@ float bound_barth(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_barth(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_barth(p + k.xyy*NRM_E) + k.yyx*sdf_barth(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_barth(p + k.yxy*NRM_E) + k.xxx*sdf_barth(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_light(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_light(p + k.xyy*NRM_E) + k.yyx*sdf_light(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_light(p + k.yxy*NRM_E) + k.xxx*sdf_light(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_barth(vec3 p, inout Vector n, bool front){
@@ -221,14 +196,12 @@ Material material_barth(vec3 p, inout Vector n, bool front){
     m.surf.gloss     = sheetGloss;
     return m;
 }
-Medium medium_barth(vec3 p){ return defaultMedium(); }
 
 Material material_light(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 100.0*vec3(0.9);
     return m;
 }
-Medium   medium_light  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -257,7 +230,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -283,10 +255,10 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_BARTH){ return normal_barth(p); }
-    if(id == ID_LIGHT){ return normal_light(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_BARTH){ return sdf_barth(p); }
+    if(id == ID_LIGHT){ return sdf_light(p); }
+    return sdf_room(p);
 }
 
 //sheets: two-sided surfaces with no interior, excluded from containment
@@ -296,13 +268,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_BARTH){ return material_barth(p, n, front); }
     if(id == ID_LIGHT){ return material_light(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_BARTH){ return medium_barth(p); }
-    if(id == ID_LIGHT){ return medium_light(p); }
-    if(id == ID_ROOM ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

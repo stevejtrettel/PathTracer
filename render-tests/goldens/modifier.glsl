@@ -175,39 +175,8 @@ float bound_halo(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_drilled(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_drilled(p + k.xyy*NRM_E) + k.yyx*sdf_drilled(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_drilled(p + k.yxy*NRM_E) + k.xxx*sdf_drilled(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_halo(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_halo(p + k.xyy*NRM_E) + k.yyx*sdf_halo(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_halo(p + k.yxy*NRM_E) + k.xxx*sdf_halo(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_lamp(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_lamp(p + k.xyy*NRM_E) + k.yyx*sdf_lamp(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_lamp(p + k.yxy*NRM_E) + k.xxx*sdf_lamp(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_drilled(vec3 p, inout Vector n){
@@ -217,7 +186,6 @@ Material material_drilled(vec3 p, inout Vector n){
     m.surf.gloss     = 0.06;
     return m;
 }
-Medium   medium_drilled  (vec3 p){ return defaultMedium(); }
 
 Material material_halo(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //gloss
@@ -226,14 +194,12 @@ Material material_halo(vec3 p, inout Vector n){
     m.surf.gloss     = 0.08;
     return m;
 }
-Medium   medium_halo  (vec3 p){ return defaultMedium(); }
 
 Material material_lamp(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-Medium   medium_lamp  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -262,7 +228,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -289,11 +254,11 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM   ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_DRILLED){ return normal_drilled(p); }
-    if(id == ID_HALO   ){ return normal_halo(p); }
-    if(id == ID_LAMP   ){ return normal_lamp(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_DRILLED){ return sdf_drilled(p); }
+    if(id == ID_HALO   ){ return sdf_halo(p); }
+    if(id == ID_LAMP   ){ return sdf_lamp(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -304,14 +269,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_HALO   ){ return material_halo(p, n); }
     if(id == ID_LAMP   ){ return material_lamp(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_DRILLED){ return medium_drilled(p); }
-    if(id == ID_HALO   ){ return medium_halo(p); }
-    if(id == ID_LAMP   ){ return medium_lamp(p); }
-    if(id == ID_ROOM   ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

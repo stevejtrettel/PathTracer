@@ -417,93 +417,15 @@ float bound_plateGroup(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_surface(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_surface(p + k.xyy*NRM_E) + k.yyx*sdf_surface(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_surface(p + k.yxy*NRM_E) + k.xxx*sdf_surface(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_pairLines(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_pairLines(p + k.xyy*NRM_E) + k.yyx*sdf_pairLines(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_pairLines(p + k.yxy*NRM_E) + k.xxx*sdf_pairLines(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_conicLines(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_conicLines(p + k.xyy*NRM_E) + k.yyx*sdf_conicLines(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_conicLines(p + k.yxy*NRM_E) + k.xxx*sdf_conicLines(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_exceptionalLines(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_exceptionalLines(p + k.xyy*NRM_E) + k.yyx*sdf_exceptionalLines(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_exceptionalLines(p + k.yxy*NRM_E) + k.xxx*sdf_exceptionalLines(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ring(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ring(p + k.xyy*NRM_E) + k.yyx*sdf_ring(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ring(p + k.yxy*NRM_E) + k.xxx*sdf_ring(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_plate(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_plate(p + k.xyy*NRM_E) + k.yyx*sdf_plate(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_plate(p + k.yxy*NRM_E) + k.xxx*sdf_plate(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_checkers(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_checkers(p + k.xyy*NRM_E) + k.yyx*sdf_checkers(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_checkers(p + k.yxy*NRM_E) + k.xxx*sdf_checkers(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_plateLines(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_plateLines(p + k.xyy*NRM_E) + k.yyx*sdf_plateLines(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_plateLines(p + k.yxy*NRM_E) + k.xxx*sdf_plateLines(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_plateConics(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_plateConics(p + k.xyy*NRM_E) + k.yyx*sdf_plateConics(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_plateConics(p + k.yxy*NRM_E) + k.xxx*sdf_plateConics(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_key(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_key(p + k.xyy*NRM_E) + k.yyx*sdf_key(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_key(p + k.yxy*NRM_E) + k.xxx*sdf_key(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_surface(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = vec3(0.6, 0.1, 0.4);
-    return m;
-}
 Material material_surface(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_surface(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = vec3(0.6, 0.1, 0.4);
     return m;
 }
 
@@ -515,7 +437,6 @@ Material material_pairLines(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_pairLines  (vec3 p){ return defaultMedium(); }
 
 Material material_conicLines(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -525,7 +446,6 @@ Material material_conicLines(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_conicLines  (vec3 p){ return defaultMedium(); }
 
 Material material_exceptionalLines(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -535,7 +455,6 @@ Material material_exceptionalLines(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_exceptionalLines  (vec3 p){ return defaultMedium(); }
 
 Material material_ring(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -545,18 +464,12 @@ Material material_ring(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_ring  (vec3 p){ return defaultMedium(); }
 
-Medium medium_plate(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = vec3(0.3, 0.05, 0.2);
-    return m;
-}
 Material material_plate(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_plate(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = vec3(0.3, 0.05, 0.2);
     return m;
 }
 
@@ -568,7 +481,6 @@ Material material_checkers(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_checkers  (vec3 p){ return defaultMedium(); }
 
 Material material_plateLines(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -578,7 +490,6 @@ Material material_plateLines(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_plateLines  (vec3 p){ return defaultMedium(); }
 
 Material material_plateConics(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //metal
@@ -588,14 +499,12 @@ Material material_plateConics(vec3 p, inout Vector n){
     m.surf.gloss     = 0.3;
     return m;
 }
-Medium   medium_plateConics  (vec3 p){ return defaultMedium(); }
 
 Material material_key(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
-Medium   medium_key  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -624,7 +533,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -651,18 +559,18 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM            ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_SURFACE         ){ return normal_surface(p); }
-    if(id == ID_PAIRLINES       ){ return normal_pairLines(p); }
-    if(id == ID_CONICLINES      ){ return normal_conicLines(p); }
-    if(id == ID_EXCEPTIONALLINES){ return normal_exceptionalLines(p); }
-    if(id == ID_RING            ){ return normal_ring(p); }
-    if(id == ID_PLATE           ){ return normal_plate(p); }
-    if(id == ID_CHECKERS        ){ return normal_checkers(p); }
-    if(id == ID_PLATELINES      ){ return normal_plateLines(p); }
-    if(id == ID_PLATECONICS     ){ return normal_plateConics(p); }
-    if(id == ID_KEY             ){ return normal_key(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_SURFACE         ){ return sdf_surface(p); }
+    if(id == ID_PAIRLINES       ){ return sdf_pairLines(p); }
+    if(id == ID_CONICLINES      ){ return sdf_conicLines(p); }
+    if(id == ID_EXCEPTIONALLINES){ return sdf_exceptionalLines(p); }
+    if(id == ID_RING            ){ return sdf_ring(p); }
+    if(id == ID_PLATE           ){ return sdf_plate(p); }
+    if(id == ID_CHECKERS        ){ return sdf_checkers(p); }
+    if(id == ID_PLATELINES      ){ return sdf_plateLines(p); }
+    if(id == ID_PLATECONICS     ){ return sdf_plateConics(p); }
+    if(id == ID_KEY             ){ return sdf_key(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -680,21 +588,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_PLATECONICS     ){ return material_plateConics(p, n); }
     if(id == ID_KEY             ){ return material_key(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_SURFACE         ){ return medium_surface(p); }
-    if(id == ID_PAIRLINES       ){ return medium_pairLines(p); }
-    if(id == ID_CONICLINES      ){ return medium_conicLines(p); }
-    if(id == ID_EXCEPTIONALLINES){ return medium_exceptionalLines(p); }
-    if(id == ID_RING            ){ return medium_ring(p); }
-    if(id == ID_PLATE           ){ return medium_plate(p); }
-    if(id == ID_CHECKERS        ){ return medium_checkers(p); }
-    if(id == ID_PLATELINES      ){ return medium_plateLines(p); }
-    if(id == ID_PLATECONICS     ){ return medium_plateConics(p); }
-    if(id == ID_KEY             ){ return medium_key(p); }
-    if(id == ID_ROOM            ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

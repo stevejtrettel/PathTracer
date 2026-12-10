@@ -31,20 +31,11 @@ function sectionHeader(title){
     return `//---------------------------------------------------------------------\n${lines}\n//---------------------------------------------------------------------`;
 }
 
-//the 4-tap: always the numerical gradient of the region's own SIGNED sdf, in
-//world coordinates — transforms baked in the sdf are handled by the chain rule
-const norm4tap = (name) =>
-`Vector normal_${name}(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_${name}(p + k.xyy*NRM_E) + k.yyx*sdf_${name}(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_${name}(p + k.yxy*NRM_E) + k.xxx*sdf_${name}(p + k.xxx*NRM_E) ));
-}`;
-
 
 //-------------------------------------------------
 // sections — printed in the fixed order of the hand files:
 // includes, authored blocks, ids, consts, fields, sdfs, [insideOf],
-// [bounds], normals, materials, [traces], dispatchers, entry points
+// [bounds], materials, [traces], dispatchers, entry points
 //-------------------------------------------------
 
 function idsSection(regions){
@@ -100,7 +91,7 @@ function sdfsSection(units){
 //    bool  isMedium(int id)               is this region a curved medium?
 //    float indexFieldOf(int id, vec3 p)   -> indexField_<name>(p - <NAME>_P)
 // The field function is the SINGLE source: indexFieldOf calls it (odeMarch), and
-// the region's own medium_ IOR is emitted as the same call (the dynamic wall, so
+// the region's own material writes its IOR as the same call (the dynamic wall, so
 // Snell at the surface matches the interior eikonal — one field, no duplication).
 // Emitted BEFORE the sdfs/materials so both dispatchers and the wall can call it.
 function mediumSection(media){
@@ -150,12 +141,6 @@ function boundsSection(units){
         + '\n\n' + bounded.map(u => u.boundDef).join('\n\n');
 }
 
-function normalsSection(regions){
-    return sectionHeader('the normals — the 4-tap of each region\'s own sdf, in world coordinates')
-        + '\nconst float NRM_E = 0.0002;\n\n'
-        + regions.map(r => norm4tap(r.name)).join('\n\n');
-}
-
 //aligned `<lhs>.<field> = <value>;` rows for the fields a bundle sets, in
 //the struct's own declaration order. `types` maps each field to its GLSL
 //type, so a knob of the wrong kind is a JS error here, not a shader error.
@@ -169,18 +154,13 @@ function assignLines(lhs, types, fields){
 }
 
 //a bundle emitted as one material function body: defaultMaterial() + the
-//assignments. `interiorFrom` is the medium_ call for a real interior, null
-//for a surface material (whose stray interior fields — plastic's ior — are
-//assigned inline: they shape the Fresnel, but the far side stays open air).
-//localPoint gives `q` its value, but only when a field expression reads it — a
-//bundle field may be a glsl`` expression of the local point (the foam gradient),
-//exactly as an interior IOR may be (the curved-media field).
-function bundleCore(m, interiorFrom){
+//assignments, surface fields then interior fields. A value may be a glsl``
+//expression of the local point q (localsFor provides q when one reads it).
+function bundleCore(m){
     const stamp = m.name ? `      //${m.name}` : '';
     const lines = [`    Material m = defaultMaterial();${stamp}`];
-    if(interiorFrom) lines.push(`    m.interior = ${interiorFrom};`);
-    if(Object.keys(m.surf).length) lines.push(assignLines('m.surf', SURF_TYPES, m.surf));
-    if(!interiorFrom && Object.keys(m.interior).length) lines.push(assignLines('m.interior', MEDIUM_TYPES, m.interior));
+    if(Object.keys(m.surf).length)     lines.push(assignLines('m.surf', SURF_TYPES, m.surf));
+    if(Object.keys(m.interior).length) lines.push(assignLines('m.interior', MEDIUM_TYPES, m.interior));
     lines.push('    return m;');
     return lines.join('\n');
 }
@@ -198,7 +178,7 @@ function choiceCore(x, name){
         throw new Error(`scenegen: '${name}': a choose() branch${x.name ? ` (${x.name})` : ''} has an ior that `
             + `varies with position — a curved-light medium cannot be one branch of a choice`);
     }
-    return bundleCore(x, null);
+    return bundleCore(x);
 }
 
 //what an emitted material or medium body needs declared above it: q, when the
@@ -211,12 +191,6 @@ function localsFor(text, r){
     return qL + data.map(d => `    ${d.type} ${d.inject} = ${d.call};\n`).join('');
 }
 
-//an interior read off the material function itself: for a material whose
-//body the emitter cannot split into Surface and Medium halves (a choice, a
-//hand-written body). medium_ then cannot disagree with material_.
-const mediumFromMaterial = (medName, matName) =>
-    `Medium ${medName}(vec3 p){\n    Vector n = Vector(p, vec3(0.0));\n    return ${matName}(p, n).interior;\n}`;
-
 //one face of a sheet, as the statements that return its Material. A face is
 //a material like any other — a bundle, a choose(), or a hand-written body —
 //with one rule of its own: a sheet has no interior, so a bundle that sets one
@@ -228,82 +202,39 @@ function faceBody(x, r, which){
             throw new Error(`scenegen: sheet '${r.name}' ${which}: a sheet face has no interior — `
                 + `use a surface material`);
         }
-        const body = isMat(x) ? bundleCore(x, null) : choiceCore(x, r.name);
+        const body = isMat(x) ? bundleCore(x) : choiceCore(x, r.name);
         return localsFor(body, r) + body;
     }
     const body = bodyText(x);
     return localsFor(body, r) + indent(body, 4);
 }
 
+//one function per region: its Surface and the Medium inside it. The tracer
+//reads the medium off this same function when the region is the far side of
+//a hit (mediumOf, glsl/tracer/trace/hit.glsl).
 function materialFns(r){
     const matName = `material_${r.name}`;
-    const medName = `medium_${r.name}`;
     const comment = r.comment ? commentLines(r.comment) + '\n' : '';
 
-    //a sheet: two faces, one infinitely thin surface. No interior, so medium_
-    //is never consulted — the classifier uses the CONTAINING region's medium.
+    //a sheet: two faces, one infinitely thin surface, no interior
     if(r.sheet){
         return comment
              + `Material ${matName}(vec3 p, inout Vector n, bool front){\n`
              + `    if(front){\n${indent(faceBody(r.front, r, 'front'), 4)}\n    }\n`
-             + `${faceBody(r.back, r, 'back')}\n}\n`
-             + `Medium ${medName}(vec3 p){ return defaultMedium(); }`;
+             + `${faceBody(r.back, r, 'back')}\n}`;
     }
 
-    //a CHOICE between bundles: one function, an if-chain of bundle bodies
-    if(isChoice(r.material)){
-        const body = choiceCore(r.material, r.name);
-        //the interior follows the choice: read it off the chosen material, so
-        //medium_ can never disagree with material_ about which branch holds
-        const hasInterior = choiceLeaves(r.material).some(m => Object.keys(m.interior).length > 0);
-        const medFn = hasInterior
-            ? mediumFromMaterial(medName, matName)
-            : `Medium ${medName}(vec3 p){ return defaultMedium(); }`;
-        return comment
-             + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}\n`
-             + medFn;
-    }
-
-    //a BUNDLE: each value emitted exactly once, factored on the model's seam —
-    //Medium fields in medium_, Surface fields in material_, which composes
-    //m.interior = medium_<name>(p). (docs/generator.md §5)
+    //a choice between bundles (an if-chain), a bundle, or a hand-written body
     const m = r.material;
-    if(isMat(m)){
-        const kind = matKind(m);
-        if(kind === 'surface'){
-            const body = bundleCore(m, null);
-            return comment
-                 + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}\n`
-                 + `Medium   ${pad(medName, matName.length)}(vec3 p){ return defaultMedium(); }`;
-        }
-        //real interior: medium_ first (material_ calls it). Its fields may vary
-        //with position (foam), so q is provided when an assignment reads it.
-        const medAssign = assignLines('m', MEDIUM_TYPES, m.interior);
-        const medFn = `Medium ${medName}(vec3 p){\n`
-            + `    Medium m = defaultMedium();\n`
-            + localsFor(medAssign, r)
-            + medAssign + '\n'
-            + `    return m;\n}`;
-        const body = bundleCore(m, `${medName}(p)`);
-        return comment + medFn + '\n'
-             + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}`;
-    }
-
-    //a HAND-WRITTEN body: the material function itself, the form every other
-    //kind of material is generated into. In scope: p (world), q (local), n,
-    //plus any shape-data output the body reads (<name>Data), supplied with the
-    //object's consts baked in (docs/shape-data.md). Its interior is whatever
-    //it sets on m.interior — medium_ reads it off this same function.
-    const body  = bodyText(m);
-    const matFn = `${comment}Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${indent(body, 4)}\n}`;
-
-    return matFn + '\n' + mediumFromMaterial(medName, matName);
+    const body = isChoice(m) ? choiceCore(m, r.name)
+               : isMat(m)    ? bundleCore(m)
+                             : indent(bodyText(m), 4);
+    return comment + `Material ${matName}(vec3 p, inout Vector n){\n${localsFor(body, r)}${body}\n}`;
 }
 
 function materialsSection(regions){
     return sectionHeader('the materials\n'
-        + ' material_ gives the Surface plus this object\'s own Medium; medium_ gives\n'
-        + ' only the Medium, for when the object is merely the far side')
+        + ' each gives the Surface and the Medium inside the object')
         + '\n\n' + regions.map(materialFns).join('\n\n');
 }
 
@@ -326,13 +257,13 @@ function tracesSection(units){
         + traced.map(u => u.traceDef).join('\n\n');
 }
 
-function dispatchersSection(units, regions, scatters, airMedium){
+function dispatchersSection(units, regions, scatters){
     const idW  = Math.max(...regions.map(r => `ID_${r.NAME}`.length));
     const last = regions[regions.length - 1];
     const row  = (r, body) => `    if(id == ${pad(`ID_${r.NAME}`, idW)}){ return ${body}; }`;
 
-    //the last region falls through as the bare else; mediumOf and insideOf
-    //instead cover every id explicitly, with an ID_NONE default
+    //the last region falls through as the bare else; insideOf instead
+    //covers every id explicitly, with an ID_NONE default
     const chain = (call) =>
         regions.slice(0, -1).map(r => row(r, call(r))).join('\n') + `\n    return ${call(last)};`;
 
@@ -352,10 +283,9 @@ function dispatchersSection(units, regions, scatters, airMedium){
     return sectionHeader('the dispatchers') + '\n\n'
         + `void sdfAll(vec3 p){\n${units.map(u => u.sdfAllLine(idW)).join('\n')}\n}\n\n`
         + insideOf
-        + `Vector normalOf(int id, vec3 p){\n${chain(r => `normal_${r.name}(p)`)}\n}\n\n`
+        + `float sdfOf(int id, vec3 p){\n${chain(r => `sdf_${r.name}(p)`)}\n}\n\n`
         + isSheetTxt + '\n\n'
-        + `Material materialOf(int id, vec3 p, inout Vector n, bool front){\n${chain(r => r.sheet ? `material_${r.name}(p, n, front)` : `material_${r.name}(p, n)`)}\n}\n\n`
-        + `Medium mediumOf(int id, vec3 p){\n${regions.map(r => row(r, `medium_${r.name}(p)`)).join('\n')}\n    return ${airMedium};      //ID_NONE: open air\n}`;
+        + `Material materialOf(int id, vec3 p, inout Vector n, bool front){\n${chain(r => r.sheet ? `material_${r.name}(p, n, front)` : `material_${r.name}(p, n)`)}\n}`;
 }
 
 //A container marched as part of the union would HIDE what is nested in it:
@@ -622,12 +552,11 @@ export function emit(description, settings = {}){
     if(scatters) sections.push(insideSection(regions));
     const bounds = boundsSection(units);
     if(bounds) sections.push(bounds);
-    sections.push(normalsSection(regions));
     sections.push(materialsSection(regions));
     if(ambient) sections.push(ambientSection(ambient));
     const traces = tracesSection(units);
     if(traces) sections.push(traces);
-    sections.push(dispatchersSection(units, regions, scatters, ambient ? 'ambientMedium()' : 'defaultMedium()'));
+    sections.push(dispatchersSection(units, regions, scatters));
     sections.push(entrySection(units));
     sections.push(lightsSection(units));
 

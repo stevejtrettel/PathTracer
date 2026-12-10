@@ -472,93 +472,8 @@ float bound_hour(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_tetra(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_tetra(p + k.xyy*NRM_E) + k.yyx*sdf_tetra(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_tetra(p + k.yxy*NRM_E) + k.xxx*sdf_tetra(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_octa(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_octa(p + k.xyy*NRM_E) + k.yyx*sdf_octa(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_octa(p + k.yxy*NRM_E) + k.xxx*sdf_octa(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_dodeca(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_dodeca(p + k.xyy*NRM_E) + k.yyx*sdf_dodeca(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_dodeca(p + k.yxy*NRM_E) + k.xxx*sdf_dodeca(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_icosa(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_icosa(p + k.xyy*NRM_E) + k.yyx*sdf_icosa(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_icosa(p + k.yxy*NRM_E) + k.xxx*sdf_icosa(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_cone(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_cone(p + k.xyy*NRM_E) + k.yyx*sdf_cone(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_cone(p + k.yxy*NRM_E) + k.xxx*sdf_cone(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_cyl(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_cyl(p + k.xyy*NRM_E) + k.yyx*sdf_cyl(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_cyl(p + k.yxy*NRM_E) + k.xxx*sdf_cyl(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_torus(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_torus(p + k.xyy*NRM_E) + k.yyx*sdf_torus(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_torus(p + k.yxy*NRM_E) + k.xxx*sdf_torus(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_caps(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_caps(p + k.xyy*NRM_E) + k.yyx*sdf_caps(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_caps(p + k.yxy*NRM_E) + k.xxx*sdf_caps(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_egg(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_egg(p + k.xyy*NRM_E) + k.yyx*sdf_egg(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_egg(p + k.yxy*NRM_E) + k.xxx*sdf_egg(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_frame(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_frame(p + k.xyy*NRM_E) + k.yyx*sdf_frame(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_frame(p + k.yxy*NRM_E) + k.xxx*sdf_frame(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_hour(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_hour(p + k.xyy*NRM_E) + k.yyx*sdf_hour(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_hour(p + k.yxy*NRM_E) + k.xxx*sdf_hour(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_key(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_key(p + k.xyy*NRM_E) + k.yyx*sdf_key(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_key(p + k.yxy*NRM_E) + k.xxx*sdf_key(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_tetra(vec3 p, inout Vector n){
@@ -566,84 +481,72 @@ Material material_tetra(vec3 p, inout Vector n){
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_tetra  (vec3 p){ return defaultMedium(); }
 
 Material material_octa(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_octa  (vec3 p){ return defaultMedium(); }
 
 Material material_dodeca(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_dodeca  (vec3 p){ return defaultMedium(); }
 
 Material material_icosa(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_icosa  (vec3 p){ return defaultMedium(); }
 
 Material material_cone(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_cone  (vec3 p){ return defaultMedium(); }
 
 Material material_cyl(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_cyl  (vec3 p){ return defaultMedium(); }
 
 Material material_torus(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_torus  (vec3 p){ return defaultMedium(); }
 
 Material material_caps(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_caps  (vec3 p){ return defaultMedium(); }
 
 Material material_egg(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_egg  (vec3 p){ return defaultMedium(); }
 
 Material material_frame(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_frame  (vec3 p){ return defaultMedium(); }
 
 Material material_hour(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-Medium   medium_hour  (vec3 p){ return defaultMedium(); }
 
 Material material_key(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //light
     m.surf.emit = 160.0*vec3(0.9);
     return m;
 }
-Medium   medium_key  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -672,7 +575,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -708,20 +610,20 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM  ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_TETRA ){ return normal_tetra(p); }
-    if(id == ID_OCTA  ){ return normal_octa(p); }
-    if(id == ID_DODECA){ return normal_dodeca(p); }
-    if(id == ID_ICOSA ){ return normal_icosa(p); }
-    if(id == ID_CONE  ){ return normal_cone(p); }
-    if(id == ID_CYL   ){ return normal_cyl(p); }
-    if(id == ID_TORUS ){ return normal_torus(p); }
-    if(id == ID_CAPS  ){ return normal_caps(p); }
-    if(id == ID_EGG   ){ return normal_egg(p); }
-    if(id == ID_FRAME ){ return normal_frame(p); }
-    if(id == ID_HOUR  ){ return normal_hour(p); }
-    if(id == ID_KEY   ){ return normal_key(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_TETRA ){ return sdf_tetra(p); }
+    if(id == ID_OCTA  ){ return sdf_octa(p); }
+    if(id == ID_DODECA){ return sdf_dodeca(p); }
+    if(id == ID_ICOSA ){ return sdf_icosa(p); }
+    if(id == ID_CONE  ){ return sdf_cone(p); }
+    if(id == ID_CYL   ){ return sdf_cyl(p); }
+    if(id == ID_TORUS ){ return sdf_torus(p); }
+    if(id == ID_CAPS  ){ return sdf_caps(p); }
+    if(id == ID_EGG   ){ return sdf_egg(p); }
+    if(id == ID_FRAME ){ return sdf_frame(p); }
+    if(id == ID_HOUR  ){ return sdf_hour(p); }
+    if(id == ID_KEY   ){ return sdf_key(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -741,23 +643,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_HOUR  ){ return material_hour(p, n); }
     if(id == ID_KEY   ){ return material_key(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_TETRA ){ return medium_tetra(p); }
-    if(id == ID_OCTA  ){ return medium_octa(p); }
-    if(id == ID_DODECA){ return medium_dodeca(p); }
-    if(id == ID_ICOSA ){ return medium_icosa(p); }
-    if(id == ID_CONE  ){ return medium_cone(p); }
-    if(id == ID_CYL   ){ return medium_cyl(p); }
-    if(id == ID_TORUS ){ return medium_torus(p); }
-    if(id == ID_CAPS  ){ return medium_caps(p); }
-    if(id == ID_EGG   ){ return medium_egg(p); }
-    if(id == ID_FRAME ){ return medium_frame(p); }
-    if(id == ID_HOUR  ){ return medium_hour(p); }
-    if(id == ID_KEY   ){ return medium_key(p); }
-    if(id == ID_ROOM  ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

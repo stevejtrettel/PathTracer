@@ -57,45 +57,8 @@ float sdf_ground(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_chromeBall(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_chromeBall(p + k.xyy*NRM_E) + k.yyx*sdf_chromeBall(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_chromeBall(p + k.yxy*NRM_E) + k.xxx*sdf_chromeBall(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_glassBall(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_glassBall(p + k.xyy*NRM_E) + k.yyx*sdf_glassBall(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_glassBall(p + k.yxy*NRM_E) + k.xxx*sdf_glassBall(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_goldBall(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_goldBall(p + k.xyy*NRM_E) + k.yyx*sdf_goldBall(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_goldBall(p + k.yxy*NRM_E) + k.xxx*sdf_goldBall(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_matteBall(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_matteBall(p + k.xyy*NRM_E) + k.yyx*sdf_matteBall(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_matteBall(p + k.yxy*NRM_E) + k.xxx*sdf_matteBall(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_ground(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_ground(p + k.xyy*NRM_E) + k.yyx*sdf_ground(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_ground(p + k.yxy*NRM_E) + k.xxx*sdf_ground(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
 Material material_chromeBall(vec3 p, inout Vector n){
@@ -106,18 +69,12 @@ Material material_chromeBall(vec3 p, inout Vector n){
     m.surf.gloss     = 1.0;
     return m;
 }
-Medium   medium_chromeBall  (vec3 p){ return defaultMedium(); }
 
-Medium medium_glassBall(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = 1.5;
-    m.absorb = absorbFor(vec3(0.94, 0.97, 0.98), 2.0);
-    return m;
-}
 Material material_glassBall(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_glassBall(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = 1.5;
+    m.interior.absorb = absorbFor(vec3(0.94, 0.97, 0.98), 2.0);
     return m;
 }
 
@@ -129,21 +86,18 @@ Material material_goldBall(vec3 p, inout Vector n){
     m.surf.gloss     = 1.0;
     return m;
 }
-Medium   medium_goldBall  (vec3 p){ return defaultMedium(); }
 
 Material material_matteBall(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.8);
     return m;
 }
-Medium   medium_matteBall  (vec3 p){ return defaultMedium(); }
 
 Material material_ground(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //matte
     m.surf.diffuse = vec3(0.45);
     return m;
 }
-Medium   medium_ground  (vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -183,12 +137,12 @@ void sdfAll(vec3 p){
     gSDF[ID_GROUND    ] = sdf_ground(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_CHROMEBALL){ return normal_chromeBall(p); }
-    if(id == ID_GLASSBALL ){ return normal_glassBall(p); }
-    if(id == ID_GOLDBALL  ){ return normal_goldBall(p); }
-    if(id == ID_MATTEBALL ){ return normal_matteBall(p); }
-    return normal_ground(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_CHROMEBALL){ return sdf_chromeBall(p); }
+    if(id == ID_GLASSBALL ){ return sdf_glassBall(p); }
+    if(id == ID_GOLDBALL  ){ return sdf_goldBall(p); }
+    if(id == ID_MATTEBALL ){ return sdf_matteBall(p); }
+    return sdf_ground(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -200,15 +154,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_GOLDBALL  ){ return material_goldBall(p, n); }
     if(id == ID_MATTEBALL ){ return material_matteBall(p, n); }
     return material_ground(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_CHROMEBALL){ return medium_chromeBall(p); }
-    if(id == ID_GLASSBALL ){ return medium_glassBall(p); }
-    if(id == ID_GOLDBALL  ){ return medium_goldBall(p); }
-    if(id == ID_MATTEBALL ){ return medium_matteBall(p); }
-    if(id == ID_GROUND    ){ return medium_ground(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 

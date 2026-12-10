@@ -118,45 +118,15 @@ float sdf_room(vec3 p){
 
 
 //---------------------------------------------------------------------
-// the normals — the 4-tap of each region's own sdf, in world coordinates
-//---------------------------------------------------------------------
-const float NRM_E = 0.0002;
-
-Vector normal_lens(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_lens(p + k.xyy*NRM_E) + k.yyx*sdf_lens(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_lens(p + k.yxy*NRM_E) + k.xxx*sdf_lens(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_backlight(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_backlight(p + k.xyy*NRM_E) + k.yyx*sdf_backlight(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_backlight(p + k.yxy*NRM_E) + k.xxx*sdf_backlight(p + k.xxx*NRM_E) ));
-}
-
-Vector normal_room(vec3 p){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdf_room(p + k.xyy*NRM_E) + k.yyx*sdf_room(p + k.yyx*NRM_E)
-                              + k.yxy*sdf_room(p + k.yxy*NRM_E) + k.xxx*sdf_room(p + k.xxx*NRM_E) ));
-}
-
-
-//---------------------------------------------------------------------
 // the materials
-//  material_ gives the Surface plus this object's own Medium; medium_ gives
-//  only the Medium, for when the object is merely the far side
+//  each gives the Surface and the Medium inside the object
 //---------------------------------------------------------------------
 
-Medium medium_lens(vec3 p){
-    Medium m = defaultMedium();
-    m.ior    = indexField_lens(p - LENS_P);
-    m.absorb = vec3(0.0);
-    return m;
-}
 Material material_lens(vec3 p, inout Vector n){
     Material m = defaultMaterial();      //glass
-    m.interior = medium_lens(p);
     m.surf.transmit = 1.0;
+    m.interior.ior    = indexField_lens(p - LENS_P);
+    m.interior.absorb = vec3(0.0);
     return m;
 }
 
@@ -165,7 +135,6 @@ Material material_backlight(vec3 p, inout Vector n){
     m.surf.emit = lightPower*vec3(1.0);
     return m;
 }
-Medium   medium_backlight  (vec3 p){ return defaultMedium(); }
 
 Material material_room(vec3 p, inout Vector n){
     vec3 q = p - ROOM_P;
@@ -194,7 +163,6 @@ Material material_room(vec3 p, inout Vector n){
     m.surf.diffuse = wallColor;
     return m;
 }
-Medium medium_room(vec3 p){ return defaultMedium(); }
 
 
 //---------------------------------------------------------------------
@@ -220,10 +188,10 @@ void sdfAll(vec3 p){
     gSDF[ID_ROOM     ] = sdf_room(p);
 }
 
-Vector normalOf(int id, vec3 p){
-    if(id == ID_LENS     ){ return normal_lens(p); }
-    if(id == ID_BACKLIGHT){ return normal_backlight(p); }
-    return normal_room(p);
+float sdfOf(int id, vec3 p){
+    if(id == ID_LENS     ){ return sdf_lens(p); }
+    if(id == ID_BACKLIGHT){ return sdf_backlight(p); }
+    return sdf_room(p);
 }
 
 //no sheets in this scene: every object is a region with an interior
@@ -233,13 +201,6 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
     if(id == ID_LENS     ){ return material_lens(p, n); }
     if(id == ID_BACKLIGHT){ return material_backlight(p, n); }
     return material_room(p, n);
-}
-
-Medium mediumOf(int id, vec3 p){
-    if(id == ID_LENS     ){ return medium_lens(p); }
-    if(id == ID_BACKLIGHT){ return medium_backlight(p); }
-    if(id == ID_ROOM     ){ return medium_room(p); }
-    return defaultMedium();      //ID_NONE: open air
 }
 
 
