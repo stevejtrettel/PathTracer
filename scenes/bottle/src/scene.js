@@ -8,7 +8,7 @@
 // keeps it read as polished glass, not frosted.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, withSurface} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
@@ -29,10 +29,9 @@ export default scene({
             //raw absorb, verbatim from the original (Beer extinction, 1/length):
             //green is the strongest channel, so green is absorbed most and the
             //glass reads magenta — faithful to the legacy scene, not "green"
-            material: withSurface(
-                subsurface({absorb: glsl`1.5*vec3(0.25, 0.65, 0.4)`, ior: 1.5,
-                            mfp: glsl`0.5*${sssDensity}`, blur: sssScatter}),
-                {roughness: 0.0}),
+            material: subsurface({absorb: glsl`1.5*vec3(0.25, 0.65, 0.4)`, ior: 1.5,
+                                  mfp: glsl`0.5*${sssDensity}`, blur: sssScatter})
+                          .withSurface({roughness: 0.0}),
         }),
 
         sphereLight({at: [-6.0, 3.0, 0.0], radius: 1.0, color: [0.9, 0.9, 0.9], power: 150}),

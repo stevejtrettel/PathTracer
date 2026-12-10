@@ -7,7 +7,7 @@
 // names one instead of typing its six constants.
 //-------------------------------------------------
 
-import {lib, checkArgs} from '../scenegen/index.js';
+import {lib, take, REQUIRED} from '../scenegen/index.js';
 
 
 //the "standard box" (shadertoy "kleinian escape", Muhammad Ahmad): unit wrap
@@ -39,8 +39,8 @@ const SEAHORSE_BOX = {
 
 //a box preset, as a shape builder: the scene supplies the group and the slice
 const kleinianIn = (name, boxPreset) => (spec) => {
-    checkArgs(name, spec, ['kleinR', 'kleinI', 'iterations', 'offset']);
-    return lib.kleinian({...boxPreset, ...spec});
+    const given = take(`${name}()`, spec, {kleinR: REQUIRED, kleinI: REQUIRED, iterations: REQUIRED, offset: REQUIRED});
+    return lib.kleinian({...boxPreset, ...given});
 };
 
 export const kleinianStandardBox = kleinianIn('kleinianStandardBox', STANDARD_BOX);
@@ -70,8 +70,7 @@ const SPIRAL_BOX = {
 };
 
 export const kleinianSpiralBox = (spec) => {
-    checkArgs('kleinianSpiralBox', spec,
-              ['kleinR', 'kleinI', 'iterations', 'offset', 'inversionCenter',
-               'inversionRadius', 'fudge']);
-    return lib.kleinian({...SPIRAL_BOX, ...spec});
+    const given = take('kleinianSpiralBox()', spec, {kleinR: REQUIRED, kleinI: REQUIRED, iterations: REQUIRED, offset: REQUIRED,
+                                                     inversionCenter: REQUIRED, inversionRadius: REQUIRED, fudge: REQUIRED});
+    return lib.kleinian({...SPIRAL_BOX, ...given});
 };

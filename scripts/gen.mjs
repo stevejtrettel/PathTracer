@@ -86,8 +86,7 @@ function generatedScenes(){
 //every scene evaluates in this one process: start each from empty knob/field
 //registries, so a scene that threw cannot leak its declarations into the next
 async function clearRegistries(){
-    (await server.ssrLoadModule('/js/scenegen/knobs.js')).clearKnobs();
-    (await server.ssrLoadModule('/js/scenegen/fields.js')).clearFields();
+    (await server.ssrLoadModule('/js/scenegen/declare.js')).clear();
 }
 
 async function emitScene(name){
@@ -101,7 +100,7 @@ async function emitScene(name){
 try{
     if(wantCatalogue){
         const {catalogueInfo} = await server.ssrLoadModule('/js/scenegen/catalogue.js');
-        const {varietiesInfo} = await server.ssrLoadModule('/js/scenegen/varieties.js');
+        const {varietiesInfo} = await server.ssrLoadModule('/js/scenegen/variety.js');
         console.log(catalogueInfo());
         console.log('');
         console.log(varietiesInfo());

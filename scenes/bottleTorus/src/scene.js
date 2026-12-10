@@ -8,7 +8,7 @@
 // its complement through the glass, which is the legacy look.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, withSurface} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
@@ -24,10 +24,9 @@ export default scene({
                 outer: 2.0, inner: 1.2, height: 2.5,
                 base: 0.3, flare: 6.0, smoothing: 2.75, thickness: 0.08,
             }),
-            material: withSurface(
-                subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
-                            mfp: glsl`0.02`, blur: sssScatter}),
-                {roughness: 0.0}),
+            material: subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
+                                  mfp: glsl`0.02`, blur: sssScatter})
+                          .withSurface({roughness: 0.0}),
         }),
 
         sphereLight({at: [-12.0, 8.0, 2.0], radius: 1.5, color: [1.0, 1.0, 1.0], power: 60}),

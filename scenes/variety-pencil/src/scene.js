@@ -33,14 +33,14 @@ export default scene({
 
         object('hesse', {
             at:    [-2.2, 1.9, -1.0],
-            shape: variety({eqn: 'x^3 + y^3 + z^3 - 3*a*x*y*z', params: {a}})
+            shape: variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
                 .clip(lib.sphere({radius: 1.8})),
             material: gloss({diffuse: [0.75, 0.33, 0.24], gloss: 0.06, roughness: 0.3}),
         }),
 
         object('chmutov', {
             at:    [2.2, 1.9, -1.0],
-            shape: variety({eqn: CHMUTOV})
+            shape: variety(CHMUTOV)
                 .clip(lib.sphere({radius: 1.8}), {blend: 0.06}),
             material: gloss({diffuse: [0.3, 0.42, 0.58], gloss: 0.06, roughness: 0.3}),
         }),

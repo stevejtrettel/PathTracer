@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 to 6 and 8 of §10 are done; step 7 was dropped (decision 13); steps 9 and 10 are not started.
+Steps 1 to 6, 8 and 9 of §10 are done; step 7 was dropped (decision 13); step 10 is not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -193,7 +193,11 @@ export default scene({
 
 1. **A shape comes from one of three places**, all in the same form:
    `lib.name({...})` (a GLSL file in the library), `shapes(source).name({...})`
-   (a GLSL file beside the scene), `variety(...)` (an equation).
+   (a GLSL file beside the scene), `variety(...)` (an equation). A variety's
+   formula comes from the same three kinds of place: `varieties.name` (the
+   library), `formulas(source).name` (a file beside the scene), or the
+   equation written in place as text. Its options are one object:
+   `variety(formula, {scale, view, params})`.
 
 2. **Methods on a shape**, each returning a new shape:
 
@@ -217,7 +221,14 @@ export default scene({
    regions, inner to outer, as everywhere else. Such a shape takes no
    modifiers; it is placed by its object.
 
-5. **Materials, knobs, fields, the sky, marching numbers, fog** are written as
+5. **A material is changed by a method**, as a shape is, each returning a new
+   material: `.withSurface({...})`, `.withInterior({...})`, `.named(name)`.
+   `subsurface({...}).withSurface({roughness: 0.45}).named('wax')`. A chain
+   starts from `material({surf, interior})` or a named material. `choose()`
+   stays a function: it takes several materials and none is the one being
+   changed. `.withSurface` on a `choose()` changes every branch.
+
+6. **Knobs, fields, the sky, marching numbers, fog** are written as
    today (`docs/scene-authoring.md` §6, §7, §9).
 
 ---
@@ -352,16 +363,32 @@ the generator's is per-axis, so it is not a drop-in for placement.
 
 | file | job |
 |---|---|
-| `glsl.js` | the `` glsl`...` `` tag; numbers and vectors as GLSL text; indenting |
-| `catalogue.js` | reads shape files and makes `lib.<name>`; `shape(source)` for a file beside a scene |
+| `check.js` | `fail`, `take`, `nameOK`: catching a mistake in a scene file (§7.4) |
+| `glsl.js` | the `` glsl`...` `` tag; `lit(type, value)`, the one rule for a value as GLSL text; positions; indenting |
+| `declare.js` | `knob()` and `field()`: what a scene declares by name, kept in one list until `scene()` collects it |
+| `catalogue.js` | reads shape files and makes `lib.<name>`; `shapes(source)` for a file beside a scene |
 | `shapes.js` | what a shape is, and every method on it |
-| `variety.js` | the equation translator and `variety()` |
-| `materials.js` | `material()`, `choose()`, merges |
-| `knobs.js`, `fields.js` | as today |
+| `variety.js` | `variety()`, `varieties`, `formulas(source)`: a shape from an equation |
+| `equations.js` | an equation as GLSL that gives its value and gradient (§8) |
+| `materials.js` | what a material is, its methods, `choose()`, and how each writes itself |
 | `emit.js` | `object`, `sheet`, `scene`, and writing the scene |
+| `index.js` | no code: what a scene file imports |
 
-`emit.js` must not import `catalogue.js` or `shapes.js`: it only ever sees
-shapes through the interface below.
+`emit.js` must not import `catalogue.js`, `shapes.js` or `variety.js`: it
+only ever sees shapes through the interface below. It sees a material the
+same way, through four things: `write(index)` (the body of its GLSL
+function), `scatters`, `index` (its index of refraction when that is an
+expression, which is what makes light bend inside) and `emits`. A material
+made of fields, a `choose()` and a body written as `` glsl`...` `` each
+answer those four themselves.
+
+What a shape may ask of the object it is being written for (`b.owner`):
+`name`; `once(key, make)`; `fresh(stem)`, a function name no other function
+of the object has (`data_rock`, then `data_rock2`); `define(text)`, GLSL in
+front of the object's sdf; `function({name, text, from, shared})`, a GLSL
+function several objects may want, written once: ahead of every object when
+`shared`, else in front of the first object that asks. Two different texts
+under one name are refused there. Only `variety.js` uses the last three.
 
 ### 7.2 What a shape is
 
@@ -447,8 +474,15 @@ too thin for the tracer to resolve. The limit depends on each scene's
 marching numbers, so a fixed one would wrongly refuse a fine shell, and a
 too-thin shell shows in the picture.
 
-Checks that predate this (in `catalogue.js`, `materials.js`,
-`varieties.js`, `equations.js`, `knobs.js`) still throw their own way.
+Since step 9 every file reports through `fail()`, and everything that
+takes named options reads them with `take()`: `knob()`, `field()`,
+`material()`, `.withSurface()`, `variety()`, fog, and the named materials in
+`js/presets/`, which import `take` for it. `catalogue.js` and `equations.js`
+keep their own messages; `variety.js` adds which formula to the latter's.
+
+A saved knob value (`settings.js`) that no longer fits is the one thing
+warned about and not refused: a value naming no knob, or of the wrong kind
+for its knob. The scene must still run after a knob is renamed.
 
 ---
 
@@ -737,6 +771,67 @@ beyond the ten scenes and the energy test, which pass.
 Read `catalogue.js`, `materials.js`, `knobs.js`, `fields.js`, `glslTag.js`,
 `fmt.js` with the same question asked of the core: what is each line for, and
 is it still needed. Merge `glslTag.js` and `fmt.js` into `glsl.js`.
+**DONE, 10 December 2026.** The files are now those of §7.1.
+- *`glsl.js`* is `fmt.js` and `glslTag.js` merged. There were two functions
+  that turned a value into text (`valueText`, `lit`) and a third kind of
+  value used only by `absorbFor`; there is now one, `lit(type, value)`, and
+  `absorbFor` returns an ordinary `` glsl`...` `` fragment. `qLine` and `pad`
+  were unused and are gone.
+- *`declare.js`* is `knobs.js` and `fields.js`, which were near copies: one
+  list, one `collect()`, one `clear()`.
+- *`materials.js`*: a material is an object that writes itself (§7.1), so
+  `emit.js` no longer imports the material model or holds the material
+  writer. Materials chain (§3 rule 5). `withMedium` is `.withInterior`: a
+  scene already says `interior:`, and "medium" also means fog and a region
+  that bends light. The three-way "kind" of a material is gone; only "does
+  it set mfp" was ever read.
+- *`variety.js`* replaces `varieties.js`, which still returned the old
+  generator's records and was wrapped by an adapter on each side. It builds
+  a `Shape` directly. Its sources are those of §3 rule 1; `{eqn:}`, `{fns:}`
+  and `{data:}` are gone (an equation is text, a file is read with
+  `formulas()`, a hand-written body is `` glsl`...` ``). A formula's
+  parameters and view are checked when `variety()` is called. The
+  one-function-per-scene bookkeeping moved to `emit.js` as `owner.function`.
+- *Checks restored*, dropped by mistake in step 2: a saved knob value naming
+  no knob or of the wrong kind (warned, as before); a misspelled field on
+  fog; a knob and a field with one name; an `accrete` gain of 1 or more.
+  Not restored: the refusal of a `params` array in `settings.js`, the form
+  before `values:`. No settings file has one.
+- *New checks*: a misspelled option on `knob()` (was silently ignored); a
+  material that is a function not yet called; a `choose()` branch whose
+  index is an expression (the comment said it was not allowed and nothing
+  refused it; light would not have bent there).
+- *Fixed on the way*: two varieties in one object's shape both wrote a
+  function named `data_<object>`. The second is now `data_<object>2`.
+- *One rule for vectors*: a vector whose parts are all equal is written with
+  one, whatever its size. A `vec2` used to be the exception
+  (`vec2(9.0, 9.0)`); it is now `vec2(9.0)`, as a `vec3` always was. This
+  changed the text, and nothing else, of `cubeGrid`, `kleinian` and
+  `kleinianSpiral`.
+- *Layout of the generated GLSL*, so it reads as written by hand: the fields
+  of a material have their `=` signs in one column; a material's name is a
+  comment two spaces after `defaultMaterial();`; brackets go round an
+  expression about to be multiplied or divided only if it needs them
+  (`factor()` in `glsl.js`), and that `*` or `/` is written tight:
+  `return sphereDistance(q, 1.0)*0.65;`. A point used once still gets its own
+  line (`vec3 q = p - LAMP_P;`): left as it is, on purpose. Compared with
+  spacing ignored, 46 scenes are unchanged and 9 lines differ in the other
+  three (`transform`, `hyperbolic`, `poincareMarble`), each a pair of
+  brackets removed.
+- *Scenes and presets rewritten to the new forms*: `withSurface` in `beer`,
+  `bottle`, `bottleTorus`, `bottleTorusClearcoat`, `kleinianLimit`; the
+  variety forms in `variety-tangle`, `variety-pencil`; every named material
+  in `js/presets/`.
+- *Check:* the generated GLSL and the settings handed to the harness are
+  byte-identical for all 49 scenes, apart from the vector rule and the
+  layout above. `--checks` is 87 cases (was 60), all pass. `--equations`
+  agrees on all 42 formulas. The ten scenes render identical, and so do
+  every scene whose text changed by more than spacing (`cubeGrid`,
+  `kleinian`, `kleinianSpiral`, `hyperbolic`, `poincareMarble`) and
+  `variety-tangle`, `variety-pencil`, `beer`; energy 24 of 24. The generator
+  is about 1,170 lines of code (1,324 before; 3,042 at the start).
+- *Not done here:* `js/scenegen/README.md` still names the old files. It is
+  on step 10's list.
 
 **10 · Docs, tests, cleanup.**
 Rewrite `docs/scene-authoring.md`. Update `docs/generator.md`,

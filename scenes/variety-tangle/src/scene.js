@@ -3,20 +3,21 @@
 //
 // The defining function is NOT in this file and NOT in the catalogue: it
 // is src/tangle.glsl, standard float GLSL in the scene folder, imported
-// raw and handed to variety({fns: ...}). The generator transpiles it (and
-// cross-checks the dual arithmetic against the float original). Compare
-// variety-pencil, where the equations live INLINE — same rung, two
-// authoring homes.
+// raw and read with formulas(). The generator translates it into GLSL that
+// gives the value and the gradient together. Compare variety-pencil, where
+// the equations are written in the scene file itself.
 //
 // The tangle cube is a closed surface, so it is drawn as a SOLID — glass,
 // with the {s < 0} interior refracting and absorbing. `c` is the
 // equation's constant term, live on a knob.
 //=====================================================================
 
-import {scene, object, lib, knob, absorbFor, variety} from '../../../js/scenegen/index.js';
+import {scene, object, lib, knob, absorbFor, variety, formulas} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 import TANGLE from './tangle.glsl?raw';
+
+const {tangle} = formulas(TANGLE);
 
 
 //the constant term of the equation — 11.8 is the classic tangle
@@ -30,7 +31,7 @@ export default scene({
 
         object('tangle', {
             at:    [0.0, 1.9, -0.5],
-            shape: variety({fns: TANGLE, params: {c}}, {scale: tangleScale})
+            shape: variety(tangle, {scale: tangleScale, params: {c}})
                 .clip(lib.sphere({radius: 1.9}), {blend: 0.05}),
             material: glass({absorb: absorbFor([0.72, 0.9, 0.8], 1.2), ior: 1.5}),
         }),

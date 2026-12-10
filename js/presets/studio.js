@@ -6,16 +6,15 @@
 // generator never imports a preset.
 //-------------------------------------------------
 
-import {object, knob, glsl, lib, choose} from '../scenegen/index.js';
+import {object, knob, glsl, lib, choose, take, REQUIRED} from '../scenegen/index.js';
 import {light, matte} from './materials.js';
 
 
 //fog in the open air, for a scene's `ambient:` key. The fields are the Medium
 //model's own: mfp is the scatter mean free path, blur the phase width (0 to 1),
 //absorb and emit are optional [r,g,b]. One left out is not emitted.
-export function fog({mfp, blur = 0.7, absorb, emit} = {}){
-    if(mfp === undefined) throw new Error('scenegen: fog() needs mfp (the scatter mean free path)');
-    return {mfp, blur, absorb, emit};
+export function fog(spec){
+    return take('fog()', spec, {mfp: REQUIRED, blur: 0.7, absorb: undefined, emit: undefined});
 }
 
 

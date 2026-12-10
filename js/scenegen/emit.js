@@ -11,14 +11,14 @@
 //                                (what it intersects exactly), the lights
 //
 // a shape is only ever asked to write itself (dist, bound, stop: see
-// shapes.js). this file knows nothing about the library or the methods.
+// shapes.js), and so is a material (write, scatters, index, emits: see
+// materials.js). this file knows nothing of the library, the methods, or the
+// material model.
 //-------------------------------------------------
 
-import {indent, commentLines} from './fmt.js';
-import {resolveGlsl, bodyText, lit, vec, isOrigin, localPoint, smallestScale} from './glslTag.js';
-import {isMat, isChoice, choiceLeaves, matKind, matIsMedium, SURF_TYPES, MEDIUM_TYPES} from './materials.js';
-import {drainKnobs} from './knobs.js';
-import {drainFields} from './fields.js';
+import {indent, commentLines, bodyText, vec, isOrigin, localPoint, smallestScale, factor} from './glsl.js';
+import {materialOf, ambientMedium} from './materials.js';
+import {collect} from './declare.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
 
@@ -31,29 +31,38 @@ import {fail, take, nameOK, REQUIRED} from './check.js';
 //its regions are named <object>_<region>
 export function object(name, spec){
     nameOK('object', name);
-    return {__node: 'object', name, ...take(`object '${name}'`, spec, {
+    const o = take(`object '${name}'`, spec, {
         at: [0, 0, 0], rotate: null, scale: null,     //where it sits
         shape: REQUIRED,
         material: null, materials: null,              //one of the two
         bound: null,                                  //a glsl`` expression of q, to use in place of the shape's own
         nestedIn: null,                               //the name of the object this one is inside
         comment: null,
-    })};
+    });
+    const where = `object '${name}'`;
+    if(o.material !== null) o.material = materialOf(`${where}: material`, o.material);
+    if(o.materials !== null){
+        if(typeof o.materials !== 'object') fail(`${where}: materials is {region: material, ...}`);
+        o.materials = Object.fromEntries(Object.entries(o.materials).map(([r, m]) => [r, materialOf(`${where}: materials.${r}`, m)]));
+    }
+    return {__node: 'object', name, ...o};
 }
 
 //a surface with two faces and no inside
 export function sheet(name, spec){
     nameOK('sheet', name);
-    return {__node: 'sheet', name, ...take(`sheet '${name}'`, spec, {
+    const o = take(`sheet '${name}'`, spec, {
         at: [0, 0, 0], rotate: null, scale: null,
         shape: REQUIRED, front: REQUIRED, back: REQUIRED,
         bound: null, comment: null,
-    })};
+    });
+    return {__node: 'sheet', name, ...o, front: materialOf(`sheet '${name}': front`, o.front),
+                                         back:  materialOf(`sheet '${name}': back`, o.back)};
 }
 
 //the knobs and fields declared while the scene file ran are collected here
 export function scene(spec){
-    const knobs = drainKnobs(), fields = drainFields();     //first, so a refused scene leaves none behind
+    const {knobs, fields} = collect();     //first, so a refused scene leaves none behind
     return {__scene: true, knobs, fields, ...take('scene', spec, {
         objects: REQUIRED,
         sky: undefined, march: undefined,     //passed on to the harness as they are
@@ -123,7 +132,7 @@ function placement(node, defs){
 
 function writeObject(node, cx){
     const {name} = node, isSheet = node.__node === 'sheet';
-    const defs = [], before = [], kept = new Map();
+    const defs = [], before = [], kept = new Map(), count = {};
     const {P, here, local, back} = placement(node, defs);
     const turned = local !== here;
     const s = node.shape;
@@ -136,15 +145,30 @@ function writeObject(node, cx){
 
     //what a shape may ask of the object it is being written for
     const owner = {
-        name, scene: cx.scratch,
-        define: (text) => before.push(text),              //GLSL to put in front of the sdf
-        share:  (pieces) => cx.shared.push(...pieces),    //GLSL several objects share, written once
+        name,
+        //do something once for this object, however many of its functions ask
         once:   (key, make) => kept.has(key) ? kept.get(key) : (kept.set(key, make()), kept.get(key)),
+        //a name no other function of this object has: data_rock, then data_rock2
+        fresh:  (stem) => { const n = (count[stem] = (count[stem] ?? 0) + 1); return `${stem}_${name}${n > 1 ? n : ''}`; },
+        //GLSL to put in front of the sdf
+        define: (text) => before.push(text),
+        //a GLSL function several objects may want, written once: ahead of
+        //every object (shared), or in front of the first object that asks
+        function: (f) => {
+            const prev = cx.functions.get(f.name);
+            if(prev && prev.text !== f.text){
+                fail(`'${name}': two different GLSL functions are named '${f.name}' (${f.from}). `
+                   + `The other is from ${prev.from}, for '${prev.object}'. Rename one.`);
+            }
+            if(prev) return;
+            cx.functions.set(f.name, {...f, object: name});
+            if(!f.shared) before.push(f.text);
+        },
     };
     const fn = (fnName, write) => {
         const b = new Body(owner);
         const result = write(b, b.let('vec3', local));
-        return `float ${fnName}(vec3 p){\n${b.text(back ? `(${result}) * ${back}` : result)}\n}`;
+        return `float ${fnName}(vec3 p){\n${b.text(back ? `${factor(result)}*${back}` : result)}\n}`;
     };
 
     const sdf = fn(`sdf_${name}`, s.dist);
@@ -180,8 +204,7 @@ function writeObject(node, cx){
         march:  traced ? null : {bound: !!bound, call},
         trace:  traced ? `trace_${name}(tv)` : null,
         //a traced sphere that emits is a light a diffuse bounce may aim at
-        light:  (traced && s.lightRadius && isMat(node.material) && node.material.surf.emit !== undefined)
-                    ? `c = ${P}; r = ${s.lightRadius};` : null,
+        light:  (traced && s.lightRadius && node.material?.emits) ? `c = ${P}; r = ${s.lightRadius};` : null,
     };
 }
 
@@ -210,7 +233,7 @@ function writeSeveral(node, s, {here, local, back}, defs){
     else if(s.bound){
         const bb = new Body({name});
         const result = s.bound(bb, bb.let('vec3', local));
-        bound = `float bound_${name}(vec3 p){\n${bb.text(back ? `(${result}) * ${back}` : result)}\n}`;
+        bound = `float bound_${name}(vec3 p){\n${bb.text(back ? `${factor(result)}*${back}` : result)}\n}`;
     }
     if(bound) defs.push(bound);
 
@@ -226,30 +249,12 @@ function writeSeveral(node, s, {here, local, back}, defs){
 
 
 //-------------------------------------------------
-// materials
+// a region's material
 //-------------------------------------------------
-// each region gets one function: its Surface and the Medium inside it.
+// each region gets one function: its Surface and the Medium inside it. the
+// material writes the body (materials.js); here it is given what it reads.
 
-//`m.surf.x = value;` for each field a bundle sets
-const assign = (lhs, types, fields) => Object.keys(types).filter(k => fields[k] !== undefined)
-    .map(k => `    ${lhs}.${k} = ${lit(types[k], fields[k])};`);
-
-//a bundle of values, a choose() between bundles, or a body written in the scene
-function materialBody(x){
-    if(isMat(x)){
-        return [`    Material m = defaultMaterial();${x.name ? `      //${x.name}` : ''}`,
-                ...assign('m.surf', SURF_TYPES, x.surf),
-                ...assign('m.interior', MEDIUM_TYPES, x.interior),
-                '    return m;'].join('\n');
-    }
-    if(isChoice(x)){
-        return [...x.cases.map(c => `    if(${resolveGlsl(c.cond)}){\n${indent(materialBody(c.mat), 4)}\n    }`),
-                materialBody(x.otherwise)].join('\n');
-    }
-    return indent(bodyText(x), 4);
-}
-
-//a body that names q (the local point) or the shape's data (faceData, ...) is given them
+//a body that names q (the local point) or what the shape says about it (faceData, ...) is given them
 function locals(text, r){
     const data = r.data.filter(d => new RegExp(`\\b${d.name}\\b`).test(text));
     return ((/\bq\b/.test(text) || data.length) ? `    vec3 q = ${r.local};\n` : '')
@@ -258,20 +263,13 @@ function locals(text, r){
 
 function writeMaterial(r){
     if(r.sheet){
-        const f = materialBody(r.front), k = materialBody(r.back);
+        const f = r.front.write(), k = r.back.write();
         return `Material material_${r.name}(vec3 p, inout Vector n, bool front){\n`
              + `    if(front){\n${indent(locals(f, r) + f, 4)}\n    }\n${locals(k, r)}${k}\n}`;
     }
-    const body = materialBody(r.material);
+    //where light bends, the index is a function of its own, and the material calls it
+    const body = r.material.write(r.index ? `indexField_${r.name}(${r.local})` : null);
     return `Material material_${r.name}(vec3 p, inout Vector n){\n${locals(body, r)}${body}\n}`;
-}
-
-//might light scatter inside this region? a bundle says so by setting mfp. a
-//body written in the scene cannot be read, so it is assumed it might
-function scatters(r){
-    if(r.sheet) return false;
-    if(!isMat(r.material) && !isChoice(r.material)) return true;
-    return choiceLeaves(r.material).some(m => matKind(m) === 'subsurface');
 }
 
 
@@ -318,11 +316,30 @@ function byId(regions, each, otherwise = null){
     return rows.join('\n');
 }
 
-//each knob with its saved value (settings.js), or the value it was declared with
-const knobValues = (knobs, saved = {}) => knobs.map(({__knob, ...k}) => {
-    const v = saved[k.name];
-    return (v === undefined) ? {...k} : {...k, value: Array.isArray(v) ? [...v] : v};
-});
+//each knob with its saved value (settings.js), or the value it was declared
+//with. a saved value that no longer fits is warned about and not refused: a
+//scene must still run after a knob is renamed or changes type, but the value
+//it loses should not go without a word
+function knobValues(knobs, saved = {}){
+    const fits = (k, v) => {
+        const numbers = (n) => Array.isArray(v) && v.length === n && v.every(x => typeof x === 'number');
+        return k.type === 'bool' ? typeof v === 'boolean' : k.type === 'color' ? numbers(3) : k.type === 'vec2' ? numbers(2) : typeof v === 'number';
+    };
+    for(const name of Object.keys(saved)){
+        if(!knobs.some(k => k.name === name)){
+            console.warn(`settings.js has a value for '${name}', and the scene has no knob of that name. It is ignored, and the next Save to Scene drops it.`);
+        }
+    }
+    return knobs.map(({__knob, ...k}) => {
+        const v = saved[k.name];
+        if(v === undefined) return {...k};
+        if(!fits(k, v)){
+            console.warn(`settings.js has ${JSON.stringify(v)} for the ${k.type} knob '${k.name}': the wrong kind of value, so the knob starts at the value it was declared with.`);
+            return {...k};
+        }
+        return {...k, value: Array.isArray(v) ? [...v] : v};
+    });
+}
 
 export function emit(description, settings = {}){
     if(!description || !description.__scene) fail('emit() takes what a scene.js exports: scene({...})');
@@ -335,23 +352,19 @@ export function emit(description, settings = {}){
     //light inside it (trace/odeMarch.glsl), and its surface must be marched
     const curved = new Set();
     for(const node of objects){
-        if(matIsMedium(node.material)) curved.add(node.name);
-        for(const [r, m] of Object.entries(node.materials ?? {})) if(matIsMedium(m)) curved.add(`${node.name}_${r}`);
+        if(node.material?.index) curved.add(node.name);
+        for(const [r, m] of Object.entries(node.materials ?? {})) if(m.index) curved.add(`${node.name}_${r}`);
     }
 
-    const cx = {curved, shared: [], scratch: {}};
+    const cx = {curved, functions: new Map()};
     const units   = objects.map(node => writeObject(node, cx));
     const regions = units.flatMap(u => u.regions);
-    const walk    = regions.some(scatters);
+    const walk    = regions.some(r => !r.sheet && r.material.scatters);
     checkScene(regions, objects, knobs, fields);
 
     //the index is one function, read by the ray marcher and by the region's own material
     const media = regions.filter(r => curved.has(r.name));
-    for(const r of media){
-        r.index    = resolveGlsl(r.material.interior.ior);
-        r.material = {...r.material, interior: {...r.material.interior,
-                      ior: {__expr: true, text: `indexField_${r.name}(${r.local})`}}};
-    }
+    for(const r of media) r.index = r.material.index;
 
     const out = [];
 
@@ -370,8 +383,8 @@ export function emit(description, settings = {}){
 
     if(fields.length) out.push(fields.map(f => f.body).join('\n\n'));
     if(media.length)  out.push(media.map(r => `float indexField_${r.name}(vec3 q){\n    return ${r.index};\n}`).join('\n\n'));
-    const shared = new Map(cx.shared.map(piece => [piece.key, piece.text]));
-    if(shared.size)   out.push([...shared.values()].join('\n\n'));
+    const shared = [...cx.functions.values()].filter(f => f.shared);
+    if(shared.length) out.push(shared.map(f => f.text).join('\n\n'));
 
     for(const u of units) out.push([banner(u.name), ...u.defs, ...u.regions.map(writeMaterial)].join('\n\n'));
 
@@ -394,9 +407,7 @@ export function emit(description, settings = {}){
         lists.push(`bool isMedium(int id){ return ${media.map(r => `id == ID_${r.NAME}`).join(' || ')}; }`);
         lists.push(`float indexFieldOf(int id, vec3 p){\n${byId(media, r => `indexField_${r.name}(${r.local})`, '1.0')}\n}`);
     }
-    if(ambient){
-        lists.push(`Medium ambientMedium(){\n    Medium m = defaultMedium();\n${assign('m', MEDIUM_TYPES, ambient).join('\n')}\n    return m;\n}`);
-    }
+    if(ambient) lists.push(ambientMedium(ambient));
     out.push([banner('the lists'), ...lists].join('\n\n'));
 
     //--- what a ray marches, and what it intersects exactly --------------------

@@ -8,7 +8,7 @@
 // coat in the material model.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, withSurface} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, glass} from '../../../js/presets/index.js';
 
 
@@ -30,17 +30,16 @@ export default scene({
             at:       [0.0, 1.0, 0.0],
             shape:    bottle(0.08),
             nestedIn: 'lacquer',
-            material: withSurface(
-                subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
-                            mfp: glsl`0.02`, blur: sssScatter}),
-                {roughness: 0.0}),
+            material: subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
+                                  mfp: glsl`0.02`, blur: sssScatter})
+                          .withSurface({roughness: 0.0}),
         }),
 
         //the clear layer around it (the legacy values: ior 1.4, a faint sheen)
         object('lacquer', {
             at:       [0.0, 1.0, 0.0],
             shape:    bottle(0.3),
-            material: withSurface(glass({absorb: [0.0, 0.0, 0.0], ior: 1.4}), {gloss: 0.05}),
+            material: glass({absorb: [0.0, 0.0, 0.0], ior: 1.4}).withSurface({gloss: 0.05}),
         }),
 
         sphereLight({at: [-12.0, 8.0, 2.0], radius: 1.5, color: [1.0, 1.0, 1.0], power: 60}),

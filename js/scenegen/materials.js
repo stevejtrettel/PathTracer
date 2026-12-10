@@ -1,213 +1,225 @@
 //-------------------------------------------------
-// MATERIALS — the value-bundle PRIMITIVES over the one material model
+// MATERIALS
 //
-// Many sdfs, one material model (docs/generator.md §5): a material is not
-// code, it is a point in the parameter space of the fixed Surface/Medium
-// model in interact/material.glsl. This file holds ONLY the primitives the
-// emitter reasons about — it names no particular material. Every named
-// material (matte, gloss, glass, terracotta, ...) is a PRESET over these, in
-// js/presets/materials.js.
+// there is one material model (glsl/tracer/interact/material.glsl): a Surface
+// and the Medium inside it. a material is a set of values for its fields:
 //
-//   material({surf:{...}, interior:{...}})   make a bundle from real struct fields
-//   choose([condition, bundle], ..., bundle)  pick a bundle by a condition
-//   withSurface / withMedium / named          merge / label a bundle
-//   matKind / isMat                           how the emitter reads a bundle
-//   absorbFor                                 the one GLSL-expression helper
-//   checkArgs                                 arg validation, for preset authors
+//     material({surf: {transmit: 1}, interior: {ior: 1.5, absorb: [0.2, 0.1, 0.0]}})
 //
-// A bundle is plain data: {__mat:true, name, surf:{field:value,...},
-// interior:{field:value,...}}. Field names are the STRUCT'S OWN (validated
-// against SURF_FIELDS/MEDIUM_FIELDS) — NO RENAMES: an authored scene and the
-// emitted chunk both speak the model's real field names.
+// the field names are the model's own, so a scene and its GLSL use the same
+// words. every named material (matte, glass, wax, ...) is a function in
+// js/presets/materials.js that calls material(). a material is changed by a
+// method, which returns a new one:
 //
-// KIND derives structurally from which fields are SET (never values, so knobs
-// stay live): mfp → subsurface; transmit + any interior field → volume; else
-// surface.
+//     subsurface({...}).withSurface({roughness: 0.45}).named('wax')
+//
+// two more things can stand where a material goes:
+//
+//     choose([condition, material], ..., material)     one of several, by a condition
+//     glsl`...`                                        a body written in the scene
+//
+// all three write themselves. this is everything the scene writer (emit.js)
+// asks of one:
+//
+//     write(index)    the body of its GLSL function: it makes a Material and returns it
+//     scatters        might light scatter inside it? then the walk through an
+//                     interior is compiled in (trace/mediumWalk.glsl)
+//     index           its index of refraction, when that is an expression of
+//                     the point. light then bends inside it, and the index
+//                     becomes a function of its own, whose call is handed back
+//                     to write()
+//     emits           its surface gives off light
 //-------------------------------------------------
 
-import {valueText, isGlsl} from './glslTag.js';
+import {lit, isGlsl, resolveGlsl, bodyText, indent, glsl} from './glsl.js';
+import {fail, take} from './check.js';
 
 
-//the settable fields, PARSED from the model's own structs — no hand-maintained
-//mirror to drift. Declaration order is preserved, and emission order follows
-//it. An unparseable model is a loud load error (the parse is load-bearing).
+//the fields of the model, read from its own structs so there is no second
+//list to keep in step: {name: GLSL type}, in the order they are declared
 const MODEL = import.meta.glob('../../glsl/tracer/interact/material.glsl',
                               {query: '?raw', import: 'default', eager: true});
 
-//{field name: GLSL type}, in declaration order
 function structFields(src, name){
     const m = src.match(new RegExp(`struct\\s+${name}\\s*\\{([^}]*)\\}`));
-    if(!m) throw new Error(`scenegen materials: cannot find 'struct ${name}' in material.glsl`);
-    const body   = m[1].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
-    const fields = [...body.matchAll(/\b(float|int|bool|vec[234]|mat[234])\s+(\w+)\s*;/g)];
-    if(!fields.length) throw new Error(`scenegen materials: parsed no fields from 'struct ${name}'`);
-    return Object.fromEntries(fields.map(x => [x[2], x[1]]));
+    if(!m) fail(`cannot find 'struct ${name}' in glsl/tracer/interact/material.glsl`);
+    const body = m[1].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+    return Object.fromEntries([...body.matchAll(/\b(float|int|bool|vec[234])\s+(\w+)\s*;/g)].map(x => [x[2], x[1]]));
 }
 
-const modelSrc = Object.values(MODEL)[0];
-if(!modelSrc) throw new Error('scenegen materials: interact/material.glsl not found for the struct parse');
+const SURFACE = structFields(Object.values(MODEL)[0], 'Surface');
+const MEDIUM  = structFields(Object.values(MODEL)[0], 'Medium');
 
-//the field TYPES too: a knob filling a field must match it (emit.js)
-export const SURF_TYPES    = structFields(modelSrc, 'Surface');
-export const MEDIUM_TYPES  = structFields(modelSrc, 'Medium');
-export const SURF_FIELDS   = Object.keys(SURF_TYPES);
-export const MEDIUM_FIELDS = Object.keys(MEDIUM_TYPES);
+//the fields given, checked against the model's. one left undefined is not set
+function fields(where, given, model){
+    const all = take(where, given, Object.fromEntries(Object.keys(model).map(k => [k, undefined])));
+    return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined));
+}
 
-function checkFields(where, fields, allowed){
-    for(const key of Object.keys(fields)){
-        if(!allowed.includes(key)){
-            throw new Error(`scenegen: ${where}: no field '${key}' in the material model `
-                + `(have: ${allowed.join(', ')})`);
-        }
+//[`m.surf.x`, value] for each field that is set, in the model's order
+const assign = (to, model, set) => Object.keys(model).filter(k => set[k] !== undefined)
+    .map(k => [`${to}.${k}`, lit(model[k], set[k])]);
+
+//those as lines, `m.surf.x = value;`, with the = signs in one column
+function lines(pairs){
+    const width = Math.max(...pairs.map(([name]) => name.length));
+    return pairs.map(([name, value]) => `    ${name.padEnd(width)} = ${value};`);
+}
+
+
+//-------------------------------------------------
+// a material: values for the model's fields
+//-------------------------------------------------
+
+//anything that can stand where a material goes
+class Material{
+    //the same material with some fields of its surface, or of its interior, set anew
+    withSurface(set){  return this.changed('.withSurface()', 'surf', fields('.withSurface()', set, SURFACE)); }
+    withInterior(set){ return this.changed('.withInterior()', 'interior', fields('.withInterior()', set, MEDIUM)); }
+
+    //its name, written as a comment in the GLSL
+    named(){ fail(`.named(): only a material made of fields takes a name`); }
+}
+
+class Values extends Material{
+    constructor(surf, interior, name = null){ super(); Object.assign(this, {surf, interior, name}); }
+
+    changed(where, part, set){
+        return new Values(...['surf', 'interior'].map(k => k === part ? {...this[k], ...set} : this[k]), this.name);
+    }
+    named(name){ return new Values(this.surf, this.interior, name); }
+
+    get scatters(){ return this.interior.mfp !== undefined; }
+    get emits(){    return this.surf.emit !== undefined; }
+    get index(){    return isGlsl(this.interior.ior) ? resolveGlsl(this.interior.ior) : null; }
+
+    write(index = null){
+        //the call of its index function stands where the expression was
+        const interior = index ? {...this.interior, ior: glsl([index])} : this.interior;
+        return [`    Material m = defaultMaterial();${this.name ? `  //${this.name}` : ''}`,
+                ...lines([...assign('m.surf', SURFACE, this.surf), ...assign('m.interior', MEDIUM, interior)]),
+                '    return m;'].join('\n');
     }
 }
 
-//drop keys whose value is undefined, so optional fields vanish instead of
-//emitting garbage
-function set(fields){
-    return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
-}
-
-//the escape hatch: a bundle from raw struct fields, exactly as sdfs have the
-//authored-glsl escape hatch. Everything named is a preset over this.
-export function material({surf = {}, interior = {}} = {}, name = null){
-    checkFields(`material(${name ?? ''})`, surf, SURF_FIELDS);
-    checkFields(`material(${name ?? ''})`, interior, MEDIUM_FIELDS);
-    return {__mat: true, name, surf: set(surf), interior: set(interior)};
-}
-
-export function isMat(x){
-    return !!(x && x.__mat === true);
-}
-
-//kind, derived from which fields are set (docs/generator.md §5)
-export function matKind(m){
-    if(m.interior.mfp !== undefined) return 'subsurface';
-    if(m.surf.transmit !== undefined && Object.keys(m.interior).length > 0) return 'volume';
-    return 'surface';
-}
-
-//a MEDIUM (curved-light region): an interior whose IOR is a position-varying
-//field, i.e. a glsl`` expression rather than a constant. That one structural fact
-//— derived, like matKind, from HOW a field is set, not its value — is what makes
-//the object a region the ODE marcher bends light through (docs/curved-light-scenegen.md).
-export function matIsMedium(m){
-    return isMat(m) && isGlsl(m.interior.ior);
+//a material from the model's fields. everything named is built on this
+export function material(parts){
+    const {surf, interior} = take('material()', parts, {surf: {}, interior: {}});
+    return new Values(fields('material() surf', surf, SURFACE), fields('material() interior', interior, MEDIUM));
 }
 
 
-//---------------------------------------------------------------- choices
-
-//CHOOSE between materials by a condition:
+//-------------------------------------------------
+// one of several materials, by a condition
+//-------------------------------------------------
 //
 //    choose([glsl`faceData == ROOM_CEILING`, light({...})],
 //           [glsl`faceData == ROOM_FLOOR`,   matte({...})],
 //           matte({...}))                       //the last one: none of the above
 //
-//Each condition is a glsl`` bool expression — it may read q (the local point)
-//and the shape's data outputs (faceData, cellData, ...). The first that holds
-//picks its material. Emitted as a plain if-chain, each branch one ordinary
-//bundle body. A branch may itself be a choose().
+// each condition is a glsl`` bool expression. it may read q (the local point)
+// and what the shape says about it (faceData, cellData, ...). the first that
+// holds picks its material. written as a plain chain of ifs.
 //
-//A branch may have an interior (glass, subsurface): its Medium fields are
-//written into its own branch. When the object is the far side of a hit, the
-//tracer reads the interior off this same function, so both follow the same
-//conditions. The one thing a branch may not be is a curved-light medium (an
-//ior that varies with position).
+// a branch may be glass or subsurface: when the object is the far side of a
+// hit, the tracer reads the interior from this same function, so both follow
+// the same conditions. a branch may not bend light (an index that is an
+// expression): where light bends is decided for a whole region.
+
+class Choice extends Material{
+    constructor(cases, otherwise){ super(); Object.assign(this, {cases, otherwise}); }
+
+    get branches(){ return [...this.cases.map(c => c.material), this.otherwise]; }
+
+    //a change is made to every branch
+    changed(where, part, set){
+        return new Choice(this.cases.map(c => ({...c, material: c.material.changed(where, part, set)})),
+                          this.otherwise.changed(where, part, set));
+    }
+
+    get scatters(){ return this.branches.some(m => m.scatters); }
+    get emits(){    return false; }      //which branch a point has is not known ahead
+    get index(){    return null; }
+
+    write(){
+        return [...this.cases.map(c => `    if(${resolveGlsl(c.condition)}){\n${indent(c.material.write(), 4)}\n    }`),
+                this.otherwise.write()].join('\n');
+    }
+}
+
 export function choose(...args){
-    if(args.length < 2){
-        throw new Error('scenegen: choose() takes [condition, material] pairs and then a final material '
-            + '(the one used when no condition holds)');
-    }
-    const otherwise = args[args.length - 1];
-    const cases = args.slice(0, -1).map((c, i) => {
-        if(!Array.isArray(c) || c.length !== 2 || !isGlsl(c[0])){
-            throw new Error(`scenegen: choose(): argument ${i + 1} must be a [glsl\`condition\`, material] pair`);
-        }
-        return {cond: c[0], mat: c[1]};
+    const pairs = args.slice(0, -1), otherwise = args[args.length - 1];
+    if(args.length < 2) fail('choose(): takes [condition, material] pairs and then one last material, for when no condition holds');
+    pairs.forEach((c, i) => {
+        if(!Array.isArray(c) || c.length !== 2 || !isGlsl(c[0])) fail(`choose(): argument ${i + 1} must be a [glsl\`condition\`, material] pair`);
     });
-    for(const m of [...cases.map(c => c.mat), otherwise]){
-        if(!isMat(m) && !isChoice(m)){
-            throw new Error('scenegen: choose(): every branch must be a material bundle (or another choose())'
-                + (Array.isArray(m) ? ' — the last argument is the fallback material, not a pair' : ''));
-        }
+    if(Array.isArray(otherwise)) fail('choose(): the last argument is the material for when no condition holds, not a pair');
+    const cases = pairs.map(([condition, m]) => ({condition, material: materialOf('choose()', m)}));
+    const choice = new Choice(cases, materialOf('choose()', otherwise));
+    if(choice.branches.some(m => m.index)){
+        fail('choose(): a branch cannot have an index of refraction that varies from point to point. '
+           + 'Light bending is decided for a whole region: give the object that material on its own.');
     }
-    return {__choice: true, cases, otherwise};
-}
-
-export function isChoice(x){
-    return !!(x && x.__choice === true);
-}
-
-//every bundle a choice can come out as
-export function choiceLeaves(x){
-    if(!isChoice(x)) return [x];
-    return [...x.cases.flatMap(c => choiceLeaves(c.mat)), ...choiceLeaves(x.otherwise)];
+    return choice;
 }
 
 
-//---------------------------------------------------------------- merges
+//-------------------------------------------------
+// a body written in the scene
+//-------------------------------------------------
 
-export function withSurface(base, fields){
-    if(!isMat(base)) throw new Error('scenegen: withSurface(base, {...}) wraps a material bundle');
-    checkFields('withSurface', fields, SURF_FIELDS);
-    return {...base, surf: {...base.surf, ...set(fields)}};
+class Written extends Material{
+    constructor(body){ super(); this.body = bodyText(body); }
+
+    changed(where){ fail(`${where}: a material written as glsl\`...\` has no fields to change. Change its GLSL.`); }
+
+    get scatters(){ return true; }       //it cannot be read, so it is assumed it might
+    get emits(){    return false; }
+    get index(){    return null; }
+
+    write(){ return indent(this.body, 4); }
 }
 
-export function withMedium(base, fields){
-    if(!isMat(base)) throw new Error('scenegen: withMedium(base, {...}) wraps a material bundle');
-    checkFields('withMedium', fields, MEDIUM_FIELDS);
-    return {...base, interior: {...base.interior, ...set(fields)}};
-}
-
-//rename a bundle: presets stamp their own name into the emitted comment
-export function named(name, base){
-    if(!isMat(base)) throw new Error('scenegen: named(name, bundle) wraps a material bundle');
-    return {...base, name};
-}
-
-
-//---------------------------------------------------------------- helpers
-
-//validate a preset's exposed named arguments: typos loud, required present.
-//exported for preset authors (js/presets/materials.js).
-export function checkArgs(fn, spec, required, optional = []){
-    if(!spec || typeof spec !== 'object'){
-        throw new Error(`scenegen: ${fn}({...}) takes named arguments (${[...required, ...optional].join(', ')})`);
-    }
-    for(const key of Object.keys(spec)){
-        if(!required.includes(key) && !optional.includes(key)){
-            throw new Error(`scenegen: ${fn}(): unknown argument '${key}' `
-                + `(takes: ${[...required, ...optional].join(', ')})`);
-        }
-    }
-    for(const key of required){
-        if(spec[key] === undefined) throw new Error(`scenegen: ${fn}() needs '${key}'`);
-    }
-}
-
-//the extinction that shows `tint` after `depth` of travel — mirrors the GLSL
-//helper, emitted as a call so the arithmetic stays in the library
-export function absorbFor(tint, depth){
-    return {__expr: true, text: `absorbFor(${valueText(tint)}, ${valueText(depth)})`};
+//what was given where a material goes: a material, or a body to make one of
+export function materialOf(where, x){
+    if(x instanceof Material) return x;
+    if(isGlsl(x) || typeof x === 'string') return new Written(x);
+    fail(`${where}: expected a material — matte({...}), glass({...}), material({...}), choose(...) — or a glsl\`...\` body`
+       + (typeof x === 'function' ? '. This is a function: call it.' : `, not ${JSON.stringify(x)}`));
 }
 
 
-//dump for `npm run gen -- --materials`: the model's fields + where materials live
+//-------------------------------------------------
+// beside materials
+//-------------------------------------------------
+
+//the absorption that shows `tint` after `depth` of travel. the arithmetic is
+//the GLSL function's of the same name
+export const absorbFor = (tint, depth) => glsl`absorbFor(${tint}, ${depth})`;
+
+//fog: the Medium of the open air, for a scene's `ambient:`
+export function ambientMedium(given){
+    const set = fields('ambient', given, MEDIUM);
+    if(!Object.keys(set).length) fail(`ambient: needs at least one field of the Medium (it takes: ${Object.keys(MEDIUM).join(', ')})`);
+    return `Medium ambientMedium(){\n    Medium m = defaultMedium();\n${lines(assign('m', MEDIUM, set)).join('\n')}\n    return m;\n}`;
+}
+
+//for `npm run gen -- --materials`
 export function materialInfo(){
     return [
-        'material model — settable fields (primitives in js/scenegen/materials.js):',
-        '  Surface: ' + SURF_FIELDS.join(', '),
-        '  Medium:  ' + MEDIUM_FIELDS.join(', '),
+        'the material model (glsl/tracer/interact/material.glsl):',
+        '  Surface: ' + Object.keys(SURFACE).join(', '),
+        '  Medium:  ' + Object.keys(MEDIUM).join(', '),
         '',
-        '  material({surf, interior})  the escape hatch: a bundle from raw fields',
-        '  withSurface / withMedium / named / absorbFor',
-        '  kind: matKind (sets mfp -> subsurface; transmit+interior -> volume; else surface)',
+        '  material({surf: {...}, interior: {...}})      a material from those fields',
+        '  .withSurface({...})  .withInterior({...})     the same one, with some fields set anew',
+        '  .named(name)                                  its name, as a comment in the GLSL',
+        '  choose([condition, material], ..., material)  one of several',
+        '  absorbFor(tint, depth)                        an absorb that shows tint after depth',
         '',
-        'named materials are PRESETS over these — js/presets/materials.js:',
-        '  archetypes: matte, gloss, metal, plastic, glass, subsurface, light, glow',
-        '  looks:      terracotta, rubber, gold..chrome,',
-        '              liquid, honey, diamond,',
-        '              jade, porcelain, wax, milk, marble',
+        'the named materials are in js/presets/materials.js:',
+        '  matte, gloss, metal, plastic, glass, subsurface, light, glow',
+        '  terracotta, rubber, gold .. chrome, liquid, honey, diamond,',
+        '  jade, porcelain, wax, milk, marble',
     ].join('\n');
 }

@@ -12,7 +12,7 @@
 // Colours are raw absorb, verbatim from the original (amber = blue absorbed most).
 //=====================================================================
 
-import {scene, object, lib, glsl, field, withSurface} from '../../../js/scenegen/index.js';
+import {scene, object, lib, glsl, field} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, subsurface} from '../../../js/presets/index.js';
 
 
@@ -39,17 +39,15 @@ export default scene({
                 //amber beer whose head is a position-varying medium: blur ramps to
                 //isotropic and mfp thickens toward the surface (the foam field), and
                 //the top surface roughens into froth
-                liquid: withSurface(
-                    subsurface({
-                        absorb: glsl`2.5*vec3(0.03, 0.15, 0.9)`,
-                        ior:    1.2,
-                        mfp:    glsl`0.1*(1.0 + 3.0*exp(-pow(abs((q.y - ${level})/${thick}), 10.0)))`,
-                        blur:   glsl`${foam}(q)`,
-                        //the head's froth scatters right at its surface: a skin
-                        //as strong as the foam's own blur
-                        scatterAtSurface: glsl`${foam}(q)`,
-                    }),
-                    {roughness: glsl`0.6*${foam}(q)`}),
+                liquid: subsurface({
+                    absorb: glsl`2.5*vec3(0.03, 0.15, 0.9)`,
+                    ior:    1.2,
+                    mfp:    glsl`0.1*(1.0 + 3.0*exp(-pow(abs((q.y - ${level})/${thick}), 10.0)))`,
+                    blur:   glsl`${foam}(q)`,
+                    //the head's froth scatters right at its surface: a skin
+                    //as strong as the foam's own blur
+                    scatterAtSurface: glsl`${foam}(q)`,
+                }).withSurface({roughness: glsl`0.6*${foam}(q)`}),
             },
         }),
 
