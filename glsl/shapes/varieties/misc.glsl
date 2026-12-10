@@ -1,5 +1,5 @@
 //-------------------------------------------------
-// Other surfaces. All affine. (chmutov is in chebyshev.glsl.)
+// Other surfaces. All affine.
 //-------------------------------------------------
 
 float gyroid(float x, float y, float z){

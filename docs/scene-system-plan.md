@@ -1,7 +1,7 @@
 # The scene system rebuild: plan
 
 *Written 10 December 2026. Status: IN PROGRESS on branch `scene-rebuild`.
-Steps 1 to 5 of §10 are done; steps 6 to 10 are not started.
+Steps 1 to 6 of §10 are done; steps 7 to 10 are not started.
 The tested prototype is saved in `docs/scene-system-prototype/`. This file is
 meant to be enough on its own: someone who has not seen the conversation that
 produced it should be able to carry the work out from here.*
@@ -666,6 +666,25 @@ Bring `dual.js` in as part of `variety.js`. Delete `equations.js`,
 equation.
 *Check:* `check_dual.mjs` passes; the five variety scenes identical or
 rounding.
+**DONE, 10 December 2026.**
+- `js/scenegen/equations.js` is now the small translator (166 lines of code,
+  from 1,124), with the same five exports, so `varieties.js` did not change.
+  It stays a file of its own, not merged into a `variety.js` as §7.1 first
+  said: it imports nothing, so the check can run it in plain node.
+- Deleted: `glsl/shapes/varieties/chebyshev.glsl`, the old test's suite and
+  its 16 saved fixture files. `variety-pencil`'s Chmutov surface is the
+  equation `8*x^4 - 8*x^2 + ... + 4`.
+- The test is `render-tests/equations/check.mjs` (`node` it directly, or
+  `npm run gen -- --equations`, which CI already calls). It checks value and
+  gradient for all 42 formulas at 8,400 points (worst error 5e-9), and that
+  every formula in four coordinates is homogeneous. The homogeneity check
+  was kept after all: a deliberately non-projective formula fails it.
+- The five variety scenes: `variety-tangle` identical, the other four
+  rounding (0.08% to 0.34% of pixels); those four references were rebaked.
+  The ten scenes identical; energy 24 of 24.
+- The generator is now 1,197 lines of code (3,042 at the start).
+- `docs/equation-transpiler.md` has a note at its top saying it describes
+  the translator that was replaced.
 
 **7 · Shared materials.**
 Objects whose material text is the same, and does not read the point, share

@@ -10,9 +10,9 @@
 //   node scripts/gen.mjs --goldens            BYTE-compare every scene's chunk
 //                                             against render-tests/goldens/
 //   node scripts/gen.mjs --goldens --write    (re)bake the goldens
-//   node scripts/gen.mjs --equations          run the equation-transpiler
-//                                             verify gate over its suite
-//                                             (docs/equation-transpiler.md §5)
+//   node scripts/gen.mjs --equations          check every variety formula's
+//                                             translation against its original
+//                                             (render-tests/equations/check.mjs)
 //   node scripts/gen.mjs --checks             run the generator's edge cases
 //                                             (render-tests/scenegen/checks.mjs):
 //                                             inputs no scene uses, each either
@@ -111,103 +111,9 @@ try{
         console.log(materialInfo());
     }
     else if(wantEquations){
-        //the transpiler's self-check (docs/equation-transpiler.md §5): dual
-        //value vs float, dual gradient vs central differences, numeric
-        //homogeneity for 4-ary sources — plus the suite's pinned REFUSALS
-        //(`expect`), asserted to fail for their stated reason
-        const {verifyEquation, emitEquation, verifyFunctions, emitFunctions}
-            = await server.ssrLoadModule('/js/scenegen/equations.js');
-        const suite = (await server.ssrLoadModule('/render-tests/equations/suite.mjs')).default;
-        const emitDir = path.join(root, 'render-tests', 'equations', 'emitted');
-        mkdirSync(emitDir, {recursive: true});
-        let failed = 0;
-        for(const spec of suite){
-            //fns: entries are statement-body function sources (stage 5)
-            const arg    = {name: spec.name, src: spec.fns ?? spec.src, params: spec.params, formula: spec.formula};
-            const verify = spec.fns ? verifyFunctions : verifyEquation;
-            const emit   = spec.fns ? emitFunctions   : emitEquation;
-            if(spec.expect){
-                let outcome = null;
-                try{
-                    const r = verify(arg);
-                    if(!r.ok) outcome = {kind: r.failures[0].kind, message: r.failures[0].note ?? ''};
-                }
-                catch(e){ outcome = {kind: 'throw', message: e.message}; }
-                const want = spec.expect;
-                const hit = outcome && (want instanceof RegExp
-                    ? want.test(outcome.message)
-                    : outcome.kind === want);
-                if(hit){ console.log(`${spec.name}: OK (refused as expected: ${want})`); }
-                else{
-                    console.error(`${spec.name}: FAILED to refuse — expected ${want}, got ${JSON.stringify(outcome)}`);
-                    failed++;
-                }
-                continue;
-            }
-            const r = verify(arg);
-            if(!r.ok || (spec.degree !== undefined && spec.degree !== r.degree)){
-                console.error(`${spec.name}: FAILED`);
-                for(const f of r.failures) console.error('  ' + JSON.stringify(f));
-                if(r.ok) console.error(`  fitted degree ${r.degree}, suite pinned ${spec.degree}`);
-                failed++;
-                continue;
-            }
-
-            //the emission fixtures — the goldens discipline applied to the
-            //transpiler: exact emitted text, byte-compared. A 3-ary source
-            //has one (affine); a 4-ary has both views (stereo + patch)
-            const forms = r.arity === 3
-                ? [{view: null, file: `${spec.name}.glsl`}]
-                : [{view: 'stereo', file: `${spec.name}.stereo.glsl`},
-                   {view: 'affine', file: `${spec.name}.affine.glsl`}];
-            let fixture = '', bad = false;
-            for(const f of forms){
-                const glsl    = emit({...arg, view: f.view});
-                const fixPath = path.join(emitDir, f.file);
-                if(wantWrite){
-                    writeFileSync(fixPath, glsl, 'utf8');
-                    fixture = `, emitted: baked×${forms.length}`;
-                }
-                else if(!existsSync(fixPath)){
-                    console.error(`${spec.name}: NO EMISSION FIXTURE ${f.file} — bake with --equations --write`);
-                    bad = true;
-                }
-                else if(glsl !== readFileSync(fixPath, 'utf8')){
-                    console.error(`${spec.name}: emitted GLSL DIFFERS from ${f.file}`);
-                    reportDiff(glsl, readFileSync(fixPath, 'utf8'));
-                    bad = true;
-                }
-                else{ fixture = `, emitted: OK×${forms.length}`; }
-            }
-            if(bad){ failed++; continue; }
-            const kind = r.arity === 4 ? `projective, degree ${r.degree}, composites` : 'affine';
-            console.log(`${spec.name}: OK (${kind}, ${r.checked} pts${fixture})`);
-        }
-
-        //--- the catalogue's FLOAT formulas: verify each with its declared
-        //defaults (a parametrized formula without //@default is a loud
-        //error — the gate needs real moduli to sample with)
-        const {varieties} = await server.ssrLoadModule('/js/scenegen/varieties.js');
-        for(const f of Object.values(varieties)){
-            if(!f.float) continue;
-            const missing = f.trailing.filter(t => !(t.name in f.defaults));
-            if(missing.length){
-                console.error(`catalogue ${f.name}: needs //@default ${f.name}.<param> for: ${missing.map(t => t.name).join(', ')}`);
-                failed++;
-                continue;
-            }
-            const r = verifyFunctions({name: f.name, src: f.entry.src, formula: f.name, params: f.defaults});
-            if(r.ok){
-                const kind = r.arity === 4 ? `projective, degree ${r.degree}` : 'affine';
-                console.log(`catalogue ${f.name}: OK (${kind}, ${r.checked} pts)`);
-            }
-            else{
-                console.error(`catalogue ${f.name}: FAILED`);
-                for(const x of r.failures) console.error('  ' + JSON.stringify(x));
-                failed++;
-            }
-        }
-        if(failed) process.exitCode = 1;
+        //every formula, translated and run against its original
+        //(render-tests/equations/check.mjs, which also runs on its own)
+        await import('../render-tests/equations/check.mjs');
     }
     else if(wantChecks){
         const {emit} = await server.ssrLoadModule('/js/scenegen/index.js');

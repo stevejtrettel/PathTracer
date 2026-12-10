@@ -180,10 +180,10 @@ function makeCall(v, name, fx){
         : `varietyDistance(data_${name}(${S}*${at(pt)}), ${S})`;
 }
 
-//every transpiled function a scene emits, by key ('dual chebH', 'float
-//chebH' — GLSL overloads of one name are two keys). GLSL has ONE function
-//namespace, so a helper two sources both reach must be emitted once, and two
-//different bodies under one name are a loud error rather than a shader one.
+//every translated formula a scene emits, by key ('dual kummer'). GLSL has
+//ONE function namespace, so a formula two objects both use must be emitted
+//once, and two different bodies under one name are a loud error rather than
+//a shader one.
 function claimFunctions(seen, pieces, origin, inline){
     const fresh = [];
     for(const p of pieces){

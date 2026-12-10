@@ -1,5 +1,36 @@
 //--- library: glsl/shapes/variety.glsl ---
+//----------------------------------------------------------------------------
+// Algebraic varieties
+//
+// A variety is written as an equation, in plain float GLSL (the formulas are
+// in glsl/shapes/varieties/). The rest is derived:
+//
+//   1. the gradient    the generator writes code that computes the value and
+//                      the gradient together, for each equation a scene uses
+//   2. the distance    DE(value, |gradient|), a first-order estimate of the
+//                      distance to the zero set (math/dualNumbers.glsl)
+//   3. the extent      the zero set is unbounded, so it is clipped to a shape
+//   4. the thickness   a level set is infinitely thin. Left alone it is a
+//                      sheet; thickened, it has an inside.
+//
+// This file holds 2 and 4.
+//----------------------------------------------------------------------------
 
+
+// data.xyz is the gradient and data.w the value, both at the scaled point.
+// `scale` is the variety's zoom. By the chain rule it multiplies the gradient,
+// which keeps the distance in the object's own units.
+float varietyDistance(vec4 data, float scale){
+    return DE(data.w, length(data.xyz)*scale);
+}
+
+
+// Thicken a level set into a shell with an inside: solid where
+// -inner < dist < outer, so the thickness is inner + outer. Keep that well
+// above 2*AT_THRESH, or the two faces cannot be told apart.
+float varietyShell(float dist, float inner, float outer){
+    return abs(dist - 0.5*(outer - inner)) - 0.5*(inner + outer);
+}
 
 
 //--- library: glsl/shapes/environments/room.glsl ---
@@ -77,8 +108,8 @@ vec4 enneper(vec4 x, vec4 y, vec4 z){
     vec4 z2 = tmul(z, z);
     vec4 z3 = tmul(z2, z);
     vec4 term1 = 0.5*(y2 - x2) + 2.0/9.0*z3 + 2.0/3.0*z;
-    vec4 term2 = 0.25*(y2 - x2) - 0.25*tmul(z, x2 + y2 + 8.0/9.0*z2) + 2.0/9.0*z;
-    return tmul(-term1, term1, term1) + 6.0*tmul(z, term2, term2);
+    vec4 term2 = 0.25*(y2 - x2) - tmul(0.25*z, x2 + y2 + 8.0/9.0*z2) + 2.0/9.0*z;
+    return tmul(tmul(-term1, term1), term1) + tmul(tmul(6.0*z, term2), term2);
 }
 
 

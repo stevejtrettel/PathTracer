@@ -1,5 +1,36 @@
 //--- library: glsl/shapes/variety.glsl ---
+//----------------------------------------------------------------------------
+// Algebraic varieties
+//
+// A variety is written as an equation, in plain float GLSL (the formulas are
+// in glsl/shapes/varieties/). The rest is derived:
+//
+//   1. the gradient    the generator writes code that computes the value and
+//                      the gradient together, for each equation a scene uses
+//   2. the distance    DE(value, |gradient|), a first-order estimate of the
+//                      distance to the zero set (math/dualNumbers.glsl)
+//   3. the extent      the zero set is unbounded, so it is clipped to a shape
+//   4. the thickness   a level set is infinitely thin. Left alone it is a
+//                      sheet; thickened, it has an inside.
+//
+// This file holds 2 and 4.
+//----------------------------------------------------------------------------
 
+
+// data.xyz is the gradient and data.w the value, both at the scaled point.
+// `scale` is the variety's zoom. By the chain rule it multiplies the gradient,
+// which keeps the distance in the object's own units.
+float varietyDistance(vec4 data, float scale){
+    return DE(data.w, length(data.xyz)*scale);
+}
+
+
+// Thicken a level set into a shell with an inside: solid where
+// -inner < dist < outer, so the thickness is inner + outer. Keep that well
+// above 2*AT_THRESH, or the two faces cannot be told apart.
+float varietyShell(float dist, float inner, float outer){
+    return abs(dist - 0.5*(outer - inner)) - 0.5*(inner + outer);
+}
 
 
 //--- library: glsl/shapes/environments/room.glsl ---
@@ -79,13 +110,7 @@ vec4 data_hesse(vec3 p){
     vec4 x = vec4(p.x, 1.0, 0.0, 0.0);
     vec4 y = vec4(p.y, 0.0, 1.0, 0.0);
     vec4 z = vec4(p.z, 0.0, 0.0, 1.0);
-    vec4 x2 = tsqr(x);
-    vec4 x3 = tmul(x2, x);
-    vec4 y2 = tsqr(y);
-    vec4 y3 = tmul(y2, y);
-    vec4 z2 = tsqr(z);
-    vec4 z3 = tmul(z2, z);
-    vec4 v = x3 + y3 + z3 - 3.0*a*tmul(x, y, z);
+    vec4 v = tmul(x, tsqr(x)) + tmul(y, tsqr(y)) + tmul(z, tsqr(z)) - tmul(tmul(3.0*a*x, y), z);
     return v.yzwx;
 }
 
@@ -113,23 +138,11 @@ Material material_hesse(vec3 p, inout Vector n){
 
 const vec3 CHMUTOV_P = vec3(2.2, 1.9, -1.0);
 
-vec4 cheb(vec4 x, int n){
-    for(int i = 0; i < n; i++){
-        x = 2.0*tmul(x, x) - vec4(1.0, 0.0, 0.0, 0.0);
-    }
-    return x;
-}
-
-vec4 chmutov(vec4 x, vec4 y, vec4 z){
-    int n = 2;
-    return cheb(x, n) + cheb(y, n) + cheb(z, n) + vec4(1.0, 0.0, 0.0, 0.0);
-}
-
 vec4 data_chmutov(vec3 p){
     vec4 x = vec4(p.x, 1.0, 0.0, 0.0);
     vec4 y = vec4(p.y, 0.0, 1.0, 0.0);
     vec4 z = vec4(p.z, 0.0, 0.0, 1.0);
-    vec4 v = chmutov(x, y, z);
+    vec4 v = 8.0*tsqr(tsqr(x)) - 8.0*tsqr(x) + 8.0*tsqr(tsqr(y)) - 8.0*tsqr(y) + 8.0*tsqr(tsqr(z)) - 8.0*tsqr(z) + vec4(4.0, 0.0, 0.0, 0.0);
     return v.yzwx;
 }
 
