@@ -143,7 +143,7 @@ export function variety(source, options){
     const one = scale === 1, S = lit('float', scale);
     return new Shape({
         endless: true,
-        uses: [libraryFile('variety')],
+        uses: [libraryFile('dualNumbers'), libraryFile('variety')],
         dist: (b, p) => one ? `varietyDistance(${data(b.owner)}(${p}), 1.0)`
                             : `varietyDistance(${data(b.owner)}(${S}*${p}), ${S})`,
     });

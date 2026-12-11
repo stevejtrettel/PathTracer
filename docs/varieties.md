@@ -21,7 +21,7 @@ Only the equation is written. Four things are worked out from it:
    `DE(value, |gradient|*scale)`: the value divided by how fast it changes,
    which is the distance to the zero set to first order, made cautious so it
    never overestimates (`glsl/shapes/variety.glsl`,
-   `glsl/tracer/math/dualNumbers.glsl`). The constants inside `DE` are tuned
+   `glsl/shapes/dualNumbers.glsl`). The constants inside `DE` are tuned
    for marching and are not knobs.
 3. **Where it ends.** The zero set goes on forever, so it is clipped to a
    shape, or its object given a `bound:`. An unbounded variety is refused.
@@ -127,7 +127,7 @@ body. That is why four coordinates give both views.
 `js/scenegen/equations.js` writes the same function over dual numbers. A dual
 number is a `vec4`: the value, then its three partial derivatives. Every
 quantity that depends on the point becomes one, and the arithmetic on them is
-in `glsl/tracer/math/dualNumbers.glsl` (`tmul`, `tsqr`, `tdiv`, `tinv`,
+in `glsl/shapes/dualNumbers.glsl` (`tmul`, `tsqr`, `tdiv`, `tinv`,
 `tsqrt`, `tsin`, `tcos`, `ttan`, `texp`):
 
 ```glsl
