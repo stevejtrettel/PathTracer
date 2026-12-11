@@ -28,10 +28,12 @@ export default scene({
             //the legacy's glass: a green-cyan absorbing dielectric
             material: glass({absorb: [1.0, 0.415, 0.685], ior: 1.2, transmit: 0.8}),
         }),
-
-        sphereLight({name: 'key', at: [-8.0, 9.0, 5.0], radius: 2.0, power: 260}),
-
-        room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
-              knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    lights: [
+        sphereLight({name: 'key', at: [-8.0, 9.0, 5.0], radius: 2.0, power: 260}),
+    ],
+
+    environment: room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
+          knobs: {roomLight: {value: 0.5}}}),
 });

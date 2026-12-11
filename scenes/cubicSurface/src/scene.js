@@ -56,14 +56,16 @@ export default scene({
                 ring:        metal({specular: [0.1, 0.1, 0.1],    gloss: 0.6, roughness: 0.2}),
             },
         }),
+    ],
 
+    lights: [
         sphereLight({name: 'key', at: [-12.0, 8.0, 2.0], radius: 1.5,
                      color: [1.0, 1.0, 1.0], power: 60}),
-
-        //the legacy room, verbatim except the back wall: the camera sits at
-        //z = 11 and the old box stopped at z = 10, which would put the eye in
-        //the room's SOLID (the room is the box's complement)
-        room({center: [-5.75, 5.75, -3.0], half: [14.25, 8.25, 17.0],
-              knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    //the legacy room, verbatim except the back wall: the camera sits at
+    //z = 11 and the old box stopped at z = 10, which would put the eye in
+    //the room's SOLID (the room is the box's complement)
+    environment: room({center: [-5.75, 5.75, -3.0], half: [14.25, 8.25, 17.0],
+          knobs: {roomLight: {value: 0.5}}}),
 });

@@ -34,15 +34,19 @@ export default scene({
     objects: [
         ...row,
         ...ladder,
+    ],
 
+    lights: [
+        sphereLight({name: 'key', at: [-6.0, 10.0, 4.0], radius: 1.5, power: 160}),
+    ],
+
+    environment: [
         //the checker floor: a thin slab on the room's floor, one-unit squares
         object('floor', {
             at:       [0.0, -0.049, -6.0],
             shape:    lib.box({halfSize: [16.0, 0.05, 22.0]}),
             material: matte({diffuse: glsl`mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1)`}),
         }),
-
-        sphereLight({name: 'key', at: [-6.0, 10.0, 4.0], radius: 1.5, power: 160}),
         room({center: [0.0, 8.0, -6.0], half: [16.0, 8.0, 22.0], knobs: {roomLight: {value: 0.4}}}),
     ],
 });

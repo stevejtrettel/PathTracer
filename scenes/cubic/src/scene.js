@@ -84,12 +84,14 @@ export default scene({
                 conics:   blueMetal,
             },
         }),
+    ],
 
+    lights: [
         sphereLight({name: 'key', at: [-12.0, 8.0, 2.0], radius: 1.5,
                      color: [1.0, 1.0, 1.0], power: 60}),
-
-        //the legacy room, verbatim: x +/-20, y -2.5..14, z -20..10
-        room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
-              knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    //the legacy room, verbatim: x +/-20, y -2.5..14, z -20..10
+    environment: room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
+          knobs: {roomLight: {value: 0.5}}}),
 });

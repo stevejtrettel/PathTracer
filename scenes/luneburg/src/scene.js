@@ -40,22 +40,24 @@ export default scene({
                 absorb: glsl`vec3(0.0)`,
             }),
         }),
+    ],
 
+    lights: [
         //back-lit: a bright sphere behind the lens makes its bending legible; the
         //pale floor catches the focused caustic
         sphereLight({name: 'backlight', at: [6.0, 4.0, -14.0], radius: 6.0,
                      color: [1.0, 1.0, 1.0], power: lightPower}),
-
-        //a big dark room, pale floor, no ceiling light — isolates the lens
-        room({
-            center: [0.0, 13.0, -6.0], half: [30.0, 15.0, 24.0],
-            knobs: {
-                roomLight:  {value: 0.0},
-                floorColor: {value: [0.55, 0.55, 0.55]},
-                wallColor:  {value: [0.015, 0.015, 0.015]},
-                warmColor:  {value: [0.015, 0.015, 0.015]},
-                coolColor:  {value: [0.015, 0.015, 0.015]},
-            },
-        }),
     ],
+
+    //a big dark room, pale floor, no ceiling light — isolates the lens
+    environment: room({
+        center: [0.0, 13.0, -6.0], half: [30.0, 15.0, 24.0],
+        knobs: {
+            roomLight:  {value: 0.0},
+            floorColor: {value: [0.55, 0.55, 0.55]},
+            wallColor:  {value: [0.015, 0.015, 0.015]},
+            warmColor:  {value: [0.015, 0.015, 0.015]},
+            coolColor:  {value: [0.015, 0.015, 0.015]},
+        },
+    }),
 });

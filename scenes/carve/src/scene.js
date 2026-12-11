@@ -73,17 +73,19 @@ export default scene({
                 roughness: glsl`mix(0.45, 0.2, fbm(8.0*q))`,
             }),
         }),
+    ],
 
+    lights: [
         sphereLight({
             name: 'lamp',
             at: [-4.0, 8.5, 5.0], radius: 1.4,
             color: [1.0, 0.95, 0.88],
             power: knob('lampPower', {label: 'Lamp Power', min: 0, max: 90, step: 0.5, value: 30}),
         }),
-
-        room({
-            center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
-            knobs: {roomLight: {max: 3, value: 1.0}},
-        }),
     ],
+
+    environment: room({
+        center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
+        knobs: {roomLight: {max: 3, value: 1.0}},
+    }),
 });

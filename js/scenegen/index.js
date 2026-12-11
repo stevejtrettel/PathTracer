@@ -4,11 +4,9 @@
 // a scene is written as src/scene.js:
 //
 //     import {scene, object, lib, knob, glsl} from '../../../js/scenegen/index.js';
-//     export default scene({objects: [...]});
+//     export default scene({objects: [...], lights: [...], environment: ...});
 //
-// and its main.js hands that to the tracer:
-//
-//     createScene(emit(description, settings));
+// `emit(description, settings)` turns that into the GLSL + settings the tracer runs.
 //
 // the files, each with one job:
 //

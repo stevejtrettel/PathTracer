@@ -44,17 +44,19 @@ export default scene({
                 .clip(lib.sphere({radius: 1.8}), {blend: 0.06}),
             material: gloss({diffuse: [0.3, 0.42, 0.58], gloss: 0.06, roughness: 0.3}),
         }),
+    ],
 
+    lights: [
         sphereLight({
             name: 'lamp',
             at: [-4.0, 8.5, 5.0], radius: 1.4,
             color: [1.0, 0.95, 0.88],
             power: knob('lampPower', {label: 'Lamp Power', min: 0, max: 90, step: 0.5, value: 30}),
         }),
-
-        room({
-            center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
-            knobs: {roomLight: {max: 3, value: 1.0}},
-        }),
     ],
+
+    environment: room({
+        center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
+        knobs: {roomLight: {max: 3, value: 1.0}},
+    }),
 });

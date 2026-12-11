@@ -50,9 +50,11 @@ export default scene({
             bound: glsl`boxDistance(q, ${{latticeHalf}})`,
             material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.2}),
         }),
-
-        sphereLight({at: [-7.0, 4.0, 2.0], radius: 1.5, color: [0.9, 0.9, 0.9], power: 100}),
-
-        room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
     ],
+
+    lights: [
+        sphereLight({at: [-7.0, 4.0, 2.0], radius: 1.5, color: [0.9, 0.9, 0.9], power: 100}),
+    ],
+
+    environment: room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
 });

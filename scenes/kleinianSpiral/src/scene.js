@@ -72,10 +72,12 @@ export default scene({
             }).clip(lib.box({halfSize: [0.8, 0.7, 0.8]}), {at: [0.6, 0.8, -0.7]}),
             material: gloss({diffuse: [0.62, 0.58, 0.52], gloss: 0.15, roughness: 0.25}),
         }),
-
-        sphereLight({name: 'key', at: [-8.0, 9.0, 6.0], radius: 2.0, power: 400}),
-
-        room({center: [0.0, 6.0, -4.0], half: [16.0, 8.0, 18.0],
-              knobs: {roomLight: {value: 0.6}}}),
     ],
+
+    lights: [
+        sphereLight({name: 'key', at: [-8.0, 9.0, 6.0], radius: 2.0, power: 400}),
+    ],
+
+    environment: room({center: [0.0, 6.0, -4.0], half: [16.0, 8.0, 18.0],
+          knobs: {roomLight: {value: 0.6}}}),
 });

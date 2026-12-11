@@ -70,7 +70,9 @@ export default scene({
             //this names them. One finish everywhere; only the colour varies
             material: gloss({diffuse: glsl`honeycombColor(regionData, floorData)`, gloss: 0.2, roughness: 0.15}),
         }),
+    ],
 
+    lights: [
         //warm key light, where the Shadertoy preset put its spot
         sphereLight({at: [0.04, -2.24, 0.92], radius: 0.45, color: [0.95, 0.88, 0.77], power: 22}),
     ],

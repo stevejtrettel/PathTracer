@@ -66,9 +66,11 @@ export default scene({
             glassAbsorb:  glsl`0.5*vec3(0.3, 0.05, 0.08)`,
             liquidAbsorb: glsl`5.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0)`,
         }),
-
-        sphereLight({at: [-7.0, 3.0, 2.0], radius: 0.75, color: [1.0, 1.0, 1.0], power: 200}),
-
-        room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0], knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    lights: [
+        sphereLight({at: [-7.0, 3.0, 2.0], radius: 0.75, color: [1.0, 1.0, 1.0], power: 200}),
+    ],
+
+    environment: room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0], knobs: {roomLight: {value: 0.5}}}),
 });

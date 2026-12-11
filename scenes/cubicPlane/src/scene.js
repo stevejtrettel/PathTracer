@@ -50,13 +50,15 @@ export default scene({
                 conics:   metal({specular: [0.2, 0.45, 0.9], gloss: 0.8, roughness: 0.1}),
             },
         }),
+    ],
 
+    lights: [
         sphereLight({name: 'key', at: [-12.0, 8.0, 2.0], radius: 1.5,
                      color: [1.0, 1.0, 1.0], power: 60}),
-
-        //the legacy room; the eye is at (0, 5, 2) looking down at the plate, so
-        //the box comfortably contains it
-        room({center: [-5.75, 5.75, -3.0], half: [14.25, 8.25, 17.0],
-              knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    //the legacy room; the eye is at (0, 5, 2) looking down at the plate, so
+    //the box comfortably contains it
+    environment: room({center: [-5.75, 5.75, -3.0], half: [14.25, 8.25, 17.0],
+          knobs: {roomLight: {value: 0.5}}}),
 });

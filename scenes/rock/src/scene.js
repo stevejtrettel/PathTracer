@@ -49,17 +49,19 @@ export default scene({
                 roughness: glsl`mix(0.70, 0.32, ${rockTone}(q))`,
             }),
         }),
+    ],
 
+    lights: [
         sphereLight({
             name: 'lamp',
             at: [-3.5, 8.5, 4.5], radius: 1.0,
             color: [1.0, 0.95, 0.88],
             power: knob('lampPower', {label: 'Lamp Power', min: 0, max: 90, step: 0.5, value: 25}),
         }),
-
-        room({
-            center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
-            knobs: {roomLight: {max: 3, value: 1.1}},
-        }),
     ],
+
+    environment: room({
+        center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
+        knobs: {roomLight: {max: 3, value: 1.1}},
+    }),
 });
