@@ -1,16 +1,9 @@
 //=====================================================================
 // BEER — a pint with a foamy head.
 //
-// The field-driven-material scene. The drink is one subsurface region whose
-// MEDIUM VARIES WITH POSITION: near the waterline the scattering goes isotropic
-// and the mean free path thickens into an opaque head, fading to clear amber
-// below. This is the same idea as the curved-media IOR — a bundle field that is a
-// glsl`` expression of the local point, not a constant — so the foam is just a
-// `foam(q)` field the drink's mfp/blur (and its surface roughness, for the froth)
-// read. No jittered normals, no special material: roughness IS the frothy surface.
-//
-// Colours are raw absorb, verbatim from the original (amber = blue absorbed most).
-//=====================================================================
+// The head has more scattering particles than the amber liquid below.
+// One field controls their spacing, how much they turn the light and
+// how rough the surface looks.
 
 import {scene, object, lib, glsl, field} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, subsurface} from '../../../js/presets/index.js';
@@ -22,7 +15,8 @@ const thick = 0.4;       //foam falloff width around the waterline
 //the head: 1 at the surface, fading to 0 below. Drives the medium AND the froth.
 const foam = field(glsl`
     float foam(vec3 q){
-        return exp(-pow(abs((q.y - ${level})/${thick}), 5.0));
+        float h = abs((q.y - ${level})/${thick});
+        return exp(-2.0*pow(h, 5.0));
     }
 `);
 
@@ -36,18 +30,12 @@ export default scene({
             materials: {
                 glass: glass({absorb: glsl`0.2*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
 
-                //amber beer whose head is a position-varying medium: blur ramps to
-                //isotropic and mfp thickens toward the surface (the foam field), and
-                //the top surface roughens into froth
                 liquid: subsurface({
                     absorb: glsl`2.5*vec3(0.03, 0.15, 0.9)`,
-                    ior:    1.2,
-                    mfp:    glsl`0.1*(1.0 + 3.0*exp(-pow(abs((q.y - ${level})/${thick}), 10.0)))`,
-                    blur:   glsl`${foam}(q)`,
-                    //the head's froth scatters right at its surface: a skin
-                    //as strong as the foam's own blur
-                    scatterAtSurface: glsl`${foam}(q)`,
-                }).withSurface({roughness: glsl`0.6*${foam}(q)`}),
+                    ior: 1.2,
+                    meanFreePath: glsl`mix(0.1, 0.02, ${foam}(q))`,
+                    scatter: glsl`${foam}(q)`,
+                }).withSurface({roughness: glsl`0.36*${foam}(q)`}),
             },
         }),
     ],

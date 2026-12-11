@@ -26,7 +26,7 @@ const citySeed     = knob('citySeed',     {label: 'Seed',           min: 0.0, ma
 
 //--- the look ----------------------------------------------------------
 const paletteShift = knob('paletteShift', {label: 'Palette Shift', min: 0.0, max: 1.0, step: 0.001, value: 0.12});
-const barRough     = knob('barRough',     {label: 'Bar Roughness', min: 0.0, max: 1.0, step: 0.01,  value: 0.28});
+const barRough     = knob('barRough',     {label: 'Bar Roughness', min: 0.0, max: 1.0, step: 0.01,  value: 0.0784});
 const lampPower    = knob('lampPower',    {label: 'Lamp Power',    min: 0.0, max: 8.0, step: 0.05,  value: 1.0});
 const lampChance   = knob('lampChance',   {label: 'Lamps',         min: 0.0, max: 0.4, step: 0.005, value: 0.03});
 const metalChance  = knob('metalChance',  {label: 'Metal Bars',    min: 0.0, max: 0.6, step: 0.005, value: 0.18});
@@ -97,7 +97,7 @@ export default scene({
     environment: object('ground', {
         at:       [0.0, 0.0, 0.0],
         shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
-        material: gloss({diffuse: groundTint, gloss: 0.04, roughness: 0.35}),
+        material: gloss({diffuse: groundTint, gloss: 0.04, roughness: 0.1225}),
     }),
 
     sky: {type: 'gradient', top: [0.42, 0.52, 0.72], bottom: [0.10, 0.09, 0.11]},

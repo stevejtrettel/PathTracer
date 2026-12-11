@@ -20,300 +20,196 @@ function el(tag, cls, text){
 }
 
 
-// is the user typing in a field? (then X, H and the camera keys are just letters)
-function isTypingTarget(a){
-    let tag = a && a.tagName;
-    return tag === 'TEXTAREA' || tag === 'SELECT' ||
-           (tag === 'INPUT' && (a.type === 'number' || a.type === 'text'));
-}
-
-
-// the largest {x,y} box of the given width/height that fits the window
-// (null = the whole window)
-function fitAspect(aspect){
-    let w = window.innerWidth, h = window.innerHeight;
-    if(aspect){
-        if(w / h > aspect) w = Math.round(h * aspect);
-        else               h = Math.round(w / aspect);
+//Every value control returns a row. row.set(value) updates the display.
+//Only a user edit calls onChange, so two controls can follow each other.
+function knobRow({label, value}, onChange){
+    const row = el('div', 'knob');
+    row.label = el('span', 'knob-label', label);
+    row.change = v => {
+        row.set(v);
+        onChange(v);
+    };
+    if(value !== undefined){
+        row.label.title = 'Double-click to reset';
+        row.label.addEventListener('dblclick', () => row.change(Array.isArray(value) ? [...value] : value));
     }
-    return {x: w, y: h};
+    row.append(row.label);
+    return row;
 }
 
+//The same number input sits beside a slider and on its own in Export.
+//Typing can be more precise than the slider step. Commit on blur or Enter.
+function numberInput({label, min, max, type}, onChange){
+    const input = el('input', 'knob-num');
+    input.type = 'number';
+    input.step = type === 'int' ? 1 : 'any';
+    input.min = min;
+    if(max !== undefined) input.max = max;
+    input.setAttribute('aria-label', label);
 
-// a slider's value as text: whole numbers plain, others to 3 decimals
-function fmt(v){
-    if(Number.isInteger(v)) return String(v);
-    return String(Math.round(v * 1000) / 1000);
-}
-
-
-// double-click a knob's name: back to the value it started with
-function resetOnDoubleClick(label, reset){
-    label.title = 'double-click to reset';
-    label.addEventListener('dblclick', reset);
-}
-
-
-// click a slider's name to select it, then = and - move it one step
-let selectedSlider = null;
-let nudgeInstalled = false;
-function installNudge(){
-    if(nudgeInstalled) return;
-    nudgeInstalled = true;
-    window.addEventListener('keydown', (e) => {
-        if(!selectedSlider) return;
-        let dir = (e.key === '=' || e.key === '+') ? 1
-                : (e.key === '-' || e.key === '_') ? -1 : 0;
-        if(!dir) return;
-        e.preventDefault();
-        let s = selectedSlider;
-        let step = parseFloat(s.step) || 1;
-        let v = parseFloat(s.value) + dir * step;
-        v = Math.min(parseFloat(s.max), Math.max(parseFloat(s.min), v));
-        s.value = v;
-        s.dispatchEvent(new Event('input'));
+    let current;
+    input.set = value => {
+        current = value;
+        input.value = value;
+    };
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('keydown', e => {
+        if(e.key === 'Escape') input.value = current;
+        if(e.key === 'Escape' || e.key === 'Enter') input.blur();
     });
+    input.addEventListener('blur', () => {
+        let value = input.valueAsNumber;
+        if(!Number.isFinite(value)) value = current;
+        if(type === 'int') value = Math.round(value);
+        value = Math.max(min, Math.min(max ?? Infinity, value));
+        input.value = value;
+        if(value !== current) onChange(value);
+    });
+    return input;
 }
 
-
-// float/int knob:  [ label · track+dot · value ]
 function slider(knob, onChange){
-    let row = el('div', 'knob');
-    let label = el('label', 'knob-label', knob.label ?? knob.name);
-    row.append(label);
+    const {label, min, max, step, value} = knob;
+    const row = knobRow({label, value}, onChange);
+    const range = el('input', 'knob-range');
+    range.type = 'range';
+    range.min = min;
+    range.max = max;
+    range.step = step;
+    range.setAttribute('aria-label', label);
+    const number = numberInput(knob, row.change);
+    number.classList.add('knob-value');
 
-    let input = el('input', 'knob-range');
-    input.type  = 'range';
-    input.min   = knob.min  ?? 0;
-    input.max   = knob.max  ?? 1;
-    input.step  = knob.step ?? 0.001;
-    input.value = knob.value;
+    row.set = v => {
+        range.value = v;
+        number.set(v);
+        const fraction = (range.valueAsNumber - min) / (max - min);
+        range.style.setProperty('--fill', (100 * fraction) + '%');
+    };
+    range.addEventListener('input', () => row.change(range.valueAsNumber));
+    row.label.addEventListener('click', () => range.focus());
 
-    let readout = el('span', 'knob-value', fmt(knob.value));
+    //Leave the arrow keys to the camera. Use + and - for a focused slider.
+    range.addEventListener('keydown', e => {
+        if(e.ctrlKey || e.metaKey) return;
+        if(e.key.startsWith('Arrow')) e.preventDefault();
+        if(e.key === '=' || e.key === '+') range.stepUp();
+        else if(e.key === '-' || e.key === '_') range.stepDown();
+        else return;
+        e.preventDefault();
+        row.change(range.valueAsNumber);
+    });
 
+    row.append(range, number);
+    row.set(value);
+    return row;
+}
+
+function toggle({label, value}, onChange){
+    const row = knobRow({label, value}, onChange);
+    const input = el('input', 'knob-check');
+    input.type = 'checkbox';
+    input.setAttribute('aria-label', label);
+    row.set = v => { input.checked = v; };
+    input.addEventListener('change', () => row.change(input.checked));
+    row.append(input);
+    row.set(value);
+    return row;
+}
+
+//The native picker takes hex. The shader takes three numbers in [0,1].
+function colorPicker({label, value}, onChange){
+    const row = knobRow({label, value}, onChange);
+    const input = el('input', 'knob-color');
+    input.type = 'color';
+    input.setAttribute('aria-label', label);
+    const code = el('span', 'knob-hex');
+    row.set = rgb => {
+        const hex = rgb.map(n => Math.round(Math.max(0, Math.min(1, n)) * 255).toString(16).padStart(2, '0'));
+        input.value = '#' + hex.join('');
+        code.textContent = input.value;
+    };
     input.addEventListener('input', () => {
-        let v = knob.type === 'int' ? parseInt(input.value) : parseFloat(input.value);
-        readout.textContent = fmt(v);
-        onChange(v);
+        const hex = input.value;
+        row.change([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
     });
-
-    //set a value by reset or by typing: kept exactly, within the range
-    let min = parseFloat(input.min), max = parseFloat(input.max);
-    let setValue = (v) => {
-        v = Math.min(max, Math.max(min, knob.type === 'int' ? Math.round(v) : v));
-        input.value = v;
-        readout.textContent = fmt(v);
-        onChange(v);
-    };
-
-    //clicking the name selects the slider for = and -
-    installNudge();
-    //a selected slider would also move on the arrow keys, which fly the
-    //camera: stop the slider from answering them (the camera still does)
-    input.addEventListener('keydown', (e) => {
-        if(/^(Arrow|Page|Home$|End$)/.test(e.key)) e.preventDefault();
-    });
-    input.addEventListener('focus', () => { selectedSlider = input; row.classList.add('knob-selected'); });
-    input.addEventListener('blur',  () => { if(selectedSlider === input) selectedSlider = null; row.classList.remove('knob-selected'); });
-    label.style.cursor = 'pointer';
-    label.addEventListener('mousedown', (e) => { e.preventDefault(); input.focus(); });
-    resetOnDoubleClick(label, () => setValue(knob.value));
-
-    //click the VALUE to type one: Enter or clicking away commits, Esc cancels
-    readout.title = 'click to type a value';
-    readout.style.cursor = 'text';
-    readout.addEventListener('click', () => {
-        let field = el('input', 'knob-edit');
-        field.type  = 'number';
-        field.step  = 'any';
-        field.value = readout.textContent;
-        readout.replaceWith(field);
-        field.focus();
-        field.select();
-        let open = true;
-        let close = (commit) => {
-            if(!open) return;
-            open = false;
-            field.replaceWith(readout);
-            let v = parseFloat(field.value);
-            if(commit && Number.isFinite(v)) setValue(v);
-        };
-        field.addEventListener('keydown', (e) => {
-            if(e.key === 'Enter')  close(true);
-            if(e.key === 'Escape') close(false);
-        });
-        field.addEventListener('blur', () => close(true));
-    });
-
-    row.append(input, readout);
-    //update slider position & readout without firing onChange (for synced controls / click-to-focus)
-    row.sync = (v) => { input.value = v; readout.textContent = fmt(v); };
+    row.append(code, input);
+    row.set(value);
     return row;
 }
 
-
-// bool knob:  [ label · checkbox ]
-function toggle(knob, onChange){
-    let row = el('div', 'knob');
-    let label = el('label', 'knob-label', knob.label ?? knob.name);
-    row.append(label);
-
-    let input = el('input', 'knob-check');
-    input.type    = 'checkbox';
-    input.checked = !!knob.value;
-    input.addEventListener('change', () => onChange(input.checked));
-    resetOnDoubleClick(label, () => { input.checked = !!knob.value; onChange(input.checked); });
-
-    row.append(input);
-    return row;
-}
-
-
-// color knob (vec3 in 0..1):  [ label · native color swatch ]
-function rgbToHex([r, g, b]){
-    let h = (n) => Math.round(Math.max(0, Math.min(1, n)) * 255).toString(16).padStart(2, '0');
-    return `#${h(r)}${h(g)}${h(b)}`;
-}
-function hexToRgb(hex){
-    return [parseInt(hex.slice(1, 3), 16) / 255,
-            parseInt(hex.slice(3, 5), 16) / 255,
-            parseInt(hex.slice(5, 7), 16) / 255];
-}
-function colorPicker(knob, onChange){
-    let row = el('div', 'knob');
-    let label = el('label', 'knob-label', knob.label ?? knob.name);
-    row.append(label);
-
-    let input = el('input', 'knob-color');
-    input.type  = 'color';
-    input.value = rgbToHex(knob.value);
-    input.addEventListener('input', () => onChange(hexToRgb(input.value)));
-    resetOnDoubleClick(label, () => { input.value = rgbToHex(knob.value); onChange([...knob.value]); });
-
-    row.append(input);
-    return row;
-}
-
-
-// vec2 knob:  [ label · draggable 2D pad · value ]. Both axes share the knob's
-// min/max; the pad's y runs bottom(min)->top(max).
-function xyPad(knob, onChange){
-    let row = el('div', 'knob knob-xy');
-    let label = el('label', 'knob-label', knob.label ?? knob.name);
-    row.append(label);
-
-    let pad = el('div', 'knob-pad');
-    let dot = el('div', 'knob-pad-dot');
+//Both axes share one range. The bottom left corner is (min, min).
+function xyPad({label, min, max, value}, onChange){
+    const row = knobRow({label, value}, onChange);
+    row.classList.add('knob-xy');
+    const pad = el('div', 'knob-pad');
+    const dot = el('div', 'knob-pad-dot');
+    const readout = el('span', 'knob-value');
+    const span = max - min || 1;
     pad.append(dot);
-    let readout = el('span', 'knob-value');
 
-    let min = knob.min ?? 0, max = knob.max ?? 1, span = (max - min) || 1;
-    let val = [knob.value[0], knob.value[1]];
-
-    let place = () => {
-        dot.style.left = `${((val[0] - min) / span) * 100}%`;
-        dot.style.top  = `${(1 - (val[1] - min) / span) * 100}%`;
-        readout.textContent = `${fmt(val[0])}, ${fmt(val[1])}`;
+    row.set = ([x, y]) => {
+        dot.style.left = (100 * (x - min) / span) + '%';
+        dot.style.top = (100 * (max - y) / span) + '%';
+        readout.textContent = [x, y].map(n => Number(n.toFixed(3))).join(', ');
     };
-    let setFromEvent = (e) => {
-        let r = pad.getBoundingClientRect();
-        let fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-        let fy = Math.min(1, Math.max(0, (e.clientY - r.top)  / r.height));
-        val = [min + fx * span, min + (1 - fy) * span];
-        place();
-        onChange([val[0], val[1]]);
-    };
+    function drag(e){
+        const rect = pad.getBoundingClientRect();
+        const axis = t => min + span * Math.max(0, Math.min(1, t));
+        row.change([axis((e.clientX - rect.left) / rect.width), axis((rect.bottom - e.clientY) / rect.height)]);
+    }
+    pad.addEventListener('pointerdown', e => {
+        pad.setPointerCapture(e.pointerId);
+        drag(e);
+    });
+    pad.addEventListener('pointermove', e => {
+        if(pad.hasPointerCapture(e.pointerId)) drag(e);
+    });
 
-    let dragging = false;
-    pad.addEventListener('mousedown', (e) => { dragging = true; setFromEvent(e); });
-    window.addEventListener('mousemove', (e) => { if(dragging) setFromEvent(e); });
-    window.addEventListener('mouseup',   ()  => { dragging = false; });
-
-    resetOnDoubleClick(label, () => { val = [knob.value[0], knob.value[1]]; place(); onChange([val[0], val[1]]); });
-
-    place();
     row.append(pad, readout);
+    row.set(value);
     return row;
 }
 
-
-// the right widget for a knob's type
 function control(knob, onChange){
     switch(knob.type){
         case 'bool':  return toggle(knob, onChange);
         case 'color': return colorPicker(knob, onChange);
         case 'vec2':  return xyPad(knob, onChange);
-        default:      return slider(knob, onChange);   // float, int
+        default:      return slider(knob, onChange);
     }
 }
 
+function numberField(label, value, onChange, min = 0){
+    const row = knobRow({label}, onChange);
+    const input = numberInput({label, min, type: 'int'}, row.change);
+    row.set = input.set;
+    row.append(input);
+    row.set(value);
+    return row;
+}
 
-//--- for things that are not knobs ---
+//Options are [label, value] pairs. The value can even be null (fill window).
+function select(label, options, value, onChange){
+    const row = knobRow({label}, onChange);
+    const menu = el('select', 'knob-select');
+    menu.setAttribute('aria-label', label);
+    for(const [text] of options) menu.append(el('option', null, text));
+    row.set = v => { menu.selectedIndex = options.findIndex(([, option]) => option === v); };
+    menu.addEventListener('change', () => row.change(options[menu.selectedIndex][1]));
+    row.append(menu);
+    row.set(value);
+    return row;
+}
 
-// a labelled action button
 function button(label, action){
-    let b = el('button', 'gui-btn', label);
+    const b = el('button', 'gui-btn', label);
     b.addEventListener('click', action);
     return b;
 }
 
-// a number you type. onChange is called on Enter or on clicking away.
-// something that is not a number puts the last good value back
-function numberField(label, value, onChange){
-    let row = el('div', 'knob');
-    row.append(el('label', 'knob-label', label));
-
-    let input = el('input', 'knob-num');
-    input.type  = 'number';
-    input.value = value;
-    let lastGood = value;
-    input.addEventListener('change', () => {
-        let v = parseFloat(input.value);
-        if(!Number.isFinite(v)){ input.value = lastGood; return; }
-        lastGood = v;
-        onChange(v);
-    });
-
-    row.append(input);
-    return row;
-}
-
-// a dropdown. options is a list of [label, value] pairs, of any type;
-// onChange gets the chosen value. `value` is the one selected to start
-function select(label, options, value, onChange){
-    let row = el('div', 'knob');
-    row.append(el('label', 'knob-label', label));
-
-    let sel = el('select', 'knob-select');
-    options.forEach(([lab, val], i) => {
-        let o = el('option', null, lab);
-        o.value = String(i);
-        if(val === value) o.selected = true;
-        sel.append(o);
-    });
-    sel.addEventListener('change', () => onChange(options[parseInt(sel.value)][1]));
-
-    row.append(sel);
-    return row;
-}
-
-// a small section heading inside a tab body
 function section(title){
     return el('div', 'gui-section', title);
 }
 
-
-// trigger a browser download of a Blob
-function downloadBlob(blob, filename){
-    let url  = URL.createObjectURL(blob);
-    let link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    link.click();
-    //(letting go of the url at once can cancel the download)
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
-
-export {el, control, slider, toggle, colorPicker, xyPad, button, numberField, select, section,
-        isTypingTarget, fitAspect, downloadBlob};
+export {el, control, toggle, button, numberField, select, section};

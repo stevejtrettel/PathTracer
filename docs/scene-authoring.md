@@ -22,21 +22,37 @@ Two rules run through everything here:
 
 ```
 scenes/<name>/
-  index.html            the page (copy from any scene)
-  main.js               the stub below
-  src/scene.js          the scene: everything below is about this file
-  src/settings.js       written by the app: camera, panel settings, knob values
+  src/scene.js          the objects, lights, environment and controls
+  src/settings.js       the saved view
 ```
+
+Vite supplies the page and calls `createScene(description, settings)`.
+Here is a complete `src/settings.js` for a camera looking down the negative
+z axis. The nine entries of `facing` are written in row order.
 
 ```js
-// main.js, the same in every scene
-import createScene from "../../js/createScene.js";
-import {emit} from "../../js/scenegen/index.js";
-import description from "./src/scene.js";
-import settings from "./src/settings.js";
-
-createScene(emit(description, settings));
+export default {
+    camera: {
+        position: [0, 1, 8],
+        facing: [
+            1, 0, 0,
+            0, 1, 0,
+            0, 0, 1,
+        ],
+    },
+    aspect: 3/2,
+    uiParams: {fov: 35},
+}
 ```
+
+Only `camera` is required. **Copy Pose** gives you that block. Leave out
+`aspect` to fill the window. **Save to Scene** also writes the scene's knob
+values under `values`.
+
+For an older scene, move `location` to `camera` in the default export and
+keep `uiParams`, `values` and `aspect` alongside it. Put `sky` and `march`
+in `scene.js`. Remove saved `defines` because the generator derives them
+from the scene.
 
 The smallest real scene:
 
@@ -51,9 +67,9 @@ export default scene({
             shape:    lib.sphere({radius: 1.2}),
             material: glass({absorb: [0.03, 0.005, 0.02], ior: 1.5}),
         }),
-        sphereLight({at: [-7.0, 4.0, 2.0], radius: 1.5, power: 100}),
-        room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
     ],
+    lights: sphereLight({at: [-7.0, 4.0, 2.0], radius: 1.5, power: 100}),
+    environment: room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
 });
 ```
 
@@ -303,7 +319,7 @@ its fields, and the field names in a scene are the model's own:
 
 ```js
 material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5})
-material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, mfp: waxDensity, blur: waxBlur})
+material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, meanFreePath: waxMeanFreePath, scatter: waxScatter})
 material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})
 material: gold({roughness: 0.3})
 ```
@@ -314,12 +330,27 @@ the model's fields directly (`matte`, `gloss`, `metal`, `plastic`, `glass`,
 Underneath them all is `material({surf: {...}, interior: {...}})`, which sets
 any field.
 
+`meanFreePath` is the average distance between scattering events, in scene
+units. Shorten it for a milkier material. `scatter` controls how much each
+event turns the ray. Zero keeps it going straight and one gives every
+direction equal chance. Fog uses the same two controls.
+
+`roughness` blends a reflection or refraction toward a diffuse direction
+on the same side of the surface. Like `scatter`, it is a linear mixing
+weight. The tracer normalizes the result to get a unit direction.
+
+For older scenes, rename `mfp` to `meanFreePath` and `blur` to `scatter`.
+Square the old blur and roughness values once, including any saved slider
+values, to keep the previous mixing weights. The old `scatterAtSurface`
+field is gone. For an example of a thin milky layer, see how the beer
+scene shortens the mean free path near the top of the glass.
+
 A material is changed by a method, which returns a new one:
 
 ```js
 gold({roughness: 0.3}).withSurface({gloss: 0.9})
 subsurface({...}).withSurface({roughness: 0.45}).named('wax')
-glass({...}).withInterior({mfp: 0.3})
+glass({...}).withInterior({meanFreePath: 0.3})
 ```
 
 `.named()` sets the comment beside the material in the generated GLSL.
@@ -393,7 +424,11 @@ const rockAmp = knob('rockAmp', {label: 'Displacement', min: 0, max: 0.6, step: 
 
 Its options are `type` (`'float'` unless given; also `'int'`, `'bool'`,
 `'color'`, `'vec2'`), `label`, `min`, `max`, `step`, `value` and `group`.
-`value` is where it starts.
+`value` is where it starts. The default range is 0 to 1. The default step is
+0.01 for floats and 1 for integers. Use `group: 'Lighting'`, for example, to
+put related knobs in a collapsible section of the Scene tab. The default
+group (`'scene'`) stays visible. The studio's Room section starts folded
+when the scene has other controls.
 
 A knob is declared in `scene.js` and nowhere else. The value saved from the
 panel is in `settings.js`, as `values: {rockAmp: 0.31, ...}`. Save to Scene
@@ -505,7 +540,7 @@ sheet('bubble', {
 
 `front` is the side the distance is positive on. Each face is a material,
 written as an object's is. A sheet has no inside, so a face sets only the
-surface: one that sets the inside (`ior`, `absorb`, `mfp`, ...) is refused.
+surface: one that sets the inside (`ior`, `absorb`, `meanFreePath`, ...) is refused.
 Any shape will do: a clipped sheet stops at the cut
 with no cap over it, and a shelled one is two sheets, the inner and outer
 face of the skin.
@@ -525,7 +560,7 @@ that is not the inner object.
 **Fog** is a medium for the open air:
 
 ```js
-ambient: fog({mfp: fogMfp, blur: 0.7}),
+ambient: fog({meanFreePath: fogMeanFreePath, scatter: 0.49}),
 ```
 
 **The sky** belongs to the scene:

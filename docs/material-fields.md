@@ -140,7 +140,7 @@ Everything above is sampled once, at a hit. Data consumed *along* a ray is a
 different problem, and exactly one such field exists: a refractive index that
 varies with position, which the ODE marcher integrates
 ([curved-light-scenegen.md](curved-light-scenegen.md)). An interior's other
-values (`absorb`, `mfp`, `blur`) may be written as expressions of `q`, but the
+values (`absorb`, `meanFreePath`, `scatter`) may be written as expressions of `q`, but the
 tracer reads them once, where the ray enters, and holds them for the whole
 segment or walk. They vary over the *surface* of the object, not through its
 depth.

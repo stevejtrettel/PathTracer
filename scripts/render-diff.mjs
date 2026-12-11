@@ -6,7 +6,7 @@
 //   node scripts/render-diff.mjs --bake [...]     (re)write the references from the current code
 //   node scripts/render-diff.mjs --smoke [...]    only check every scene RUNS (CI): no compare
 //   node scripts/render-diff.mjs --energy [...]   the white-sky energy test (render-tests/energy/)
-//   options: --frames N (default 32; 2 with --smoke; 64 with --energy)
+//   options: --frames N samples per pixel (default 32; 2 with --smoke; 64 with --energy)
 //            --size WxH (default 160x120; 128x128 with --energy)
 //            --software   render with SwiftShader (Chrome's CPU renderer), as on a
 //                         GPU-less CI machine
@@ -47,13 +47,12 @@
 // path) over the DevTools protocol with Node's built-in WebSocket, and serves
 // the scenes with the project's own vite config.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import {root, listScenes} from './scenes.mjs';
 import path from 'node:path';
 import { createServer } from 'vite';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const baseDir = path.join(root, 'render-tests', 'baselines');
 const diffDir = path.join(root, 'render-tests', 'diff');
 const machineFile = path.join(baseDir, 'machine.txt');
@@ -91,38 +90,24 @@ const pickScenes = (all, kind) => {
   }
   return wanted.length ? wanted : all;
 };
-let scenes = energy ? null : pickScenes(readdirSync(path.join(root, 'scenes'), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && existsSync(path.join(root, 'scenes', d.name, 'src', 'scene.js')))
-  .map((d) => d.name)
-  .sort(), 'Scene');
+let scenes = energy ? null : pickScenes(listScenes(), 'Scene');
 if (!existsSync(chrome)) { console.error(`Chrome not found at ${chrome} (set CHROME_BIN)`); process.exit(1); }
 
 
-//---- runs in each page before its scripts: hold the render loop until it has
-//---- started and the sky is final (PathTracer fires 'pt-sky-ready' once its
-//---- image or .hdr has loaded — which restarts accumulation — or at once for
-//---- a solid/gradient sky), then let exactly `frames` frames through and
-//---- stop. Only the loop named `animate` (createScene.js) is counted; the
-//---- UI's refresh loop and other rAF waits run free.
-const pageSetup = (frames) => `(() => {
-  const realRAF = window.requestAnimationFrame.bind(window);
-  let skyReady = false, started = false, n = 0;
-  const held = [];
-  window.addEventListener('pt-sky-ready', () => { skyReady = true; });
-  window.__rd = { done: false };
-  window.requestAnimationFrame = (cb) => {
-    if (cb.name !== 'animate') return realRAF(cb);
-    if (!started) { held.push(cb); return 0; }
-    if (n >= ${frames}) { window.__rd.done = true; return 0; }
-    n++;
-    return realRAF(cb);
+//Install before the page starts so we catch even a solid sky, which is
+//ready during construction. Limit the last batch to the remaining samples.
+const pageSetup = (samples) => `(() => {
+  const skyReady = new Promise(resolve => {
+    window.addEventListener('pt-sky-ready', resolve, {once: true});
+  });
+  window.runRenderTest = async (pt) => {
+    await skyReady;
+    while (pt.frameCount < ${samples}) {
+      await new Promise(requestAnimationFrame);
+      pt.newFrame(${samples} - pt.frameCount);
+    }
+    window.renderedSamples = pt.frameCount;
   };
-  const tryStart = () => {
-    if (document.readyState !== 'complete' || !skyReady || held.length === 0) { setTimeout(tryStart, 50); return; }
-    started = true;
-    held.splice(0).forEach((cb) => { n++; realRAF(cb); });
-  };
-  setTimeout(tryStart, 50);
 })();`;
 
 //---- runs in a page: compare two PNG data URLs; returns stats (and the
@@ -204,7 +189,7 @@ function energyStats() {
     if (!(Math.abs(v - 1) <= 0.05)) off++;       //(NaN counts as off)
     lo = Math.min(lo, v); hi = Math.max(hi, v);
   }
-  return { mean: sum / n, off: off / n, lo, hi, noisy: !!(pt.settings.energy && pt.settings.energy.noisy) };
+  return { mean: sum / n, off: off / n, lo, hi, noisy: window.noisy };
 }
 
 
@@ -316,11 +301,14 @@ async function renderScene(scene) {
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/${page}` }, sessionId);
 
     const deadline = Date.now() + 180000;
-    while (!(await evaluate(cdp, sessionId, 'window.__rd && window.__rd.done')) && !errors.length) {
-      if (Date.now() > deadline) throw new Error(`timed out rendering ${frames} frames`);
+    while (!(await evaluate(cdp, sessionId, 'window.renderedSamples !== undefined')) && !errors.length) {
+      if (Date.now() > deadline) throw new Error(`timed out rendering ${frames} samples per pixel`);
       await sleep(100);
     }
     if (errors.length) throw new Error(errors[0].split('\n').slice(0, 4).join(' | '));
+
+    const count = await evaluate(cdp, sessionId, 'window.renderedSamples');
+    if (count !== frames) throw new Error(`expected ${frames} samples, rendered ${count}`);
 
     machine ??= product + ' | ' + await evaluate(cdp, sessionId, `(() => {
       const gl = document.createElement('canvas').getContext('webgl2');
@@ -415,7 +403,7 @@ try {
   if (smoke || energy) {
     if (machine) console.log(`\n(rendered with ${machine})`);
   } else if (bake && machine) {
-    writeFileSync(machineFile, `${machine}\n${W}x${H}, ${frames} frames\n`);
+    writeFileSync(machineFile, `${machine}\n${W}x${H}, ${frames} samples per pixel\n`);
   } else if (machine && existsSync(machineFile)) {
     const bakedOn = readFileSync(machineFile, 'utf8').split('\n')[0];
     if (bakedOn !== machine) {

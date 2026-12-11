@@ -13,4 +13,4 @@ uniform vec3 location;
 uniform float frameNumber;
 
 //the knob uniforms (aperture, fov, maxBounces, and the scene's own) are
-//written at the top of the shader by js/shaderData/buildTraceShader.js
+//written at the top of the shader by js/shaderData/buildShaders.js

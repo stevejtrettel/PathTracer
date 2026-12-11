@@ -32,7 +32,7 @@ material model in [material-system.md](material-system.md), curved light in
   its key-light hits were claimed by no object. For every scene whose
   `EPSILON` is above the floor, `GEO_EPS` is `EPSILON`.
 - Until December 2026 these constants were written by
-  `js/shaderData/buildTraceShader.js` as one generated block. Only the three a
+  `js/shaderData/buildShaders.js` as one generated block. Only the three a
   scene may set are generated now.
 
 ## trace/raymarch.glsl
@@ -73,30 +73,39 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## trace/mediumWalk.glsl
 
-- **16 halvings in `bisect_Scatter`, not 10.** The precision is the step
+- **16 halvings in `distanceToBoundary`.** The precision is the step
   length over 2^N, and a step is a full random flight. At mean free paths
   near 1, ten halvings could leave the exit farther from the surface than
   `AT_THRESH`, and the read of the surface that follows then found nothing.
 - **Fly first, then scatter.** Scattering at the entry point threw away the
-  direction the ray came in with: at blur 1, up to half of all entering rays
+  direction the ray came in with: at `scatter = 1`, up to half of all entering rays
   turned straight back out, and the walk did not approach clear glass as the
   mean free path grew.
-- **Trapped rays are wound down, not cut off.** A hard stop after 8 internal
-  reflections deleted 3 to 7% of the entering light, about 27% at index 2.
-- **The skin (`scatterAtSurface`).** One uniform medium has one length scale.
-  A material with a thin milky layer over a clearer body (foam on beer) has
-  two, so the layer is modelled as one extra mix toward a random direction at
-  the moment of entry. What it knowingly leaves out: it acts on the way in
-  only, it is a mixing weight and not a probability or a thickness, and the
-  skin has no colour of its own. Setting it equal to `blur` reproduces the
-  walk as it was before September 2026.
+- **The walk ends at the boundary.** The main loop handles internal
+  reflections and its usual roulette tail applies. The old walk had its
+  own loop for reflections. An early version stopped after eight and lost
+  3 to 7% of the entering light, about 27% at index 2.
+- **Thin features.** After bisection the ray starts close enough to the
+  surface that a short push along the normal suffices. A longer push along
+  the new direction can skip detail in `kleinianLimit`. At 128 samples per
+  pixel, using the ordinary offset after a walk raised the image mean 1.7%
+  against the previous walk. Keeping the five-`GEO_EPS` normal push instead
+  reduced that change to 0.2% on the same machine.
+- **The endpoint test has a limit.** A long flight may leave a concave
+  region and re-enter it before the endpoint. The walk will miss the gap.
+  Checking the region once per flight keeps the inner loop cheap.
+- **Milky surfaces.** The old skin turned the ray once at the boundary.
+  Short flights give the beer foam and the blue Kleinian glass their
+  scattering near the surface while preserving the polished reflections.
+  In the beer scene the foam field sets the flight length when the ray
+  crosses the boundary. The walk holds that value for the whole leg.
 - The glow picked up along a leg is integrated against the absorption,
   `e(1-exp(-s d))/s`. Using `e*d` at the leg's starting brightness overcounts
   once `s*d` is not small.
 
 ## trace/ambient.glsl
 
-- The last leg to the surface picks up its colour in `updateFromVolume`.
+- The last leg to the surface picks up its colour in `stepForward` via `applyMedium`.
   Doing it here as well absorbed twice.
 
 ## trace/odeMarch.glsl
@@ -118,7 +127,7 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## interact/scatter.glsl
 
-- **No Fresnel at a matched index.** Schlick's grazing term does not vanish
+- **No Fresnel at a matched index with zero gloss.** Schlick's grazing term does not vanish
   when the two indices are equal, so running it there painted reflections on
   surfaces that should have none (the rim of the Luneburg lens, a thin sheet).
 - **Frosted glass from inside, past the critical angle.** Without the special
@@ -134,24 +143,41 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## interact/aimLights.glsl
 
-- **Why aiming comes after roulette in the bounce loop.** A ray aimed at a
-  small bright light has a weight of about 0.03. If roulette saw that weight
-  before the ray had travelled, it would kill about 97% of exactly the paths
-  sent to find the light and boost the survivors 30 times, handing back all
-  the noise that aiming removed. So roulette judges the path first, and the
-  aiming step (and its weight) comes after.
-  Until December 2026 aiming was done inside `scatter`, before roulette, and
-  roulette was told to ignore the weight through a `rrWeight` field on the
-  path. Moving the step did the same thing with nothing extra: at 3,000
-  frames the two agree in brightness to 0.03%, and at 64 frames their noise
-  is the same to within 1%.
-- **One loop over the lights.** A light is picked from all of them; if the
-  picked one cannot be aimed at from here, the bounce keeps its direction.
-  The chance of that is part of the weight (the `1 - a·K` term).
-- The weight keeps the answer right whatever the guess. In curved space a
-  cone of straight directions is a worse guess, never a wrong answer.
+A diffuse bounce has an ordinary cosine-weighted direction available.
+`sampleDiffuse` returns one direction and its weight. With aiming off, or
+with no sphere lights, the weight is one.
+
+- **Tint, then roulette, then aim.** A ray aimed at a small bright lamp might
+  get weight 0.03. If roulette saw that weight immediately it would kill about
+  97% of the rays aimed at the lamp, undoing much of the noise reduction.
+- **One origin.** Move off the surface along the normal. Draw the direction
+  and evaluate its density from that same point. Only then advance along the
+  chosen ray. Advancing along the original diffuse direction first would make
+  the apparent size and position of the light depend on a discarded draw.
+- **One mixture.** Half the time we try a uniformly chosen sphere light.
+  Its density is the reciprocal of its solid angle inside the cone and zero
+  outside. If the light is unavailable we keep the cosine draw, so that
+  light contributes the cosine density instead. Average over *all* lights,
+  including each cone that overlaps the chosen direction. A cone that crosses
+  the horizon is sampled whole. Directions below the surface contribute zero.
+- **One weight.** Divide the original cosine density by the density of the
+  mixture. This also works when the path curves and aiming straight at the
+  light is a poor guess.
+
+For a cone of half-angle α, the cap height is
+`h = 1 − cos(α) = sin²(α) / (1 + cos(α))`. The second form stays accurate
+for small lights. The cap covers `2πh` steradians. For two unit directions,
+the squared distance between their tips is twice the cap height at their
+separation angle. This gives a membership test without padding the cone.
+The `tinyCones` test covers a pair of cones whose cosines round to one.
 
 ## interact/roulette.glsl
+
+- **Every survivor gets the reciprocal of its survival probability.** The
+  old cutoff at 0.001 left the dimmest survivors uncompensated. A draw in
+  [0, 1) survives exactly when it is below the probability, so zero weight
+  always stops before division. The `roulette` energy case forces both a
+  rare survivor and a zero draw.
 
 - **The survival chance in `roulette` is capped at 1.** Dividing by a chance
   above 1 deletes light. That was invisible while the light stayed below 1,
@@ -160,9 +186,8 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## interact/updatePath.glsl
 
-- Surface emission is added before `scatter()`, because a diffuse bounce
-  aimed at a light weights the path, and a ray entering a scattering interior
-  skips `updateFromSurface` altogether.
+- Collect surface emission before `scatter()`. The tint and sampling weight
+  apply only to the light found after leaving that surface.
 
 ## interact/material.glsl
 

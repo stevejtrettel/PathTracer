@@ -25,23 +25,24 @@ Each scene is served at `/scenes/<name>/` and the root `/` is a live gallery
 linking to them all — adding or removing a folder under `scenes/` updates it
 automatically.
 
-`npm run render-diff` renders every scene small (160×120, 32 frames) and compares it
+`npm run render-diff` renders every scene small (160×120, 32 samples per pixel) and compares it
 with the reference images in `render-tests/baselines/`: each scene comes back
 `identical`, `rounding`, or `CHANGED` (with a side-by-side in `render-tests/diff/`).
-The tracer is deterministic, so a change that shouldn't alter anything must come back
+The runner waits for the sky to load and limits the last batch so that
+`--frames N` always gives exactly N samples per pixel. The tracer is deterministic,
+so a change that shouldn't alter anything must come back
 identical. References are machine-specific; rebake deliberately with
 `npm run render-diff -- --bake` after looking.
 
 `npm run render-diff -- --energy` is the white-sky energy test (`render-tests/energy/`):
-objects that absorb nothing, under a sky of brightness exactly 1, where every pixel
-must average to exactly 1 — any darker is light the tracer lost, any brighter is light
-it made up. It has an exact answer, so it needs no references and means the same on
-any machine. (Open one case in the browser with `npm run dev` at
+most cases put objects that absorb nothing under a sky of brightness 1.
+The glowing slab gets half a unit from each face under a black sky. In both
+setups every pixel should average to 1, so no reference images are needed. (Open one case in the browser with `npm run dev` at
 `/render-tests/energy/?case=glass`.)
 
 **CI** (`.github/workflows/ci.yml`) runs on every push to `main`: the goldens, the
 equation check and the generator checks, the energy test, and `render-diff --smoke --software`, which compiles and renders
-every scene for two frames in headless Chrome on SwiftShader (the runner has no GPU)
+every scene for two samples per pixel in headless Chrome on SwiftShader (the runner has no GPU)
 and fails on a shader error, a JS error or a blank canvas. It compares no pixels —
 the references only mean something on the machine that baked them. Run the same
 smoke test locally with `npm run render-diff -- --smoke --software` (about 2 min).
@@ -54,7 +55,9 @@ each wrapped in a `ComputeShader` with ping-pong float render targets):
 1. **trace** (`glsl/tracer/`) — traces one full light path per pixel and returns a color sample
    (plus first-hit world distance in `.a` for click-to-focus).
 2. **accumulate** (`glsl/accumulate/`) — running average of samples across frames
-   (the Monte Carlo integration). Resets whenever the camera or a parameter changes.
+   (the Monte Carlo integration). Sample one starts the image. Sample `n` gets
+   weight `1/n`. Moving the camera or changing a trace control restarts the average.
+   Display controls such as exposure leave it intact.
    When the GPU has headroom, `PathTracer` batches multiple trace+accumulate passes per
    display frame automatically to maximize `spp/s`.
 3. **display** (`glsl/display/`) — tone mapping (ACES) + gamma, drawn to the canvas.
@@ -66,7 +69,7 @@ GLSL files are imported into JS as strings by `vite-plugin-glsl`, which also res
 
 `glsl/tracer/tracer.glsl` is the whole shader, top to bottom: a list of `#include`s in
 the order they are joined. Two of its lines are filled in by
-`js/shaderData/buildTraceShader.js` when the shader is built:
+`js/shaderData/buildShaders.js` when the shader is built:
 
 ```
 #pragma generated     the marching numbers a scene may set, and a uniform for every knob
@@ -119,12 +122,16 @@ GLSL (a colour that depends on the point, a bound) are written in the scene file
 `` glsl`...` ``. The complete guide is `docs/scene-authoring.md`; how the generator
 works is `docs/generator.md`.
 
-**`src/settings.js`** — saved *values* only: `uiParams` (aperture, focalLength,
-exposure, fov, ...), `location` (`{position, facing}` camera pose), `values` (the scene's knobs,
-`{name: value}`), and optionally `sky` — `{type:'image', src}` (a `.jpg`, or an HDR
-`.hdr` such as `/assets/monkstown_castle_2k.hdr`; default `/assets/office.jpg`),
-`{type:'solid', color}`, or `{type:'gradient', top, bottom}`. Knob *declarations* live in `scene.js`; settings only overrides
-their values.
+The scene also owns its sky and marching distances. Omit `sky` for a dark solid
+colour, or supply an image path (JPG or HDR), `{type: 'solid', color}` or
+`{type: 'gradient', top, bottom}`. The generator works out which shader
+features the scene needs from its materials and media.
+
+**`src/settings.js`** saves a view as one default export. It holds the camera
+pose (`camera.position` and `camera.facing`), engine controls (`uiParams`),
+scene knob overrides (`values`) and an optional width/height ratio (`aspect`).
+Omit `aspect` to fill the window. A knob without a saved value starts at its
+declaration in `scene.js`.
 
 In dev mode the UI's **Save to Scene** button writes the current camera/parameters
 straight back into the scene's `settings.js`; **Download Settings** downloads the
@@ -145,23 +152,31 @@ The easiest start: copy `scenes/glassball/` wholesale (one glass sphere in a roo
   and pivot together, scroll wheel / trackpad pinch zooms toward the pivot, and
   Alt-click or double-click moves both the pivot and Focus Distance to the clicked
   surface.
-- Keys: **H** shows/hides the panel, **X** saves the image, **P** pauses/resumes.
-- Knobs: double-click a knob's name to reset it to the scene's value; click a
-  slider's value to type one.
-- UI panel tabs: **Camera** (thin-lens aperture, focus distance, fov, exposure
-  (live: it doesn't restart the render), focus-peaking aid, fly speed, mouse toggle,
-  Level Camera, Reset Camera, Copy Pose), **Render** (Max Bounces, Aim at Lights,
-  Sky Intensity/Rotation, Dispersion (`> 0` turns spectral dispersion on), Scale,
-  Preview While Moving, Aspect, live `spp` / `spp/s`, Pause, Reset Samples), **Debug**
-  (Lit Preview, Normals, Cost Heatmap, DE Quality), **Export** (Save Image, Save to Scene /
-  Download Settings, Auto Save every N spp + optional Stop At N spp, and HD Render:
-  locks to a resolution larger than the window with live Exposure, Save, Pause/Resume, and
-  Exit controls in the top bar). The top-right HUD shows live `fps · spp/s`. The canvas
-  re-fits when the window is resized. Saved images download as
-  `<scene>_<spp>spp_<W>x<H>.png`. The whole image is held in memory at once, so about
-  4,000 pixels on a side is comfortable.
-- An on-screen error box reports GLSL compile errors, and scene errors (a
-  description the generator rejects), in-page during development.
+- **H** switches between the full panel and the sample counter. **Shift+H**
+  hides or restores the whole overlay. **P** pauses or resumes, **X** saves
+  the image, and **?** in the panel opens the shortcut list.
+- Click a slider value to type a number. Press Enter to accept or Escape to
+  cancel. Click its name to nudge with **=** and **−**, or double-click the
+  name to restore the scene's starting value.
+- The footer shows samples per pixel, frame rate and samples per second.
+  Adjust **Exposure** even while paused without losing accumulated samples.
+  Pause, reset samples and save the image from any tab.
+
+| Tab | Controls |
+| --- | --- |
+| Scene | Scene parameters and collapsible groups. Expand Room to adjust lighting and walls |
+| Camera | Aperture, focus distance, field of view, focus peaking, fly speed, mouse controls and pose |
+| Debug | Lit preview, normals, cost heatmap, distance estimator quality and focus peaking |
+| Render | Max bounces, light aiming, sky, dispersion, scale, aspect and preview while moving |
+| Export | Save or download settings, auto-save intervals, stopping sample count and HD rendering |
+
+**HD Render** locks the resolution and keeps exposure, pause and image saving
+available. The preview fits the window. The PNG keeps the full resolution and
+downloads as `<scene>_<spp>spp_<W>x<H>.png`. The whole image is held in GPU
+memory at once, so the practical limit depends on the device.
+
+During development, an on-screen error box reports shader compilation errors
+and scene descriptions the generator rejects.
 
 ## Notes
 

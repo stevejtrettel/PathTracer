@@ -46,7 +46,7 @@ export default scene({
             material: gloss({
                 diffuse:   glsl`mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), ${rockTone}(q))`,
                 gloss:     0.02,
-                roughness: glsl`mix(0.70, 0.32, ${rockTone}(q))`,
+                roughness: glsl`sq(mix(0.70, 0.32, ${rockTone}(q)))`,
             }),
         }),
     ],

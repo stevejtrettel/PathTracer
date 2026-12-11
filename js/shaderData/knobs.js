@@ -8,7 +8,6 @@
 // from a list of them this file makes
 //     1. the GLSL uniform declarations        knobUniformDecls()
 //     2. the uniforms' starting values        knobUniforms()
-//     3. what gets saved to settings.js       serializeValues(), serializeUiParams()
 // (the panel's sliders are made from the same list, in js/UI.js)
 //
 // type is float | int | bool | color | vec2
@@ -17,7 +16,7 @@ import {Vector3} from "../math/index.js";
 
 
 // the GLSL type of each knob type
-const GLSL_TYPE = {
+export const GLSL_TYPE = {
     float: 'float',
     int:   'int',
     bool:  'bool',
@@ -26,20 +25,11 @@ const GLSL_TYPE = {
 };
 
 
-// fill in what a knob leaves out, so it can be as short as {name, value}
-function normalize(knob){
-    return {
-        type:  knob.type  ?? 'float',
-        name:  knob.name,
-        label: knob.label ?? knob.name,
-        min:   knob.min   ?? 0,
-        max:   knob.max   ?? 1,
-        step:  knob.step  ?? 0.001,
-        value: knob.value,
-        group: knob.group ?? 'scene',
-    };
+//Scene declarations and engine controls fill in their defaults once,
+//before the panel and the shader see them.
+export function knobDefaults(name, type = 'float', value){
+    return {type, label: name, min: 0, max: 1, step: type === 'int' ? 1 : 0.01, value, group: 'scene'};
 }
-
 
 // a knob's value as the shader wants it
 function toUniformValue(k, value){
@@ -54,7 +44,6 @@ function toUniformValue(k, value){
 // 1. the `uniform float name;` lines
 function knobUniformDecls(knobs){
     return knobs
-        .map(normalize)
         .map(k => `uniform ${GLSL_TYPE[k.type]} ${k.name};`)
         .join('\n');
 }
@@ -63,42 +52,39 @@ function knobUniformDecls(knobs){
 // 2. uniforms:  { name: value, ... }
 function knobUniforms(knobs){
     let uniforms = {};
-    for(let knob of knobs){
-        let k = normalize(knob);
+    for(const k of knobs){
         uniforms[k.name] = toUniformValue(k, k.value);
     }
     return uniforms;
 }
 
 
-// the same knobs with values from a {name: value} map (a scene's
-// settings.uiParams). a knob the map leaves out keeps its own value
-function withValues(knobs, valueMap){
-    return knobs.map(k => ({...k, value: valueMap?.[k.name] ?? k.value}));
+//each knob with its saved value (settings.js), or the value it was declared
+//with. a saved value that no longer fits is warned about and not refused: a
+//scene must still run after a knob is renamed or changes type, but the value
+//it loses should not go without a word
+export function sceneKnobs(knobs, saved = {}){
+    const fits = (k, v) => {
+        const numbers = (n) => Array.isArray(v) && v.length === n && v.every(x => typeof x === 'number');
+        if(k.type === 'bool') return typeof v === 'boolean';
+        if(k.type === 'color') return numbers(3);
+        if(k.type === 'vec2') return numbers(2);
+        return typeof v === 'number';
+    };
+    for(const name of Object.keys(saved)){
+        if(!knobs.some(k => k.name === name)){
+            console.warn(`settings.js has a value for '${name}', and the scene has no knob of that name. It is ignored, and the next Save to Scene drops it.`);
+        }
+    }
+    return knobs.map(({__knob, ...k}) => {
+        const v = saved[k.name];
+        if(v === undefined) return {...k};
+        if(!fits(k, v)){
+            console.warn(`settings.js has ${JSON.stringify(v)} for the ${k.type} knob '${k.name}': the wrong kind of value, so the knob starts at the value it was declared with.`);
+            return {...k};
+        }
+        return {...k, value: Array.isArray(v) ? [...v] : v};
+    });
 }
 
-
-// a knob's current value, written as JavaScript
-function serializedValue(k, values){
-    let v = values[k.name] ?? k.value;
-    return Array.isArray(v) ? `[${v.join(', ')}]` : v;
-}
-
-
-// 3a. settings.js: the engine's knobs, as the `uiParams` block
-function serializeUiParams(knobs, values){
-    let rows = knobs.map(normalize).map(k => `    ${k.name}: ${serializedValue(k, values)},`);
-    return `let uiParams = {\n${rows.join('\n')}\n}\n\nexport {uiParams};`;
-}
-
-
-// 3b. settings.js: the scene's knobs, as the `values` block. it holds the
-// current value of every knob and nothing else: a knob's label, range and
-// type are in scene.js
-function serializeValues(knobs, values){
-    let rows = knobs.map(normalize).map(k => `    ${k.name}: ${serializedValue(k, values)},`);
-    return `export const values = {\n${rows.join('\n')}\n};`;
-}
-
-
-export {knobUniformDecls, knobUniforms, serializeValues, withValues, serializeUiParams, toUniformValue};
+export {knobUniformDecls, knobUniforms, toUniformValue};

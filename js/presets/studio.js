@@ -11,10 +11,10 @@ import {light, matte} from './materials.js';
 
 
 //fog in the open air, for a scene's `ambient:` key. The fields are the Medium
-//model's own: mfp is the scatter mean free path, blur the phase width (0 to 1),
+//model's own. meanFreePath sets the average flight length and scatter the turn.
 //absorb and emit are optional [r,g,b]. One left out is not emitted.
 export function fog(spec){
-    return take('fog()', spec, {mfp: REQUIRED, blur: 0.7, absorb: undefined, emit: undefined});
+    return take('fog()', spec, {meanFreePath: REQUIRED, scatter: 0.49, absorb: undefined, emit: undefined});
 }
 
 
@@ -42,7 +42,7 @@ export function room({center, half, knobs = {}} = {}){
             throw new Error(`room(): no knob '${name}' to override (have: ${ROOM_KNOBS.join(', ')})`);
         }
     }
-    const k = (name, defaults) => knob(name, {...defaults, ...(knobs[name] ?? {})});
+    const k = (name, defaults) => knob(name, {group: 'Room', ...defaults, ...(knobs[name] ?? {})});
 
     const slate = [0.1006, 0.1194, 0.1412];      //every wall starts this colour
     const roomLight  = k('roomLight',  {label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5});
@@ -51,7 +51,7 @@ export function room({center, half, knobs = {}} = {}){
     const coolColor  = k('coolColor',  {type: 'color', label: 'Right Wall', value: slate});
     const wallColor  = k('wallColor',  {type: 'color', label: 'Walls',      value: slate});
     //there is no roughness knob: the walls are matte, so they have no
-    //reflection for a roughness to blur
+    //reflection for roughness to blur
 
     return object('room', {
         at: center,

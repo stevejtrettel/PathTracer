@@ -18,7 +18,7 @@ export default scene({
         object('form', {
             at:       [0.0, 0.0, 0.0],
             shape:    lib.breathe({time: breath}),
-            material: gloss({diffuse: [0.85, 0.62, 0.52], gloss: 0.15, roughness: 0.3}),
+            material: gloss({diffuse: [0.85, 0.62, 0.52], gloss: 0.15, roughness: 0.09}),
         }),
     ],
 

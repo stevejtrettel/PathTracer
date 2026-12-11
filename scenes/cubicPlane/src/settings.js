@@ -1,37 +1,31 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 14.92,
-    fov: 46,
-    exposure: 1,
-    maxBounces: 12,
-    uDebugMode: 0,
-    dbgHeatScale: 128,
-    dbgFocusBand: 0.1,
-}
+export default {
+    camera: {
+        position: [0.0106401628973307, 5.18223038809751, 0.443254996150037],
+        facing: [
+            0.9999926448815223, -0.0028640573029763165, 0.002550952493301671,
+            -0.0022321336557838177, 0.10627645345186723, 0.9943341153862889,
+            -0.003118936068683175, -0.9943324960079802, 0.10626927881726174,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 14.92,
+        fov: 46,
+        exposure: 1,
+        maxBounces: 12,
+        uDebugMode: 0,
+        dbgHeatScale: 128,
+        dbgFocusBand: 0.1,
+    },
 
-
-let position = [0.0106401628973307, 5.18223038809751, 0.443254996150037];
-
-let facing = [0.9999926448815223,-0.0028640573029763165,0.002550952493301671,-0.0022321336557838177,0.10627645345186723,0.9943341153862889,-0.003118936068683175,-0.9943324960079802,0.10626927881726174]; 
-
-let location = {
-position: position,
-facing: facing
+    values: {
+        curveRadius: 0.025,
+        checkerRadius: 0.08,
+        roomLight: 0.5,
+        floorColor: [0.1006, 0.1194, 0.1412],
+        warmColor: [0.1006, 0.1194, 0.1412],
+        coolColor: [0.1006, 0.1194, 0.1412],
+        wallColor: [0.1006, 0.1194, 0.1412],
+    },
 };
-
-export {location};
-
-export const values = {
-    curveRadius: 0.025,
-    checkerRadius: 0.08,
-    roomLight: 0.5,
-    floorColor: [0.1006, 0.1194, 0.1412],
-    warmColor: [0.1006, 0.1194, 0.1412],
-    coolColor: [0.1006, 0.1194, 0.1412],
-    wallColor: [0.1006, 0.1194, 0.1412],
-};
-
-
-export default {uiParams: uiParams, location: location, values: values};

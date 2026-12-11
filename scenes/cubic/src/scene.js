@@ -47,10 +47,10 @@ const {cubicFigure, blowUpDiagram} = shapes([dataTypes, surfaceData, planeData, 
 
 //the two palettes, shared across both halves so the classes read as the same
 //thing upstairs and downstairs
-const greyMetal = metal({specular: [0.4, 0.4, 0.4], gloss: 0.3, roughness: 0.4});
-const blueMetal = metal({specular: [0.1, 0.2, 0.7], gloss: 0.3, roughness: 0.4});
-const redMetal  = metal({specular: [0.7, 0.1, 0.1], gloss: 0.3, roughness: 0.4});
-const darkMetal = metal({specular: [0.1, 0.1, 0.1], gloss: 0.3, roughness: 0.4});
+const greyMetal = metal({specular: [0.4, 0.4, 0.4], gloss: 0.3, roughness: 0.16});
+const blueMetal = metal({specular: [0.1, 0.2, 0.7], gloss: 0.3, roughness: 0.16});
+const redMetal  = metal({specular: [0.7, 0.1, 0.1], gloss: 0.3, roughness: 0.16});
+const darkMetal = metal({specular: [0.1, 0.1, 0.1], gloss: 0.3, roughness: 0.16});
 
 
 export default scene({

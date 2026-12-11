@@ -21,13 +21,13 @@ import {room, sphereLight, glass, subsurface} from '../../../js/presets/index.js
 //--- the wax ball ----------------------------------------------------
 const waxTint    = knob('waxTint',    {type: 'color', label: 'Wax Tint', value: [0.95, 0.55, 0.28]});
 const waxDepth   = knob('waxDepth',   {label: 'Wax Tint Depth', min: 0.05, max: 3, step: 0.01, value: 0.6});
-const waxDensity = knob('waxDensity', {label: 'Wax mfp',        min: 0.01, max: 1.5, step: 0.01, value: 0.18});
-const waxBlur    = knob('waxBlur',    {label: 'Wax Phase',      min: 0, max: 1, step: 0.01, value: 0.8});
+const waxMeanFreePath = knob('waxMeanFreePath', {label: 'Wax Mean Free Path', min: 0.01, max: 1.5, step: 0.01, value: 0.18});
+const waxScatter    = knob('waxScatter',    {label: 'Wax Scatter',      min: 0, max: 1, step: 0.01, value: 0.64});
 
 //--- the core, inside the glass shell --------------------------------
 const coreTint    = knob('coreTint',    {type: 'color', label: 'Core Tint', value: [0.22, 0.68, 0.52]});
 const coreDepth   = knob('coreDepth',   {label: 'Core Tint Depth', min: 0.05, max: 3, step: 0.01, value: 0.4});
-const coreDensity = knob('coreDensity', {label: 'Core mfp',        min: 0.01, max: 1.5, step: 0.01, value: 0.12});
+const coreMeanFreePath = knob('coreMeanFreePath', {label: 'Core Mean Free Path', min: 0.01, max: 1.5, step: 0.01, value: 0.12});
 
 
 export default scene({
@@ -38,7 +38,7 @@ export default scene({
             at:       [2.0, 1.3, -1.2],
             shape:    lib.sphere({radius: 0.8}),
             nestedIn: 'shell',
-            material: subsurface({absorb: absorbFor(coreTint, coreDepth), ior: 1.4, mfp: coreDensity, blur: 1.0}),
+            material: subsurface({absorb: absorbFor(coreTint, coreDepth), ior: 1.4, meanFreePath: coreMeanFreePath, scatter: 1.0}),
         }),
 
         object('shell', {
@@ -50,7 +50,7 @@ export default scene({
         object('wax', {
             at:       [-1.0, 1.3, -1.2],
             shape:    lib.sphere({radius: 1.3}),
-            material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, mfp: waxDensity, blur: waxBlur}),
+            material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, meanFreePath: waxMeanFreePath, scatter: waxScatter}),
         }),
 
         object('glass', {

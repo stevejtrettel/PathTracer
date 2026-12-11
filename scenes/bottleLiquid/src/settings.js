@@ -1,26 +1,25 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 10,
-    exposure: 1,
-    fov: 62,
-}
+export default {
+    camera: {
+        position: [-2.31086648869155, 5.3361400890584, 12.3241006567009],
+        facing: [
+            0.8333690207748797, 0.14959602802248775, -0.5320874962000339,
+            0.06646440183394467, 0.9285674421753304, 0.36516433098085666,
+            0.5487062588502066, -0.3396815180897093, 0.763896529489903,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 10,
+        exposure: 1,
+        fov: 62,
+    },
 
-let position = [-2.31086648869155, 5.3361400890584, 12.3241006567009];
-
-let facing = [0.8333690207748797, 0.14959602802248775, -0.5320874962000339, 0.06646440183394467, 0.9285674421753304, 0.36516433098085666, 0.5487062588502066, -0.3396815180897093, 0.763896529489903];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-export const values = {
-    roomLight: 0.5,
-    floorColor: [0.1006, 0.1194, 0.1412],
-    warmColor: [0.1006, 0.1194, 0.1412],
-    coolColor: [0.1006, 0.1194, 0.1412],
-    wallColor: [0.1006, 0.1194, 0.1412],
+    values: {
+        roomLight: 0.5,
+        floorColor: [0.1006, 0.1194, 0.1412],
+        warmColor: [0.1006, 0.1194, 0.1412],
+        coolColor: [0.1006, 0.1194, 0.1412],
+        wallColor: [0.1006, 0.1194, 0.1412],
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

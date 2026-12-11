@@ -1,31 +1,29 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 14.92,
-    exposure: 1,
-    fov: 29,
-    maxBounces: 8,
-}
+export default {
+    camera: {
+        position: [-10.3702119373966, 5.61501720299862, 16.6620682647912],
+        facing: [
+            0.8020503240461482, 0.1714388601700379, -0.5721223600951921,
+            -0.043670728505207645, 0.9721869879379719, 0.23009851793483949,
+            0.5956577416345129, -0.15956559061270803, 0.7872297486268782,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 14.92,
+        exposure: 1,
+        fov: 29,
+        maxBounces: 8,
+    },
 
-//the legacy pose, carried over verbatim
-let position = [-10.3702119373966, 5.61501720299862, 16.6620682647912];
-
-let facing = [0.8020503240461482, 0.1714388601700379, -0.5721223600951921, -0.043670728505207645, 0.9721869879379719, 0.23009851793483949, 0.5956577416345129, -0.15956559061270803, 0.7872297486268782];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-export const values = {
-    spin: -90,
-    vertexRad: 0.15,
-    edgeRad: 0.05,
-    roomLight: 0.5,
-    floorColor: [0.1006, 0.1194, 0.1412],
-    warmColor: [0.1006, 0.1194, 0.1412],
-    coolColor: [0.1006, 0.1194, 0.1412],
-    wallColor: [0.1006, 0.1194, 0.1412],
+    values: {
+        spin: -90,
+        vertexRad: 0.15,
+        edgeRad: 0.05,
+        roomLight: 0.5,
+        floorColor: [0.1006, 0.1194, 0.1412],
+        warmColor: [0.1006, 0.1194, 0.1412],
+        coolColor: [0.1006, 0.1194, 0.1412],
+        wallColor: [0.1006, 0.1194, 0.1412],
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

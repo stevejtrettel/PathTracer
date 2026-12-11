@@ -1,29 +1,27 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 13,
-    exposure: 1,
-    fov: 42,
-    maxBounces: 6,
-}
+export default {
+    camera: {
+        position: [0, 5.2, 20],
+        facing: [
+            1, 0, 0,
+            0, 1, 0,
+            0, 0, 1,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 13,
+        exposure: 1,
+        fov: 42,
+        maxBounces: 6,
+    },
 
-//CAMERA_OFFSET = (-2,0,6) is added in the shader, so this puts the eye (0, 5.2, 15)
-let position = [0, 5.2, 20];
-
-let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-export const values = {
-    knotSize: 6.5,
-    roomLight: 0.5,
-    floorColor: [0.1006, 0.1194, 0.1412],
-    warmColor: [0.1006, 0.1194, 0.1412],
-    coolColor: [0.1006, 0.1194, 0.1412],
-    wallColor: [0.1006, 0.1194, 0.1412],
+    values: {
+        knotSize: 6.5,
+        roomLight: 0.5,
+        floorColor: [0.1006, 0.1194, 0.1412],
+        warmColor: [0.1006, 0.1194, 0.1412],
+        coolColor: [0.1006, 0.1194, 0.1412],
+        wallColor: [0.1006, 0.1194, 0.1412],
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

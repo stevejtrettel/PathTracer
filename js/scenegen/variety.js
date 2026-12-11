@@ -55,10 +55,17 @@ function read(src, from, shared){
     for(const m of src.matchAll(/^\s*\/\/@default\s+(\w+)\.(\w+)\s+(-?[\d.eE+]+)\s*$/gm)){
         (defaults[m[1]] ??= {})[m[2]] = parseFloat(m[3]);
     }
-    return Object.fromEntries([...reading(from, () => parseFunctions(src)).values()].map(f => [f.name, {
-        __formula: true, name: f.name, arity: f.arity, params: f.trailing.map(t => t.name),
-        defaults: defaults[f.name] ?? {}, src, from, shared,
-    }]));
+    const functions = reading(from, () => parseFunctions(src));
+    const formulas = {};
+    for(const f of functions.values()){
+        formulas[f.name] = {
+            __formula: true, name: f.name, arity: f.arity,
+            params: f.trailing.map(t => t.name),
+            defaults: defaults[f.name] ?? {},
+            src, from, shared,
+        };
+    }
+    return formulas;
 }
 
 //the formulas in glsl/shapes/varieties/
@@ -97,9 +104,20 @@ export function varietiesInfo(){
 // the shape
 //-------------------------------------------------
 
+//The equation translator needs each parameter as a GLSL expression.
+function parameterRefs(where, formula, params){
+    reading(where, () => checkParams(formula, params));
+    const refs = {};
+    for(const name of formula.params) refs[name] = lit('float', params[name]);
+    return refs;
+}
+
 export function variety(source, options){
     const {scale, view, params} = take('variety()', options, {scale: 1.0, view: null, params: {}});
-    if(scale && scale.__knob ? (scale.type !== 'float' || scale.min <= 0) : !(typeof scale === 'number' && scale > 0)){
+    const positive = scale?.__knob
+        ? scale.type === 'float' && scale.min > 0
+        : typeof scale === 'number' && scale > 0;
+    if(!positive){
         fail(`variety(): scale is a number greater than 0, or a float knob whose min is greater than 0 (the distance is divided by it)`);
     }
 
@@ -114,15 +132,13 @@ export function variety(source, options){
     else if(typeof source === 'string'){
         const eq = reading('variety()', () => parseEquation(source));
         const as = viewOf('the equation', eq.arity, view);
-        reading('variety()', () => checkParams(eq, params));
-        const refs = Object.fromEntries(eq.params.map(n => [n, lit('float', params[n])]));
+        const refs = parameterRefs('variety()', eq, params);
         writeData = (name) => ({text: reading('variety()', () => emitEquation({name, src: source, refs, view: as}))});
     }
     else if(source && source.__formula){
         const f = source, where = `variety(${f.name})`, given = {...f.defaults, ...params};
         const as = viewOf(f.name, f.arity, view);
-        reading(where, () => checkParams(f, given));
-        const refs = Object.fromEntries(f.params.map(n => [n, lit('float', given[n])]));
+        const refs = parameterRefs(where, f, given);
         writeData = (name) => {
             const out = reading(where, () => emitFunctions({name, src: f.src, formula: f.name, refs, view: as}));
             return {text: out.wrapper, formula: {name: f.name, text: out.twin, from: f.from, shared: f.shared}};

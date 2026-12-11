@@ -23,15 +23,14 @@ float ambientTransport(inout Path path, float distance){
         //inside an object there is no fog
         if(regionAt(path.ray.pos) != ID_NONE){ return distance; }
 
-        float flight = randomExponential(path.medium.mfp);
+        float flight = randomExponential(path.medium.meanFreePath);
         if(flight >= distance){ break; }        //reached the surface first
 
         //scatter: move there, picking up absorption + glow
         flow(path.ray, flight);
         applyMedium(path, flight);
 
-        float blur = path.medium.blur*path.medium.blur;
-        path.ray.dir = normalize(mix(path.ray.dir, randomUnitVec3(), blur));
+        path.ray.dir = blurDirection(path.ray.dir, randomUnitVec3(), path.medium.scatter);
 
         roulette(path);
         if(!path.keepGoing){ return 0.; }
@@ -41,7 +40,7 @@ float ambientTransport(inout Path path, float distance){
         distance = raymarch( path.ray, distance );
     }
 
-    //the last leg picks up its color in updateFromVolume, like any segment
+    //stepForward applies absorption and emission on the last leg
 
     return distance;
 #endif

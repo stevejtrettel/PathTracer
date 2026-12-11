@@ -15,8 +15,8 @@ replaced is in the other files of [history/](history/).
 ## 1 · What it is for
 
 A scene is a JS file, `scenes/<name>/src/scene.js`. When the page loads,
-`emit(description, settings)` turns what that file exports into one string of
-GLSL, which `buildTraceShader` puts into the tracer at its `#pragma scene`
+`emit(description)` turns what that file exports into one string of
+GLSL, which `buildShaders` puts into the tracer at its `#pragma scene`
 line (`glsl/tracer/tracer.glsl`). Nothing generated is saved.
 
 Two rules, both from the years the scenes were written by hand:
@@ -200,7 +200,7 @@ reads, uses `sdf_`.
 
   | switch | set when |
   |---|---|
-  | `SCENE_SUBSURFACE` | some material sets `mfp`, or is written by hand |
+  | `SCENE_SUBSURFACE` | some material sets `meanFreePath`, or is written by hand |
   | `SCENE_HAS_MEDIA` | some material's `ior` is an expression |
   | `SCENE_AMBIENT_MEDIUM` | the scene has `ambient:` |
 
@@ -244,9 +244,9 @@ reads, uses `sdf_`.
 | `materials.js` | what a material is, its methods, `choose()` (§6) |
 | `emit.js` | `object`, `sheet`, `scene`, and writing the scene (§7) |
 
-`emit.js` imports neither `catalogue.js`, `shapes.js` nor `variety.js`, and
-nothing of the material model. It is handed shapes and materials, and asks
-each to write itself.
+`emit.js` asks each shape and material to write itself. It uses `stopOf`
+from `shapes.js` for sheets, and `materialOf` and `ambientMedium` from
+`materials.js` to read materials and fog.
 
 Everything with a name (`matte`, `glass`, `room`, `sphereLight`) is in
 `js/presets/`. A preset imports from `js/scenegen/`; nothing in
@@ -417,7 +417,7 @@ A material writes itself too. `emit.js` asks one five things:
 Three things answer them:
 
 - **values for the model's fields** (`material({...})` and everything named).
-  `scatters` is "it sets `mfp`", `index` is "its `ior` is a `` glsl`...` ``
+  `scatters` is "it sets `meanFreePath`", `index` is "its `ior` is a `` glsl`...` ``
   expression", and so on. Each is read off *which* fields are set.
 - **a `choose()`**, which writes an `if` for each condition with that
   branch's body inside. It scatters if any branch does.
@@ -488,8 +488,10 @@ moved point, so each copy answers for itself.
 
 Last come the lists and the scene functions of §2.
 
-`emit()` also returns what the harness needs beside the GLSL: each knob with
-its saved value, the three switches, the sky and the marching numbers.
+`emit()` also returns what the harness needs beside the GLSL: the knob
+declarations, shader switches, orbit target, sky and marching numbers.
+In `createScene.js`, `prepareKnobs()` applies saved values once. The panel
+and `buildShaders()` both use those controls.
 
 ---
 

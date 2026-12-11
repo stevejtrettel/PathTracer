@@ -1,87 +1,97 @@
-//-------------------------------------------------
-// AIMING DIFFUSE BOUNCES AT THE LIGHTS  (docs/light-sampling-deferred.md)
-//
-// a diffuse bounce leaves in a random direction. in a room lit by a small
-// bright sphere almost none of those reach the light, so the image is noisy.
-//
-// so half the time (AIM_PROB) the direction is changed to one aimed at a
-// sphere light: picked inside the cone the light fills, seen from here.
-// the ray is then traced forward like any other.
-//
-// aiming changes how often each direction is chosen, so the path is
-// weighted to make up for it: how likely a plain bounce was to choose this
-// direction, over how likely it is now.
-//
-// this is one step of the bounce loop (pathTrace.glsl), after roulette.
-// taking that one line out turns aiming off entirely.
-//
-// the lights are listed by the scene, which is compiled after this file.
-//-------------------------------------------------
-
-int  numLights();
-void lightSphere(int i, out vec3 c, out float r);
-
+// A diffuse bounce normally follows the cosine law. Half the time we
+// try aiming it at a sphere light instead. We still trace just one ray.
 const float AIM_PROB = 0.5;
 
+//The scene supplies the lights.
+int numLights();
+void lightSphere(int i, out vec3 c, out float r);
 
-//the cone light i fills, seen from p: its axis and cos(half-angle).
-//false if it cannot be aimed at: p is inside it, or it is entirely below
-//the surface (whose normal is n).
-bool lightCone(int i, vec3 p, vec3 n, out vec3 axis, out float cosMax){
-    vec3 c; float r;
-    lightSphere(i, c, r);
-    vec3 d = c - p;
-    float dist = length(d);
-    if(dist <= 1.001*r){ return false; }
-    axis = d/dist;
-    float sinMax = r/dist;
-    cosMax = sqrt(1. - sinMax*sinMax);
-    return dot(axis, n) > -sinMax;
+struct DirectionSample {
+    vec3 dir;
+    float weight;
+};
+
+//The part of the unit sphere covered by a light is a spherical cap.
+//Its height is 1 - cos(angle) and its solid angle is 2*pi*height.
+struct LightCone {
+    vec3 axis;
+    float height;
+};
+
+bool lightCone(int i, vec3 p, vec3 n, out LightCone cone){
+    vec3 center;
+    float radius;
+    lightSphere(i, center, radius);
+
+    vec3 toLight = center - p;
+    float dist = length(toLight);
+    if(radius <= 0. || dist <= 1.001*radius) return false;
+
+    cone.axis = toLight/dist;
+    float sinMax = radius/dist;
+    if(dot(cone.axis, n) <= -sinMax) return false;  //entirely below the surface
+
+    //For distant lights, subtracting cosMax from 1 can round to zero.
+    float cosMax = sqrt(1. - sinMax*sinMax);
+    cone.height = sinMax*sinMax / (1. + cosMax);
+    return cone.height > 0.;
 }
 
+//Uniform over the cap: uniform height and uniform azimuth.
+vec3 sampleCone(LightCone cone, vec2 u){
+    float h = u.x*cone.height;
+    float cosT = 1. - h;
+    float sinT = sqrt(h*(2. - h));
+    float phi = 2.*PI*u.y;
 
-void aimAtLights(inout Path path){
+    vec3 x, y;
+    tangentFrame(cone.axis, x, y);
+    return normalize(cosT*cone.axis + sinT*(cos(phi)*x + sin(phi)*y));
+}
 
-    //only a diffuse bounce, and only with the "Aim at Lights" toggle on
-    if(!aimLights || path.type != 1 || !path.dat.render){ return; }
-    int N = numLights();
-    if(N == 0){ return; }
+//For unit vectors, half the squared chord length is 1 - cos(angle).
+//This also resolves cones too small for a dot product to distinguish.
+bool insideCone(LightCone cone, vec3 dir){
+    vec3 chord = dir - cone.axis;
+    return dot(chord, chord) <= 2.*cone.height;
+}
 
-    vec3 p = path.ray.pos;
-    vec3 n = path.dat.normal;
-    vec3 axis; float cosMax;
+//Average over all choices of light. Overlapping cones each contribute.
+//An unavailable light leaves us with the ordinary diffuse direction.
+float lightPDF(vec3 p, vec3 n, vec3 dir, float diffusePDF, int picked){
+    int count = numLights();
+    float density = 0.;
+    for(int i = 0; i < count; i++){
+        LightCone cone;
+        if(!lightCone(i, p, n, cone)){
+            density += diffusePDF;
+        }
+        //The cone we sampled counts even if rounding put dir just past its rim.
+        else if(i == picked || insideCone(cone, dir)){
+            density += 1. / (2.*PI*cone.height);
+        }
+    }
+    return density / float(count);
+}
 
-    //half the time: pick a light, and aim somewhere inside its cone
+DirectionSample sampleDiffuse(vec3 p, vec3 n, vec3 diffuseDir){
+    int count = numLights();
+    if(!aimLights || count == 0) return DirectionSample(diffuseDir, 1.);
+
+    vec3 dir = diffuseDir;
+    int picked = -1;
     if(randomFloat() < AIM_PROB){
-        int pick = min(int(randomFloat()*float(N)), N-1);
-        if(lightCone(pick, p, n, axis, cosMax)){
-            vec2 u = randomVec2();
-            float cosT = 1. - u.x*(1. - cosMax);
-            float sinT = sqrt(max(1. - cosT*cosT, 0.));
-            float phi  = 2.*PI*u.y;
-            vec3 t1; vec3 t2;
-            tangentFrame(axis, t1, t2);
-            path.ray.dir = normalize(cosT*axis + sinT*(cos(phi)*t1 + sin(phi)*t2));
-        }
+        picked = min(int(randomFloat()*float(count)), count - 1);
+        LightCone cone;
+        if(lightCone(picked, p, n, cone)) dir = sampleCone(cone, randomVec2());
     }
 
-    //the weight, for whichever direction we ended up with.
-    //a plain bounce chooses direction w with density  lobe = cos/π.
-    //now w is chosen with density
-    //     (1 - a·K)·lobe + a·(sum of 1/(cone's solid angle), over cones holding w)
-    //where a = AIM_PROB/N and K is how many lights can be aimed at from here.
-    vec3 w = path.ray.dir;
-    float cosW = dot(w, n);
-    if(cosW <= 0.){ path.light = vec3(0.); return; }   //aimed below the surface
-    float lobe  = cosW/PI;
-    float cones = 0.;
-    float K     = 0.;
-    for(int i = 0; i < N; i++){
-        if(lightCone(i, p, n, axis, cosMax)){
-            K += 1.;
-            if(dot(w, axis) >= cosMax - 1e-6){ cones += 1./(2.*PI*(1. - cosMax)); }
-        }
-    }
-    float a = AIM_PROB/float(N);
-    path.light *= lobe / ((1. - a*K)*lobe + a*cones);
+    //A light can straddle the horizon. Its lower part contributes nothing.
+    float cosine = dot(dir, n);
+    if(cosine <= 0.) return DirectionSample(dir, 0.);
+
+    float diffusePDF = cosine / PI;
+    float lightsPDF = lightPDF(p, n, dir, diffusePDF, picked);
+    float samplingPDF = mix(diffusePDF, lightsPDF, AIM_PROB);
+    return DirectionSample(dir, diffusePDF / samplingPDF);
 }

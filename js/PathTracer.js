@@ -1,7 +1,7 @@
+import SampleBatch from "./SampleBatch.js";
 import ComputeShader from "./ComputeShader.js";
-import Camera from "./Camera.js";
 import Controls from "./Controls.js";
-import {fitAspect, downloadBlob} from "./gui/widgets.js";
+import {fitAspect, downloadBlob} from "./browser.js";
 import {makeSkyTexture} from "./sky.js";
 import {sceneName} from "./saveSettings.js";
 
@@ -11,14 +11,6 @@ import {sceneName} from "./saveSettings.js";
 const MOTION_SETTLE_MS = 200;
 const PREVIEW_STORE    = 'pt-preview-moving';
 
-//adaptive batching: pack multiple samples into each animation frame while the
-//GPU stays within budget, backing off immediately if a frame runs long
-const LIVE_BUDGET_MS = 22;     // ~50-60 fps in normal window view
-const HD_BUDGET_MS   = 150;    // ~6-10 UI updates/s in HD mode (max GPU fill)
-const MAX_BATCH      = 32;     // cap samples per frame
-const RAMP_FRAMES    = 3;      // consecutive under-budget frames before +1
-const COOLDOWN_MS    = 2000;   // hold steady this long after backing off
-
 function loadPreviewPref(){
     try { return localStorage.getItem(PREVIEW_STORE) !== '0'; }
     catch { return true; }
@@ -27,9 +19,11 @@ function loadPreviewPref(){
 
 //class to run the path tracer from
 class PathTracer{
-    constructor(shaders, settings, res={x:window.innerWidth,y:window.innerHeight}) {
+    constructor(shaders, camera, {aspect, target}){
 
-        this.settings = settings;
+        this.camera = camera;
+        this.aspect = aspect ?? null;
+        const res = fitAspect(this.aspect);
 
         //checkpoints and stopping (applies to both live view and HD mode):
         //  saveEvery > 0   save a PNG every N samples and keep going
@@ -39,9 +33,6 @@ class PathTracer{
 
         //how much of the canvas is traced (Render tab: Full/Half/Quarter)
         this.viewScale = 1;
-
-        //the canvas's width/height (null = fill the window): the Render tab's Aspect
-        this.aspect = settings.aspect ?? null;
 
         //preview while moving: draw Lit Preview while the camera moves, then
         //resume path tracing once it settles (remembered in localStorage)
@@ -57,14 +48,7 @@ class PathTracer{
         //when the last frame was, so flying goes by seconds and not by frames
         this.lastFrameTime = performance.now();
 
-        //adaptive samples-per-frame and live throughput (samples / second)
-        this.samplesPerFrame = 1;
-        this._goodFrames     = 0;
-        this._holdUntil      = 0;
-        this._tracedPrev     = false;
-        this.samplesPerSec   = 0;
-        this._rateSamples    = 0;
-        this._rateStart      = this.lastFrameTime;
+        this.batch = new SampleBatch();
 
         //HD mode: {w, h, startTime} while rendering at a locked custom size,
         //or null in normal window view
@@ -90,24 +74,19 @@ class PathTracer{
         this.size = res;
         this._setCanvasSize(res);
 
-        //the camera, the three shaders, and the sky
-        this.camera = new Camera(this.settings.location);
-
         //the three shaders, and how many buffers each needs: the tracer's
         //output is read by accumulate (1); accumulate reads its own last
         //frame (2); display draws to the screen (0)
         this.tracer = new ComputeShader(shaders.tracer, this.gl, res, 1);
         this.accumulate = new ComputeShader(shaders.accumulate, this.gl, res, 2);
         this.display = new ComputeShader(shaders.display, this.gl, res, 0);
-        //the display shader's knobs (exposure) start at their saved values
-        this.display.updateUniforms(shaders.tracer.displayUniforms ?? {});
 
         //the sky texture (sky.js). when an image has loaded, start over
-        this.tracer.updateUniforms({sky: makeSkyTexture(this.gl, shaders.tracer.sky, () => this.reset())});
+        this.tracer.updateUniforms({sky: makeSkyTexture(this.gl, shaders.sky, () => this.reset())});
 
         //unified keyboard + mouse camera controls
         this.controls = new Controls(this.canvas, this.camera, {
-            target:  this.settings.target,
+            target,
             pick:    (x, y) => this.pickPoint(x, y),
             fov:     () => this.tracer.values.fov,
             locked:  () => this.rendering,
@@ -132,18 +111,9 @@ class PathTracer{
         return this.tracer.values.frameNumber;
     }
 
-    //push the camera's current pose to the shader and restart accumulation
-    syncCamera(){
-        this.tracer.updateUniforms({
-            facing:   this.camera.facing,
-            location: this.camera.position,
-        });
-        this.reset();
-    }
-
-    //the camera moved (keys or mouse): update shader, reset, and engage preview
+    //The uniforms already point at the camera's position and facing.
     cameraMoved(){
-        this.syncCamera();
+        this.reset();
         this.noteMotion();
     }
 
@@ -181,139 +151,72 @@ class PathTracer{
         return {now, frameMs};
     }
 
-    //one more sample
-    tick(){
-        this.tracer.values.frameNumber += 1;
-        this.accumulate.values.frameNumber += 1;
-    }
+    get samplesPerSec(){ return this.batch.rate; }
 
-    //trace and accumulate one sample into the ping-pong buffer
-    _traceSample(){
-        this.tick();
-        this.tracer.render();
-        this.accumulate.updateUniforms({newTex: this.tracer.getData()});
-        this.accumulate.render();
-        this.accumulate.updateUniforms({accTex: this.accumulate.getData()});
+    //One pass through the tracer and accumulator per sample. The two
+    //shaders count from 1: the seed and the averaging weight agree.
+    renderSamples(count){
+        for(let i = 0; i < count; i++){
+            const n = this.frameCount + 1;
+            this.tracer.values.frameNumber = n;
+            this.accumulate.values.frameNumber = n;
+            this.tracer.render();
+            this.accumulate.updateUniforms({newTex: this.tracer.getData()});
+            this.accumulate.render();
+            this.accumulate.updateUniforms({accTex: this.accumulate.getData()});
+        }
         this.display.updateUniforms({accTex: this.accumulate.getData()});
+        this.display.renderToScreen();
     }
 
-    _resetBatch(){
-        this.samplesPerFrame = 1;
-        this._goodFrames     = 0;
-        this._holdUntil      = 0;
-        this._tracedPrev     = false;
+    //While moving, show one lit preview without adding it to the average.
+    _preview(){
+        this.tracer.values.uDebugMode = 1;
+        this.tracer.render();
+        this.tracer.values.uDebugMode = 0;
+        this.display.updateUniforms({accTex: this.tracer.getData()});
+        this.display.renderToScreen();
     }
 
-    _clearRate(now){
-        this.samplesPerSec = 0;
-        this._rateSamples  = 0;
-        this._rateStart    = now;
-    }
-
-    //adjust samplesPerFrame from the actual duration of the previous traced frame
-    _tuneBatch(now, frameMs){
-        if(!this._tracedPrev) return;
-        if(frameMs > 2000){ this._resetBatch(); return; }
-
-        let budget = this.rendering ? HD_BUDGET_MS : LIVE_BUDGET_MS;
-        if(frameMs > budget * 2){
-            this.samplesPerFrame = Math.max(1, Math.floor(this.samplesPerFrame / 2));
-            this._goodFrames = 0;
-            this._holdUntil  = now + COOLDOWN_MS;
-        } else if(frameMs > budget){
-            this.samplesPerFrame = Math.max(1, this.samplesPerFrame - 1);
-            this._goodFrames = 0;
-            this._holdUntil  = now + COOLDOWN_MS;
-        } else if(now >= this._holdUntil && this.samplesPerFrame < MAX_BATCH){
-            if(++this._goodFrames >= RAMP_FRAMES){
-                this.samplesPerFrame++;
-                this._goodFrames = 0;
-            }
-        }
-    }
-
-    //rolling ~0.5 s average of samples traced per second
-    _recordSamples(now, count){
-        this._rateSamples += count;
-        let elapsed = now - this._rateStart;
-        if(elapsed >= 500){
-            this.samplesPerSec = (this._rateSamples * 1000) / elapsed;
-            this._rateSamples  = 0;
-            this._rateStart    = now;
-        } else if(this.samplesPerSec === 0 && elapsed > 100 && this._rateSamples > 0){
-            this.samplesPerSec = (this._rateSamples * 1000) / elapsed;
-        }
-    }
-
-    newFrame(){
-
-        let {now, frameMs} = this.handleInput();
-
-        //paused: nothing new to trace, but redraw, so exposure still works
+    newFrame(maxSamples = Infinity){
+        const {now, frameMs} = this.handleInput();
         if(this.paused){
-            this._tracedPrev = false;
-            this._clearRate(now);
-            this.display.renderToScreen();
+            this.batch.reset();
+            this.display.renderToScreen();   //exposure still works
             return;
         }
-        //a hold just ended with a change of size waiting: apply it and start over
         if(this.scalePending){
             this._applyScale();
             this.reset();
         }
 
-        //while the camera moves with preview on, draw one fast Lit Preview
-        //frame straight to the screen (no bounce loop, no accumulation, no resize)
-        if(this.moving && this.tracer.values.uDebugMode === 0){
-            this._resetBatch();
-            this._clearRate(now);
-            this.tracer.values.uDebugMode = 1;
-            this.tracer.render();
-            this.tracer.values.uDebugMode = 0;
-            this.display.updateUniforms({accTex: this.tracer.getData()});
-            this.display.renderToScreen();
+        const tracing = this.tracer.values.uDebugMode === 0;
+        if(this.moving && tracing){
+            this.batch.reset();
+            this._preview();
             return;
         }
 
-        let isTracing = this.tracer.values.uDebugMode === 0;
-        if(isTracing) this._tuneBatch(now, frameMs);
+        //End the batch exactly at the next save or stop, whichever comes first.
+        const n = this.frameCount;
+        const nextSave = this.saveEvery > 0 ? n + this.saveEvery - n % this.saveEvery : Infinity;
+        const stop = this.stopAt > n ? this.stopAt : Infinity;
+        const batch = tracing ? this.batch.next(now, frameMs, this.rendering) : 1;
+        const count = Math.min(batch, maxSamples, nextSave - n, stop - n);
+        this.renderSamples(count);
 
-        let batch   = isTracing ? this.samplesPerFrame : 1;
-        let traced  = 0;
-        let hitSave = false;
-        let hitStop = false;
+        const saving = this.frameCount === nextSave || this.frameCount === stop;
+        if(tracing) this.batch.record(now, count, saving);
+        else this.batch.reset();
 
-        for(let i = 0; i < batch; i++){
-            this._traceSample();
-            traced++;
-
-            //stop the batch right on a checkpoint so auto-save / stopAt land on the exact sample
-            const n = this.frameCount;
-            const atEvery = this.saveEvery > 0 && n % this.saveEvery === 0;
-            const atStop  = this.stopAt > 0 && n === this.stopAt;
-            if(atEvery || atStop){
-                hitSave = true;
-                hitStop = atStop;
-                break;
-            }
-        }
-
-        //display the accumulated buffer once for the whole batch
-        this.display.renderToScreen();
-
-        this._tracedPrev = isTracing && !hitSave && !hitStop;
-        if(isTracing) this._recordSamples(now, traced);
-        else          this._clearRate(now);
-
-        if(hitSave) this.saveImage();
-        if(hitStop) this.paused = true;
+        if(saving) this.saveImage();
+        if(this.frameCount === stop) this.paused = true;
     }
 
     reset(){
         this.tracer.updateUniforms({frameNumber:0});
         this.accumulate.updateUniforms({frameNumber:0});
-        this._resetBatch();
-        this._clearRate(performance.now());
+        this.batch.reset();
     }
 
 
@@ -352,7 +255,6 @@ class PathTracer{
         this.hd     = {w: s.w, h: s.h, startTime: performance.now()};
         this.paused = false;
         this.moving = false;
-        this.reset();
         this.resize({x: s.w, y: s.h});
     }
 
@@ -361,7 +263,7 @@ class PathTracer{
         if(!this.hd) return;
         this.hd     = null;
         this.paused = false;
-        this.fitToWindow();
+        this.resize(fitAspect(this.aspect));  //restore the view scale even at the same size
     }
 
     //live stats while in HD mode: samples done, rate, and ETA to stop/next save
@@ -384,7 +286,7 @@ class PathTracer{
         this._setCanvasSize(res);
         this.display.setSize(res);
         this._applyScale();
-        this._resetBatch();
+        this.reset();
     }
 
     //size the tracer and accumulate buffers for the canvas. the view may trace
@@ -424,7 +326,6 @@ class PathTracer{
         let res = fitAspect(this.aspect);
         if(res.x === this.size.x && res.y === this.size.y) return;
         this.resize(res);
-        this.reset();
     }
 
     setPreviewWhileMoving(on){
@@ -449,14 +350,6 @@ class PathTracer{
             this.reset();
         }
     }
-
-    printLocation(){
-        return this.camera.format();
-    }
-
-
-
 }
-
 
 export default PathTracer;

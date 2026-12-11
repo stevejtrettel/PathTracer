@@ -3,7 +3,7 @@
 // the whole shader, top to bottom, in the order it is put together.
 //
 // two lines are filled in when the shader is built
-// (js/shaderData/buildTraceShader.js):
+// (js/shaderData/buildShaders.js):
 //     #pragma generated     the knob uniforms, and the marching numbers a scene may set
 //     #pragma scene         the scene's own code, generated from its scene.js
 //
@@ -31,10 +31,10 @@
 #include interact/material.glsl
 #include interact/path.glsl
 #include interact/sky.glsl
-#include interact/scatter.glsl
 #include interact/updatePath.glsl
 #include interact/roulette.glsl
 #include interact/aimLights.glsl
+#include interact/scatter.glsl
 
 //--- the shapes every scene gets (the rest come with the scene) ----------
 #include ../shapes/_vocabulary.glsl
@@ -49,8 +49,8 @@
 #include trace/raytrace.glsl
 #include trace/odeMarch.glsl
 #include trace/ambient.glsl
-#include trace/stepForward.glsl
 #include trace/mediumWalk.glsl
+#include trace/stepForward.glsl
 #include trace/pathTrace.glsl
 #include trace/debugPass.glsl
 

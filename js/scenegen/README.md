@@ -9,7 +9,8 @@ when the page loads. Nothing generated is saved.
 
 ```
 scene.js  --(object, sheet, lib.*, knob, glsl, ...)-->  a description
-description + settings.js  --emit()-->  {scene: GLSL, settings}  -->  createScene()
+description  --emit()-->  GLSL, knobs, shader switches, target, sky, march
+createScene(description, settings) runs emit(), applies saved values and builds the shaders
 ```
 
 | file | job |

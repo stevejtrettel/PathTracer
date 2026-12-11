@@ -35,12 +35,12 @@ const looks = [
     ['agate',    agateField()],
 
     ['damascus', damascusField()],
-    ['rust',     rustField({metal: gold({roughness: 0.2}), weathering})],
-    ['patina',   patinaField({metal: copper({roughness: 0.2}), weathering})],
+    ['rust',     rustField({metal: gold({roughness: 0.04}), weathering})],
+    ['patina',   patinaField({metal: copper({roughness: 0.04}), weathering})],
     ['lava',     lavaField({heat})],
     ['smudge',   smudgeField({ior: 1.5})],
 
-    ['dust',     dustField({base: gloss({diffuse: [0.6, 0.1, 0.1], gloss: 0.3, roughness: 0.1}), amount: settle})],
+    ['dust',     dustField({base: gloss({diffuse: [0.6, 0.1, 0.1], gloss: 0.3, roughness: 0.01}), amount: settle})],
     ['snow',     snowCapField({base: matte({diffuse: [0.15, 0.25, 0.5]}), amount: settle})],
     ['lichen',   lichenField({base: matte({diffuse: [0.4, 0.4, 0.42]})})],
     ['planet',   planetField({radius: R})],

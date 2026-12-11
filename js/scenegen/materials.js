@@ -46,7 +46,11 @@ function structFields(src, name){
     const m = src.match(new RegExp(`struct\\s+${name}\\s*\\{([^}]*)\\}`));
     if(!m) fail(`cannot find 'struct ${name}' in glsl/tracer/interact/material.glsl`);
     const body = m[1].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
-    return Object.fromEntries([...body.matchAll(/\b(float|int|bool|vec[234])\s+(\w+)\s*;/g)].map(x => [x[2], x[1]]));
+    const types = {};
+    for(const [, type, field] of body.matchAll(/\b(float|int|bool|vec[234])\s+(\w+)\s*;/g)){
+        types[field] = type;
+    }
+    return types;
 }
 
 const SURFACE = structFields(Object.values(MODEL)[0], 'Surface');
@@ -54,13 +58,24 @@ const MEDIUM  = structFields(Object.values(MODEL)[0], 'Medium');
 
 //the fields given, checked against the model's. one left undefined is not set
 function fields(where, given, model){
-    const all = take(where, given, Object.fromEntries(Object.keys(model).map(k => [k, undefined])));
-    return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined));
+    const defaults = {};
+    for(const field of Object.keys(model)) defaults[field] = undefined;
+    const values = take(where, given, defaults);
+    for(const field of Object.keys(values)){
+        if(values[field] === undefined) delete values[field];
+    }
+    return values;
 }
 
 //[`m.surf.x`, value] for each field that is set, in the model's order
-const assign = (to, model, set) => Object.keys(model).filter(k => set[k] !== undefined)
-    .map(k => [`${to}.${k}`, lit(model[k], set[k])]);
+function assign(to, model, values){
+    const pairs = [];
+    for(const [field, type] of Object.entries(model)){
+        if(values[field] === undefined) continue;
+        pairs.push([`${to}.${field}`, lit(type, values[field])]);
+    }
+    return pairs;
+}
 
 //those as lines, `m.surf.x = value;`, with the = signs in one column
 function lines(pairs){
@@ -87,11 +102,15 @@ class Values extends Material{
     constructor(surf, interior, name = null){ super(); Object.assign(this, {surf, interior, name}); }
 
     changed(where, part, set){
-        return new Values(...['surf', 'interior'].map(k => k === part ? {...this[k], ...set} : this[k]), this.name);
+        let surface = this.surf;
+        let interior = this.interior;
+        if(part === 'surf') surface = {...surface, ...set};
+        else interior = {...interior, ...set};
+        return new Values(surface, interior, this.name);
     }
     named(name){ return new Values(this.surf, this.interior, name); }
 
-    get scatters(){    return this.interior.mfp !== undefined; }
+    get scatters(){    return this.interior.meanFreePath !== undefined; }
     get emits(){       return this.surf.emit !== undefined; }
     get index(){       return isGlsl(this.interior.ior) ? resolveGlsl(this.interior.ior) : null; }
     get hasInterior(){ return Object.keys(this.interior).length > 0; }
@@ -99,9 +118,16 @@ class Values extends Material{
     write(index = null){
         //the call of its index function stands where the expression was
         const interior = index ? {...this.interior, ior: glsl([index])} : this.interior;
-        return [`    Material m = defaultMaterial();${this.name ? `  //${this.name}` : ''}`,
-                ...lines([...assign('m.surf', SURFACE, this.surf), ...assign('m.interior', MEDIUM, interior)]),
-                '    return m;'].join('\n');
+        const pairs = [
+            ...assign('m.surf', SURFACE, this.surf),
+            ...assign('m.interior', MEDIUM, interior),
+        ];
+        const comment = this.name ? `  //${this.name}` : '';
+        return [
+            `    Material m = defaultMaterial();${comment}`,
+            ...lines(pairs),
+            '    return m;',
+        ].join('\n');
     }
 }
 
@@ -136,8 +162,11 @@ class Choice extends Material{
 
     //a change is made to every branch
     changed(where, part, set){
-        return new Choice(this.cases.map(c => ({...c, material: c.material.changed(where, part, set)})),
-                          this.otherwise.changed(where, part, set));
+        const cases = [];
+        for(const {condition, material} of this.cases){
+            cases.push({condition, material: material.changed(where, part, set)});
+        }
+        return new Choice(cases, this.otherwise.changed(where, part, set));
     }
 
     get scatters(){    return this.branches.some(m => m.scatters); }
@@ -146,8 +175,13 @@ class Choice extends Material{
     get hasInterior(){ return this.branches.some(m => m.hasInterior); }
 
     write(){
-        return [...this.cases.map(c => `    if(${resolveGlsl(c.condition)}){\n${indent(c.material.write(), 4)}\n    }`),
-                this.otherwise.write()].join('\n');
+        const blocks = [];
+        for(const {condition, material} of this.cases){
+            const body = indent(material.write(), 4);
+            blocks.push(`    if(${resolveGlsl(condition)}){\n${body}\n    }`);
+        }
+        blocks.push(this.otherwise.write());
+        return blocks.join('\n');
     }
 }
 

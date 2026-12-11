@@ -1,23 +1,21 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 9,
-    exposure: 1,
-    fov: 45,
-}
+export default {
+    camera: {
+        position: [-2, 0, 15],
+        facing: [
+            1, 0, 0,
+            0, 1, 0,
+            0, 0, 1,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 9,
+        exposure: 1,
+        fov: 45,
+    },
 
-//camera on the +z axis, looking down -z at the triangle of holes at the origin
-let position = [-2, 0, 15];
-
-let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-export const values = {
-    mass: 0.25,
+    values: {
+        mass: 0.25,
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

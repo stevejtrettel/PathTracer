@@ -92,7 +92,10 @@ void setData_Scene(inout Path path){
     //---- (a) whose boundary are we standing on? -------------------------
     int hit = ID_NONE;
     for(int i = 0; i < N_OBJ; i++){
-        if(abs(gSDF[i]) < AT_THRESH){ hit = i; break; }
+        if(abs(gSDF[i]) < AT_THRESH){
+            hit = i;
+            break;
+        }
     }
 
     //no object claims this point: pass straight through, unchanged
@@ -113,12 +116,18 @@ void setData_Scene(inout Path path){
     if(!isSheet(hit)){
         //a second surface at this same point: a shared wall
         for(int i = hit+1; i < N_OBJ; i++){
-            if(!isSheet(i) && abs(gSDF[i]) < AT_THRESH){ other = i; break; }
+            if(!isSheet(i) && abs(gSDF[i]) < AT_THRESH){
+                other = i;
+                break;
+            }
         }
     }
     if(other == ID_NONE){
         for(int i = 0; i < N_OBJ; i++){
-            if(i != hit && !isSheet(i) && gSDF[i] < -AT_THRESH){ other = i; break; }
+            if(i != hit && !isSheet(i) && gSDF[i] < -AT_THRESH){
+                other = i;
+                break;
+            }
         }
     }
 
@@ -144,15 +153,21 @@ void setData_Scene(inout Path path){
     if(isSheet(hit)){
         //a sheet has the same medium on both sides: whatever contains it
         Medium around = mediumOf(other, p);
-        path.dat.frontID = other;  path.dat.front = around;
-        path.dat.backID  = other;  path.dat.back  = around;
+        path.dat.frontID = other;
+        path.dat.front = around;
+        path.dat.backID  = other;
+        path.dat.back  = around;
     }
     else if(leaving){                   //we are inside `hit`, heading out
-        path.dat.frontID = hit;    path.dat.front = m.interior;
-        path.dat.backID  = other;  path.dat.back  = mediumOf(other, p);
+        path.dat.frontID = hit;
+        path.dat.front = m.interior;
+        path.dat.backID  = other;
+        path.dat.back  = mediumOf(other, p);
     }
     else{                               //we are outside `hit`, heading in
-        path.dat.frontID = other;  path.dat.front = mediumOf(other, p);
-        path.dat.backID  = hit;    path.dat.back  = m.interior;
+        path.dat.frontID = other;
+        path.dat.front = mediumOf(other, p);
+        path.dat.backID  = hit;
+        path.dat.back  = m.interior;
     }
 }

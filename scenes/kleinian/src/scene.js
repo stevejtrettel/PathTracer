@@ -34,7 +34,7 @@ export default scene({
             at:    [0.0, 0.0, 0.0],
             shape: kleinianStandardBox({kleinR, kleinI, iterations: detail, offset: [0.9, 0.8, 0.0]}),
             //orbitTrapData is the shape's own data, supplied because this names it
-            material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.1}),
+            material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.01}),
         }),
     ],
 

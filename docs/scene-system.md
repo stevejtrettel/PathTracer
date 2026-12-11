@@ -66,10 +66,17 @@ never write interface case-analysis.
   the medium the ray is currently in. No `Material` ever reaches `LocalData`; a
   Material pairs a surface with *its own* interior, and an interface's two halves
   come from different objects.
-- **`trace/mediumWalk.glsl` — subsurface.** Region-aware (`insideOf`, tracking
-  `path.region`), and compiled out entirely unless the scene declares
-  `SCENE_SUBSURFACE`.
-- Everything else (raymarch, scatter, spectral, ODE/curved transport) is unchanged.
+- **`trace/stepForward.glsl`** follows the ray to its next surface. A ray
+  through wax takes a random walk, a ray in a varying refractive index bends,
+  and an ordinary ray travels straight. Each leg picks up absorption and glow.
+- **`trace/mediumWalk.glsl`** tests each proposed flight with `insideOf` for
+  the current region. If the endpoint lies outside, bisection finds the
+  boundary. The walk stops there. A particle changes the direction without
+  spending a surface bounce.
+- **`trace/pathTrace.glsl`** handles every surface the same way. Collect its
+  emission, then call `scatter` to choose the event, apply its tint, run
+  roulette and sample the outgoing direction. An internal reflection uses
+  one bounce and leaves the ray in the same medium for the next step.
 - Each object's material function is generated from values given in JS
   ([generator.md](generator.md) §6).
 

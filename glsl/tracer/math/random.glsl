@@ -1,16 +1,7 @@
-
-//-------------------------------------------------
-//Random Number Generators
-//all the random functions go here
-//which are geometry independent
-//-------------------------------------------------
-
-
-
 //-------------------------------------------------
 // The random numbers of one path: PCG
 //-------------------------------------------------
-// each pixel has its own stream, set up once per frame by initRandom().
+// each pixel has its own stream, set up once per sample by initRandom().
 // the generator is PCG (Jarzynski & Olano, "Hash Functions for GPU
 // Rendering", 2020).
 
@@ -25,7 +16,7 @@ uint pcgHash(uint v){
 }
 
 
-//set up this pixel's randomness for this frame
+//set up this pixel's randomness for this sample
 void initRandom(vec2 fCoord, float frame){
     uint pixelHash = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y)));
     seed = pcgHash(pixelHash ^ pcgHash(uint(frame) + 0x632be5abu));
@@ -49,18 +40,15 @@ vec2 randomVec2(){
 }
 
 
-//return a random float in the interval [a,b]
-float randomFloat(float a,float b){
+//return a random float in the interval [a,b)
+float randomFloat(float a, float b){
     return a+(b-a)*randomFloat();
 }
 
 
-
-
 //unit vector from a point u in [0,1)^2, uniform on the sphere when u is:
 //this is thanks to archimedes sphere and the cylinder
-vec3 unitVec3From(vec2 u)
-{
+vec3 unitVec3From(vec2 u){
     float z = u.x * 2.0f - 1.0f;
     float a = u.y * 2.*PI;
     float r = sqrt(1.0f - z * z);
@@ -70,55 +58,40 @@ vec3 unitVec3From(vec2 u)
 }
 
 //random unit vector at origin
-vec3 randomUnitVec3()
-{
+vec3 randomUnitVec3(){
     return unitVec3From(randomVec2());
 }
 
 
-
-
-//this is an idea for sampling a normal distribution from wikipedia
-//by getting two independent normally distributed values out of two uniform distributed values
+//Box-Muller turns two uniform draws into two independent standard normals.
 vec2 randomGaussian2D(){
-    float u=randomFloat();
-    float v=randomFloat();
+    float u = randomFloat();
+    float v = randomFloat();
 
     //(keep u away from 0, where log is -infinity)
-    float r=sqrt(abs(2.*log(max(u, 1e-37))));
-    float x=r*cos(2.*PI*v);
-    float y=r*sin(2.*PI*v);
+    float r = sqrt(abs(2.*log(max(u, 1e-37))));
+    float x = r*cos(2.*PI*v);
+    float y = r*sin(2.*PI*v);
 
-    return vec2(x,y);
+    return vec2(x, y);
 
 }
-
 
 
 //get a single one by just projecting off one of them
 float randomGaussian(float mean, float stdev){
 
     //get 1d normal sample:
-    float x=randomGaussian2D().x;
+    float x = randomGaussian2D().x;
 
     //adjust for mean and variance:
     return stdev*x+mean;
 }
 
 
-
-// get a single random sample from an exponential distribtution of specified mean
-//calculated by sampling uniform, and inverting CDF:
-//https://www.baeldung.com/cs/sampling-exponential-distribution
+//Invert the exponential CDF, keeping the argument of log positive.
 float randomExponential(float mean){
     float u = randomFloat();
-    //(keep the log away from 0)
     float x = - mean * log(max(1.-u, 1e-30));
     return x;
 }
-
-
-
-
-
-

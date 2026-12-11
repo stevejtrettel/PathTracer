@@ -36,7 +36,7 @@ export function marbleField({freq = 3.5, polish = 0.25} = {}){
     return gloss({
         diffuse:   glsl`mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), ${v})`,
         gloss:     glsl`${polish}*(1.0 - 0.7*${v})`,
-        roughness: glsl`mix(0.02, 0.4, ${v})`,
+        roughness: glsl`sq(mix(0.02, 0.4, ${v}))`,
     }).named('marbleField');
 }
 
@@ -50,7 +50,7 @@ export function woodField({tone = [0.58, 0.34, 0.18]} = {}){
     return gloss({
         diffuse:   glsl`${tone}*mix(1.0, 0.55, ${r})`,
         gloss:     0.06,
-        roughness: glsl`mix(0.15, 0.35, ${r})`,
+        roughness: glsl`sq(mix(0.15, 0.35, ${r}))`,
     }).named('woodField');
 }
 
@@ -61,7 +61,7 @@ export function graniteField(){
     return gloss({
         diffuse:   glsl`mix(${grey}, vec3(0.10), ${flecks})`,
         gloss:     0.15,
-        roughness: 0.12,
+        roughness: 0.0144,
     }).named('graniteField');
 }
 
@@ -71,17 +71,17 @@ export function lapisField(){
     const stone = gloss({
         diffuse:   glsl`mix(vec3(0.06, 0.12, 0.42), vec3(0.10, 0.20, 0.55), fbm(5.0*q))`,
         gloss:     0.15,
-        roughness: 0.1,
+        roughness: 0.01,
     });
-    return mixMaterial(stone, gold({roughness: 0.3}), glsl`0.8*speckle(q, 14.0, 0.12)`);
+    return mixMaterial(stone, gold({roughness: 0.09}), glsl`0.8*speckle(q, 14.0, 0.12)`);
 }
 
 //agate: banded translucent stone. Warped rings set the absorption inside.
 export function agateField(){
     const bands = glsl`rings(fieldWarp(q, 0.6) + vec3(0.9, 0.0, 0.4), 3.5, 2.0)`;
     const tint  = glsl`mix(vec3(0.75, 0.45, 0.28), vec3(0.92, 0.86, 0.78), ${bands})`;
-    return subsurface({absorb: glsl`absorbFor(${tint}, 0.35)`, ior: 1.5, mfp: 0.08, blur: 1.0})
-        .withSurface({roughness: 0.05})
+    return subsurface({absorb: glsl`absorbFor(${tint}, 0.35)`, ior: 1.5, meanFreePath: 0.08, scatter: 1.0})
+        .withSurface({roughness: 0.0025})
         .named('agateField');
 }
 
@@ -93,7 +93,7 @@ export function damascusField(){
     const band = glsl`damascusBands(q)`;
     return metal({
         specular:  glsl`mix(vec3(0.35, 0.36, 0.38), vec3(0.62, 0.63, 0.66), ${band})`,
-        roughness: glsl`mix(0.12, 0.3, ${band})`,
+        roughness: glsl`sq(mix(0.12, 0.3, ${band}))`,
     }).named('damascusField');
 }
 
@@ -103,7 +103,7 @@ export function rustField({metal: base, weathering}){
     const rust = gloss({
         diffuse:   glsl`mix(vec3(0.58, 0.26, 0.09), vec3(0.32, 0.13, 0.05), fbm(9.0*q))`,
         gloss:     0.02,
-        roughness: 0.6,
+        roughness: 0.36,
     });
     return mixMaterial(base, rust, glsl`patches(q, 4.0, ${weathering})`);
 }
@@ -113,7 +113,7 @@ export function patinaField({metal: base, weathering}){
     const verdigris = gloss({
         diffuse:   glsl`mix(vec3(0.32, 0.72, 0.58), vec3(0.19, 0.52, 0.44), fbm(7.0*q))`,
         gloss:     0.03,
-        roughness: 0.5,
+        roughness: 0.25,
     });
     return mixMaterial(base, verdigris, glsl`patches(q + vec3(3.7), 4.5, ${weathering})`);
 }
@@ -125,7 +125,7 @@ export function patinaField({metal: base, weathering}){
 export function lavaField({heat}){
     const cracks = glsl`smoothstep(0.25, 0.05, worleyEdge(q, 3.0))`;
     const molten = glsl`mix(vec3(1.0, 0.15, 0.0), vec3(1.0, 0.55, 0.05), fbm(6.0*q))`;
-    return gloss({diffuse: [0.09, 0.08, 0.08], gloss: 0.03, roughness: 0.5})
+    return gloss({diffuse: [0.09, 0.08, 0.08], gloss: 0.03, roughness: 0.25})
         .withSurface({emit: glsl`${heat}*${cracks}*${molten}`})
         .named('lavaField');
 }
@@ -133,7 +133,7 @@ export function lavaField({heat}){
 //smudged glass: fingerprints and haze, which change only the roughness
 export function smudgeField({ior}){
     return glass({absorb: [0.0, 0.0, 0.0], ior})
-        .withSurface({roughness: glsl`0.35*patches(q, 6.0, 0.35)`})
+        .withSurface({roughness: glsl`sq(0.35*patches(q, 6.0, 0.35))`})
         .named('smudgeField');
 }
 
@@ -148,14 +148,14 @@ export function dustField({base, amount}){
 
 //snow cap: dense scattering snow settled on the top of any base
 export function snowCapField({base, amount}){
-    const snow = subsurface({absorb: absorbFor([0.94, 0.92, 0.87], 0.5), ior: 1.5, mfp: 0.02, blur: 1});
+    const snow = subsurface({absorb: absorbFor([0.94, 0.92, 0.87], 0.5), ior: 1.5, meanFreePath: 0.02, scatter: 1});
     return mixMaterial(base, snow, glsl`${amount}*drainage(q, 0.9, -0.3)`);
 }
 
 //lichen: two crusts at different scales over any base
 export function lichenField({base}){
-    const sage  = gloss({diffuse: [0.55, 0.62, 0.42], gloss: 0.02, roughness: 0.7});
-    const ochre = gloss({diffuse: [0.75, 0.55, 0.25], gloss: 0.02, roughness: 0.7});
+    const sage  = gloss({diffuse: [0.55, 0.62, 0.42], gloss: 0.02, roughness: 0.49});
+    const ochre = gloss({diffuse: [0.75, 0.55, 0.25], gloss: 0.02, roughness: 0.49});
     return mixMaterial(
         mixMaterial(base, sage, glsl`patches(q, 5.0, 0.35)`),
         ochre, glsl`0.7*patches(q + vec3(8.1), 9.0, 0.2)`);
@@ -165,7 +165,7 @@ export function lichenField({base}){
 //radius, and the pattern is laid out in units of it.
 export function planetField({radius = 1.0} = {}){
     const u = glsl`(q/${radius})`;
-    const ocean = gloss({diffuse: [0.03, 0.10, 0.22], gloss: 0.08, roughness: 0.02});
+    const ocean = gloss({diffuse: [0.03, 0.10, 0.22], gloss: 0.08, roughness: 0.0004});
     const land  = matte({diffuse: glsl`mix(vec3(0.20, 0.30, 0.12), vec3(0.45, 0.36, 0.22), fbm(6.0*${u}))`});
     const ice   = matte({diffuse: [0.92, 0.92, 0.92]});
     const continents = glsl`smoothstep(0.48, 0.53, fbm(2.2*${u} + vec3(7.7)))`;

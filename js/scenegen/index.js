@@ -6,7 +6,7 @@
 //     import {scene, object, lib, knob, glsl} from '../../../js/scenegen/index.js';
 //     export default scene({objects: [...], lights: [...], environment: ...});
 //
-// `emit(description, settings)` turns that into the GLSL + settings the tracer runs.
+// `emit(description)` writes the GLSL and collects the scene controls and shader options.
 //
 // the files, each with one job:
 //

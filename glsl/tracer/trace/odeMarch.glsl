@@ -119,7 +119,8 @@ void odeMarch(inout Path path){
             vec3 a = rBefore, b = r;                   // a = the side we started on, b = across
             for(int k = 0; k < 8; k++){
                 vec3 m = 0.5*(a + b);
-                if(startSgn * sdf_Scene(m) < 0.) b = m; else a = m;
+                if(startSgn * sdf_Scene(m) < 0.) b = m;
+                else a = m;
             }
             path.ray = Ray(a, dir);                    // just short of the surface
             path.distance  = arc;

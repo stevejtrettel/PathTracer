@@ -1,38 +1,30 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 10,
-    exposure: 1,
-    fov: 72,
-}
+export default {
+    camera: {
+        position: [0, 3.6, 13],
+        facing: [
+            1, 0, 0,
+            0, 0.981, 0.196,
+            0, -0.196, 0.981,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 10,
+        exposure: 1,
+        fov: 72,
+    },
 
-//world camera = position + CAMERA_OFFSET(-2,0,6). Aim by flying + Save to Scene.
-let position = [0, 3.6, 13];
-
-let facing = [
-    1.0,  0.0,    0.0,
-    0.0,  0.981,  0.196,
-    0.0, -0.196,  0.981,
-];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-//knob VALUES live here (Save-to-Scene rewrites this file); declarations
-//live in scene.js — an empty list falls back to every declared default
-export const values = {
-    erosion: 0.85,
-    bite: 0.15,
-    segments: 7,
-    thickness: 0.06,
-    lampPower: 30,
-    roomLight: 1,
-    floorColor: [0.1006, 0.1194, 0.1412],
-    warmColor: [0.1006, 0.1194, 0.1412],
-    coolColor: [0.1006, 0.1194, 0.1412],
-    wallColor: [0.1006, 0.1194, 0.1412],
+    values: {
+        erosion: 0.85,
+        bite: 0.15,
+        segments: 7,
+        thickness: 0.06,
+        lampPower: 30,
+        roomLight: 1,
+        floorColor: [0.1006, 0.1194, 0.1412],
+        warmColor: [0.1006, 0.1194, 0.1412],
+        coolColor: [0.1006, 0.1194, 0.1412],
+        wallColor: [0.1006, 0.1194, 0.1412],
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

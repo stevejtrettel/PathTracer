@@ -15,7 +15,14 @@ Goal: let a scene's sky be a real HDR image (Radiance `.hdr`), so bright regions
 — windows, the sun, a softbox — actually LIGHT the scene instead of clipping at
 1.0 like the 8-bit `office.jpg` does today. `.jpg` skies keep working unchanged.
 
-## Where the sky lives today
+## Current implementation
+
+The sky belongs to `scene.js`. A scene with no sky gets a dark solid colour.
+For an image, `buildSky()` in `js/shaderData/buildShaders.js` passes the
+source to `makeSkyTexture()` in `js/sky.js`. HDR values are already linear.
+The GPU decodes ordinary images from sRGB when sampling the texture.
+
+## Before the HDR work
 
 - `settings.sky` (or `description.sky`, which wins — `js/scenegen/emit.js`):
   `{type: 'image', src}` (default `/assets/office.jpg`), `{type: 'solid', color}`,

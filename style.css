@@ -1,9 +1,16 @@
 html, body {
   height: 100%;
   margin: 0;
+  background: #101216;
 }
-#World {
-  width: 100%;
-  height: 100%;
+body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+body > canvas {
   display: block;
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
 }

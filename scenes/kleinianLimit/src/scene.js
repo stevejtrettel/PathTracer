@@ -13,7 +13,7 @@
 // engine did with the same numbers (it applied absorb as Beer extinction too).
 //=====================================================================
 
-import {scene, object, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, object, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, kleinianSeahorse} from '../../../js/presets/index.js';
 
 
@@ -23,9 +23,8 @@ const kleinR = knob('kleinR', {label: 'Klein R',             min: 1.4, max: 2.2,
 const kleinI = knob('kleinI', {label: 'Klein I',             min: 0.0, max: 2.0, step: 0.001, value: 0.1});
 const detail = knob('detail', {label: 'Detail (iterations)', type: 'int', min: 10, max: 80, step: 1, value: 50});
 
-//the scattering interior: mfp = 0.5*density is the legacy dial exactly
-const sssDensity = knob('sssDensity', {label: 'Density', min: 0.01, max: 1, step: 0.01, value: 0.557});
-const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0,    max: 1, step: 0.01, value: 0.877});
+const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0.001, max: 0.5, step: 0.001, value: 0.12});
+const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0,    max: 1, step: 0.01, value: 0.769129});
 
 
 export default scene({
@@ -34,15 +33,13 @@ export default scene({
         object('klein', {
             at:    [0.0, 0.0, -3.0],
             shape: kleinianSeahorse({kleinR, kleinI, iterations: detail, offset: [0.0, 0.0, 0.0]}),
-            //glass that scatters: light crosses the surface (transmit 1 by
-            //construction), diffuses through the interior, and leaves through a
-            //nearly smooth exit — the polish is what keeps the highlights sharp
-            material: subsurface({absorb: [2.8, 1.75, 0.35], ior: 1.5,
-                                  mfp: glsl`0.5*${sssDensity}`, blur: sssScatter,
-                                  //the milky sheen: a scattering skin over the
-                                  //deep blue body, as strong as the interior's blur
-                                  scatterAtSurface: sssScatter})
-                          .withSurface({roughness: 0.04}),
+            //Short flights give a milky blue interior under a polished surface.
+            material: subsurface({
+                absorb: [2.8, 1.75, 0.35],
+                ior: 1.5,
+                meanFreePath: sssMeanFreePath,
+                scatter: sssScatter,
+            }).withSurface({roughness: 0.0016}),
         }),
     ],
 

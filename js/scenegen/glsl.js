@@ -13,6 +13,7 @@
 //   indent, dedent       laying text out
 //-------------------------------------------------
 
+import {GLSL_TYPE} from '../shaderData/knobs.js';
 import {fail} from './check.js';
 
 
@@ -59,7 +60,11 @@ export const isGlsl = (x) => !!(x && x.__glsl === true);
 
 //a fragment as text, each ${value} filled in
 export function resolveGlsl(frag){
-    return frag.strings.reduce((out, s, i) => out + lit(null, frag.values[i - 1]) + s);
+    let text = frag.strings[0];
+    for(let i = 0; i < frag.values.length; i++){
+        text += lit(null, frag.values[i]) + frag.strings[i + 1];
+    }
+    return text;
 }
 
 //a GLSL body written in a scene (or the text of a file imported with ?raw),
@@ -69,9 +74,6 @@ export function bodyText(x){
     if(typeof x === 'string') return dedent(x);
     fail(`expected glsl\`...\` or the text of a GLSL file, got ${JSON.stringify(x)}`);
 }
-
-//the GLSL type each kind of knob is
-const KNOB_TYPE = {float: 'float', int: 'int', bool: 'bool', color: 'vec3', vec2: 'vec2'};
 
 //a value as the text that fills a slot of GLSL type `type`. with no type
 //(a ${value} inside glsl`...`) it is written as what it is.
@@ -95,7 +97,7 @@ export function lit(type, v){
         return fvec(Number(as[3]), v);
     }
     if(v && v.__knob){
-        const kt = KNOB_TYPE[v.type];
+        const kt = GLSL_TYPE[v.type];
         if(!type || kt === type) return v.name;
         if(type === 'float' && kt === 'int') return `float(${v.name})`;
         fail(`the ${v.type} knob '${v.name}' cannot fill a ${type} slot`);

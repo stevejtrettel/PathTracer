@@ -47,10 +47,14 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   symplectic `odeMarch` + the bounded-medium contract. (`docs/curved-light-blackhole.md`)
 - **Spectral dispersion.** Controlled by `dispersion > 0` (off = white rays, zero extra
   noise); refractivity-scaled `iorAt`. (`glsl/tracer/rays/spectral.glsl`)
-- **Custom tabbed GUI & unified export.** Six tabs (Scene/Camera/Render/Export/Debug/Help),
-  knob system (`knob()` in `scene.js`), Auto Lit Preview while moving, unified Auto Save
-  / Stop At / HD Render bar with live Exposure slider, and `fps · spp/s` readout.
-  (`docs/gui-design.md`)
+- **Scene startup and saved views.** All 56 scenes use one settings object.
+  The camera, aspect and knob values travel with the view. The sky, marching
+  parameters and generated shader switches travel with the scene.
+  Vite and the command line share `scripts/scenes.mjs`.
+- **Render controls.** Five tabs (Scene, Camera, Debug, Render, Export) and
+  a shortcut guide. The footer keeps exposure, pause and image saving within
+  reach. HD rendering locks the controls that restart the image. See
+  [Controls](readme.md#controls) and [GUI design](docs/gui-design.md).
 - **Debug suite.** 5 focused modes (`uDebugMode`): Lit Preview, Normals, Cost Heatmap,
   DE Quality, and Focus Peaking. (`docs/debug-suite.md`)
 - **Varieties.** A shape from an equation: formulas are plain float GLSL, translated
@@ -72,7 +76,8 @@ this list when something is set aside; take an entry out when it is finished.
 ## Open / owed
 
 - **Render verification.** `npm run render-diff` compares every scene against tracked
-  references in `render-tests/baselines/` (160×120, 32 frames, machine-specific).
+  references in `render-tests/baselines/` (160×120, 32 samples per pixel by default, machine-specific).
+  Older references counted animation frames, so their sample counts can differ.
   They are *regression* references, not approved looks: rebake whenever a look change
   is intended (`npm run render-diff -- --bake`).
 - **SSS re-tune.** The July 2026 subsurface direction-normalization fix legitimately

@@ -6,8 +6,8 @@
 > then traced forward like any other bounce — no shadow ray, no connection, so
 > no two-point problem in curved space (the cone is just a worse guess there).
 > The price is one closed-form weight (lobe density / mixture density). It is
-> one step of the bounce loop, placed after roulette so that roulette never
-> sees the weight. Measured 1.7–7.8x fewer samples for the
+> part of `scatter()`, after roulette. See the
+> [current sampling notes](tracer-notes.md#interactaimlightsglsl) for the derivation. Measured 1.7–7.8x fewer samples for the
 > same error on the room scenes; unbiased (image energy matches to 0.1%). The
 > Render tab's "Aim at Lights" toggles it. Sphere lights only for now: any other
 > emitter would need a bounding ball per shape.

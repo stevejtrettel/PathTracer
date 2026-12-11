@@ -84,16 +84,21 @@ export class Shape{
     // the shape is asked at a new point. so is everything else about it:
     // its bound, where a sheet stops, and its data.
 
-    #moved(where, f){
+    #moved(where, inside, scale = null){
         this.single(where);
-        const at = (fn) => (b, p) => fn(b, b.let('vec3', f(p)));
+        const at = (fn) => (b, p) => {
+            const q = b.let('vec3', inside(p));
+            const d = fn(b, q);
+            //Only a change of scale affects the distance on the way back.
+            return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
+        };
         return new Shape({
             exact: this.exact, endless: this.endless,
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
             stop:  this.stop && at(this.stop),
-            data:  (this.data ?? []).map(d => ({...d, call: (q) => d.call(f(q))})),
+            data:  (this.data ?? []).map(d => ({...d, call: (q) => d.call(inside(q))})),
         });
     }
 
@@ -112,10 +117,15 @@ export class Shape{
     //n copies round an axis
     radial(n, options){
         const {axis} = take('.radial()', options, {axis: 'y'});
-        if(n === undefined || typeof n === 'object' && !n.__knob) fail(`.radial(): needs how many copies first, e.g. .radial(7)`);
-        //the fold cuts the circle into n equal wedges, and they only meet up for a whole number
-        if(n.__knob ? (n.type !== 'int' || n.min < 2) : !(Number.isInteger(n) && n >= 2)){
-            fail(`.radial(): the number of copies is a whole number, 2 or more` + (n.__knob ? `, so the knob '${n.name}' needs type: 'int' and a min of at least 2` : `, not ${JSON.stringify(n)}`));
+        //Only a whole number of equal wedges will meet up.
+        if(n?.__knob){
+            if(n.type !== 'int' || n.min < 2){
+                fail(`.radial(): the number of copies is a whole number, 2 or more, so the knob '${n.name}' needs type: 'int' and a min of at least 2`);
+            }
+        } else if(n === undefined || typeof n === 'object'){
+            fail('.radial(): needs how many copies first, e.g. .radial(7)');
+        } else if(!Number.isInteger(n) || n < 2){
+            fail(`.radial(): the number of copies is a whole number, 2 or more, not ${JSON.stringify(n)}`);
         }
         if(!['x', 'y', 'z'].includes(axis)) fail(`.radial(): axis is 'x', 'y' or 'z', not ${JSON.stringify(axis)}`);
         return this.#moved('.radial()', p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
@@ -125,15 +135,8 @@ export class Shape{
     //the same placement an object has (glsl.js localPoint)
     placed(options){
         const {at, rotate, scale} = take('.placed()', options, {at: [0, 0, 0], rotate: null, scale: null});
-        this.single('.placed()');
-        const inside = (p) => localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale});
-        const move = (fn) => (b, p) => {
-            const d = fn(b, b.let('vec3', inside(p)));
-            return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
-        };
-        return new Shape({exact: this.exact, endless: this.endless, uses: this.uses,
-                          dist: move(this.dist), bound: this.bound && move(this.bound), stop: this.stop && move(this.stop),
-                          data: (this.data ?? []).map(d => ({...d, call: (q) => d.call(inside(q))}))});
+        const inside = p => localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale});
+        return this.#moved('.placed()', inside, scale);
     }
 
 
@@ -240,8 +243,10 @@ export class Shape{
         //the cutter's bound. a blend needs no allowance: smax(a, b, k) is never
         //below max(a, b), so a blended cut lies inside the sharp one
         const fits   = there(outer(c));
-        const join = (d, k) => isClip ? (hard ? `max(${d}, ${k})`        : `smax(${d}, ${k}, ${B})`)
-                                      : (hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`);
+        function join(d, k){
+            if(isClip) return hard ? `max(${d}, ${k})` : `smax(${d}, ${k}, ${B})`;
+            return hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`;
+        }
         return new Shape({
             exact: s.exact && c.exact,
             //what is clipped to fit inside the cutter ends where the cutter ends

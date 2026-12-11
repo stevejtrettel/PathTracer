@@ -1,8 +1,9 @@
 import Panel from "./gui/Panel.js";
-import {el, control, toggle, button, numberField, select, section, isTypingTarget} from "./gui/widgets.js";
-import {withValues, toUniformValue} from "./shaderData/knobs.js";
-import {cameraKnobs, renderKnobs, debugKnobs} from "./shaderData/engineKnobs.js";
-import {saveToScene, downloadSettings} from "./saveSettings.js";
+import {icon} from "./gui/icons.js";
+import {isTypingTarget} from "./browser.js";
+import {el, control, toggle, button, numberField, select, section} from "./gui/widgets.js";
+import {toUniformValue} from "./shaderData/knobs.js";
+import {cameraText, sceneName, saveToScene, downloadSettings} from "./saveSettings.js";
 
 
 //-------------------------------------------------
@@ -11,84 +12,107 @@ import {saveToScene, downloadSettings} from "./saveSettings.js";
 // buildPanel makes the panel: six tabs, each built by its own function below.
 
 
-function buildPanel(pathtracer){
+function buildPanel(pathtracer, knobs, meter){
 
     //X saves an image, P pauses and resumes (not while typing in a field)
     window.addEventListener('keydown', (e) => {
-        if(e.repeat || isTypingTarget(document.activeElement)) return;
+        if(e.repeat || e.metaKey || e.ctrlKey || isTypingTarget(document.activeElement)) return;
         if(e.key === 'x' || e.key === 'X') pathtracer.saveImage();
         if(e.key === 'p' || e.key === 'P') pathtracer.paused = !pathtracer.paused;
     });
 
-    //the knobs: the engine's, with this scene's values, and the scene's own
-    const uiParams = pathtracer.settings.uiParams;
-    const knobs = {
-        camera:  withValues(cameraKnobs,  uiParams),
-        render:  withValues(renderKnobs,  uiParams),
-        debug:   withValues(debugKnobs,   uiParams),
-        scene:   pathtracer.settings.params ?? [],
-    };
+    //The debug menu and camera's focus aid both set the same uniform.
+    const mode = knobs.debug.find(k => k.name === 'uDebugMode');
+    const debugMenu = select('View', DEBUG_VIEWS, mode.value, wireMode);
+    const debugNote = el('p', 'gui-note', DEBUG_VIEWS[mode.value]?.[2]);
+    const peaking = toggle({label: 'Focus Peaking', value: mode.value === 5},
+        on => wireMode(on ? 5 : 0));
 
-    //what every knob is at right now. this is what gets saved
-    const values = {};
-    for(let k of [...knobs.camera, ...knobs.render, ...knobs.debug, ...knobs.scene]){
-        values[k.name] = k.value;
+    function wireMode(value){
+        wire(mode)(value);
+        debugMenu.set(value);
+        debugNote.textContent = DEBUG_VIEWS[value][2];
+        peaking.set(value === 5);
     }
-
-    //sliders synced across tabs (e.g. Exposure in both Camera tab and HD bar)
-    const syncedRows = {};
-    const trackRow = (name, row) => { (syncedRows[name] ??= []).push(row); return row; };
 
     //what a widget calls when its knob changes: record the value, send it
     //to the shader, and start the render over
     const wire = (knob) => (value) => {
         //display-pass knobs (exposure) stay live even in HD mode; everything else locks
         if(pathtracer.rendering && knob.pass !== 'display') return;
-        values[knob.name] = value;
+        knob.value = value;
         if(knob.pass === 'display'){
             pathtracer.display.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
-            for(let row of syncedRows[knob.name] ?? []) row.sync?.(value);
             return;
         }
         pathtracer.tracer.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
         pathtracer.reset();
     };
 
-    //what every tab is handed
-    const ui = {pathtracer, knobs, values, wire, trackRow};
-
-    const panel = new Panel();
-
-    //the HD mode bar: sits outside the locked tab bodies so you can adjust
-    //exposure, save, pause/resume, or exit HD mode at any time
-    const hdBar        = el('div', 'gui-hd-bar');
-    const hdStatus     = el('div', 'gui-pose');
-    const exposureKnob = knobs.camera.find((k) => k.name === 'exposure');
-    const hdExposure   = trackRow('exposure', control(exposureKnob, wire(exposureKnob)));
-    const hdSaveBtn    = button('Save Image', () => pathtracer.saveImage());
-    const hdPauseBtn   = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
-    const hdExitBtn    = button('Exit HD Render', () => pathtracer.exitHD());
-    hdExitBtn.classList.add('gui-stop');
-    hdBar.append(hdStatus, hdExposure, hdSaveBtn, hdPauseBtn, hdExitBtn);
-    panel.panel.append(hdBar);
-
-    //the tabs. three of them have a readout, and give back how to update it
+    const title = sceneName() ?? document.title.split(' · ').pop();
+    const name = title.replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+    const panel = new Panel(name[0].toUpperCase() + name.slice(1), meter);
+    const ui = {pathtracer, knobs, wire};
     sceneTab(panel.tab('Scene'), ui);
-    const refreshPose    = cameraTab(panel.tab('Camera'), ui);
-    debugTab(panel.tab('Debug'), ui);
-    const refreshSamples = renderTab(panel.tab('Render'), ui);
-    const refreshHd      = exportTab(panel.tab('Export'), ui, hdStatus, hdPauseBtn);
+    const updatePose = cameraTab(panel.tab('Camera'), ui, peaking);
+    debugTab(panel.tab('Debug'), ui, debugMenu, debugNote);
+    renderTab(panel.tab('Render'), ui);
+    const updateSize = exportTab(panel.tab('Export'), ui);
     helpTab(panel.tab('Help'));
+    const updateFooter = renderControls(panel, ui);
 
-    //every frame: update the readouts, and grey out the tabs during a big render
-    const refresh = () => {
-        refreshPose();
-        refreshSamples();
-        panel.el.classList.toggle('rendering', pathtracer.rendering);
-        refreshHd();
-        requestAnimationFrame(refresh);
+    //createScene calls this after drawing, on the same animation loop.
+    return () => {
+        updateFooter();
+        if(!panel.open || pathtracer.rendering) return;
+        updatePose();
+        updateSize();
     };
-    refresh();
+}
+
+//Exposure and the image controls work in every tab, even during HD renders.
+function renderControls(panel, {pathtracer: pt, knobs, wire}){
+    const exposure = knobs.camera.find(k => k.name === 'exposure');
+    const hdStatus = el('div', 'gui-pose');
+    const actions = el('div', 'gui-actions');
+    const pause = button('', () => { pt.paused = !pt.paused; });
+    const reset = button('', () => pt.reset());
+    reset.append(icon('reset'));
+    reset.classList.add('gui-reset');
+    reset.title = 'Reset Samples';
+    reset.setAttribute('aria-label', reset.title);
+    const save = button('Save Image', () => pt.saveImage());
+    save.prepend(icon('save'));
+    save.classList.add('gui-primary');
+    save.title = 'Save Image (X)';
+    const exit = button('Exit HD Render', () => pt.exitHD());
+    actions.append(pause, reset, save);
+    panel.footer.append(hdStatus, control(exposure, wire(exposure)), actions, exit);
+
+    let paused, rendering;
+    return () => {
+        if(paused !== pt.paused){
+            paused = pt.paused;
+            const label = paused ? 'Resume' : 'Pause';
+            pause.replaceChildren(icon(paused ? 'play' : 'pause'), label);
+            pause.title = label + ' (P)';
+            panel.el.classList.toggle('paused', paused);
+        }
+        const hd = pt.hdProgress();
+        if(rendering !== pt.rendering){
+            rendering = pt.rendering;
+            panel.el.classList.toggle('rendering', rendering);
+            exit.hidden = hdStatus.hidden = !rendering;
+            reset.hidden = rendering;
+        }
+        const samples = (hd ? 'HD · ' : '') + pt.frameCount + ' spp';
+        if(panel.samples.textContent !== samples) panel.samples.textContent = samples;
+        if(hd){
+            let text = `HD Render · ${hd.w} × ${hd.h}`;
+            if(!paused && hd.eta !== null) text += ` · ${fmtDuration(hd.eta)} to ${pt.stopAt ? 'stop' : 'save'}`;
+            hdStatus.textContent = text;
+        }
+    };
 }
 
 
@@ -104,7 +128,23 @@ function flash(btn, msg){
 //-------------------------------------------------
 
 function sceneTab(tab, {knobs, wire}){
-    for(let k of knobs.scene) tab.append(control(k, wire(k)));
+    if(!knobs.scene.length) tab.append(el('p', 'gui-note', 'This scene has no adjustable parameters.'));
+    const groups = new Map();
+    const roomOnly = knobs.scene.every(k => k.group === 'Room');
+    for(const k of knobs.scene){
+        if(k.group === 'scene'){
+            tab.append(control(k, wire(k)));
+            continue;
+        }
+        if(!groups.has(k.group)){
+            const group = el('details', 'gui-group');
+            group.open = k.group !== 'Room' || roomOnly;
+            group.append(el('summary', 'gui-section', k.group));
+            groups.set(k.group, group);
+            tab.append(group);
+        }
+        groups.get(k.group).append(control(k, wire(k)));
+    }
 }
 
 
@@ -112,40 +152,28 @@ function sceneTab(tab, {knobs, wire}){
 // Camera: the lens, focus peaking, flying, and where the camera is
 //-------------------------------------------------
 
-function cameraTab(tab, {pathtracer, knobs, values, wire, trackRow}){
+function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
 
-    let focusKnob = null, focusRow = null;
-    for(let k of knobs.camera){
-        let row = control(k, wire(k));
-        if(k.name === 'exposure') trackRow('exposure', row);
-        if(k.name === 'focalLength'){ focusKnob = k; focusRow = row; }
+    for(const k of knobs.camera){
+        if(k.name === 'exposure') continue;
+        const row = control(k, wire(k));
         tab.append(row);
-    }
-
-    //Alt-click or double-click on the canvas sets Focus Distance to that point
-    if(focusKnob && focusRow){
-        pathtracer.controls.onFocus = (dist) => {
-            let v = Math.min(focusKnob.max, Math.max(focusKnob.min, Math.round(dist * 100) / 100));
-            wire(focusKnob)(v);
-            focusRow.sync?.(v);
-        };
+        //Alt-click or double-click focuses the camera at the picked point.
+        if(k.name === 'focalLength'){
+            pathtracer.controls.onFocus = dist => {
+                row.change(Math.min(k.max, Math.max(k.min, Math.round(dist * 100) / 100)));
+            };
+        }
     }
 
     //focus peaking: a debug view (uDebugMode 5) that colors what is in
     //focus. it sits here with the lens it is for
     const focusBandKnob = knobs.debug.find((k) => k.name === 'dbgFocusBand');
-    tab.append(section('Focus Aid'));
-    tab.append(toggle({label: 'Focus Peaking', value: values.uDebugMode === 5}, (on) => {
-        if(pathtracer.rendering) return;
-        let v = on ? 5 : 0;
-        values.uDebugMode = v;
-        pathtracer.tracer.updateUniforms({ uDebugMode: v });
-        pathtracer.reset();
-    }));
+    tab.append(section('Focus Aid'), peaking);
     tab.append(control(focusBandKnob, wire(focusBandKnob)));
 
     //how fast the keys fly the camera (not saved)
-    tab.append(section('Fly'));
+    tab.append(section('Navigation'));
     tab.append(control({label: 'Speed', type: 'float', min: 0.1, max: 10, step: 0.1, value: pathtracer.controls.speed},
         (v) => { pathtracer.controls.speed = v; }));
     tab.append(toggle({label: 'Mouse Controls', value: pathtracer.controls.mouseEnabled},
@@ -157,18 +185,20 @@ function cameraTab(tab, {pathtracer, knobs, values, wire, trackRow}){
     tab.append(pose);
 
     //level the horizon (zero roll), or return to the scene's saved pose
-    tab.append(button('Level Camera', () => {
+    const tools = el('div', 'gui-actions');
+    tab.append(tools);
+    tools.append(button('Level Camera', () => {
         pathtracer.controls.level();
-        pathtracer.syncCamera();
+        pathtracer.reset();
     }));
-    tab.append(button('Reset Camera', () => {
+    tools.append(button('Reset Camera', () => {
         pathtracer.controls.reset();
-        pathtracer.syncCamera();
+        pathtracer.reset();
     }));
 
     //copy the camera's position and facing, to paste into a settings.js
     const copyBtn = button('Copy Pose', () => {
-        navigator.clipboard.writeText(pathtracer.printLocation()).then(
+        navigator.clipboard.writeText(cameraText(pathtracer.camera.pose())).then(
             () => flash(copyBtn, 'Copied!'),
             () => flash(copyBtn, 'Copy failed'),
         );
@@ -177,6 +207,7 @@ function cameraTab(tab, {pathtracer, knobs, values, wire, trackRow}){
     tab.append(copyBtn);
 
     return () => {
+        if(tab.hidden) return;
         let p = pathtracer.camera.position;
         pose.textContent = `x ${p.x.toFixed(2)}   y ${p.y.toFixed(2)}   z ${p.z.toFixed(2)}`;
     };
@@ -187,19 +218,19 @@ function cameraTab(tab, {pathtracer, knobs, values, wire, trackRow}){
 // Debug: the debug views (glsl/tracer/trace/debugPass.glsl)
 //-------------------------------------------------
 
-//(focus peaking, view 5, is on the Camera tab)
+//Focus peaking can also be switched on at the lens controls.
 const DEBUG_VIEWS = [
-    ['Off (path trace)', 0],
-    ['Lit Preview',      1],
-    ['Normals',          2],
-    ['Cost Heatmap',     3],
-    ['DE Quality',       4],
+    ['Off (path trace)', 0, 'Trace light paths and average the samples over time.'],
+    ['Lit Preview',      1, 'Inspect the first surface hit without waiting for light to bounce.'],
+    ['Normals',          2, 'Red, green and blue show the x, y and z components of the surface normal.'],
+    ['Cost Heatmap',     3, 'Brighter pixels took more steps. Magenta marks rays that ran out of steps.'],
+    ['DE Quality',       4, 'Green marks a distance gradient near one. Red shows where it deviates.'],
+    ['Focus Peaking',    5, 'Cyan marks sharp focus. Adjust the focus band in Camera.'],
 ];
 
-function debugTab(tab, {knobs, values, wire}){
-    const modeKnob  = knobs.debug.find((k) => k.name === 'uDebugMode');
-    const scaleKnob = knobs.debug.find((k) => k.name === 'dbgHeatScale');
-    tab.append(select('Mode', DEBUG_VIEWS, values.uDebugMode, wire(modeKnob)));
+function debugTab(tab, {knobs, wire}, debugMenu, debugNote){
+    const scaleKnob = knobs.debug.find(k => k.name === 'dbgHeatScale');
+    tab.append(debugMenu, debugNote, section('Cost heatmap'));
     tab.append(control(scaleKnob, wire(scaleKnob)));
 }
 
@@ -221,7 +252,8 @@ const ASPECTS = [
 ];
 
 function renderTab(tab, {pathtracer, knobs, wire}){
-    for(let k of knobs.render) tab.append(control(k, wire(k)));
+    for(const k of knobs.render) tab.append(control(k, wire(k)));
+    tab.append(section('Viewport'));
 
     //how much of the canvas is traced. Half and Quarter trace fewer
     //pixels and stretch them up: blocky but fast
@@ -237,32 +269,12 @@ function renderTab(tab, {pathtracer, knobs, wire}){
     tab.append(select('Aspect', ASPECTS, pathtracer.aspect,
         (aspect) => pathtracer.setAspect(aspect)));
 
-    //samples so far, pause, start over
-    tab.append(section('Samples'));
-    const spp = el('div', 'gui-pose');
-    tab.append(spp);
-    const pauseBtn = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
-    tab.append(pauseBtn);
-    tab.append(button('Reset Samples', () => pathtracer.reset()));
-
-    return () => {
-        let n    = Math.floor(pathtracer.frameCount);
-        let tail = pathtracer.paused ? ' · paused'
-                 : pathtracer.samplesPerSec > 0 ? ` · ${fmtRate(pathtracer.samplesPerSec)}`
-                 : '';
-        spp.textContent = `${n} spp${tail}`;
-        pauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
-    };
 }
 
 
 //-------------------------------------------------
-// Export: saving images, checkpoints, HD mode, and scene settings
+// Export: checkpoints, HD mode and scene settings
 //-------------------------------------------------
-
-function fmtRate(rate){
-    return rate >= 10 ? `${Math.round(rate)} spp/s` : `${rate.toFixed(1)} spp/s`;
-}
 
 // seconds as a short duration: "42s", "3m 12s", "1h 05m"
 function fmtDuration(secs){
@@ -272,27 +284,25 @@ function fmtDuration(secs){
     return `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m`;
 }
 
-function exportTab(tab, {pathtracer, values}, hdStatus, hdPauseBtn){
-
-    tab.append(button('Save Image', () => pathtracer.saveImage()));
-
+function exportTab(tab, {pathtracer, knobs}){
+    tab.append(section('Scene settings'));
     //Save to Scene writes settings.js through the dev server, so it is
     //only there in development. Download Settings works anywhere.
     if(import.meta.env.DEV){
         const saveBtn = button('Save to Scene', () => {
-            saveToScene(pathtracer, values).then((how) => flash(saveBtn, how));
+            saveToScene(pathtracer, knobs).then((how) => flash(saveBtn, how));
         });
         saveBtn.dataset.label = 'Save to Scene';
         tab.append(saveBtn);
     }
-    tab.append(button('Download Settings', () => downloadSettings(pathtracer, values)));
+    tab.append(button('Download Settings', () => downloadSettings(pathtracer, knobs)));
 
     //auto-save checkpoints and optional stop — work identically in live and HD mode
-    tab.append(section('Auto Save'));
-    tab.append(numberField('Save Every (spp, 0 = off)', pathtracer.saveEvery,
-        (v) => { pathtracer.saveEvery = Math.max(0, Math.round(v)); }));
-    tab.append(numberField('Stop At (spp, 0 = never)', pathtracer.stopAt,
-        (v) => { pathtracer.stopAt = Math.max(0, Math.round(v)); }));
+    tab.append(section('Auto save · 0 disables'));
+    tab.append(numberField('Save Every (spp)', pathtracer.saveEvery,
+        (v) => { pathtracer.saveEvery = v; }));
+    tab.append(numberField('Stop At (spp)', pathtracer.stopAt,
+        (v) => { pathtracer.stopAt = v; }));
 
     //HD mode: lock the canvas to a larger size matching the current aspect
     //ratio and keep rendering (saving at checkpoints) until paused or exited.
@@ -307,12 +317,8 @@ function exportTab(tab, {pathtracer, values}, hdStatus, hdPauseBtn){
             : { w: Math.round(hd.size * aspect), h: hd.size };
     };
 
-    const sizeRow = numberField('Width', hd.size, (v) => hd.size = v);
-    tab.append(select('Fix', [['Width', 'w'], ['Height', 'h']], 'w', (d) => {
-        hd.fix = d;
-        sizeRow.querySelector('.knob-label').textContent = (d === 'w') ? 'Width' : 'Height';
-    }));
-    tab.append(sizeRow);
+    tab.append(select('Fixed side', [['Width', 'w'], ['Height', 'h']], hd.fix, side => hd.fix = side));
+    tab.append(numberField('Pixels', hd.size, v => hd.size = v, 1));
     tab.append(button('Start HD Render', () => {
         let s = fullSize();
         pathtracer.startHD(s.w, s.h);
@@ -322,19 +328,10 @@ function exportTab(tab, {pathtracer, values}, hdStatus, hdPauseBtn){
     tab.append(hdInfo);
 
     return () => {
-        let p = pathtracer.hdProgress();
-        if(p){
-            let rate  = pathtracer.samplesPerSec || p.rate;
-            let state = pathtracer.paused ? ' · paused'
-                      : (rate > 0 ? ` · ${fmtRate(rate)}` : '')
-                        + (p.eta !== null ? ` · ${fmtDuration(p.eta)} to ${pathtracer.stopAt > 0 ? 'stop' : 'save'}` : '');
-            hdStatus.textContent   = `${p.w}×${p.h} · ${p.done} spp${state}`;
-            hdPauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
-        } else {
-            let want = fullSize();
-            let s = pathtracer.hdSize(want.w, want.h);
-            hdInfo.textContent = `${s.w}×${s.h}` + (s.clamped ? ` (clamped to max texture size)` : '');
-        }
+        if(tab.hidden) return;
+        const want = fullSize();
+        const s = pathtracer.hdSize(want.w, want.h);
+        hdInfo.textContent = `${s.w} × ${s.h} px` + (s.clamped ? ' (GPU limit)' : '');
     };
 }
 
@@ -344,7 +341,8 @@ function exportTab(tab, {pathtracer, values}, hdStatus, hdPauseBtn){
 //-------------------------------------------------
 
 const PANEL_KEYS = [
-    ['H',      'show / hide panel'],
+    ['H',      'expand / collapse panel'],
+    ['Shift H', 'hide / restore all controls'],
     ['X',      'save image'],
     ['P',      'pause / resume'],
     ['= / −',  'nudge selected slider'],

@@ -37,8 +37,8 @@ export default scene({
             at:    [0.0, 1.9, -1.2],
             shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'})
                 .clip(lib.sphere({radius: 1.9}), {blend: 0.06}),
-            front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.2}),
-            back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.2}),
+            front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.04}),
+            back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.04}),
         }),
     ],
 

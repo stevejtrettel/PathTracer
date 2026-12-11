@@ -1,5 +1,5 @@
 import {Vector3} from "./math/index.js";
-import {isTypingTarget} from "./gui/widgets.js";
+import {isTypingTarget} from "./browser.js";
 
 
 //-------------------------------------------------
@@ -21,7 +21,7 @@ import {isTypingTarget} from "./gui/widgets.js";
 //     scroll / pinch         dolly toward / away from the pivot
 //     Alt-click / dblclick   snap pivot & Focus Distance to the clicked surface
 //
-// the pivot starts at the scene's subject centre (settings.target). keyboard
+// the pivot starts at the scene's subject centre (scene.target). keyboard
 // strafing pans the pivot with you, keyboard turning aims it ahead of you,
 // and forward flying/scrolling pushes it ahead if you pass through it — so
 // grabbing the mouse after flying always orbits naturally around what you

@@ -44,7 +44,7 @@ export default scene({
             shape: lib.sphere({radius: 1.9})
                 .carve(eaten(0.0))
                 .clip(lib.plane({normal: [0.0, 1.0, 0.0]}), {at: [0.0, 0.9, 0.0], blend: 0.05}),
-            material: gloss({diffuse: [0.52, 0.47, 0.4], gloss: 0.02, roughness: 0.55}),
+            material: gloss({diffuse: [0.52, 0.47, 0.4], gloss: 0.02, roughness: 0.3025}),
         }),
 
         //a bead lattice trimmed to a disc. The clip REPLACES the derived
@@ -55,7 +55,7 @@ export default scene({
             shape: lib.sphere({radius: 0.32})
                 .repeat({spacing: 1.0, limit: [3.0, 0.0, 3.0]})
                 .clip(lib.sphere({radius: 2.4})),
-            material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.2}),
+            material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.04}),
         }),
 
         //one box, eroded, then repeated round the axis: all `segments` flutes
@@ -76,7 +76,7 @@ export default scene({
             shape: lib.gem({size: 1.4})
                 .clip(lib.box({halfSize: [2.0, 2.0, 1.0]}), {at: [0.0, 0.0, 1.2]})
                 .shell(thickness),
-            material: metal({specular: [0.92, 0.8, 0.52], roughness: 0.25}),
+            material: metal({specular: [0.92, 0.8, 0.52], roughness: 0.0625}),
         }),
 
         //the plain boolean: a sphere scooped out of a box's corner
@@ -93,7 +93,7 @@ export default scene({
         object('reef', {
             at:    [0.9, 0.85, 3.6],
             shape: lib.box({halfSize: [0.85, 0.85, 0.85]}).accrete(eaten(41.0)),
-            material: gloss({diffuse: [0.3, 0.5, 0.46], gloss: 0.04, roughness: 0.4}),
+            material: gloss({diffuse: [0.3, 0.5, 0.46], gloss: 0.04, roughness: 0.16}),
         }),
     ],
 

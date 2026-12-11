@@ -31,8 +31,8 @@ export default scene({
             at:    [0.0, 1.5, 0.0],
             shape: variety(varieties.enneper, {scale: veilScale})
                 .clip(lib.sphere({radius: 1.15}), {blend: 0.04}),
-            front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.2}),
-            back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.2}),
+            front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.04}),
+            back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.04}),
         }),
 
         object('marble', {

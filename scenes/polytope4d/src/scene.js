@@ -43,7 +43,7 @@ const DUAL_EDGE    = [0.22, 0.3, 0.34];
 const wireframe = (vertexColor, edgeColor) => gloss({
     diffuse:   glsl`(partData == P4_VERTEX) ? ${vertexColor} : ${edgeColor}`,
     gloss:     0.2,
-    roughness: 0.2,
+    roughness: 0.04,
 });
 
 

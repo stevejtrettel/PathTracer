@@ -17,10 +17,10 @@ What a reader needs to know before the plan below:
 - **The model is two structs**, in `glsl/tracer/interact/material.glsl`:
 
   ```glsl
-  struct Surface{ vec3 diffuse, specular, emit, transmitTint;
+  struct Surface{ vec3 diffuse, specular, emit;
                   float roughness, gloss, transmit; };
   struct Medium { float ior; vec3 absorb, emit;
-                  float mfp, blur, scatterAtSurface; };
+                  float meanFreePath, scatter; };
   struct Material{ Surface surf; Medium interior; };
   ```
 
@@ -38,9 +38,15 @@ What a reader needs to know before the plan below:
   did not.
 - **Thin film was removed** (`film`, `filmIOR`): it was built after this plan,
   as the "future drop-in" of §3.
-- **`scatterAtSurface`** (was `surfaceBlur`) is one extra scatter as light
-  enters a walk: a scattering skin over a deep-coloured body, thin enough that
-  light scatters in it at most once. Written up in `trace/mediumWalk.glsl`.
+- **One surface loop** handles both sides of glass and scattering solids.
+  A walk takes cheap flights inside a region and stops at its boundary.
+  The next surface bounce handles emission, reflection and transmission.
+  See [the engine](scene-system.md#the-engine-built-in-glsltracer).
+- **Scattering** uses the same two parameters in solids and fog.
+  `meanFreePath` sets the average flight length. `scatter` blends the
+  incoming direction toward a random unit vector before normalization.
+  Beer foam gets its milky colour from shorter flights near the top.
+  The extra scattering skin in the original design has been removed.
 - **`Material` has no `render` flag.** It lives on the hit data, set false only
   for a landing no object claims.
 - **Interfaces are classified, not set by hand.** `interaction.glsl` and its
@@ -53,7 +59,7 @@ What a reader needs to know before the plan below:
 - **Roughness is the original blend, not a microfacet** (§4 and the
   multi-bounce of §6b were built in July and removed in December). The mirror
   reflection, or the refraction, is blended toward the diffuse direction on its
-  own side of the surface by roughness²; Fresnel sees the true normal. The
+  own side of the surface with weight `roughness`. Fresnel sees the true normal. The
   microfacet bought richer rough metals, bright edges on ground glass and
   softer grazing highlights, but it was the root of about half of `scatter()`:
   the facet sampler, the re-bounce loop, two horizon fixes and a second blend

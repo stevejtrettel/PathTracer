@@ -1,37 +1,29 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 14.92,
-    exposure: 1,
-    fov: 45,
-}
+export default {
+    camera: {
+        position: [-5.01262531108287, 2.81890562171471, 11.7804562409955],
+        facing: [
+            0.9568508895670248, 0.07337507324132644, -0.2811627175879555,
+            -0.020936275243809675, 0.9824872892838259, 0.18514966587744666,
+            0.28982416654504506, -0.17127412245416165, 0.9416300374690048,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 14.92,
+        exposure: 1,
+        fov: 45,
+    },
 
-
-//camera shared with the other room scenes. Fly it and Save to Scene.
-let position = [-5.01262531108287, 2.81890562171471, 11.7804562409955];
-
-let facing = [
-    0.9568508895670248,   0.07337507324132644, -0.2811627175879555,
-   -0.020936275243809675, 0.9824872892838259,   0.18514966587744666,
-    0.28982416654504506, -0.17127412245416165,  0.9416300374690048,
-];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-
-export const values = {
-    varScale: 1.1,
-    frontColor: [0.85, 0.28, 0.22],
-    backColor: [0.9, 0.82, 0.3],
-    sheetGloss: 0.3,
-    roomLight: 0.6,
-    floorColor: [0.28, 0.28, 0.29],
-    warmColor: [0.3, 0.2, 0.17],
-    coolColor: [0.17, 0.21, 0.3],
-    wallColor: [0.22, 0.22, 0.23],
+    values: {
+        varScale: 1.1,
+        frontColor: [0.85, 0.28, 0.22],
+        backColor: [0.9, 0.82, 0.3],
+        sheetGloss: 0.3,
+        roomLight: 0.6,
+        floorColor: [0.28, 0.28, 0.29],
+        warmColor: [0.3, 0.2, 0.17],
+        coolColor: [0.17, 0.21, 0.3],
+        wallColor: [0.22, 0.22, 0.23],
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

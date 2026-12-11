@@ -70,7 +70,7 @@ export default scene({
                 inversionRadius: invRadius,
                 fudge:           fudge,
             }).clip(lib.box({halfSize: [0.8, 0.7, 0.8]}), {at: [0.6, 0.8, -0.7]}),
-            material: gloss({diffuse: [0.62, 0.58, 0.52], gloss: 0.15, roughness: 0.25}),
+            material: gloss({diffuse: [0.62, 0.58, 0.52], gloss: 0.15, roughness: 0.0625}),
         }),
     ],
 
