@@ -15,7 +15,7 @@ void main(){
 
     //discard a pixel if it has 'nan' or 'inf' values in the new frame
     //(either one would poison this pixel of the running average for good)
-    float len = length(next);
+    float len = length(next.rgb);
     next = (isnan(len) || isinf(len)) ? vec4(0, 0, 0, 1) : next;
 
     //the alpha channel holds the weight of the last blend (1/n after n frames),

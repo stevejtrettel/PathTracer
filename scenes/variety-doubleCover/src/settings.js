@@ -8,7 +8,7 @@ let uiParams = {
 export {uiParams};
 
 //world camera = position + CAMERA_OFFSET(-2,0,6). Aim by flying + Save to Scene.
-let position = [2.0, 3.6, 7.0];
+let position = [0, 3.6, 13];
 
 let facing = [
     1.0,  0.0,    0.0,

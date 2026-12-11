@@ -8,7 +8,7 @@ let uiParams = {
 export {uiParams};
 
 //camera on the +z axis, looking down -z at the cube at the origin
-let position = [0, 0, 7];
+let position = [-2, 0, 13];
 
 let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 

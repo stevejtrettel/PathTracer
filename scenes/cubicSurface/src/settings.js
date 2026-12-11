@@ -13,7 +13,7 @@ export {uiParams};
 //carried over from the legacy scene: CAMERA_OFFSET (-2,0,6) is added in the
 //shader, so this puts the eye at (0, 1, 11) looking down -z at the surface,
 //which sits at the origin inside a radius-2 ball
-let position = [2, 1, 5];
+let position = [0, 1, 11];
 
 let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 

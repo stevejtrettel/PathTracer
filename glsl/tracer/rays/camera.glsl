@@ -15,13 +15,6 @@
 //-------------------------------------------------
 
 
-//LEGACY GLOBAL CAMERA OFFSET
-//every ray origin is shifted by this before applying location/facing.
-//all saved settings.js camera positions were authored with this baked in,
-//so removing it would re-frame every existing scene.
-const vec3 CAMERA_OFFSET = vec3(-2., 0., 6.);
-
-
 struct Film {
     vec2  resolution;   //in pixels
 };
@@ -33,7 +26,7 @@ struct Lens {
 };
 
 struct Pose {
-    vec3 position;      //world position of the lens centre (location + CAMERA_OFFSET)
+    vec3 position;      //world position of the lens centre
     mat3 facing;        //columns: the camera's right, up and back, in world coordinates
 };
 
@@ -50,7 +43,7 @@ Camera buildCamFromUniforms(){
     return Camera(
         Film(iResolution),
         Lens(fov, aperture, max(focalLength, 1e-4)),
-        Pose(location + CAMERA_OFFSET, facing)
+        Pose(location, facing)
     );
 }
 

@@ -11,7 +11,7 @@ let uiParams = {
 export {uiParams};
 
 //CAMERA_OFFSET = (-2,0,6) is added in the shader, so this puts the eye (0, 3.2, 13)
-let position = [2, 3.2, 11];
+let position = [0, 3.2, 17];
 
 let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 

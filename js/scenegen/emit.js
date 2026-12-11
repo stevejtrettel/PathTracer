@@ -456,5 +456,12 @@ export function emit(description, settings = {}){
     if(description.sky   !== undefined) result.sky   = description.sky;
     if(description.march !== undefined) result.march = description.march;
 
+    //default orbit pivot: average position of the scene's subjects (not the room or lights)
+    const subjects = objects.filter(o => o.name !== 'room' && !o.material?.emits
+        && Array.isArray(o.at) && o.at.every(x => typeof x === 'number'));
+    if(subjects.length && settings.target === undefined){
+        result.target = [0, 1, 2].map(i => subjects.reduce((s, o) => s + o.at[i], 0) / subjects.length);
+    }
+
     return {scene: out.join('\n\n\n') + '\n', settings: result};
 }

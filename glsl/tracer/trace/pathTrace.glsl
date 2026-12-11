@@ -11,12 +11,16 @@ const int   RR_TAIL_LEN = 12;
 const float RR_TAIL     = 0.75;
 
 
-vec3 pathTrace(Path path){
+vec3 pathTrace(Path path, out float firstHit){
+    firstHit = 0.;
 
     for (int bounceIndex = 0; bounceIndex < maxBounces + RR_TAIL_LEN; ++bounceIndex)
     {
         //move forward until the next intersection, update LocalData
         stepForward(path);
+        if(bounceIndex == 0 && path.keepGoing && !path.dat.isSky){
+            firstHit = path.distance;
+        }
 
         //pick up color from traveling through the medium we were just in.
         applyMedium(path, path.distance);

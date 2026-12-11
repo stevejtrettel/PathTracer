@@ -11,7 +11,7 @@ let uiParams = {
 export {uiParams};
 
 //the legacy eye, re-aimed at the gasket (it sat off-centre and small at fov 42)
-let position = [-7.227914966664514, 3.425884297140259, -1.6402922666599955];
+let position = [-9.22791496666451, 3.42588429714026, 4.35970773334];
 
 let facing = [0.4272, 0.1422, -0.8929, 0, 0.9875, 0.1573, 0.9042, -0.0672, 0.4219];
 

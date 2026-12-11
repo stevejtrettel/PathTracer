@@ -12,7 +12,7 @@ export {uiParams};
 //the camera 1.8 above the floor at z = 8, looking a little down the room: the
 //row of balls is 14 ahead (with the engine's CAMERA_OFFSET, the camera sits at
 //position + (-2, 0, 6))
-let position = [2.0, 1.8, 2.0];
+let position = [0, 1.8, 8];
 
 let facing = [
     1, 0,      0,

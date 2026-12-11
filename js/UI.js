@@ -35,15 +35,19 @@ function buildPanel(pathtracer){
         values[k.name] = k.value;
     }
 
+    //sliders synced across tabs (e.g. Exposure in both Camera tab and HD bar)
+    const syncedRows = {};
+    const trackRow = (name, row) => { (syncedRows[name] ??= []).push(row); return row; };
+
     //what a widget calls when its knob changes: record the value, send it
     //to the shader, and start the render over
     const wire = (knob) => (value) => {
-        //(nothing changes during a big render)
-        if(pathtracer.rendering) return;
+        //display-pass knobs (exposure) stay live even in HD mode; everything else locks
+        if(pathtracer.rendering && knob.pass !== 'display') return;
         values[knob.name] = value;
-        //exposure belongs to the display shader: no need to start over
         if(knob.pass === 'display'){
             pathtracer.display.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
+            for(let row of syncedRows[knob.name] ?? []) row.sync?.(value);
             return;
         }
         pathtracer.tracer.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
@@ -51,19 +55,21 @@ function buildPanel(pathtracer){
     };
 
     //what every tab is handed
-    const ui = {pathtracer, knobs, values, wire};
+    const ui = {pathtracer, knobs, values, wire, trackRow};
 
     const panel = new Panel();
 
-    //the HD mode bar: sits outside the locked tab bodies so you can save,
-    //pause/resume, or exit HD mode at any time
-    const hdBar      = el('div', 'gui-hd-bar');
-    const hdStatus   = el('div', 'gui-pose');
-    const hdSaveBtn  = button('Save Image', () => pathtracer.saveImage());
-    const hdPauseBtn = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
-    const hdExitBtn  = button('Exit HD Render', () => pathtracer.exitHD());
+    //the HD mode bar: sits outside the locked tab bodies so you can adjust
+    //exposure, save, pause/resume, or exit HD mode at any time
+    const hdBar        = el('div', 'gui-hd-bar');
+    const hdStatus     = el('div', 'gui-pose');
+    const exposureKnob = knobs.camera.find((k) => k.name === 'exposure');
+    const hdExposure   = trackRow('exposure', control(exposureKnob, wire(exposureKnob)));
+    const hdSaveBtn    = button('Save Image', () => pathtracer.saveImage());
+    const hdPauseBtn   = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
+    const hdExitBtn    = button('Exit HD Render', () => pathtracer.exitHD());
     hdExitBtn.classList.add('gui-stop');
-    hdBar.append(hdStatus, hdSaveBtn, hdPauseBtn, hdExitBtn);
+    hdBar.append(hdStatus, hdExposure, hdSaveBtn, hdPauseBtn, hdExitBtn);
     panel.panel.append(hdBar);
 
     //the tabs. three of them have a readout, and give back how to update it
@@ -106,9 +112,24 @@ function sceneTab(tab, {knobs, wire}){
 // Camera: the lens, focus peaking, flying, and where the camera is
 //-------------------------------------------------
 
-function cameraTab(tab, {pathtracer, knobs, values, wire}){
+function cameraTab(tab, {pathtracer, knobs, values, wire, trackRow}){
 
-    for(let k of knobs.camera) tab.append(control(k, wire(k)));
+    let focusKnob = null, focusRow = null;
+    for(let k of knobs.camera){
+        let row = control(k, wire(k));
+        if(k.name === 'exposure') trackRow('exposure', row);
+        if(k.name === 'focalLength'){ focusKnob = k; focusRow = row; }
+        tab.append(row);
+    }
+
+    //Alt-click or double-click on the canvas sets Focus Distance to that point
+    if(focusKnob && focusRow){
+        pathtracer.controls.onFocus = (dist) => {
+            let v = Math.min(focusKnob.max, Math.max(focusKnob.min, Math.round(dist * 100) / 100));
+            wire(focusKnob)(v);
+            focusRow.sync?.(v);
+        };
+    }
 
     //focus peaking: a debug view (uDebugMode 5) that colors what is in
     //focus. it sits here with the lens it is for
@@ -127,24 +148,22 @@ function cameraTab(tab, {pathtracer, knobs, values, wire}){
     tab.append(section('Fly'));
     tab.append(control({label: 'Speed', type: 'float', min: 0.1, max: 10, step: 0.1, value: pathtracer.controls.speed},
         (v) => { pathtracer.controls.speed = v; }));
-    tab.append(toggle({label: 'Mouse Orbit', value: pathtracer.orbitEnabled},
-        (on) => { pathtracer.orbitEnabled = on; }));
+    tab.append(toggle({label: 'Mouse Controls', value: pathtracer.controls.mouseEnabled},
+        (on) => { pathtracer.controls.mouseEnabled = on; }));
 
     //where the camera is
     tab.append(section('Pose'));
     const pose = el('div', 'gui-pose');
     tab.append(pose);
 
-    //back to where the scene's settings put it
-    const home = pathtracer.settings.location;
+    //level the horizon (zero roll), or return to the scene's saved pose
+    tab.append(button('Level Camera', () => {
+        pathtracer.controls.level();
+        pathtracer.syncCamera();
+    }));
     tab.append(button('Reset Camera', () => {
-        pathtracer.controls.position.fromArray(home.position);
-        pathtracer.controls.facing.fromRowMajor(home.facing).orthonormalize();
-        pathtracer.tracer.updateUniforms({
-            location: pathtracer.controls.position,
-            facing:   pathtracer.controls.facing,
-        });
-        pathtracer.reset();
+        pathtracer.controls.reset();
+        pathtracer.syncCamera();
     }));
 
     //copy the camera's position and facing, to paste into a settings.js
@@ -158,7 +177,7 @@ function cameraTab(tab, {pathtracer, knobs, values, wire}){
     tab.append(copyBtn);
 
     return () => {
-        let p = pathtracer.controls.position;
+        let p = pathtracer.camera.position;
         pose.textContent = `x ${p.x.toFixed(2)}   y ${p.y.toFixed(2)}   z ${p.z.toFixed(2)}`;
     };
 }
@@ -330,7 +349,7 @@ const KNOB_KEYS = [
     ['click value',        'type a value (Enter / Esc)'],
 ];
 
-// the same keys as js/KeyControls.js
+// the same keys as js/Controls.js
 const CAMERA_KEYS = [
     ['↑ / ↓',      'move forward / back'],
     ['← / →',      'move left / right'],
@@ -342,8 +361,10 @@ const CAMERA_KEYS = [
 ];
 
 const MOUSE_KEYS = [
-    ['drag',   'orbit the view'],
-    ['pinch',  'zoom in / out'],
+    ['drag',                 'orbit around pivot'],
+    ['right / shift drag',   'pan camera & pivot'],
+    ['scroll / pinch',       'zoom toward pivot'],
+    ['Alt-click / dblclick', 'set pivot & focus on point'],
 ];
 
 function helpTab(tab){
