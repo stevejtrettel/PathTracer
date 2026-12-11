@@ -72,7 +72,7 @@ async function createScene({scene, settings}){
     function animate(){
         requestAnimationFrame(animate);
         pathtracer.newFrame();
-        stats.end();
+        stats.end(pathtracer.samplesPerSec);
     }
     animate();
 

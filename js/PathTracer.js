@@ -11,6 +11,14 @@ import {sceneName} from "./saveSettings.js";
 const MOTION_SETTLE_MS = 200;
 const PREVIEW_STORE    = 'pt-preview-moving';
 
+//adaptive batching: pack multiple samples into each animation frame while the
+//GPU stays within budget, backing off immediately if a frame runs long
+const LIVE_BUDGET_MS = 22;     // ~50-60 fps in normal window view
+const HD_BUDGET_MS   = 150;    // ~6-10 UI updates/s in HD mode (max GPU fill)
+const MAX_BATCH      = 32;     // cap samples per frame
+const RAMP_FRAMES    = 3;      // consecutive under-budget frames before +1
+const COOLDOWN_MS    = 2000;   // hold steady this long after backing off
+
 function loadPreviewPref(){
     try { return localStorage.getItem(PREVIEW_STORE) !== '0'; }
     catch { return true; }
@@ -48,6 +56,15 @@ class PathTracer{
 
         //when the last frame was, so flying goes by seconds and not by frames
         this.lastFrameTime = performance.now();
+
+        //adaptive samples-per-frame and live throughput (samples / second)
+        this.samplesPerFrame = 1;
+        this._goodFrames     = 0;
+        this._holdUntil      = 0;
+        this._tracedPrev     = false;
+        this.samplesPerSec   = 0;
+        this._rateSamples    = 0;
+        this._rateStart      = this.lastFrameTime;
 
         //HD mode: {w, h, startTime} while rendering at a locked custom size,
         //or null in normal window view
@@ -148,17 +165,20 @@ class PathTracer{
         return {hit: true, dist, planeDist, point};
     }
 
-    //each frame: fly by the keys that are held, for the time since last frame
+    //each frame: fly by the keys that are held, for the time since last frame.
+    //returns {now, frameMs} with the uncapped frame interval for batch tuning
     handleInput(){
-        let now = performance.now();
-        //(capped, so one slow frame cannot fling the camera)
-        let dt = Math.min((now - this.lastFrameTime) / 1000, 0.1);
+        let now     = performance.now();
+        let frameMs = now - this.lastFrameTime;
         this.lastFrameTime = now;
 
+        //(capped, so one slow frame cannot fling the camera)
+        let dt = Math.min(frameMs / 1000, 0.1);
         if(this.controls.update(dt)){
             this.cameraMoved();
         }
         this._settleMotion(now);
+        return {now, frameMs};
     }
 
     //one more sample
@@ -167,12 +187,72 @@ class PathTracer{
         this.accumulate.values.frameNumber += 1;
     }
 
+    //trace and accumulate one sample into the ping-pong buffer
+    _traceSample(){
+        this.tick();
+        this.tracer.render();
+        this.accumulate.updateUniforms({newTex: this.tracer.getData()});
+        this.accumulate.render();
+        this.accumulate.updateUniforms({accTex: this.accumulate.getData()});
+        this.display.updateUniforms({accTex: this.accumulate.getData()});
+    }
+
+    _resetBatch(){
+        this.samplesPerFrame = 1;
+        this._goodFrames     = 0;
+        this._holdUntil      = 0;
+        this._tracedPrev     = false;
+    }
+
+    _clearRate(now){
+        this.samplesPerSec = 0;
+        this._rateSamples  = 0;
+        this._rateStart    = now;
+    }
+
+    //adjust samplesPerFrame from the actual duration of the previous traced frame
+    _tuneBatch(now, frameMs){
+        if(!this._tracedPrev) return;
+        if(frameMs > 2000){ this._resetBatch(); return; }
+
+        let budget = this.rendering ? HD_BUDGET_MS : LIVE_BUDGET_MS;
+        if(frameMs > budget * 2){
+            this.samplesPerFrame = Math.max(1, Math.floor(this.samplesPerFrame / 2));
+            this._goodFrames = 0;
+            this._holdUntil  = now + COOLDOWN_MS;
+        } else if(frameMs > budget){
+            this.samplesPerFrame = Math.max(1, this.samplesPerFrame - 1);
+            this._goodFrames = 0;
+            this._holdUntil  = now + COOLDOWN_MS;
+        } else if(now >= this._holdUntil && this.samplesPerFrame < MAX_BATCH){
+            if(++this._goodFrames >= RAMP_FRAMES){
+                this.samplesPerFrame++;
+                this._goodFrames = 0;
+            }
+        }
+    }
+
+    //rolling ~0.5 s average of samples traced per second
+    _recordSamples(now, count){
+        this._rateSamples += count;
+        let elapsed = now - this._rateStart;
+        if(elapsed >= 500){
+            this.samplesPerSec = (this._rateSamples * 1000) / elapsed;
+            this._rateSamples  = 0;
+            this._rateStart    = now;
+        } else if(this.samplesPerSec === 0 && elapsed > 100 && this._rateSamples > 0){
+            this.samplesPerSec = (this._rateSamples * 1000) / elapsed;
+        }
+    }
+
     newFrame(){
 
-        this.handleInput();
+        let {now, frameMs} = this.handleInput();
 
         //paused: nothing new to trace, but redraw, so exposure still works
         if(this.paused){
+            this._tracedPrev = false;
+            this._clearRate(now);
             this.display.renderToScreen();
             return;
         }
@@ -185,6 +265,8 @@ class PathTracer{
         //while the camera moves with preview on, draw one fast Lit Preview
         //frame straight to the screen (no bounce loop, no accumulation, no resize)
         if(this.moving && this.tracer.values.uDebugMode === 0){
+            this._resetBatch();
+            this._clearRate(now);
             this.tracer.values.uDebugMode = 1;
             this.tracer.render();
             this.tracer.values.uDebugMode = 0;
@@ -193,35 +275,45 @@ class PathTracer{
             return;
         }
 
-        this.tick();
+        let isTracing = this.tracer.values.uDebugMode === 0;
+        if(isTracing) this._tuneBatch(now, frameMs);
 
-        //render a new frame
-        this.tracer.render();
-        this.accumulate.updateUniforms({newTex: this.tracer.getData()} );
+        let batch   = isTracing ? this.samplesPerFrame : 1;
+        let traced  = 0;
+        let hitSave = false;
+        let hitStop = false;
 
-        //accumulate it
-        this.accumulate.render();
-        this.accumulate.updateUniforms({accTex: this.accumulate.getData()} );
-        this.display.updateUniforms({accTex: this.accumulate.getData()} );
+        for(let i = 0; i < batch; i++){
+            this._traceSample();
+            traced++;
 
-        //display it
+            //stop the batch right on a checkpoint so auto-save / stopAt land on the exact sample
+            const n = this.frameCount;
+            const atEvery = this.saveEvery > 0 && n % this.saveEvery === 0;
+            const atStop  = this.stopAt > 0 && n === this.stopAt;
+            if(atEvery || atStop){
+                hitSave = true;
+                hitStop = atStop;
+                break;
+            }
+        }
+
+        //display the accumulated buffer once for the whole batch
         this.display.renderToScreen();
 
-        //auto-save checkpoints and optional stop (identical in live and HD mode)
-        const n = this.frameCount;
-        const atEvery = this.saveEvery > 0 && n % this.saveEvery === 0;
-        const atStop  = this.stopAt > 0 && n === this.stopAt;
-        if(atEvery || atStop){
-            this.saveImage();
-        }
-        if(atStop){
-            this.paused = true;
-        }
+        this._tracedPrev = isTracing && !hitSave && !hitStop;
+        if(isTracing) this._recordSamples(now, traced);
+        else          this._clearRate(now);
+
+        if(hitSave) this.saveImage();
+        if(hitStop) this.paused = true;
     }
 
     reset(){
         this.tracer.updateUniforms({frameNumber:0});
         this.accumulate.updateUniforms({frameNumber:0});
+        this._resetBatch();
+        this._clearRate(performance.now());
     }
 
 
@@ -292,6 +384,7 @@ class PathTracer{
         this._setCanvasSize(res);
         this.display.setSize(res);
         this._applyScale();
+        this._resetBatch();
     }
 
     //size the tracer and accumulate buffers for the canvas. the view may trace

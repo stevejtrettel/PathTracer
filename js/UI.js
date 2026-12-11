@@ -246,8 +246,11 @@ function renderTab(tab, {pathtracer, knobs, wire}){
     tab.append(button('Reset Samples', () => pathtracer.reset()));
 
     return () => {
-        let n = Math.floor(pathtracer.frameCount);
-        spp.textContent = `${n} spp${pathtracer.paused ? ' · paused' : ''}`;
+        let n    = Math.floor(pathtracer.frameCount);
+        let tail = pathtracer.paused ? ' · paused'
+                 : pathtracer.samplesPerSec > 0 ? ` · ${fmtRate(pathtracer.samplesPerSec)}`
+                 : '';
+        spp.textContent = `${n} spp${tail}`;
         pauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
     };
 }
@@ -256,6 +259,10 @@ function renderTab(tab, {pathtracer, knobs, wire}){
 //-------------------------------------------------
 // Export: saving images, checkpoints, HD mode, and scene settings
 //-------------------------------------------------
+
+function fmtRate(rate){
+    return rate >= 10 ? `${Math.round(rate)} spp/s` : `${rate.toFixed(1)} spp/s`;
+}
 
 // seconds as a short duration: "42s", "3m 12s", "1h 05m"
 function fmtDuration(secs){
@@ -317,10 +324,10 @@ function exportTab(tab, {pathtracer, values}, hdStatus, hdPauseBtn){
     return () => {
         let p = pathtracer.hdProgress();
         if(p){
+            let rate  = pathtracer.samplesPerSec || p.rate;
             let state = pathtracer.paused ? ' · paused'
-                      : p.eta !== null    ? ` · ${fmtDuration(p.eta)} to ${pathtracer.stopAt > 0 ? 'stop' : 'save'}`
-                      : p.rate > 0        ? ` · ${p.rate.toFixed(1)} spp/s`
-                      : '';
+                      : (rate > 0 ? ` · ${fmtRate(rate)}` : '')
+                        + (p.eta !== null ? ` · ${fmtDuration(p.eta)} to ${pathtracer.stopAt > 0 ? 'stop' : 'save'}` : '');
             hdStatus.textContent   = `${p.w}×${p.h} · ${p.done} spp${state}`;
             hdPauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
         } else {
