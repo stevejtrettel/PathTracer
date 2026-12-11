@@ -5,7 +5,7 @@ Shadertoy/Fragmentarium sources. These are NOT compiled into the shader: the
 ported dual-number (`T`) catalogue lives in
 `glsl/objects/varieties/formulas/` (grouped by degree + gallery/misc), and the
 engine that runs them (`T` arithmetic, `DE`, `invStereo`) is in
-`glsl/tracer/math/dualNumbers.glsl`. Anything new here must be translated to
+`glsl/shapes/dualNumbers.glsl`. Anything new here must be translated to
 dual numbers the same way (replace products with `tmul`, squares with `tsqr`,
 etc. — see the existing pairs, e.g. `Labs7`/`float Labs7` or
 `endrassOctic`/`Endrass8`, for the pattern) and dropped into the right

@@ -11,7 +11,7 @@
 //
 // this writes the same function over dual numbers: every value that depends
 // on x, y, z or w becomes a vec4 (value, d/dx, d/dy, d/dz), so one call gives
-// the value and the gradient. the arithmetic is in glsl/tracer/math/dualNumbers.glsl.
+// the value and the gradient. the arithmetic is in glsl/shapes/dualNumbers.glsl.
 //
 // an equation may also be given as one expression, 'x^3 + y^3 - a*x*y*z'.
 //

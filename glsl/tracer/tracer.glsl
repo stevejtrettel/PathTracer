@@ -20,7 +20,6 @@
 #include math/math.glsl
 #include math/random.glsl
 #include math/noise.glsl
-#include math/dualNumbers.glsl
 
 //--- rays: what a ray is, how it bends, where it starts ------------------
 #include rays/ray.glsl
