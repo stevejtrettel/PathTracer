@@ -12,7 +12,7 @@ export {uiParams};
 
 //CAMERA_OFFSET (-2,0,6) is added in the shader, so the eye sits at (0, 2.6, 11)
 //level with the marble. Place it by eye.
-let position = [2, 2.6, 5];
+let position = [0, 2.6, 11];
 
 let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 

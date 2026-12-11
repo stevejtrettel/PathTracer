@@ -11,7 +11,7 @@ export {uiParams};
 //world camera = position + CAMERA_OFFSET(-2,0,6), so this sits at (0,3,6):
 //inside the room (interior z in [-10,10]), looking slightly down at the row.
 //Aim it by flying + Save to Scene rather than editing these by hand.
-let position = [2.0, 3.2, 3.0];
+let position = [0, 3.2, 9];
 
 let facing = [
     1.0,  0.0,    0.0,

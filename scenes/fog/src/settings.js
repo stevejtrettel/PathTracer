@@ -7,7 +7,7 @@ let uiParams = {
 
 export {uiParams};
 
-let position = [2.0, 2.0, 3.0];
+let position = [0, 2, 9];
 
 let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 

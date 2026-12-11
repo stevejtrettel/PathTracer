@@ -135,7 +135,11 @@ The easiest start: copy `scenes/glassball/` wholesale (one glass sphere in a roo
   speed boost; the fly Speed slider lives on the Camera tab. By default the view
   shows a fast noise-free Lit Preview while the camera moves and resumes path
   tracing as soon as you stop (Render tab: Preview While Moving).
-- Mouse orbit (toggle on the Camera tab): drag to orbit the origin, pinch on a trackpad to zoom (a scroll wheel does nothing).
+- Mouse controls (toggle on the Camera tab): left-drag orbits a persistent pivot
+  (starting at the scene's subject center), right-drag or Shift-drag pans camera
+  and pivot together, scroll wheel / trackpad pinch zooms toward the pivot, and
+  Alt-click or double-click moves both the pivot and Focus Distance to the clicked
+  surface.
 - Keys: **H** shows/hides the panel, **X** saves the image, **P** pauses/resumes.
 - Knobs: double-click a knob's name to reset it to the scene's value; click a
   slider's value to type one.
@@ -153,6 +157,4 @@ The easiest start: copy `scenes/glassball/` wholesale (one glass sphere in a roo
 
 ## Notes
 
-- Every ray origin is offset by the legacy constant `CAMERA_OFFSET` in
-  `glsl/tracer/rays/camera.glsl`; saved scene settings were authored with it baked in.
 - Environment textures live in `public/assets/`.

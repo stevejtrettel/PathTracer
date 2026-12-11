@@ -10,7 +10,7 @@ export {uiParams};
 //a raised three-quarter view from off the corner of the block, the whole
 //skyline in frame. eye(14, 7, 22) -> target(0, 1.5, 0)
 //position = eye - CAMERA_OFFSET(-2,0,6); facing rows = [right | up | -forward]
-let position = [16.0, 7.0, 16.0];
+let position = [14, 7, 22];
 
 let facing = [
     0.8437, -0.1108,  0.5253,

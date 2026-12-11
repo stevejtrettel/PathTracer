@@ -15,7 +15,7 @@ export const defines = ['SCENE_SUBSURFACE'];
 
 //camera shared with scenes/cocktail and scenes/glassball. Fly it and Save to
 //Scene — the three balls sit in a row along x.
-let position = [-3.0126253110828656, 2.818905621714715, 5.780456240995506];
+let position = [-5.01262531108287, 2.81890562171471, 11.7804562409955];
 
 let facing = [
     0.9568508895670248,   0.07337507324132644, -0.2811627175879555,

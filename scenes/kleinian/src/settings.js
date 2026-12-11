@@ -8,7 +8,7 @@ let uiParams = {
 export {uiParams};
 
 //position = ro - CAMERA_OFFSET(-2,0,6); facing rows = [right | up | -forward]
-let position = [7.0, 0.0, -1.0];
+let position = [5, 0, 5];
 
 let facing = [
     0.7071, 0.0,  0.7071,

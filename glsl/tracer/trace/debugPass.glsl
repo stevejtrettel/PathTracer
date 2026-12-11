@@ -51,12 +51,14 @@ bool dbgMarch(Ray ray, out vec3 hitPos, out int steps, out float total, out bool
 }
 
 
-vec3 debugPass(int mode, Path path){
+vec3 debugPass(int mode, Path path, out float firstHit){
     Ray cam = path.ray;
+    firstHit = 0.;
 
     //--- views of the surface (lit preview, normals, focus peaking)
     if(mode == 1 || mode == 2 || mode == 5){
         stepForward(path);
+        if(path.keepGoing && !path.dat.isSky){ firstHit = path.distance; }
         if(path.dat.isSky){
             return (mode == 2) ? vec3(0.02) : getSky(cam.dir);
         }
@@ -86,6 +88,7 @@ vec3 debugPass(int mode, Path path){
     //--- views of the march (cost heatmap, DE quality)
     vec3 hitPos; int steps; float total; bool analytic;
     bool hit = dbgMarch(cam, hitPos, steps, total, analytic);
+    if(hit){ firstHit = total; }
 
     if(mode == 3){                     // cost heatmap; magenta flags rays that ran out of steps
         if(!hit && total < maxDist*0.99){ return vec3(1.0, 0.1, 0.85); }

@@ -146,6 +146,8 @@ function slider(knob, onChange){
     });
 
     row.append(input, readout);
+    //update slider position & readout without firing onChange (for synced controls / click-to-focus)
+    row.sync = (v) => { input.value = v; readout.textContent = fmt(v); };
     return row;
 }
 

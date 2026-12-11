@@ -179,6 +179,20 @@ class ComputeShader {
 
     getData(){ return this.data; }
 
+    //read one RGBA float pixel from the latest output buffer at normalized
+    //screen coordinates (u: 0 left .. 1 right, v: 0 bottom .. 1 top)
+    readPixel(u, v){
+        if(!this.b) return null;
+        let gl = this.gl;
+        let px = Math.min(this.b.w - 1, Math.max(0, Math.floor(u * this.b.w)));
+        let py = Math.min(this.b.h - 1, Math.max(0, Math.floor(v * this.b.h)));
+        let out = new Float32Array(4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.fbo);
+        gl.readPixels(px, py, 1, 1, gl.RGBA, gl.FLOAT, out);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return out;
+    }
+
     setSize(res){
         let gl = this.gl;
         this.res = res;

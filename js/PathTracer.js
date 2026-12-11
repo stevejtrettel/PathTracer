@@ -1,6 +1,6 @@
 import ComputeShader from "./ComputeShader.js";
-import KeyControls from "./KeyControls.js";
-import OrbitControls from "./OrbitControls.js";
+import Camera from "./Camera.js";
+import Controls from "./Controls.js";
 import {fitAspect, downloadBlob} from "./gui/widgets.js";
 import {makeSkyTexture} from "./sky.js";
 import {sceneName} from "./saveSettings.js";
@@ -73,8 +73,8 @@ class PathTracer{
         this.size = res;
         this._setCanvasSize(res);
 
-        //the control system
-        this.controls = new KeyControls(this.settings.location);
+        //the camera, the three shaders, and the sky
+        this.camera = new Camera(this.settings.location);
 
         //the three shaders, and how many buffers each needs: the tracer's
         //output is read by accumulate (1); accumulate reads its own last
@@ -88,19 +88,14 @@ class PathTracer{
         //the sky texture (sky.js). when an image has loaded, start over
         this.tracer.updateUniforms({sky: makeSkyTexture(this.gl, shaders.tracer.sky, () => this.reset())});
 
-        //mouse orbit: drag turns the camera about a point, pinch moves it in
-        //and out. it moves the same position and facing the keyboard does.
-        //the shader shifts every camera by CAMERA_OFFSET
-        //(glsl/tracer/rays/camera.glsl), so the point is shifted back by it
-        //here: the camera then turns about the scene's origin as you see it
-        const CAMERA_OFFSET = [-2, 0, 6];
-        const target = (this.settings.target ?? [0, 0, 0]).map((t, i) => t - CAMERA_OFFSET[i]);
-
-        this.orbitEnabled = true;
-        this.orbit = new OrbitControls(this.canvas, this.controls, {
-            onChange: () => this.cameraMoved(),
-            target:   target,
-            enabled:  () => this.orbitEnabled && !this.rendering,
+        //unified keyboard + mouse camera controls
+        this.controls = new Controls(this.canvas, this.camera, {
+            target:  this.settings.target,
+            pick:    (x, y) => this.pickPoint(x, y),
+            fov:     () => this.tracer.values.fov,
+            locked:  () => this.rendering,
+            onMove:  () => this.cameraMoved(),
+            onFocus: null,   //wired by UI.js so Focus Distance slider stays in sync
         });
     }
 
@@ -120,14 +115,37 @@ class PathTracer{
         return this.tracer.values.frameNumber;
     }
 
-    //the camera moved (keys or mouse): tell the shader and start over
-    cameraMoved(){
+    //push the camera's current pose to the shader and restart accumulation
+    syncCamera(){
         this.tracer.updateUniforms({
-            facing: this.controls.facing,
-            location: this.controls.position,
+            facing:   this.camera.facing,
+            location: this.camera.position,
         });
         this.reset();
+    }
+
+    //the camera moved (keys or mouse): update shader, reset, and engage preview
+    cameraMoved(){
+        this.syncCamera();
         this.noteMotion();
+    }
+
+    //read the 3D surface point under a canvas click from the tracer's alpha
+    //channel (first-hit world distance, 0 for sky)
+    pickPoint(clientX, clientY){
+        let rect = this.canvas.getBoundingClientRect();
+        if(rect.width <= 0 || rect.height <= 0) return {hit: false, dist: 0, planeDist: 0, point: null};
+        let u    = (clientX - rect.left) / rect.width;
+        let v    = 1 - (clientY - rect.top) / rect.height;
+        let px   = this.tracer.readPixel(u, v);
+        let dist = px ? px[3] : 0;
+        if(!(dist > 0) || !Number.isFinite(dist)) return {hit: false, dist: 0, planeDist: 0, point: null};
+
+        let dir       = this.camera.rayDir(u, v, this.tracer.values.fov, rect.width / rect.height);
+        let point     = this.camera.position.clone().addScaledVector(dir, dist);
+        let fwd       = this.camera.forward();
+        let planeDist = dist * (dir.x * fwd.x + dir.y * fwd.y + dir.z * fwd.z);
+        return {hit: true, dist, planeDist, point};
     }
 
     //each frame: fly by the keys that are held, for the time since last frame
@@ -137,8 +155,7 @@ class PathTracer{
         let dt = Math.min((now - this.lastFrameTime) / 1000, 0.1);
         this.lastFrameTime = now;
 
-        if(!this.rendering && this.controls.isPressed()){
-            this.controls.update(dt);
+        if(this.controls.update(dt)){
             this.cameraMoved();
         }
         this._settleMotion(now);
@@ -341,7 +358,7 @@ class PathTracer{
     }
 
     printLocation(){
-        return this.controls.printLocation();
+        return this.camera.format();
     }
 
 

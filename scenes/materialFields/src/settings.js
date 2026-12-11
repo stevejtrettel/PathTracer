@@ -9,7 +9,7 @@ export {uiParams};
 
 
 //square on to the grid of spheres
-let position = [2.0, 4.2, 16.0];
+let position = [0, 4.2, 22];
 
 let facing = [
     1, 0, 0,

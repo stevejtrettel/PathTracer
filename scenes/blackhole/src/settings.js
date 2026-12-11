@@ -8,7 +8,7 @@ let uiParams = {
 export {uiParams};
 
 //camera on the +z axis, looking down -z straight at the hole at the origin
-let position = [0, 0, 9];
+let position = [-2, 0, 15];
 
 let facing = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
