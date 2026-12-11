@@ -23,10 +23,8 @@ struct Medium{
     float ior;            //index of refraction
     vec3  absorb;         //absorption per unit length (beer's law)
     vec3  emit;           //glow per unit length
-    float mfp;            //mean distance between scatters (maxDist = clear)
-    float blur;           //how much each scatter turns the ray: 0 none, 1 any direction
-    float scatterAtSurface;  //one extra scatter as light enters, 0..1 (0 = none):
-                          //a thin milky skin. see mediumWalk.glsl
+    float meanFreePath;   //mean distance between scatters (maxDist = clear)
+    float scatter;        //how much each scatter turns the ray: 0 none, 1 any direction
 };
 
 struct Material{
@@ -55,9 +53,8 @@ Medium defaultMedium(){
         1.,         //ior
         vec3(0.),   //absorb
         vec3(0.),   //emit
-        maxDist,    //mfp
-        1.,         //blur
-        0.          //scatterAtSurface
+        maxDist,    //meanFreePath
+        1.          //scatter
     );
 }
 

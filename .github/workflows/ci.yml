@@ -6,7 +6,7 @@
 #              (`node scripts/gen.mjs --goldens --write`), or when an input the
 #              generator must refuse or handle (render-tests/scenegen/) regresses.
 #
-#   scenes     every scene compiled and rendered for two frames in headless
+#   scenes     every scene compiled and rendered for two samples per pixel in headless
 #              Chrome (SwiftShader: the runner has no GPU). Fails on a shader
 #              compile error, a JS error, or a blank canvas. No pixel comparison:
 #              render-diff's references are only meaningful on the machine that

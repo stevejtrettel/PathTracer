@@ -68,7 +68,7 @@ export default scene({
 
             //regionData + floorData are the shape's own data, supplied because
             //this names them. One finish everywhere; only the colour varies
-            material: gloss({diffuse: glsl`honeycombColor(regionData, floorData)`, gloss: 0.2, roughness: 0.15}),
+            material: gloss({diffuse: glsl`honeycombColor(regionData, floorData)`, gloss: 0.2, roughness: 0.0225}),
         }),
     ],
 

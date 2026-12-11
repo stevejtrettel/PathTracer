@@ -201,12 +201,12 @@ float bound_togliatti(vec3 p){
 
 Material material_togliatti(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.2;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = vec3(1.125, 0.1875, 0.75);
-    m.interior.mfp    = 0.2*sssDensity;
-    m.interior.blur   = sssScatter;
+    m.surf.roughness        = 0.04;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = vec3(1.125, 0.1875, 0.75);
+    m.interior.meanFreePath = sssMeanFreePath;
+    m.interior.scatter      = sssScatter;
     return m;
 }
 

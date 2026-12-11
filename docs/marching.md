@@ -147,7 +147,7 @@ history if ever needed.
 
 A scene may set three numbers with `march: {epsilon, maxDist, maxSteps}`:
 `EPSILON`, `maxDist` and `maxMarchSteps`. Those three are **generated** at the
-top of the assembled shader (`js/shaderData/buildTraceShader.js`). Everything
+top of the assembled shader (`js/shaderData/buildShaders.js`). Everything
 else, `GEO_EPS`, `MARCH_RELAX`, `MARCH_CONE` and `AT_THRESH`, is fixed or
 worked out from those three, and lives in `glsl/tracer/constants.glsl`.
 

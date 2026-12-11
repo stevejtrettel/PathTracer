@@ -93,7 +93,7 @@ float trace_ball0(Ray ray){
 Material material_ball0(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.75, 0.25, 0.2);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -115,7 +115,7 @@ float trace_ball1(Ray ray){
 Material material_ball1(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.8, 0.55, 0.2);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -137,7 +137,7 @@ float trace_ball2(Ray ray){
 Material material_ball2(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.75, 0.7, 0.25);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -159,7 +159,7 @@ float trace_ball3(Ray ray){
 Material material_ball3(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.35, 0.65, 0.3);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -181,7 +181,7 @@ float trace_ball4(Ray ray){
 Material material_ball4(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.25, 0.55, 0.7);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -203,7 +203,7 @@ float trace_ball5(Ray ray){
 Material material_ball5(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.35, 0.35, 0.75);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -225,7 +225,7 @@ float trace_ball6(Ray ray){
 Material material_ball6(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.6, 0.3, 0.65);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -247,7 +247,7 @@ float trace_deep0(Ray ray){
 Material material_deep0(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -269,7 +269,7 @@ float trace_deep1(Ray ray){
 Material material_deep1(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -291,7 +291,7 @@ float trace_deep2(Ray ray){
 Material material_deep2(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -313,7 +313,7 @@ float trace_deep3(Ray ray){
 Material material_deep3(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.04;
     return m;
 }

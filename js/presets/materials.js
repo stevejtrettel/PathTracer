@@ -55,12 +55,15 @@ export function glass(spec){
     return material({surf: {transmit}, interior: {ior, absorb}}).named('glass');
 }
 
-//glass whose interior scatters. Giving an mfp is what makes the tracer walk
-//the interior. scatterAtSurface is optional: it adds a thin scattering skin
-//over the interior, like the milkiness on a deep-coloured body
-//(glsl/tracer/trace/mediumWalk.glsl says what it models).
+//Glass with particles inside. meanFreePath is the average distance
+//between particles. scatter sets how far each one turns the ray.
 export function subsurface(spec){
-    const interior = take('subsurface()', spec, {absorb: REQUIRED, ior: REQUIRED, mfp: REQUIRED, blur: REQUIRED, scatterAtSurface: undefined});
+    const interior = take('subsurface()', spec, {
+        absorb: REQUIRED,
+        ior: REQUIRED,
+        meanFreePath: REQUIRED,
+        scatter: REQUIRED,
+    });
     return material({surf: {transmit: 1}, interior}).named('subsurface');
 }
 

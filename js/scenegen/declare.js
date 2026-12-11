@@ -20,18 +20,19 @@
 // time it is edited); two different ones under one name are refused.
 //-------------------------------------------------
 
+import {knobDefaults, GLSL_TYPE} from '../shaderData/knobs.js';
 import {bodyText} from './glsl.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
 const declared = [];
 
 //the kinds of control the panel has (js/gui/widgets.js)
-const KNOB_TYPES = ['float', 'int', 'bool', 'color', 'vec2'];
+const KNOB_TYPES = Object.keys(GLSL_TYPE);
 
 
 export function knob(name, options){
     nameOK('knob', name);
-    const o = take(`knob '${name}'`, options, {type: 'float', label: name, min: 0, max: 1, step: 0.01, value: REQUIRED, group: 'scene'});
+    const o = take(`knob '${name}'`, options, knobDefaults(name, options?.type, REQUIRED));
     if(!KNOB_TYPES.includes(o.type)) fail(`knob '${name}': type is one of ${KNOB_TYPES.join(', ')}, not ${JSON.stringify(o.type)}`);
     //an array is copied: one [r, g, b] may be given to several knobs, and their values must stay apart
     const k = {__knob: true, name, ...o, value: Array.isArray(o.value) ? [...o.value] : o.value};

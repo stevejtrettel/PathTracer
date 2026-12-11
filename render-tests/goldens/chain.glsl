@@ -139,7 +139,7 @@ float bound_mesa(vec3 p){
 Material material_mesa(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.52, 0.47, 0.4);
-    m.surf.roughness = 0.55;
+    m.surf.roughness = 0.3025;
     m.surf.gloss     = 0.02;
     return m;
 }
@@ -164,7 +164,7 @@ float bound_beads(vec3 p){
 Material material_beads(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.78, 0.26, 0.22);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.1;
     return m;
 }
@@ -218,7 +218,7 @@ Material material_husk(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.92, 0.8, 0.52);
     m.surf.specular  = vec3(0.92, 0.8, 0.52);
-    m.surf.roughness = 0.25;
+    m.surf.roughness = 0.0625;
     m.surf.gloss     = 1.0;
     return m;
 }
@@ -268,7 +268,7 @@ float bound_reef(vec3 p){
 Material material_reef(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.3, 0.5, 0.46);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.04;
     return m;
 }

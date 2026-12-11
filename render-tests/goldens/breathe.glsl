@@ -100,7 +100,7 @@ float sdf_form(vec3 p){
 Material material_form(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.62, 0.52);
-    m.surf.roughness = 0.3;
+    m.surf.roughness = 0.09;
     m.surf.gloss     = 0.15;
     return m;
 }

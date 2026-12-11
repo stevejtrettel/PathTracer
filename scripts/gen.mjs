@@ -22,11 +22,10 @@
 // every generated scene, so an emitter change shows its full blast radius as
 // a git diff of render-tests/goldens/. Bake deliberately, after eyeballing.
 import { createServer } from 'vite';
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import {root, hasScene, listScenes} from './scenes.mjs';
 import path from 'node:path';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const args = process.argv.slice(2);
 const flag = (f) => {
@@ -71,17 +70,10 @@ function reportDiff(a, b){
 
 const server = await createServer({
     root,
-    server: {middlewareMode: true},
+    server: {middlewareMode: true, ws: false},
     logLevel: 'error',
     optimizeDeps: {noDiscovery: true},
 });
-
-//every scene that has a description (variety etc. stay hand-written)
-function generatedScenes(){
-    return readdirSync(path.join(root, 'scenes'))
-        .filter(s => existsSync(path.join(root, 'scenes', s, 'src', 'scene.js')))
-        .sort();
-}
 
 //every scene evaluates in this one process: start each from empty knob/field
 //registries, so a scene that threw cannot leak its declarations into the next
@@ -92,9 +84,8 @@ async function clearRegistries(){
 async function emitScene(name){
     await clearRegistries();
     const description = (await server.ssrLoadModule(`/scenes/${name}/src/scene.js`)).default;
-    const settings    = (await server.ssrLoadModule(`/scenes/${name}/src/settings.js`)).default;
     const {emit}      = await server.ssrLoadModule('/js/scenegen/index.js');
-    return emit(description, settings).scene;
+    return emit(description).glsl;
 }
 
 try{
@@ -118,16 +109,20 @@ try{
     }
     else if(wantChecks){
         const {emit} = await server.ssrLoadModule('/js/scenegen/index.js');
+        const {sceneKnobs} = await server.ssrLoadModule('/js/shaderData/knobs.js');
         const cases  = (await server.ssrLoadModule('/render-tests/scenegen/checks.mjs')).default;
         let failed = 0;
         for(const c of cases){
             await clearRegistries();
-            //a case may bring its own settings (saved knob values); what emit
+            //a case may bring its own settings (saved knob values); what the loader
             //warns about is collected and handed to the check, not printed
             let out = null, error = null;
             const warnings = [], warn = console.warn;
             console.warn = (msg) => warnings.push(String(msg));
-            try{ out = emit(c.build(), c.settings ?? {}); }
+            try{
+                out = emit(c.build());
+                out.knobs = sceneKnobs(out.knobs, c.settings?.values);
+            }
             catch(e){ error = e; }
             finally{ console.warn = warn; }
             let problem;
@@ -138,9 +133,9 @@ try{
             }
             else if(error){ problem = `threw: ${error.message}`; }
             else{
-                const names = [...out.scene.matchAll(/^const\s+\w+\s+(\w+)\s*=/gm)].map(m => m[1]);
+                const names = [...out.glsl.matchAll(/^const\s+\w+\s+(\w+)\s*=/gm)].map(m => m[1]);
                 const dup   = names.find((n, i) => names.indexOf(n) !== i);
-                problem = dup ? `const ${dup} declared twice` : c.check(out.scene, out.settings, warnings);
+                problem = dup ? `const ${dup} declared twice` : c.check(out.glsl, out, warnings);
             }
             if(problem){ console.error(`${c.name}: FAILED — ${problem}`); failed++; }
             else{ console.log(`${c.name}: OK${c.throws ? ' (refused)' : ''}`); }
@@ -151,7 +146,7 @@ try{
         const goldenDir = path.join(root, 'render-tests', 'goldens');
         mkdirSync(goldenDir, {recursive: true});
         let failed = 0;
-        for(const name of generatedScenes()){
+        for(const name of listScenes()){
             const chunk  = await emitScene(name);
             const golden = path.join(goldenDir, `${name}.glsl`);
             if(wantWrite){
@@ -171,8 +166,7 @@ try{
         if(failed) process.exitCode = 1;
     }
     else{
-        const sceneDir = path.join(root, 'scenes', sceneName);
-        if(!existsSync(path.join(sceneDir, 'src', 'scene.js'))){
+        if(!hasScene(sceneName)){
             console.error(`gen: no scenes/${sceneName}/src/scene.js`);
             process.exit(1);
         }

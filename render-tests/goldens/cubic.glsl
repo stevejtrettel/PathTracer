@@ -421,7 +421,7 @@ Material material_cubic_pairs(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.4);
     m.surf.specular  = vec3(0.4);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }
@@ -430,7 +430,7 @@ Material material_cubic_conics(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.1, 0.2, 0.7);
     m.surf.specular  = vec3(0.1, 0.2, 0.7);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }
@@ -439,7 +439,7 @@ Material material_cubic_exceptional(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.7, 0.1, 0.1);
     m.surf.specular  = vec3(0.7, 0.1, 0.1);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }
@@ -448,7 +448,7 @@ Material material_cubic_ring(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.1);
     m.surf.specular  = vec3(0.1);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }
@@ -485,7 +485,7 @@ Material material_diagram_checkers(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.7, 0.1, 0.1);
     m.surf.specular  = vec3(0.7, 0.1, 0.1);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }
@@ -494,7 +494,7 @@ Material material_diagram_lines(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.4);
     m.surf.specular  = vec3(0.4);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }
@@ -503,7 +503,7 @@ Material material_diagram_conics(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.1, 0.2, 0.7);
     m.surf.specular  = vec3(0.1, 0.2, 0.7);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.3;
     return m;
 }

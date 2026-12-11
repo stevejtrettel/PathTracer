@@ -4,7 +4,7 @@
 `#include`s in the order they are joined, so reading it tells you everything the
 tracer contains and what can see what: anything above a line can be used below it.
 
-Two of its lines are not includes. `js/shaderData/buildTraceShader.js` fills
+Two of its lines are not includes. `js/shaderData/buildShaders.js` fills
 them in when the shader is built:
 
 - `#pragma generated` — the three marching numbers a scene may set

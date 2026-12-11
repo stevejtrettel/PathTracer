@@ -97,7 +97,7 @@ Material material_rock(vec3 p, inout vec3 n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
-    m.surf.roughness = mix(0.70, 0.32, rockTone(q));
+    m.surf.roughness = sq(mix(0.70, 0.32, rockTone(q)));
     m.surf.gloss     = 0.02;
     return m;
 }

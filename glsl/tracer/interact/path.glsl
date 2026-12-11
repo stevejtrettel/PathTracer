@@ -65,40 +65,40 @@ float iorRatio(LocalData dat){
 struct Path{
 
     Ray ray;
-    vec3 pixel;//color collected so far along the path
-    vec3 light;//attenuation applied to any light found from here on
+    vec3 pixel; //color collected so far along the path
+    vec3 light; //attenuation applied to any light found from here on
 
-    int type;//type of ray chosen at the last scatter: 1=Diffuse, 2=Specular, 3=Transmit
-
-    Medium medium;//the medium the ray is traveling through
+    Medium medium; //the medium the ray is traveling through
     int region;   //the object that medium is the inside of (ID_NONE = open air)
 
     float distance; //distance traveled on a bounce
     LocalData dat;
 
     bool keepGoing;
-    bool subSurface;//the ray just entered an interior that scatters: run the walk
 
 };
+
+
+//A walk needs a solid boundary. Open air can scatter too, through fog.
+bool inScatteringMedium(Path path){
+    return path.region != ID_NONE && path.medium.meanFreePath < 0.99*maxDist;
+}
 
 
 //starts in open air; newFrame() then sets the medium the camera is really in
 Path initializePath(Ray ray){
     Path path;
 
-    path.ray=ray;//set the initial direction
-    path.pixel=vec3(0.);//set the pixel black
-    path.light=vec3(1.);
-    path.distance=0.;
-    path.keepGoing=true;
-    path.subSurface=false;
-
-    path.type=1;
+    path.ray = ray; //set the initial direction
+    path.pixel = vec3(0.); //set the pixel black
+    path.light = vec3(1.);
+    path.distance = 0.;
+    path.keepGoing = true;
 
     initializeData(path.dat);
 
-    path.medium=defaultMedium();
-    path.region=ID_NONE;
+    path.medium = defaultMedium();
+    path.region = ID_NONE;
     return path;
 
 }

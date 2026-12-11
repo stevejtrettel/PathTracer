@@ -10,97 +10,92 @@
 // one: 0 is a mirror, 1 is matte.
 //
 // the chances are each event's share of the light, so the only thing the
-// path picks up here is a tint (updateFromSurface).
+// path picks up here is a tint before roulette.
 //-------------------------------------------------
 
 
-void scatter( inout Path path ){
+void scatter(inout Path path, float survivalScale){
 
     //nothing claimed this landing: pass straight through
     if(!path.dat.render){
-        path.type=3;
-        path.medium=path.dat.back;
-        path.region=path.dat.backID;
-        path.subSurface=false;
-        flow(path.ray, 10.*GEO_EPS);
+        path.medium = path.dat.back;
+        path.region = path.dat.backID;
+        roulette(path, survivalScale);
+        if(path.keepGoing) flow(path.ray, 10.*GEO_EPS);
         return;
     }
 
-    Surface surf=path.dat.surf;
-    vec3 n=path.dat.normal;
+    bool walked = inScatteringMedium(path);
+    Surface surf = path.dat.surf;
+    vec3 n = path.dat.normal;
 
-    float rough2=surf.roughness*surf.roughness;
+    //Snell's law. Compute the transmitted angle once for both Fresnel
+    //and the direction of the refracted ray.
+    float ratio = iorRatio(path.dat);
+    float cosI = clamp(-dot(path.ray.dir, n), 0., 1.);
+    float sinT2 = ratio*ratio*(1. - cosI*cosI);
+    float cosT = sqrt(max(0., 1. - sinT2));
 
-    //---- the chances --------------------------------------------------------
-    //no fresnel where the index is the same on both sides and there is no gloss
-    float ratio=iorRatio(path.dat);
-    float F=0.;
-    if(surf.gloss!=0. || ratio!=1.){
-        F=FresnelReflectAmount(ratio, path.ray.dir, n, surf.gloss, 1.);
-    }
-    float probSpecular=F;
-    float probTransmit=(1.-F)*surf.transmit;
-    //frosted glass, from inside, past the critical angle: the clear part
-    //reflects everything, the frosted part still scatters
-    float cosI=clamp(-dot(path.ray.dir, n), 0., 1.);
-    bool insideTIR = path.dat.frontID == path.dat.hit && ratio > 1. && ratio*ratio*(1.-cosI*cosI) > 1.;
-    if(insideTIR && surf.transmit > 0.){
-        probSpecular=surf.transmit;
-        probTransmit=0.;
-    }
-    //diffuse takes the remainder
+    float cosine = ratio > 1. ? cosT : cosI;
+    float probSpecular = reflectChance(ratio, cosine, surf.gloss);
+    float probTransmit = (1. - probSpecular)*surf.transmit;
 
-    //---- pick one -----------------------------------------------------------
-    float random = randomFloat();
-    vec3 diffuseDir=normalize(n + randomUnitVec3());
-    vec3 newDir;
-
-    if(random < probSpecular){
-
-        //SPECULAR: reflect, blurred toward diffuse by the roughness
-        path.type=2;
-        path.medium=path.dat.front;
-        path.region=path.dat.frontID;
-        path.subSurface=false;
-
-        //the specular color whitens toward grazing angles
-        path.dat.surf.specular=mix(path.dat.surf.specular, vec3(1.), pow(1.-cosI, 5.));
-
-        newDir=reflect(path.ray.dir, n);
-        newDir=normalize(mix(newDir, diffuseDir, rough2));
-
+    //Beyond the critical angle cosT is zero, so Fresnel gives 1.
+    //Inside frosted glass the clear fraction reflects and the rest scatters.
+    if(sinT2 > 1. && path.dat.frontID == path.dat.hit && surf.transmit > 0.){
+        probSpecular = surf.transmit;
+        probTransmit = 0.;
     }
 
-    else if(random < probSpecular+probTransmit){
+    //Choose the event and apply its tint before roulette. In particular,
+    //the small weight of a ray aimed at a lamp must not kill it here.
+    float draw = randomFloat();
+    bool specular = draw < probSpecular;
+    bool transmit = !specular && draw < probSpecular + probTransmit;
+    vec3 diffuseDir = normalize(n + randomUnitVec3());
 
-        //TRANSMIT: refract into the medium beyond, blurred by the roughness.
-        //if that medium scatters, the walk runs next (mediumWalk.glsl)
-        path.type=3;
-        path.medium=path.dat.back;
-        path.region=path.dat.backID;
-        path.subSurface=(path.dat.back.mfp < 0.99*maxDist);
-
-        newDir=refractDir(path.ray.dir, n, ratio);
-        newDir=normalize(mix(newDir, -diffuseDir, rough2));
-
+    if(specular){
+        //Reflections whiten toward grazing angles.
+        path.light *= mix(surf.specular, vec3(1.), pow(1. - cosI, 5.));
     }
-
     else{
-
-        //DIFFUSE
-        path.type=1;
-        path.medium=path.dat.front;
-        path.region=path.dat.frontID;
-        path.subSurface=false;
-
-        newDir=diffuseDir;
-
+        path.light *= surf.diffuse;
     }
 
-    //----set the new direction and push off the surface
-    //(off the surface first, to the side the ray leaves toward, then along it)
-    path.ray.dir=newDir;
-    path.ray.pos+=(dot(newDir, n) > 0. ? 2. : -2.)*GEO_EPS*n;
-    flow(path.ray, 10.*GEO_EPS);
+    roulette(path, survivalScale);
+    if(!path.keepGoing) return;
 
+    //Use a fixed point on the outgoing side for both sampling and weighting.
+    //Bisection lands close enough that the normal offset alone suffices.
+    vec3 outward = transmit ? -n : n;
+    vec3 origin = path.ray.pos + (walked ? 5. : 2.)*GEO_EPS*outward;
+    vec3 dir;
+    if(specular){
+        vec3 mirror = reflect(path.ray.dir, n);
+        dir = blurDirection(mirror, diffuseDir, surf.roughness);
+    }
+    else if(transmit){
+        vec3 refracted = ratio*path.ray.dir + (ratio*cosI - cosT)*n;
+        dir = blurDirection(refracted, -diffuseDir, surf.roughness);
+    }
+    else{
+        DirectionSample bounce = sampleDiffuse(origin, n, diffuseDir);
+        if(bounce.weight == 0.){
+            path.keepGoing = false;
+            return;
+        }
+        dir = bounce.dir;
+        path.light *= bounce.weight;
+    }
+
+    if(transmit){
+        path.medium = path.dat.back;
+        path.region = path.dat.backID;
+    }
+    else{
+        path.medium = path.dat.front;
+        path.region = path.dat.frontID;
+    }
+    path.ray = Ray(origin, dir);
+    if(!walked) flow(path.ray, 10.*GEO_EPS);
 }

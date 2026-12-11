@@ -189,7 +189,7 @@ float trace_ground(Ray ray){
 Material material_ground(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.055, 0.052, 0.06);
-    m.surf.roughness = 0.35;
+    m.surf.roughness = 0.1225;
     m.surf.gloss     = 0.04;
     return m;
 }

@@ -173,13 +173,12 @@ float sdf_klein(vec3 p){
 
 Material material_klein(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness            = 0.04;
-    m.surf.transmit             = 1.0;
-    m.interior.ior              = 1.5;
-    m.interior.absorb           = vec3(2.8, 1.75, 0.35);
-    m.interior.mfp              = 0.5*sssDensity;
-    m.interior.blur             = sssScatter;
-    m.interior.scatterAtSurface = sssScatter;
+    m.surf.roughness        = 0.0016;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = vec3(2.8, 1.75, 0.35);
+    m.interior.meanFreePath = sssMeanFreePath;
+    m.interior.scatter      = sssScatter;
     return m;
 }
 

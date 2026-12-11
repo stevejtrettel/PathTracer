@@ -26,7 +26,7 @@ Material material_chromeBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //chrome
     m.surf.diffuse   = vec3(0.55, 0.556, 0.554);
     m.surf.specular  = vec3(0.55, 0.556, 0.554);
-    m.surf.roughness = 0.02;
+    m.surf.roughness = 0.0004;
     m.surf.gloss     = 1.0;
     return m;
 }
@@ -71,7 +71,7 @@ Material material_goldBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gold
     m.surf.diffuse   = vec3(1.0, 0.766, 0.336);
     m.surf.specular  = vec3(1.0, 0.766, 0.336);
-    m.surf.roughness = 0.25;
+    m.surf.roughness = 0.0625;
     m.surf.gloss     = 1.0;
     return m;
 }

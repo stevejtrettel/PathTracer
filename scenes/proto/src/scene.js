@@ -50,7 +50,7 @@ export default scene({
             material: gloss({
                 diffuse:   glsl`mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), ${veining}(q))`,
                 gloss:     glsl`${polish}*(1.0 - 0.7*${veining}(q))`,
-                roughness: glsl`mix(0.02, 0.4, ${veining}(q))`,
+                roughness: glsl`sq(mix(0.02, 0.4, ${veining}(q)))`,
             }),
         }),
 
@@ -60,7 +60,7 @@ export default scene({
             material: gloss({
                 diffuse:   glsl`mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q))`,
                 gloss:     0.03,
-                roughness: 0.55,
+                roughness: 0.3025,
             }),
         }),
     ],

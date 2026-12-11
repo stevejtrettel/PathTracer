@@ -45,9 +45,9 @@ export default scene({
             shape: blowUpDiagram({checkerRadius, curveRadius}),
             materials: {
                 plate:    glass({absorb: [0.5, 0.3, 0.1], ior: 1.5}),
-                checkers: metal({specular: [0.9, 0.25, 0.2], gloss: 0.8, roughness: 0.1}),
-                lines:    metal({specular: [0.55, 0.55, 0.55], gloss: 0.8, roughness: 0.1}),
-                conics:   metal({specular: [0.2, 0.45, 0.9], gloss: 0.8, roughness: 0.1}),
+                checkers: metal({specular: [0.9, 0.25, 0.2], gloss: 0.8, roughness: 0.01}),
+                lines:    metal({specular: [0.55, 0.55, 0.55], gloss: 0.8, roughness: 0.01}),
+                conics:   metal({specular: [0.2, 0.45, 0.9], gloss: 0.8, roughness: 0.01}),
             },
         }),
     ],

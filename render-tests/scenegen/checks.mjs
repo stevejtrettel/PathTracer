@@ -64,7 +64,7 @@ export default [
     refuses('a misspelled argument of a named material', () => scene({objects: [ball('a', {material: matte({difuse: [1, 0, 0]})})]}),
         /matte\(\): no key 'difuse' \(it takes: diffuse\)/),
     refuses('a misspelled field of the fog', () => scene({objects: [ball('a')], ambient: {mpf: 12}}),
-        /ambient: no key 'mpf' \(it takes: ior, absorb, emit, mfp, blur, scatterAtSurface\)/),
+        /ambient: no key 'mpf' \(it takes: ior, absorb, emit, meanFreePath, scatter\)/),
     refuses('a misspelled option on a variety', () => one(variety(varieties.kummer, {scael: 2}).clip(ball2())),
         /variety\(\): no key 'scael' \(it takes: scale, view, params\)/),
 
@@ -214,15 +214,25 @@ export default [
     writes('an expression in a cutter position', () => one(lib.sphere({radius: 1}).clip(plane(), {at: [0, glsl`0.5*sin(1.0)`, 0]})),
         (g) => has(g, 'q - vec3(0.0, 0.5*sin(1.0), 0.0)')),
 
+    writes('default steps for float and integer knobs', () => {
+        knob('amount', {value: 0.5});
+        knob('copies', {type: 'int', value: 3, max: 10});
+        return one(ball2());
+    }, (g, s) => {
+        const [amount, copies] = s.knobs;
+        if(amount.step !== 0.01 || copies.step !== 1) return 'wrong step for a knob without an explicit step';
+        return null;
+    }),
+
     //a saved value (settings.js) replaces the one a knob was declared with
     writes('a saved knob value', () => one(lib.sphere({radius: knob('amp', {min: 0, max: 2, value: 0.5})})),
-        (g, s, w) => s.params.find(k => k.name === 'amp').value !== 1.25 ? 'the saved 1.25 was not used'
+        (g, s, w) => s.knobs.find(k => k.name === 'amp').value !== 1.25 ? 'the saved 1.25 was not used'
                    : w.length ? `a warning that should not be: ${w[0]}` : null,
         {values: {amp: 1.25}}),
     //one that no longer fits is said, and the scene still runs: a knob gets
     //renamed, or changes type, and its value must not go without a word
     writes('a saved value for no knob, and one of the wrong kind', () => one(lib.sphere({radius: knob('amp', {min: 0, max: 2, value: 0.5})})),
-        (g, s, w) => s.params[0].value !== 0.5 ? 'a value of the wrong kind was used'
+        (g, s, w) => s.knobs[0].value !== 0.5 ? 'a value of the wrong kind was used'
                    : !w.some(m => m.includes("'oldName'")) ? 'nothing said about the value for no knob'
                    : !w.some(m => m.includes("'amp'") && m.includes('wrong kind')) ? 'nothing said about the value of the wrong kind' : null,
         {values: {amp: [1, 2, 3], oldName: 0.7}}),
@@ -255,9 +265,9 @@ export default [
 
     //a material is changed by a method, and a choice passes the change to every branch
     writes('withSurface and withInterior', () => scene({objects: [ball('a', {
-            material: subsurface({absorb: [1, 1, 1], ior: 1.5, mfp: 0.1, blur: 0.5}).withSurface({roughness: 0.25}).withInterior({mfp: 0.3}).named('mine')})]}),
-        (g) => has(g, 'Material m = defaultMaterial();  //mine') ?? has(g, 'm.surf.roughness = 0.25;') ?? has(g, 'm.interior.mfp = 0.3;')
-            ?? (g.includes('m.interior.mfp = 0.1;') ? 'the old mfp is still written' : null)),
+            material: subsurface({absorb: [1, 1, 1], ior: 1.5, meanFreePath: 0.1, scatter: 0.5}).withSurface({roughness: 0.25}).withInterior({meanFreePath: 0.3}).named('mine')})]}),
+        (g) => has(g, 'Material m = defaultMaterial();  //mine') ?? has(g, 'm.surf.roughness = 0.25;') ?? has(g, 'm.interior.meanFreePath = 0.3;')
+            ?? (g.includes('m.interior.meanFreePath = 0.1;') ? 'the old meanFreePath is still written' : null)),
     writes('withSurface on a choice', () => scene({objects: [ball('a', {
             material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]})).withSurface({roughness: 0.25})})]}),
         (g) => count(g, 'm.surf.roughness = 0.25;') === 2 ? null : `roughness is written ${count(g, 'm.surf.roughness = 0.25;')} times, not on both branches`),
@@ -266,8 +276,8 @@ export default [
     writes('material fields lined up', () => scene({objects: [ball('a', {material: glass({absorb: [0, 0, 0], ior: 1.5})})]}),
         (g) => g.includes('    m.surf.transmit   = 1.0;\n    m.interior.ior    = 1.5;\n    m.interior.absorb = vec3(0.0);') ? null : 'the = signs are not in one column'),
 
-    writes('fog', () => scene({objects: [ball('a')], ambient: fog({mfp: 12})}),
-        (g, s) => has(g, 'Medium ambientMedium(){\n    Medium m = defaultMedium();\n    m.mfp = 12.0;\n    m.blur = 0.7;\n    return m;\n}')
+    writes('fog', () => scene({objects: [ball('a')], ambient: fog({meanFreePath: 12})}),
+        (g, s) => has(g, 'Medium ambientMedium(){\n    Medium m = defaultMedium();\n    m.meanFreePath = 12.0;\n    m.scatter = 0.49;\n    return m;\n}')
                ?? (s.defines.includes('SCENE_AMBIENT_MEDIUM') ? null : 'no SCENE_AMBIENT_MEDIUM')),
 
     //a material written as GLSL cannot be read, so the walk through a scattering
@@ -275,7 +285,7 @@ export default [
     writes('a hand-written material', () => scene({objects: [ball('w', {material: glsl`
             Material m = defaultMaterial();
             m.surf.transmit = 1.0;
-            m.interior.mfp  = 0.1;
+            m.interior.meanFreePath  = 0.1;
             return m;
         `})]}),
         (g, s) => has(g, 'bool insideOf(int id, vec3 p)') ?? (s.defines.includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE')),

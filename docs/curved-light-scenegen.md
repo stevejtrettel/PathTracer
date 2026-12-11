@@ -26,7 +26,7 @@ object('lens', {
 An `ior` that is a `glsl\`\`` expression (reading `q`, the object's own local
 frame) instead of a number is the entire signal. Everything else — the geometric
 confinement, the ODE integration, the dynamic-IOR wall — is derived from it.
-This is the same idea as scattering following from `mfp` being set: what a
+This is the same idea as scattering following from `meanFreePath` being set: what a
 material does follows from *how* a field is set, never from reading code a
 scene wrote. So it holds only for a material made of values. A material
 written by hand, a branch of a `choose()`, and a sheet's face cannot bend
@@ -92,7 +92,7 @@ The field is read in the object's own coordinates, so it turns with a turned
 object.
 
 Plus:
-- **`SCENE_HAS_MEDIA`** is added to `settings.defines`, standing down the engine's
+- **`SCENE_HAS_MEDIA`** is added to the generated shader switches, standing down the engine's
   `#ifndef` defaults (`isMedium → false`, `indexFieldOf → 1.0`). A scene with no
   medium emits none of this and is byte-identical to the straight tracer.
 - **The boundary is always marched.** `odeMarch` finds the wall by a change of

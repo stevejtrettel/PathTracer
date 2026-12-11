@@ -1,5 +1,30 @@
 # GUI / parameter system design
 
+## The current panel
+
+`js/UI.js` builds the five tabs and the shortcut guide. Each control calls
+`wire` to update its saved value and shader uniform. Exposure belongs to the
+display shader and can change without resetting the average. The Debug menu
+and the Camera tab's focus aid share one mode.
+
+`js/gui/Panel.js` owns the layout and remembers the active tab and open state.
+The panel starts open on wide screens and folds down to a sample counter on
+smaller ones. The active tab scrolls independently of the header and footer.
+`js/gui/widgets.js` handles individual inputs. A row's `set(value)` updates
+its display. Its `change(value)` also calls the callback that updates the
+renderer. For instance, picking a focus distance calls `change`, while the
+debug menu uses `set` to follow the focus peaking switch.
+
+Scene and engine knobs share `knobDefaults` in `js/shaderData/knobs.js`.
+The slider and the number box show the same parameter. The slider snaps to
+the configured step, while a typed float can use finer precision.
+
+`createScene.js` updates the panel after drawing each frame. During HD rendering
+the tabs are hidden. The footer keeps the exposure slider and save and pause
+buttons, and replaces reset with an exit button.
+
+## Original design notes
+
 Design agreed July 2026 (branch `refactor`). **This is now IMPLEMENTED** — the knob-list
 generator (`js/shaderData/knobs.js`) and the custom tabbed GUI shipped, and all scenes use
 named params. This file is kept as the design rationale; a few code snippets below show the

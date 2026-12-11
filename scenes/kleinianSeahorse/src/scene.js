@@ -30,7 +30,7 @@ export default scene({
         object('klein', {
             at:       [0.0, 0.0, 0.0],
             shape:    kleinianSeahorse({kleinR: 1.89, kleinI: 0.1, iterations: detail, offset: [-0.86, 1.16, 1.76]}),
-            material: gloss({diffuse: glsl`ksh_spectrum(clamp(orbitTrapData.y*2.0, 0.0, 1.0))`, gloss: 0.15, roughness: 0.1}),
+            material: gloss({diffuse: glsl`ksh_spectrum(clamp(orbitTrapData.y*2.0, 0.0, 1.0))`, gloss: 0.15, roughness: 0.01}),
         }),
     ],
 

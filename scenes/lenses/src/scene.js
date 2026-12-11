@@ -19,14 +19,14 @@ const ROW_X  = [-7.2, -4.8, -2.4, 0.0, 2.4, 4.8, 7.2];
 const row = colors.map((c, i) => object(`ball${i}`, {
     at:       [ROW_X[i], 0.7, ROW_Z],
     shape:    lib.sphere({radius: 0.7}),
-    material: gloss({diffuse: c, gloss: 0.04, roughness: 0.2}),
+    material: gloss({diffuse: c, gloss: 0.04, roughness: 0.04}),
 }));
 
 //and a depth ladder down the middle: nearer and farther than the row
 const ladder = [[-1.2, 3.0], [1.2, -1.5], [-1.2, -11.0], [1.2, -16.0]].map(([x, z], i) => object(`deep${i}`, {
     at:       [x, 0.5, z],
     shape:    lib.sphere({radius: 0.5}),
-    material: gloss({diffuse: [0.85, 0.85, 0.82], gloss: 0.04, roughness: 0.2}),
+    material: gloss({diffuse: [0.85, 0.85, 0.82], gloss: 0.04, roughness: 0.04}),
 }));
 
 

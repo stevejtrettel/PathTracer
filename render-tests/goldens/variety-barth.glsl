@@ -204,13 +204,13 @@ Material material_barth(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();  //gloss
         m.surf.diffuse   = frontColor;
-        m.surf.roughness = 0.2;
+        m.surf.roughness = 0.04;
         m.surf.gloss     = sheetGloss;
         return m;
     }
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = backColor;
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = sheetGloss;
     return m;
 }

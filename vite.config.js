@@ -1,25 +1,16 @@
 import glsl from 'vite-plugin-glsl';
 import { defineConfig } from 'vite';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {root as projectRoot, hasScene, listScenes} from './scripts/scenes.mjs';
 
-const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const scene = process.env.SCENE;
-
-function listScenes(){
-    const dir = path.join(projectRoot, 'scenes');
-    if(!existsSync(dir)) return [];
-    return readdirSync(dir, { withFileTypes: true })
-        .filter((d) => d.isDirectory() && existsSync(path.join(dir, d.name, 'src', 'scene.js')))
-        .map((d) => d.name)
-        .sort();
-}
 
 const sceneHtml = (name) => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PathTracer · ${name}</title>
 </head>
 <body>
@@ -46,10 +37,9 @@ function scenesPlugin(){
             const abs = (...parts) => JSON.stringify(path.join(projectRoot, ...parts));
             return [
                 `import createScene from ${abs('js/createScene.js')};`,
-                `import {emit} from ${abs('js/scenegen/index.js')};`,
                 `import description from ${abs('scenes', name, 'src/scene.js')};`,
                 `import settings from ${abs('scenes', name, 'src/settings.js')};`,
-                `createScene(emit(description, settings));`,
+                `createScene(description, settings);`,
             ].join('\n');
         },
         transformIndexHtml: {
@@ -68,7 +58,7 @@ function scenesPlugin(){
                 const m = url.match(/^\/scenes\/([A-Za-z0-9_-]+)(\/|\/index\.html)?$/);
                 if(!m) return next();
                 const name = m[1];
-                if(!existsSync(path.join(projectRoot, 'scenes', name, 'src', 'scene.js'))) return next();
+                if(!hasScene(name)) return next();
                 if(!m[2]){
                     res.statusCode = 301;
                     res.setHeader('Location', `/scenes/${name}/`);
@@ -116,7 +106,7 @@ function saveSettingsPlugin(){
                         let { scene: name, contents } = JSON.parse(body);
                         if(!/^[A-Za-z0-9_-]+$/.test(name ?? '')) throw new Error('invalid scene name');
                         if(typeof contents !== 'string')         throw new Error('missing contents');
-                        if(!existsSync(path.join(projectRoot, 'scenes', name, 'src', 'scene.js'))){
+                        if(!hasScene(name)){
                             throw new Error(`unknown scene '${name}'`);
                         }
                         writeFileSync(path.join(projectRoot, 'scenes', name, 'src', 'settings.js'), contents, 'utf8');

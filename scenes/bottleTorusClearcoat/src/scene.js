@@ -12,7 +12,7 @@ import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, glass} from '../../../js/presets/index.js';
 
 
-const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0, max: 1, step: 0.01, value: 0.368});
+const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0, max: 1, step: 0.01, value: 0.135424});
 
 //the two walls share everything but their thickness
 const bottle = (thickness) => lib.bottleTorus({
@@ -31,7 +31,7 @@ export default scene({
             shape:    bottle(0.08),
             nestedIn: 'lacquer',
             material: subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
-                                  mfp: glsl`0.02`, blur: sssScatter})
+                                  meanFreePath: glsl`0.02`, scatter: sssScatter})
                           .withSurface({roughness: 0.0}),
         }),
 

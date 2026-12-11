@@ -200,7 +200,7 @@ float bound_chart(vec3 p){
 Material material_chart(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.72, 0.62, 0.48);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.04;
     return m;
 }
@@ -236,7 +236,7 @@ float bound_cover(vec3 p){
 Material material_cover(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.72, 0.62, 0.48);
-    m.surf.roughness = 0.4;
+    m.surf.roughness = 0.16;
     m.surf.gloss     = 0.04;
     return m;
 }

@@ -32,7 +32,7 @@ export default scene({
             at:    [-1.8, 1.0, 0.0],
             shape: lib.sphere({radius: 1.0})
                 .modify(glsl`smax(d, 0.45 - length(q.xz), ${bite})`),
-            material: gloss({diffuse: [0.72, 0.34, 0.22], gloss: 0.06, roughness: 0.3}),
+            material: gloss({diffuse: [0.72, 0.34, 0.22], gloss: 0.06, roughness: 0.09}),
         }),
 
         object('halo', {
@@ -42,7 +42,7 @@ export default scene({
                 //keeps the side the normal points toward: the -z half,
                 //so the flat cross-section faces the camera
                 .subtract(lib.plane({normal: [0.0, 0.0, -1.0]})),
-            material: gloss({diffuse: [0.32, 0.42, 0.58], gloss: 0.08, roughness: 0.35}),
+            material: gloss({diffuse: [0.32, 0.42, 0.58], gloss: 0.08, roughness: 0.1225}),
         }),
     ],
 

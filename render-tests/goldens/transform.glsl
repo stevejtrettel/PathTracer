@@ -113,7 +113,7 @@ float bound_beads(vec3 p){
 Material material_beads(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.78, 0.26, 0.22);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.1;
     return m;
 }

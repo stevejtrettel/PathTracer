@@ -1,27 +1,21 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 12,
-    exposure: 1,
-    fov: 67,
-}
+export default {
+    camera: {
+        position: [-1.4, 2.1, -6.3],
+        facing: [
+            -0.9761, 0.0671, -0.2063,
+            0, 0.9508, 0.3094,
+            0.217, 0.302, -0.9282,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 12,
+        exposure: 1,
+        fov: 67,
+    },
 
-//position = ro - CAMERA_OFFSET(-2,0,6); facing rows = [right | up | -forward]
-let position = [-1.4, 2.1, -6.3];
-
-let facing = [
-   -0.9761,  0.0671, -0.2063,
-    0.0000,  0.9508,  0.3094,
-    0.2170,  0.3020, -0.9282,
-];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-export const values = {
-    morph: 1.2,
+    values: {
+        morph: 1.2,
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

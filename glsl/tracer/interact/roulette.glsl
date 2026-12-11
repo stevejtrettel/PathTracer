@@ -1,24 +1,20 @@
 //-------------------------------------------------
 // ROULETTE
-// ending dim paths early, at random
+// Dim paths are less likely to continue. A path that survives with
+// probability p carries 1/p times the light, so the average stays the same.
 //-------------------------------------------------
 
-
-void roulette(inout Path path, float scale){
-
-    // As the light left gets smaller, the ray is more likely to get terminated early.
-    // Survivors have their value boosted to make up for fewer samples being in the average.
-
-    // scale (0,1] lowers the chance of survival further (pathTrace uses it
-    // past maxBounces). the chance is never more than 1.
+void roulette(inout Path path, float scale, float draw){
+    //past maxBounces, scale lowers the chance of survival even for bright paths
     float p = scale * min(LInf_Norm(path.light), 1.);
-    if (randomFloat() > p){
+
+    //draw is in [0, 1). At p = 0 even a draw of zero ends the path.
+    if(draw >= p){
         path.keepGoing = false;
+        return;
     }
-    // Add the energy we 'lose' by randomly terminating paths
-    if(p>0.001){
-        path.light *= 1. / p;
-    }
+    path.light /= p;
 }
 
+void roulette(inout Path path, float scale){ roulette(path, scale, randomFloat()); }
 void roulette(inout Path path){ roulette(path, 1.); }

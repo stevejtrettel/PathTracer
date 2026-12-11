@@ -5,7 +5,7 @@ import {parseHDR} from "./hdr.js";
 // THE SKY TEXTURE
 //-------------------------------------------------
 // makes the texture the tracer reads an image sky from. desc is the sky as
-// buildSky() describes it (js/shaderData/buildTraceShader.js).
+// buildSky() describes it (js/shaderData/buildShaders.js).
 //
 // the texture starts as one white pixel, so the shader always has something
 // to read. if the sky is an image, it loads and replaces the pixel:

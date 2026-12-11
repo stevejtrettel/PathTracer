@@ -156,7 +156,7 @@ Material material_rock(vec3 p, inout vec3 n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(/*ironCol*/vec3(0.31, 0.16, 0.1), /*stoneCol*/vec3(0.52, 0.47, 0.4), smoothstep(0.35, 0.7, fbm(6.0*q)));
-    m.surf.roughness = mix(0.75, 0.45, fbm(6.0*q));
+    m.surf.roughness = sq(mix(0.75, 0.45, fbm(6.0*q)));
     m.surf.gloss     = 0.02;
     return m;
 }
@@ -181,7 +181,7 @@ Material material_block(vec3 p, inout vec3 n){
     vec3 q = p - BLOCK_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(/*stoneCol*/vec3(0.52, 0.47, 0.4), vec3(0.72, 0.70, 0.66), fbm(5.0*q));
-    m.surf.roughness = 0.5;
+    m.surf.roughness = 0.25;
     m.surf.gloss     = 0.03;
     return m;
 }
@@ -207,7 +207,7 @@ Material material_nugget(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = mix(/*copperCol*/vec3(0.62, 0.35, 0.18), vec3(0.75, 0.55, 0.35), fbm(8.0*q));
     m.surf.specular  = mix(/*copperCol*/vec3(0.62, 0.35, 0.18), vec3(0.75, 0.55, 0.35), fbm(8.0*q));
-    m.surf.roughness = mix(0.45, 0.2, fbm(8.0*q));
+    m.surf.roughness = sq(mix(0.45, 0.2, fbm(8.0*q)));
     m.surf.gloss     = 1.0;
     return m;
 }

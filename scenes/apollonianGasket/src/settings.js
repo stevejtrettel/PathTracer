@@ -1,29 +1,27 @@
-let uiParams = {
-    aperture: 0,
-    focalLength: 10.3,
-    exposure: 1,
-    fov: 24,
-    maxBounces: 16,
-}
+export default {
+    camera: {
+        position: [-9.22791496666451, 3.42588429714026, 4.35970773334],
+        facing: [
+            0.4272, 0.1422, -0.8929,
+            0, 0.9875, 0.1573,
+            0.9042, -0.0672, 0.4219,
+        ],
+    },
 
-export {uiParams};
+    uiParams: {
+        aperture: 0,
+        focalLength: 10.3,
+        exposure: 1,
+        fov: 24,
+        maxBounces: 16,
+    },
 
-//the legacy eye, re-aimed at the gasket (it sat off-centre and small at fov 42)
-let position = [-9.22791496666451, 3.42588429714026, 4.35970773334];
-
-let facing = [0.4272, 0.1422, -0.8929, 0, 0.9875, 0.1573, 0.9042, -0.0672, 0.4219];
-
-let location = { position: position, facing: facing };
-
-export {location};
-
-export const values = {
-    foldOffset: 0.5,
-    roomLight: 0.5,
-    floorColor: [0.1006, 0.1194, 0.1412],
-    warmColor: [0.1006, 0.1194, 0.1412],
-    coolColor: [0.1006, 0.1194, 0.1412],
-    wallColor: [0.1006, 0.1194, 0.1412],
+    values: {
+        foldOffset: 0.5,
+        roomLight: 0.5,
+        floorColor: [0.1006, 0.1194, 0.1412],
+        warmColor: [0.1006, 0.1194, 0.1412],
+        coolColor: [0.1006, 0.1194, 0.1412],
+        wallColor: [0.1006, 0.1194, 0.1412],
+    },
 };
-
-export default {uiParams: uiParams, location: location, values: values};

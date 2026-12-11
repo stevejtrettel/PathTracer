@@ -26,7 +26,7 @@ export default scene({
         object('chromeBall', {
             at:       [-3.3, 1.0, 0.0],
             shape:    lib.sphere({radius: 1.0}),
-            material: chrome({roughness: 0.02}),
+            material: chrome({roughness: 0.0004}),
         }),
 
         object('glassBall', {
@@ -38,7 +38,7 @@ export default scene({
         object('goldBall', {
             at:       [1.1, 1.0, 0.0],
             shape:    lib.sphere({radius: 1.0}),
-            material: gold({roughness: 0.25}),
+            material: gold({roughness: 0.0625}),
         }),
 
         object('matteBall', {

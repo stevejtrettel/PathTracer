@@ -117,7 +117,8 @@ float gSDF[N_OBJ];
 
 
 float foam(vec3 q){
-    return exp(-pow(abs((q.y - 1.53846154)/0.4), 5.0));
+    float h = abs((q.y - 1.53846154)/0.4);
+    return exp(-2.0*pow(h, 5.0));
 }
 
 
@@ -149,13 +150,12 @@ Material material_beer_glass(vec3 p, inout vec3 n){
 Material material_beer_liquid(vec3 p, inout vec3 n){
     vec3 q = p - BEER_P;
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness            = 0.6*foam(q);
-    m.surf.transmit             = 1.0;
-    m.interior.ior              = 1.2;
-    m.interior.absorb           = 2.5*vec3(0.03, 0.15, 0.9);
-    m.interior.mfp              = 0.1*(1.0 + 3.0*exp(-pow(abs((q.y - 1.53846154)/0.4), 10.0)));
-    m.interior.blur             = foam(q);
-    m.interior.scatterAtSurface = foam(q);
+    m.surf.roughness        = 0.36*foam(q);
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.2;
+    m.interior.absorb       = 2.5*vec3(0.03, 0.15, 0.9);
+    m.interior.meanFreePath = mix(0.1, 0.02, foam(q));
+    m.interior.scatter      = foam(q);
     return m;
 }
 

@@ -1,7 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
+import {root, hasScene, listScenes} from './scenes.mjs';
 
 // Thin vite wrapper:
 //   npm run dev            serve every scene (/ is the live gallery)
@@ -9,16 +7,7 @@ import path from 'node:path';
 //   npm run build <name>   build just that scene into dist/<name>/
 //   npm run preview <name> preview dist/<name>/
 const [, , mode, scene] = process.argv;
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-const hasScene = (name) => existsSync(path.join(root, 'scenes', name, 'src', 'scene.js'));
-
-const scenesList = () =>
-  readdirSync(path.join(root, 'scenes'), { withFileTypes: true })
-    .filter((d) => d.isDirectory() && hasScene(d.name))
-    .map((d) => `  ${d.name}`)
-    .sort()
-    .join('\n');
+const scenesList = () => listScenes().map(name => `  ${name}`).join('\n');
 
 if ((mode === 'build' || mode === 'preview') && !scene) {
   console.error(`Usage: npm run ${mode} <scene>\n\nScenes:\n${scenesList()}`);

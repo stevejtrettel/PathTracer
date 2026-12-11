@@ -159,7 +159,7 @@ Material material_marble(vec3 p, inout vec3 n){
     vec3 q = p - MARBLE_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), veining(q));
-    m.surf.roughness = mix(0.02, 0.4, veining(q));
+    m.surf.roughness = sq(mix(0.02, 0.4, veining(q)));
     m.surf.gloss     = polish*(1.0 - 0.7*veining(q));
     return m;
 }
@@ -185,7 +185,7 @@ Material material_rock(vec3 p, inout vec3 n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
-    m.surf.roughness = 0.55;
+    m.surf.roughness = 0.3025;
     m.surf.gloss     = 0.03;
     return m;
 }

@@ -176,8 +176,8 @@ Material materialOf(int id, vec3 p, inout vec3 n, bool front){
 
 Medium ambientMedium(){
     Medium m = defaultMedium();
-    m.mfp  = fogMfp;
-    m.blur = 0.7;
+    m.meanFreePath = fogMeanFreePath;
+    m.scatter      = 0.49;
     return m;
 }
 

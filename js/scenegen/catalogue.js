@@ -44,11 +44,16 @@ const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[
 
 //`[out] type name`, ... -> [{out, type, name}]
 function parameters(text, where){
-    return text.replace(/\s+/g, ' ').split(',').map(s => s.trim()).filter(Boolean).map(raw => {
-        const m = raw.match(/^(out\s+)?(\w+)\s+(\w+)$/);
-        if(!m) throw new Error(`scenegen: ${where}: cannot read the parameter '${raw}'`);
-        return {out: !!m[1], type: m[2], name: m[3]};
-    });
+    const result = [];
+    for(const part of text.split(',')){
+        const raw = part.trim();
+        if(!raw) continue;
+        const match = raw.match(/^(out\s+)?(\w+)\s+(\w+)$/);
+        if(!match) throw new Error(`scenegen: ${where}: cannot read the parameter '${raw}'`);
+        const [, out, type, name] = match;
+        result.push({out: !!out, type, name});
+    }
+    return result;
 }
 
 //the parameters of `<fn>(...)` after its leading ones, each of which must be a parameter of the shape
@@ -70,6 +75,21 @@ function extra(code, fn, leading, shape, where){
     return names;
 }
 
+//A function like roomFaceData gives a material a local called faceData.
+//A prototype and its definition count as one function.
+function dataFunctions(code, shape, file){
+    const pattern = new RegExp(`\\b(\\w+)\\s+(${shape.stem}\\w*Data)\\s*\\(`, 'g');
+    const outputs = [];
+    for(const [, type, fn] of code.matchAll(pattern)){
+        if(outputs.some(output => output.fn === fn)) continue;
+        const suffix = fn.slice(shape.stem.length);
+        const inject = suffix[0].toLowerCase() + suffix.slice(1);
+        const params = extra(code, fn, ['vec3 q', 'vec3 p'], shape, file);
+        outputs.push({fn, type, params, inject});
+    }
+    return outputs;
+}
+
 //every shape a source offers, and the source as one thing to paste into a shader
 function readFile(file, src, vocabulary){
     const code = noComments(src);
@@ -89,14 +109,7 @@ function readFile(file, src, vocabulary){
         const shape = {stem, source, params, regions: regions.length ? regions : null};
         shape.bound = extra(code, `${stem}Bound`, ['vec3 p'], shape, file);
         shape.trace = extra(code, `${stem}Trace`, ['Ray ray, vec3 centre'], shape, file);
-        //anything named <stem>...Data is offered to materials under the part after the stem
-        shape.dataOutputs = [...new Set([...code.matchAll(new RegExp(`\\b\\w+\\s+(${stem}\\w*Data)\\s*\\(`, 'g'))].map(d => d[1]))]
-            .map(fn => ({
-                fn,
-                type:   code.match(new RegExp(`\\b(\\w+)\\s+${fn}\\s*\\(`))[1],
-                params: extra(code, fn, ['vec3 q', 'vec3 p'], shape, file),
-                inject: fn[stem.length].toLowerCase() + fn.slice(stem.length + 1),
-            }));
+        shape.dataOutputs = dataFunctions(code, shape, file);
         source.shapes.push(shape);
     }
     return source;

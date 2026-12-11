@@ -87,7 +87,7 @@ Material material_gasket(vec3 p, inout vec3 n){
     vec4 orbitTrapData = apollonianOrbitTrapData(q, morph);
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = trapColor(orbitTrapData);
-    m.surf.roughness = 0.1;
+    m.surf.roughness = 0.01;
     m.surf.gloss     = 0.15;
     return m;
 }

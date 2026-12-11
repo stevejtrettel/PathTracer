@@ -155,23 +155,23 @@ float bound_mobius1(vec3 p){
 
 Material material_mobius1_band(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.7;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = vec3(7.5, 24.970588, 22.235294);
-    m.interior.mfp    = 0.2*sssDensity;
-    m.interior.blur   = sssScatter;
+    m.surf.roughness        = 0.49;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = vec3(7.5, 24.970588, 22.235294);
+    m.interior.meanFreePath = sssMeanFreePath;
+    m.interior.scatter      = sssScatter;
     return m;
 }
 
 Material material_mobius1_border(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.3;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = vec3(2.5, 6.9313725, 7.382353);
-    m.interior.mfp    = 0.05;
-    m.interior.blur   = 0.4;
+    m.surf.roughness        = 0.09;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = vec3(2.5, 6.9313725, 7.382353);
+    m.interior.meanFreePath = 0.05;
+    m.interior.scatter      = 0.16;
     return m;
 }
 
@@ -195,23 +195,23 @@ float bound_mobius2(vec3 p){
 
 Material material_mobius2_band(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.7;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = vec3(20.0, 12.0, 6.0);
-    m.interior.mfp    = 0.2*sssDensity;
-    m.interior.blur   = sssScatter;
+    m.surf.roughness        = 0.49;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = vec3(20.0, 12.0, 6.0);
+    m.interior.meanFreePath = sssMeanFreePath;
+    m.interior.scatter      = sssScatter;
     return m;
 }
 
 Material material_mobius2_border(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.3;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = vec3(0.5, 0.3, 0.15);
-    m.interior.mfp    = 0.1;
-    m.interior.blur   = 0.6;
+    m.surf.roughness        = 0.09;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = vec3(0.5, 0.3, 0.15);
+    m.interior.meanFreePath = 0.1;
+    m.interior.scatter      = 0.36;
     return m;
 }
 

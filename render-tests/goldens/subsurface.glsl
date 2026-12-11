@@ -84,11 +84,11 @@ float trace_core(Ray ray){
 
 Material material_core(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.4;
-    m.interior.absorb = absorbFor(coreTint, coreDepth);
-    m.interior.mfp    = coreDensity;
-    m.interior.blur   = 1.0;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.4;
+    m.interior.absorb       = absorbFor(coreTint, coreDepth);
+    m.interior.meanFreePath = coreMeanFreePath;
+    m.interior.scatter      = 1.0;
     return m;
 }
 
@@ -130,11 +130,11 @@ float trace_wax(Ray ray){
 
 Material material_wax(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.45;
-    m.interior.absorb = absorbFor(waxTint, waxDepth);
-    m.interior.mfp    = waxDensity;
-    m.interior.blur   = waxBlur;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.45;
+    m.interior.absorb       = absorbFor(waxTint, waxDepth);
+    m.interior.meanFreePath = waxMeanFreePath;
+    m.interior.scatter      = waxScatter;
     return m;
 }
 

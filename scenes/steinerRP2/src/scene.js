@@ -4,12 +4,12 @@
 // into teal frosted subsurface glass in a sky-blue ceiling-lit room.
 //=====================================================================
 
-import {scene, object, lib, variety, varieties, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, object, lib, variety, varieties, knob} from '../../../js/scenegen/index.js';
 import {room, subsurface} from '../../../js/presets/index.js';
 
 
-const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0.0, max: 1.0, step: 0.01, value: 0.877});
-const sssDensity = knob('sssDensity', {label: 'Density', min: 0.0, max: 1.0, step: 0.01, value: 0.607});
+const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0.0, max: 1.0, step: 0.01, value: 0.769129});
+const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0.001, max: 0.2, step: 0.001, value: 0.1214});
 
 const skyWall = [0.3*171/255, 0.3*203/255, 0.3*240/255];
 
@@ -24,9 +24,9 @@ export default scene({
             material: subsurface({
                 absorb: [7.5, 19.5, 21.0],
                 ior:    1.5,
-                mfp:    glsl`0.2*${sssDensity}`,
-                blur:   sssScatter,
-            }).withSurface({roughness: 0.7}),
+                meanFreePath: sssMeanFreePath,
+                scatter: sssScatter,
+            }).withSurface({roughness: 0.49}),
         }),
     ],
 

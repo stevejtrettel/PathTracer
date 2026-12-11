@@ -14,10 +14,10 @@ const MAX_ELEV  = Math.PI / 2 - 0.08;    // stay just off the vertical poles
 
 
 class Camera {
-    constructor(location){
+    constructor(pose){
         this.home = {
-            position: [...location.position],
-            facing:   [...location.facing],
+            position: [...pose.position],
+            facing:   [...pose.facing],
         };
         this.position = new Vector3();
         this.facing   = new Matrix3();
@@ -97,22 +97,11 @@ class Camera {
         return new Vector3(x, y, z).normalize().applyMatrix3(this.facing);
     }
 
-    //format the pose as the `location` block of settings.js
-    format(){
-        //internally `facing` is column-major, but settings.js stores it row-major
-        let m = this.facing.clone().transpose().elements;
-        let p = this.position;
-        return [
-            `let position = [${p.x}, ${p.y}, ${p.z}];`,
-            '',
-            `let facing = [${m}];`,
-            '',
-            `let location = { position: position, facing: facing };`,
-            '',
-            `export {location};`,
-        ].join('\n');
+    //Settings store the rows of the matrix. WebGL stores its columns.
+    pose(){
+        const {x, y, z} = this.position;
+        return {position: [x, y, z], facing: [...this.facing.clone().transpose().elements]};
     }
 }
-
 
 export default Camera;

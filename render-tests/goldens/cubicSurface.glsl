@@ -285,7 +285,7 @@ Material material_cubic_pairs(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.55);
     m.surf.specular  = vec3(0.55);
-    m.surf.roughness = 0.1;
+    m.surf.roughness = 0.01;
     m.surf.gloss     = 0.8;
     return m;
 }
@@ -294,7 +294,7 @@ Material material_cubic_conics(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.2, 0.45, 0.9);
     m.surf.specular  = vec3(0.2, 0.45, 0.9);
-    m.surf.roughness = 0.1;
+    m.surf.roughness = 0.01;
     m.surf.gloss     = 0.8;
     return m;
 }
@@ -303,7 +303,7 @@ Material material_cubic_exceptional(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.9, 0.25, 0.2);
     m.surf.specular  = vec3(0.9, 0.25, 0.2);
-    m.surf.roughness = 0.1;
+    m.surf.roughness = 0.01;
     m.surf.gloss     = 0.8;
     return m;
 }
@@ -312,7 +312,7 @@ Material material_cubic_ring(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.1);
     m.surf.specular  = vec3(0.1);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.6;
     return m;
 }

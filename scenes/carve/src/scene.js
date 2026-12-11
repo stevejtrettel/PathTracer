@@ -43,7 +43,7 @@ export default scene({
             material: gloss({
                 diffuse:   glsl`mix(${{ironCol}}, ${{stoneCol}}, smoothstep(0.35, 0.7, fbm(6.0*q)))`,
                 gloss:     0.02,
-                roughness: glsl`mix(0.75, 0.45, fbm(6.0*q))`,
+                roughness: glsl`sq(mix(0.75, 0.45, fbm(6.0*q)))`,
             }),
         }),
 
@@ -55,7 +55,7 @@ export default scene({
             material: gloss({
                 diffuse:   glsl`mix(${{stoneCol}}, vec3(0.72, 0.70, 0.66), fbm(5.0*q))`,
                 gloss:     0.03,
-                roughness: 0.5,
+                roughness: 0.25,
             }),
         }),
 
@@ -70,7 +70,7 @@ export default scene({
             }).carve(eaten(93.0)),
             material: metal({
                 specular:  glsl`mix(${{copperCol}}, vec3(0.75, 0.55, 0.35), fbm(8.0*q))`,
-                roughness: glsl`mix(0.45, 0.2, fbm(8.0*q))`,
+                roughness: glsl`sq(mix(0.45, 0.2, fbm(8.0*q)))`,
             }),
         }),
     ],

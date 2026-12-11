@@ -131,7 +131,7 @@ float bound_drilled(vec3 p){
 Material material_drilled(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.72, 0.34, 0.22);
-    m.surf.roughness = 0.3;
+    m.surf.roughness = 0.09;
     m.surf.gloss     = 0.06;
     return m;
 }
@@ -157,7 +157,7 @@ float bound_halo(vec3 p){
 Material material_halo(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.32, 0.42, 0.58);
-    m.surf.roughness = 0.35;
+    m.surf.roughness = 0.1225;
     m.surf.gloss     = 0.08;
     return m;
 }

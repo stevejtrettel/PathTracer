@@ -243,7 +243,7 @@ Material material_hyper(vec3 p, inout vec3 n){
     int partData = polytope4DPartData(q, 4, vec4(0.0, 1.0, 0.0, 0.0), vertexRad, edgeRad, vec3(0.0, 1.0, 0.1), spin);
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = (partData == P4_VERTEX) ? vec3(0.6, 0.1, 0.1) : vec3(0.4);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.2;
     return m;
 }
@@ -269,7 +269,7 @@ Material material_dual(vec3 p, inout vec3 n){
     int partData = polytope4DPartData(q, 4, vec4(0.0, 0.0, 0.0, 1.0), vertexRad, edgeRad, vec3(0.0, 1.0, 0.1), spin);
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = (partData == P4_VERTEX) ? vec3(0.12, 0.42, 0.5) : vec3(0.22, 0.3, 0.34);
-    m.surf.roughness = 0.2;
+    m.surf.roughness = 0.04;
     m.surf.gloss     = 0.2;
     return m;
 }

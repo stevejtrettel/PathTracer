@@ -184,7 +184,7 @@ float bound_hesse(vec3 p){
 Material material_hesse(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.75, 0.33, 0.24);
-    m.surf.roughness = 0.3;
+    m.surf.roughness = 0.09;
     m.surf.gloss     = 0.06;
     return m;
 }
@@ -216,7 +216,7 @@ float bound_chmutov(vec3 p){
 Material material_chmutov(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.3, 0.42, 0.58);
-    m.surf.roughness = 0.3;
+    m.surf.roughness = 0.09;
     m.surf.gloss     = 0.06;
     return m;
 }

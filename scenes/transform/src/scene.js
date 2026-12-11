@@ -17,7 +17,7 @@ import {room, sphereLight, metal, gloss} from '../../../js/presets/index.js';
 
 
 const spin      = knob('spin',      {label: 'Body Spin',   min: 0, max: 360, step: 1, value: 35});
-const bodyRough = knob('bodyRough', {label: 'Body Polish', min: 0, max: 0.5, step: 0.005, value: 0.04});
+const bodyRough = knob('bodyRough', {label: 'Body Roughness', min: 0, max: 0.25, step: 0.0001, value: 0.0016});
 
 //the body: a unit sphere scaled anisotropically, then rotated, then placed
 const bodyRadius = 1.0;
@@ -48,7 +48,7 @@ export default scene({
             shape: lib.sphere({radius: beadRadius}).repeat({spacing, limit}),
             //one box over the whole lattice: the outermost cell centre plus a bead radius
             bound: glsl`boxDistance(q, ${{latticeHalf}})`,
-            material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.2}),
+            material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.04}),
         }),
     ],
 

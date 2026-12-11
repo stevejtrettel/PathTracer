@@ -10,6 +10,11 @@ file. The same kind of notes for the shader are in
 
 ## PathTracer.js
 
+The tracer and accumulator share a sample number starting at one. A display
+frame can contain many samples. The accumulator uses the sample number for
+its weight and ignores the old texture on sample one, so resetting only
+needs to restart the count. The tracer keeps first-hit depth in its own alpha.
+
 - **No antialiasing or depth on the canvas.** Every pass draws one
   full-screen triangle, so neither changes a pixel. They do cost memory:
   hundreds of megabytes at 4,000 pixels.
@@ -22,8 +27,12 @@ file. The same kind of notes for the shader are in
   the old image over the new canvas, and the buffers are resized when the hold
   ends. This never applies during a big render, which must trace at its own
   size: `rendering` is set before its resize for that reason.
-- **Preview while moving is off by default.** The drop in resolution is
-  distracting. A scene can turn it on in its settings.
+- **Preview while moving** starts on and remembers the last choice in
+  local storage. Preview frames go straight to the display.
+- **An animation frame can contain several samples.** `SampleBatch.js` uses
+  the time between frames to choose how many to take. `PathTracer.newFrame`
+  shortens a batch at an auto-save or stop. The render tests also pass in
+  the remaining sample count so a faster machine gets the same random seeds.
 - **Flying uses the time since the last frame, capped at a tenth of a
   second**, so one slow frame (a shader compiling) cannot fling the camera.
 - **`saveImage` uses `toBlob`**, which copies the canvas at once and encodes
@@ -38,12 +47,12 @@ file. The same kind of notes for the shader are in
 
 - **An `.hdr` is uploaded as full 32-bit floats when the browser can filter
   them.** A sun that is not clipped is brighter than the largest half-float
-  (65,504). Half floats store that as infinity, the accumulator drops such
-  samples, and the sun went black and lit nothing. Without the extension the
+  (65,504). Half floats store that as infinity, the accumulator counts such
+  samples as black, and the sun went black and lit nothing. Without the extension the
   values are clamped into range instead.
 - An ordinary image gets mipmaps; the shader reads level 0 of an `.hdr` only.
 
-## KeyControls.js
+## Controls.js — keyboard
 
 - **⌘ on macOS.** No keyup arrives for a key released while ⌘ is held. A
   camera key pressed inside a shortcut (⌘A, ⌘E, ⌘↑) stuck on, and the camera
@@ -56,7 +65,7 @@ file. The same kind of notes for the shader are in
 - **The Speed slider and Shift do not change turning.** How fast you want to
   move depends on the size of the scene; how fast you want to turn does not.
 
-## OrbitControls.js
+## Controls.js — orbit
 
 - **Adapted from the PathTracerGLSL repository's `OrbitControls.ts`.** That
   version keeps the camera as spherical coordinates about a target and
@@ -71,14 +80,11 @@ file. The same kind of notes for the shader are in
 
 ## saveSettings.js
 
-- **Saving keeps `sky`, `aspect` and `defines` as the file had them.** The
-  rewritten file once dropped them, and a scene lost its sky on Save. They are
-  taken from the settings as authored, not as the generator later filled them
-  in: writing back a switch the generator had worked out froze it into the
-  file after the scene stopped needing it, and the shader then failed to
-  compile.
-- The camera's part of the file is still written by `KeyControls.printLocation`.
-  Moving it here is waiting on the controls overhaul (`ROADMAP.md`).
+The file records a view. Its aspect comes from the current canvas setting,
+so choosing Fill removes a previously saved ratio. The sky and marching
+numbers live in the scene. The generator derives shader switches each time,
+so removing a medium also removes its switch. A saved switch once outlived
+the material that required it and broke compilation.
 
 ## UI.js
 
@@ -103,16 +109,14 @@ file. The same kind of notes for the shader are in
 
 ## shaderData/knobs.js
 
-- **Strings written to `settings.js` are escaped.** A label such as
-  `Wall's Tint` once produced a file that would not parse.
+Only knob names and values go in the save file. Labels and ranges stay
+with their declarations.
 
 ## shaderData/engineKnobs.js
 
-- **The default lens is Sphere Focus**, the camera every scene was made with.
-  Save to Scene writes the lens out, so changing the default later leaves
-  saved scenes as they were.
-- The marcher has no knobs. Its two tuning numbers were knobs while they were
-  being tuned and are constants now (`glsl/tracer/constants.glsl`).
+The thin lens focuses on a plane. Its distance is saved as `focalLength`
+and shown as Focus Distance. Marching parameters are constants supplied
+by the scene when the shader is built.
 
 ## createScene.js
 
@@ -122,5 +126,6 @@ file. The same kind of notes for the shader are in
 
 ## ComputeShader.js
 
-- The `material.uniforms[name].value` shape and the `gl_FragColor` rename are
-  left from when this ran on three.js. The roadmap lists collapsing them.
+Each draw reads the current entries in `values`. The camera moves its
+position vector and facing matrix in place, so the tracer can hold those
+same objects throughout the render.

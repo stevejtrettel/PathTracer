@@ -109,12 +109,12 @@ float bound_donut(vec3 p){
 
 Material material_donut(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.0;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.6;
-    m.interior.absorb = 0.3*vec3(0.3, 0.05, 0.2);
-    m.interior.mfp    = 0.02;
-    m.interior.blur   = sssScatter;
+    m.surf.roughness        = 0.0;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.6;
+    m.interior.absorb       = 0.3*vec3(0.3, 0.05, 0.2);
+    m.interior.meanFreePath = 0.02;
+    m.interior.scatter      = sssScatter;
     return m;
 }
 

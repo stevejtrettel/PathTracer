@@ -23,14 +23,14 @@ Material material_bubble(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();
         m.surf.diffuse   = frontTint;
-        m.surf.roughness = 0.04;
+        m.surf.roughness = 0.0016;
         m.surf.gloss     = sheetGloss;
         m.surf.transmit  = 1.0;
         return m;
     }
     Material m = defaultMaterial();
     m.surf.diffuse   = backTint;
-    m.surf.roughness = 0.04;
+    m.surf.roughness = 0.0016;
     m.surf.gloss     = sheetGloss;
     m.surf.transmit  = 1.0;
     return m;

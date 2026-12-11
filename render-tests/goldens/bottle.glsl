@@ -151,12 +151,12 @@ float bound_bottle(vec3 p){
 
 Material material_bottle(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness  = 0.0;
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = 1.5*vec3(0.25, 0.65, 0.4);
-    m.interior.mfp    = 0.5*sssDensity;
-    m.interior.blur   = sssScatter;
+    m.surf.roughness        = 0.0;
+    m.surf.transmit         = 1.0;
+    m.interior.ior          = 1.5;
+    m.interior.absorb       = 1.5*vec3(0.25, 0.65, 0.4);
+    m.interior.meanFreePath = sssMeanFreePath;
+    m.interior.scatter      = sssScatter;
     return m;
 }
 

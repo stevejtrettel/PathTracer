@@ -181,7 +181,7 @@ Material material_klein(vec3 p, inout vec3 n){
     vec3 orbitTrapData = kleinianOrbitTrapData(q, 1.89, 0.1, detail, vec3(-0.86, 1.16, 1.76), vec2(-0.8089, 0.68), vec3(0.0, 1.0, 1.0), 0.8, 1.0, 0.45);
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = ksh_spectrum(clamp(orbitTrapData.y*2.0, 0.0, 1.0));
-    m.surf.roughness = 0.1;
+    m.surf.roughness = 0.01;
     m.surf.gloss     = 0.15;
     return m;
 }

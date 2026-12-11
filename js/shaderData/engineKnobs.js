@@ -2,7 +2,13 @@
 // ENGINE KNOBS
 //-------------------------------------------------
 // the knobs every scene has: camera, render and debug. a scene's
-// settings.uiParams gives their values (withValues() in knobs.js).
+// settings.uiParams gives their values (prepareKnobs below).
+
+import {knobDefaults, sceneKnobs} from "./knobs.js";
+
+function engineKnob(k){
+    return {...knobDefaults(k.name, k.type), ...k};
+}
 
 // Camera tab.
 // `focalLength` is the distance to the sharp plane. the panel calls it Focus
@@ -14,7 +20,7 @@ const cameraKnobs = [
     // pass: 'display' = a uniform of the display shader, so moving it does
     // not restart the render
     { name: 'exposure',    label: 'Exposure',     min: 0,  max: 2,   step: 0.01,  value: 1,     group: 'camera', pass: 'display' },
-];
+].map(engineKnob);
 
 // Render tab
 const renderKnobs = [
@@ -27,7 +33,7 @@ const renderKnobs = [
     { name: 'skyRotation',  label: 'Sky Rotation',  min: 0, max: 360, step: 1,    value: 0, group: 'render' },
     // spectral dispersion (glsl/tracer/rays/spectral.glsl): 0 = off (white rays)
     { name: 'dispersion', label: 'Dispersion', min: 0, max: 0.3, step: 0.005, value: 0, group: 'render' },
-];
+].map(engineKnob);
 
 // Debug tab. uDebugMode picks a debug view (glsl/tracer/trace/debugPass.glsl):
 //   0 off | 1 lit preview | 2 normals | 3 cost heatmap | 4 DE quality | 5 focus peaking
@@ -35,9 +41,16 @@ const debugKnobs = [
     { name: 'uDebugMode',   label: 'Mode',       type: 'int', min: 0,    max: 5,   step: 1,    value: 0,   group: 'debug' },
     { name: 'dbgHeatScale', label: 'Heat Scale',              min: 8,    max: 512, step: 1,    value: 128, group: 'debug' },
     { name: 'dbgFocusBand', label: 'Focus Band',              min: 0.002, max: 2, step: 0.002, value: 0.1, group: 'debug' },
-];
+].map(engineKnob);
 
-// all of them, in the order they are declared in the shader
-const engineKnobs = [...cameraKnobs, ...renderKnobs, ...debugKnobs];
-
-export {cameraKnobs, renderKnobs, debugKnobs, engineKnobs};
+//Each page gets fresh controls. They hold the current values shared by
+//the shader builder, panel and settings writer.
+export function prepareKnobs(declared, {uiParams, values}){
+    const engine = knobs => knobs.map(k => ({...k, value: uiParams?.[k.name] ?? k.value}));
+    return {
+        camera: engine(cameraKnobs),
+        render: engine(renderKnobs),
+        debug:  engine(debugKnobs),
+        scene:  sceneKnobs(declared, values),
+    };
+}

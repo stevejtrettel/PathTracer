@@ -5,20 +5,20 @@
 // engine's ambientTransport scatters rays travelling through it, softening the
 // light into a haze around the lamp. There is no ambient vocabulary — it is just
 // the medium of ID_NONE, set with the same `fog()`/Medium fields a material uses
-// (mfp = scatter mean free path, blur = phase width). mfp → ∞ = clear air.
+// (meanFreePath = scatter mean free path, scatter = phase width). meanFreePath → ∞ = clear air.
 //=====================================================================
 
 import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fog, glass} from '../../../js/presets/index.js';
 
 
-const fogMfp = knob('fogMfp', {label: 'Fog mean free path', min: 2, max: 40, step: 0.5, value: 8});
+const fogMeanFreePath = knob('fogMeanFreePath', {label: 'Fog mean free path', min: 2, max: 40, step: 0.5, value: 8});
 
 
 export default scene({
 
     //open air scatters: the whole visible volume is a soft medium
-    ambient: fog({mfp: fogMfp, blur: 0.7}),
+    ambient: fog({meanFreePath: fogMeanFreePath, scatter: 0.49}),
 
     objects: [
 

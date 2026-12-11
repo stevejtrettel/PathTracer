@@ -301,7 +301,7 @@ Material material_honey(vec3 p, inout vec3 n){
     vec2 floorData = hyperbolicHoneycombFloorData(q, foldDepth);
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = honeycombColor(regionData, floorData);
-    m.surf.roughness = 0.15;
+    m.surf.roughness = 0.0225;
     m.surf.gloss     = 0.2;
     return m;
 }
