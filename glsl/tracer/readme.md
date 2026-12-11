@@ -31,9 +31,9 @@ The last include is `main.glsl`: one pixel of one frame, and `main()`.
 
 The folders, in the order the list joins them:
 
-- **math/** — math helpers, random numbers, noise and patterns
-  (`noise.glsl`), and dual numbers for equation surfaces. Nothing here knows
-  about rays.
+- **math/** — math helpers, random numbers, and noise/patterns (`noise.glsl`).
+  Nothing here knows about rays. (Dual numbers for equation surfaces live in
+  `glsl/shapes/dualNumbers.glsl` beside `variety.glsl` and are included on demand.)
 - **rays/** — a ray and how it moves (`ray.glsl`), reflection, refraction and
   Fresnel (`physics.glsl`), the camera, and wavelengths (`spectral.glsl`).
 - **interact/** — what a ray meets and what it picks up there: the material

@@ -53,9 +53,12 @@ smoke test locally with `npm run render-diff -- --smoke --software` (about 2 min
 Three full-screen fragment shaders run in sequence each frame (driven by `js/PathTracer.js`,
 each wrapped in a `ComputeShader` with ping-pong float render targets):
 
-1. **trace** (`glsl/tracer/`) — traces one full light path per pixel and returns a color sample.
+1. **trace** (`glsl/tracer/`) — traces one full light path per pixel and returns a color sample
+   (plus first-hit world distance in `.a` for click-to-focus).
 2. **accumulate** (`glsl/accumulate/`) — running average of samples across frames
    (the Monte Carlo integration). Resets whenever the camera or a parameter changes.
+   When the GPU has headroom, `PathTracer` batches multiple trace+accumulate passes per
+   display frame automatically to maximize `spp/s`.
 3. **display** (`glsl/display/`) — tone mapping (ACES) + gamma, drawn to the canvas.
 
 GLSL files are imported into JS as strings by `vite-plugin-glsl`, which also resolves the
@@ -81,9 +84,9 @@ too: mistakes the generator must refuse with a clear message, and inputs no scen
 uses with the GLSL they must give.
 
 The tracer's files are in four folders, joined in this order: `math/` (math, random
-numbers, noise, dual numbers), `rays/` (the Ray struct, reflection and
+numbers, noise), `rays/` (the Ray struct, reflection and
 refraction, the camera, wavelengths), `interact/` (the material structs, the path, the
-sky, what happens at a surface, roulette), and `trace/` (reading off a hit, raymarch and
+sky, what happens at a surface, roulette, light aiming), and `trace/` (reading off a hit, raymarch and
 raytrace, the bounce loop, subsurface scattering, curved light, the debug views). The
 scene chunk goes in before `trace/`, so it may use anything in the first three plus the
 shape library.
@@ -98,16 +101,20 @@ mathematics in the shape's own coordinates, and what it offers is read from its
 function names: `<name>Distance(vec3 p, ...)`, with an optional `<name>Bound`,
 `<name>Trace` and `<name>...Data`. So adding a shape is writing one `.glsl` file;
 `docs/shape-library.md` is the authority. `glsl/shapes/varieties/` holds equations,
-which become shapes another way (`docs/varieties.md`).
+which become shapes another way (`docs/varieties.md`, pulling in `variety.glsl` and
+`dualNumbers.glsl` only for scenes that use them).
 
 ## Writing a scene
 
 A scene is a folder `scenes/<name>/` containing two files under `src/`:
 
 **`src/scene.js`** — the scene itself: a description built from `js/scenegen`
-(`scene()`, `object()`, `sheet()`, `lib.*` shapes and the methods on them, such as
-`.repeat()`, `.carve()`, `.clip()`, `.union()`) and `js/presets` (named materials,
-`room()`, `sphereLight()`). Controls are declared where they are used with `knob()`:
+(`scene({objects, lights, environment, ...})`, `object()`, `sheet()`, `lib.*` shapes and
+the methods on them, such as `.repeat()`, `.carve()`, `.clip()`, `.union()`) and
+`js/presets` (named materials, `room()`, `sphereLight()`). `lights` and `environment` are
+optional organizational groups (single entry or array) flattened into the scene; `objects`
+defines the subjects used for the default orbit pivot. Controls are declared where they
+are used with `knob()`:
 each is a GLSL uniform, a labelled slider in the panel, and a line in the saved
 settings. A shape of the scene's own is a `.glsl` file beside it; short pieces of
 GLSL (a colour that depends on the point, a bound) are written in the scene file as
@@ -144,14 +151,17 @@ The easiest start: copy `scenes/glassball/` wholesale (one glass sphere in a roo
 - Knobs: double-click a knob's name to reset it to the scene's value; click a
   slider's value to type one.
 - UI panel tabs: **Camera** (thin-lens aperture, focus distance, fov, exposure
-  (live: it doesn't restart the render), the focus-peaking aid, speed, orbit,
-  Copy Pose / Save to Scene / Download Settings), **Render** (preview scale, aspect, Aim at
-  Lights, Preview While Moving, samples, Pause, Reset), **Export** (Save Image, Save to Scene /
+  (live: it doesn't restart the render), focus-peaking aid, fly speed, mouse toggle,
+  Level Camera, Reset Camera, Copy Pose), **Render** (Max Bounces, Aim at Lights,
+  Sky Intensity/Rotation, Dispersion (`> 0` turns spectral dispersion on), Scale,
+  Preview While Moving, Aspect, live `spp` / `spp/s`, Pause, Reset Samples), **Debug**
+  (Lit Preview, Normals, Cost Heatmap, DE Quality), **Export** (Save Image, Save to Scene /
   Download Settings, Auto Save every N spp + optional Stop At N spp, and HD Render:
-  locks to a resolution larger than the window and keeps rendering — saving at checkpoints —
-  until you Pause or Exit HD Render). The canvas re-fits when the window is resized.
-  Saved images download as `<scene>_<spp>spp_<W>x<H>.png`. The whole image is held in
-  memory at once, so about 4,000 pixels on a side is comfortable.
+  locks to a resolution larger than the window with live Exposure, Save, Pause/Resume, and
+  Exit controls in the top bar). The top-right HUD shows live `fps · spp/s`. The canvas
+  re-fits when the window is resized. Saved images download as
+  `<scene>_<spp>spp_<W>x<H>.png`. The whole image is held in memory at once, so about
+  4,000 pixels on a side is comfortable.
 - An on-screen error box reports GLSL compile errors, and scene errors (a
   description the generator rejects), in-page during development.
 
