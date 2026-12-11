@@ -6,17 +6,21 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 
 ## Done (each with its authority doc)
 
-- **Raw-WebGL2 harness.** three.js fully removed; renderer in `js/ComputeShader.js`,
-  math vendored into `js/math/`. (`docs/webgl-migration.md`)
-- **Scene generator.** Scenes are `src/scene.js` descriptions; their GLSL is written
-  by `js/scenegen/`, for all 49 scenes. Rebuilt in December 2026 to well under half its
+- **Raw-WebGL2 harness.** three.js fully removed; `js/ComputeShader.js` talks directly
+  to native WebGL2 (`out vec4 fragColor`, plain uniform values, `readPixel()`), math
+  vendored into `js/math/` (`Vector3`, `Matrix3`). `PathTracer` adaptively batches
+  samples per animation frame to maximize `spp/s`. (`docs/webgl-migration.md`)
+- **Scene generator.** Scenes are `src/scene.js` descriptions (`objects`, optional
+  `lights` and `environment`); their GLSL is written by `js/scenegen/`, for all 56
+  scenes (`legacy/` removed). Rebuilt in December 2026 to well under half its
   size: a shape and a material each write their own GLSL, everything done to a shape
   is a method on it, bounds are derived for turned and scaled objects, and two shapes
   can be blended into one. (`docs/scene-authoring.md`, `docs/generator.md`; the record
   of the rebuild is `docs/history/scene-system-plan.md`)
 - **Shape library.** `glsl/objects/` deleted; `glsl/shapes/` is a two-layer library —
-  always-compiled vocabulary + on-demand catalogue (63 entries), per-scene `march:`
-  constants with derived `AT_THRESH`. (`docs/shape-library.md`)
+  always-compiled vocabulary + on-demand catalogue (64 entries, including `mobiusBand`),
+  per-scene `march:` constants with derived `AT_THRESH`. `dualNumbers.glsl` sits beside
+  `variety.glsl` and is included only by variety scenes. (`docs/shape-library.md`)
 - **Methods on shapes.** `.repeat/.mirror/.radial/.placed`, `.round/.shell/.carve/
   .accrete/.displace`, `.clip/.subtract/.union`, and `.modify()` for a change written
   in the scene. The order written is the order they happen. (`docs/generator.md` §4)
@@ -24,11 +28,16 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   structs, `interact/material.glsl`) and the math (noise and patterns,
   `math/noise.glsl`); every material is a JS bundle, emitted as `defaultMaterial()` +
   field assignments. Values may be expressions of the local point; `choose()` picks a
-  material by a condition. Named materials in `js/presets/materials.js`, varying
-  looks in `js/presets/materialFields.js` (`scenes/materialFields` shows them). The
-  GLSL constructors, `presets.glsl`, thin film and the coat lobe were removed in
-  December 2026. (`docs/material-system.md`, `docs/material-fields.md`,
-  `docs/generator.md` §6)
+  material by a condition. Named materials in `js/presets/materials.js` (8 archetypes +
+  8 measured metals), varying looks in `js/presets/materialFields.js`
+  (`scenes/materialFields` shows them). The GLSL constructors, `presets.glsl`, thin
+  film, coat lobe, and `transmitTint` were removed in December 2026.
+  (`docs/material-system.md`, `docs/material-fields.md`, `docs/generator.md` §6)
+- **Camera & unified controls.** Single thin-lens camera (`CAMERA_OFFSET` baked into
+  settings and removed), pure `js/Camera.js` pose geometry, and unified `js/Controls.js`
+  sharing one persistent orbit/zoom pivot across keyboard flying and mouse/trackpad
+  controls (orbit, pan, scroll/pinch zoom, Alt-click/double-click focus via tracer
+  alpha depth, Level Camera).
 - **Comments and notes.** The comments in `glsl/tracer/` and in the JS harness say what
   the code does; the bug history and reasoning behind particular lines is in
   `docs/tracer-notes.md` and `docs/harness-notes.md`.
@@ -36,13 +45,14 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   constants. (`docs/marching.md`)
 - **Curved-light transport.** ODE media (graded-index optics, black holes) via
   symplectic `odeMarch` + the bounded-medium contract. (`docs/curved-light-blackhole.md`)
-- **Spectral dispersion.** `spectral` master switch, refractivity-scaled `iorAt`;
-  off = byte-identical tracer. (`glsl/tracer/rays/spectral.glsl`)
-- **Custom tabbed GUI.** Six tabs (Scene/Camera/Render/Export/Debug/Help), knob system
-  (declared via `knob()` in `scene.js`), colorPicker + xyPad widgets, Save-to-Scene.
+- **Spectral dispersion.** Controlled by `dispersion > 0` (off = white rays, zero extra
+  noise); refractivity-scaled `iorAt`. (`glsl/tracer/rays/spectral.glsl`)
+- **Custom tabbed GUI & unified export.** Six tabs (Scene/Camera/Render/Export/Debug/Help),
+  knob system (`knob()` in `scene.js`), Auto Lit Preview while moving, unified Auto Save
+  / Stop At / HD Render bar with live Exposure slider, and `fps · spp/s` readout.
   (`docs/gui-design.md`)
-- **Debug suite.** 9 debug lenses (`uDebugMode`), bound shells, focus peaking,
-  step-count heatmap. (`docs/debug-suite.md`)
+- **Debug suite.** 5 focused modes (`uDebugMode`): Lit Preview, Normals, Cost Heatmap,
+  DE Quality, and Focus Peaking. (`docs/debug-suite.md`)
 - **Varieties.** A shape from an equation: formulas are plain float GLSL, translated
   into code that gives value and gradient together, and every translation is run
   against its original by `gen.mjs --equations`. (`docs/varieties.md`)
@@ -52,79 +62,25 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 Things we have decided to do, or to come back to, and have not done. Add to
 this list when something is set aside; take an entry out when it is finished.
 
-- **Overhaul the camera controls, completely.** The goal: keep the keyboard
-  exactly as it is, and give the mouse a design that lasts. This needs thought
-  and a decision before any code. What is known (December 2026):
-  - *The keys are the owner's and do not change.* Arrows move, `'` and `/` go
-    up and down, W/A/S/D turn, Q/E roll: the same since 2020, and the same in
-    the PathTracerGLSL repository. The way of working is to fly and frame by
-    eye, or to rotate around something and carry on flying.
-  - *The open question is what a mouse drag turns around.* It has changed three
-    times: the origin, then the point at the focus distance, then the origin
-    again. Neither works: most saved cameras do not look at the origin, and
-    the focus distance is only meaningful when focus has been set.
-  - *An idea, not yet tried:* the tracer finds the distance to the first hit
-    for every pixel and has an unused fourth output number. Carrying the
-    distance out there would let a drag turn around the point under the cursor.
-  - *The usual choices* are orbit (swing around a point), looking around in
-    place (which W/A/S/D already do), a second drag to slide sideways, and a
-    wheel that moves a fraction of the distance per notch. Today only a
-    trackpad pinch zooms; a scroll wheel does nothing.
-  - *The camera has no home in the code.* It lives inside `KeyControls.js`, and
-    the mouse, the panel's Reset and the settings writer all reach in.
-  - *Related:* a saved camera is a position and nine decimals. The two other
-    tracers save a position and a target. Fifteen saved cameras are rolled by
-    1° to 4° by accident (turning after tilting does that), and two are rolled
-    on purpose. PathTracerGLSL has a key to level the camera.
-- **Light aiming, again.** It is one step after roulette now
-  (`interact/aimLights.glsl`). The owner means to return to it.
-- **A material preset pass: build good ones.** The archetypes (`matte` to
-  `glow`) and the eight metals, which hold measured colours, are sound. Every
-  other named look (`terracotta`, `rubber`, `liquid`, `honey`, `diamond`,
-  `jade`, `porcelain`, `wax`, `milk`, `marble`) was added in one go in July
-  2026, no scene calls one (only the snow-cap field uses `porcelain`), and
-  none has been judged by eye. To settle then:
-  - *Which looks are worth a name.* A look should hold something that would
-    otherwise be looked up or tuned. Several are an archetype with two or
-    three numbers filled in.
-  - *How a look takes its colour.* Some take `tint` and supply a hidden depth
-    for `absorbFor(tint, depth)`: 0.3 for jade, 3.0 for milk. The leading
-    idea is that a look takes `absorb`, the model's own field, as `glass` and
-    `subsurface` do, and the scene sets it as it pleases. The original tracer
-    set the coefficient directly.
-  - *Scale.* A look with an interior fixes lengths (a depth, an `mfp`), so it
-    is tuned for one size of object. For a scattering look the colour seen
-    also depends on `mfp`, not on `absorb` alone.
-  - *The looks do not check their arguments;* the archetypes do.
+- **A material preset pass (optional).** The 8 archetypes and 8 measured metals are
+  solid; if curated named dielectric/subsurface presets are ever wanted again, build
+  them by eye with explicit `absorb` and scale-aware parameters.
 - **The name `choose()`**, a placeholder for picking a material by a condition.
-- **Thin lens as the default camera.** Intended (`docs/camera-plan.md` §6);
-  Sphere Focus is the default for now.
 - **A by-eye pass over every scene.** Owed since the scenes were converted, and
-  more so now: the random numbers and light aiming have changed since.
+  more so now: the random numbers, hardware sRGB skies, and light aiming have changed since.
 
 ## Open / owed
 
-- **Render verification.** `npm run render-diff` (Sep 2026) compares every scene
-  against tracked references in `render-tests/baselines/` (160×120, 32 frames,
-  machine-specific — see the script header). They are *regression* references, not
-  approved looks: rebake whenever a look change is intended.
+- **Render verification.** `npm run render-diff` compares every scene against tracked
+  references in `render-tests/baselines/` (160×120, 32 frames, machine-specific).
+  They are *regression* references, not approved looks: rebake whenever a look change
+  is intended (`npm run render-diff -- --bake`).
 - **SSS re-tune.** The July 2026 subsurface direction-normalization fix legitimately
   changed the look of ~21 `subSurface` scenes; `meanFreePath` wants a per-scene by-eye
   re-tune (then rebake the render-diff references).
-- **Variety scenes.** The mechanism is built (`docs/varieties.md`). Still owed: the
-  variety scenes in `legacy/` (about 14) are not ported, and the five that exist have
-  not had the owner's by-eye pass.
-- **Deferred hero-wavelength sampling.** Fully designed in `docs/spectral-deferred.md`
+- **Deferred hero-wavelength sampling.** Designed in `docs/spectral-deferred.md`
   (draw λ lazily at the first dispersing refraction), not implemented — spectral rays
   still pay chroma variance on non-dispersing paths.
-- **By-eye pass over the generated scenes.** The scenegen conversion was verified by
-  golden bytes, not by looking at renders; a variety/quality pass over the gallery is
-  still owed.
-- **Legacy demos.** `gen-pages.mjs` has `DEMO_KINDS = []`; the curated demo library
-  under `legacy/` is not yet ported to the region system.
-- **ComputeShader ABI shim.** `js/ComputeShader.js` keeps the three.js-era interface
-  (`material.uniforms[name].value`, `gl_FragColor` rewriting); all callers are owned
-  code, so it could be collapsed someday.
 - **Operators with no method.** `opRep` (endless repeat), `opElongate`, `opTwist`,
   `opRevolution`, `opExtrusion`, `opSmoothIntersect` exist in `glsl/shapes/ops/` and
   no method on a shape uses them: kept on purpose, to be given one when wanted
@@ -133,11 +89,6 @@ this list when something is set aside; take an entry out when it is finished.
   identical; that is the known gap if it is ever wanted.
 - **`pi` vs `PI`** both exist (lowercase used by vendored `sdf_gallery` files) —
   unify only if touching those files anyway.
-- **`CAMERA_OFFSET`** (`glsl/tracer/rays/camera.glsl`) is the camera's original
-  starting position, `(-2, 0, 6)`, still added to every saved position. It can
-  be removed without reframing anything: add it into each saved position and
-  delete it from the shader and from `PathTracer.js`. Best done with the
-  controls overhaul.
 
 ## Gotchas worth re-reading
 
