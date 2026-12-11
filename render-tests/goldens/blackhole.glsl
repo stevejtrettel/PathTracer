@@ -17,7 +17,7 @@ float sdf_space(vec3 p){
     return sphereDistance(q, 40.0);
 }
 
-Material material_space(vec3 p, inout Vector n){
+Material material_space(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = indexField_space(p);
@@ -38,7 +38,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     return material_space(p, n);
 }
 
@@ -52,14 +52,13 @@ float indexFieldOf(int id, vec3 p){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     d = min(d, sdf_space(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     return maxDist;  //nothing here is intersected exactly
 }
 

@@ -1,18 +1,10 @@
 //=====================================================================
-// LENSES — the camera models, made visible (docs/camera-plan.md).
+// LENSES — thin-lens depth of field made visible.
 //
-// A reference page more than art: a checker floor and a row of balls ACROSS the
-// frame, all at the focus distance, plus a few nearer and farther. Switch the
-// Camera tab's Lens and watch what is sharp:
-//
-//   Thin Lens     a flat plane: the whole row is sharp, and so is a STRAIGHT
-//                 band across the floor
-//   Sphere Focus  a sphere around the camera: the band on the floor bends into
-//                 an arc, and the balls toward the edges soften (they sit
-//                 farther than the focus distance, measured along the ray)
-//   Pinhole       everything sharp
-//   Orthographic  parallel rays: the row keeps its size however far it is, and
-//                 the checker squares don't shrink into the distance
+// A reference scene: a checker floor and a row of balls across the frame, all
+// sitting on the focus plane 14 units ahead of the camera, plus a depth ladder
+// nearer and farther. With aperture > 0, the whole row and a straight band
+// across the floor stay sharp while nearer and farther balls soften.
 //=====================================================================
 
 import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';

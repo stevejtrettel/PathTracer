@@ -153,10 +153,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -215,7 +215,7 @@ float bound_negroni(vec3 p){
     return filledCocktailGlassBound(q, 1.0, 1.0, 0.3);
 }
 
-Material material_negroni_glass(vec3 p, inout Vector n){
+Material material_negroni_glass(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -223,7 +223,7 @@ Material material_negroni_glass(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_negroni_liquid(vec3 p, inout Vector n){
+Material material_negroni_liquid(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.2;
@@ -249,7 +249,7 @@ float bound_gin(vec3 p){
     return filledBottleBound(q, 1.25, 1.5, 1.0, 0.1, 0.1, 0.3);
 }
 
-Material material_gin_glass(vec3 p, inout Vector n){
+Material material_gin_glass(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -257,7 +257,7 @@ Material material_gin_glass(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_gin_liquid(vec3 p, inout Vector n){
+Material material_gin_liquid(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.3;
@@ -283,7 +283,7 @@ float bound_campari(vec3 p){
     return filledBottleBound(q, 1.0, 3.5, 0.75, 0.02, 0.1, 0.5);
 }
 
-Material material_campari_glass(vec3 p, inout Vector n){
+Material material_campari_glass(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -291,7 +291,7 @@ Material material_campari_glass(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_campari_liquid(vec3 p, inout Vector n){
+Material material_campari_liquid(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.3;
@@ -317,7 +317,7 @@ float bound_vermouth(vec3 p){
     return filledBottleBound(q, 0.75, 2.5, 2.25, 0.05, 0.1, 1.5);
 }
 
-Material material_vermouth_glass(vec3 p, inout Vector n){
+Material material_vermouth_glass(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -325,7 +325,7 @@ Material material_vermouth_glass(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_vermouth_liquid(vec3 p, inout Vector n){
+Material material_vermouth_liquid(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.3;
@@ -343,11 +343,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 0.75);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 0.75);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 0.75);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 200.0*vec3(1.0);
     return m;
@@ -365,11 +365,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(14.25, 7.5, 15.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(14.25, 7.5, 15.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(14.25, 7.5, 15.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(14.25, 7.5, 15.0));
     if(faceData == ROOM_CEILING){
@@ -424,7 +424,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_NEGRONI_GLASS){ return material_negroni_glass(p, n); }
     if(id == ID_NEGRONI_LIQUID){ return material_negroni_liquid(p, n); }
     if(id == ID_GIN_GLASS){ return material_gin_glass(p, n); }
@@ -440,8 +440,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_negroni = bound_negroni(p);
     if(b_negroni > BOUND_MARGIN){ d = min(d, b_negroni); }
@@ -474,10 +473,10 @@ float sdf_Scene(Vector tv){
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_light(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_light(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

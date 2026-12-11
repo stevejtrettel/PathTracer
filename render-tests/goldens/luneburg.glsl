@@ -28,10 +28,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -80,7 +80,7 @@ float sdf_lens(vec3 p){
     return sphereDistance(q, 3.0);
 }
 
-Material material_lens(vec3 p, inout Vector n){
+Material material_lens(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = indexField_lens(p - LENS_P);
@@ -98,11 +98,11 @@ float sdf_backlight(vec3 p){
     return sphereDistance(q, 6.0);
 }
 
-float trace_backlight(Vector tv){
-    return sphereTrace(tv, BACKLIGHT_P, 6.0);
+float trace_backlight(Ray ray){
+    return sphereTrace(ray, BACKLIGHT_P, 6.0);
 }
 
-Material material_backlight(vec3 p, inout Vector n){
+Material material_backlight(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = lightPower*vec3(1.0);
     return m;
@@ -120,11 +120,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(30.0, 15.0, 24.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(30.0, 15.0, 24.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(30.0, 15.0, 24.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(30.0, 15.0, 24.0));
     if(faceData == ROOM_CEILING){
@@ -169,7 +169,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_LENS){ return material_lens(p, n); }
     if(id == ID_BACKLIGHT){ return material_backlight(p, n); }
     return material_room(p, n);
@@ -185,17 +185,16 @@ float indexFieldOf(int id, vec3 p){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     d = min(d, sdf_lens(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_backlight(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_backlight(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

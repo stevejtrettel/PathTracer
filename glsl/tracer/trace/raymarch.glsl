@@ -12,16 +12,19 @@
 //-------------------------------------------------
 
 
-float raymarch(Vector tv, float stopDist){
+float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float marched){
 
     float t          = 0.;   //distance marched so far
     float prevRadius = 0.;   //safe radius at the previous sample
     float stepLength = 0.;   //the step that carried us to the current sample
-    float sgn = (sdf_Scene(tv) < 0.) ? -1. : 1.;   //start inside or outside the surface
+    float sgn = (sdf_Scene(ray.pos) < 0.) ? -1. : 1.;   //start inside or outside the surface
+    steps = 0;
+    hit   = false;
 
     for (int i = 0; i < maxMarchSteps; i++){
+        steps = i + 1;
 
-        float raw    = sdf_Scene( tv );
+        float raw    = sdf_Scene(ray.pos);
         float radius = abs(raw);
         float signedRadius = sgn * raw;   //>0 while on the starting side
 
@@ -37,11 +40,14 @@ float raymarch(Vector tv, float stopDist){
         if(!sorFail && radius < eps){
             //stop slightly on the starting side, so the sign of the sdf at
             //the hit is not left to float noise
+            hit = true;
+            marched = t;
             return t + signedRadius - GEO_EPS;
         }
 
         //the stop distance is reached only when the SAFE radius clears it
         if(!sorFail && t + radius > stopDist){
+            marched = stopDist;
             return stopDist;
         }
         //a relaxed step that would cross the stop: take the safe step
@@ -51,12 +57,20 @@ float raymarch(Vector tv, float stopDist){
 
         t += stepLength;
         if(t > stopDist){
+            marched = stopDist;
             return stopDist;
         }
 
-        flow(tv, stepLength);
+        flow(ray, stepLength);
     }
 
     //if you hit nothing
+    marched = t;
     return stopDist;
+}
+
+
+float raymarch(Ray ray, float stopDist){
+    int steps; bool hit; float marched;
+    return raymarch(ray, stopDist, steps, hit, marched);
 }

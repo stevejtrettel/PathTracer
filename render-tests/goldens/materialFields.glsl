@@ -28,10 +28,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -88,11 +88,11 @@ float sdf_marble(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_marble(Vector tv){
-    return sphereTrace(tv, MARBLE_P, 1.2);
+float trace_marble(Ray ray){
+    return sphereTrace(ray, MARBLE_P, 1.2);
 }
 
-Material material_marble(vec3 p, inout Vector n){
+Material material_marble(vec3 p, inout vec3 n){
     vec3 q = p - MARBLE_P;
     Material m = defaultMaterial();  //marbleField
     m.surf.diffuse   = mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), veins(q, 3.5, 4.0));
@@ -111,11 +111,11 @@ float sdf_wood(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_wood(Vector tv){
-    return sphereTrace(tv, WOOD_P, 1.2);
+float trace_wood(Ray ray){
+    return sphereTrace(ray, WOOD_P, 1.2);
 }
 
-Material material_wood(vec3 p, inout Vector n){
+Material material_wood(vec3 p, inout vec3 n){
     vec3 q = p - WOOD_P;
     Material m = defaultMaterial();  //woodField
     m.surf.diffuse   = vec3(0.58, 0.34, 0.18)*mix(1.0, 0.55, rings(q + vec3(1.4, 0.0, 0.5), 2.5, 4.0));
@@ -134,11 +134,11 @@ float sdf_granite(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_granite(Vector tv){
-    return sphereTrace(tv, GRANITE_P, 1.2);
+float trace_granite(Ray ray){
+    return sphereTrace(ray, GRANITE_P, 1.2);
 }
 
-Material material_granite(vec3 p, inout Vector n){
+Material material_granite(vec3 p, inout vec3 n){
     vec3 q = p - GRANITE_P;
     Material m = defaultMaterial();  //graniteField
     m.surf.diffuse   = mix(mix(vec3(0.55, 0.53, 0.50), vec3(0.34, 0.33, 0.36), fbm(6.0*q)), vec3(0.10), 0.8*speckle(q, 24.0, 0.3));
@@ -157,11 +157,11 @@ float sdf_lapis(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_lapis(Vector tv){
-    return sphereTrace(tv, LAPIS_P, 1.2);
+float trace_lapis(Ray ray){
+    return sphereTrace(ray, LAPIS_P, 1.2);
 }
 
-Material material_lapis(vec3 p, inout Vector n){
+Material material_lapis(vec3 p, inout vec3 n){
     vec3 q = p - LAPIS_P;
     if(randomFloat() < 0.8*speckle(q, 14.0, 0.12)){
         Material m = defaultMaterial();  //gold
@@ -188,11 +188,11 @@ float sdf_agate(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_agate(Vector tv){
-    return sphereTrace(tv, AGATE_P, 1.2);
+float trace_agate(Ray ray){
+    return sphereTrace(ray, AGATE_P, 1.2);
 }
 
-Material material_agate(vec3 p, inout Vector n){
+Material material_agate(vec3 p, inout vec3 n){
     vec3 q = p - AGATE_P;
     Material m = defaultMaterial();  //agateField
     m.surf.roughness  = 0.05;
@@ -214,11 +214,11 @@ float sdf_damascus(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_damascus(Vector tv){
-    return sphereTrace(tv, DAMASCUS_P, 1.2);
+float trace_damascus(Ray ray){
+    return sphereTrace(ray, DAMASCUS_P, 1.2);
 }
 
-Material material_damascus(vec3 p, inout Vector n){
+Material material_damascus(vec3 p, inout vec3 n){
     vec3 q = p - DAMASCUS_P;
     Material m = defaultMaterial();  //damascusField
     m.surf.diffuse   = mix(vec3(0.35, 0.36, 0.38), vec3(0.62, 0.63, 0.66), damascusBands(q));
@@ -238,11 +238,11 @@ float sdf_rust(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_rust(Vector tv){
-    return sphereTrace(tv, RUST_P, 1.2);
+float trace_rust(Ray ray){
+    return sphereTrace(ray, RUST_P, 1.2);
 }
 
-Material material_rust(vec3 p, inout Vector n){
+Material material_rust(vec3 p, inout vec3 n){
     vec3 q = p - RUST_P;
     if(randomFloat() < patches(q, 4.0, weathering)){
         Material m = defaultMaterial();  //gloss
@@ -269,11 +269,11 @@ float sdf_patina(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_patina(Vector tv){
-    return sphereTrace(tv, PATINA_P, 1.2);
+float trace_patina(Ray ray){
+    return sphereTrace(ray, PATINA_P, 1.2);
 }
 
-Material material_patina(vec3 p, inout Vector n){
+Material material_patina(vec3 p, inout vec3 n){
     vec3 q = p - PATINA_P;
     if(randomFloat() < patches(q + vec3(3.7), 4.5, weathering)){
         Material m = defaultMaterial();  //gloss
@@ -300,11 +300,11 @@ float sdf_lava(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_lava(Vector tv){
-    return sphereTrace(tv, LAVA_P, 1.2);
+float trace_lava(Ray ray){
+    return sphereTrace(ray, LAVA_P, 1.2);
 }
 
-Material material_lava(vec3 p, inout Vector n){
+Material material_lava(vec3 p, inout vec3 n){
     vec3 q = p - LAVA_P;
     Material m = defaultMaterial();  //lavaField
     m.surf.diffuse   = vec3(0.09, 0.08, 0.08);
@@ -324,11 +324,11 @@ float sdf_smudge(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_smudge(Vector tv){
-    return sphereTrace(tv, SMUDGE_P, 1.2);
+float trace_smudge(Ray ray){
+    return sphereTrace(ray, SMUDGE_P, 1.2);
 }
 
-Material material_smudge(vec3 p, inout Vector n){
+Material material_smudge(vec3 p, inout vec3 n){
     vec3 q = p - SMUDGE_P;
     Material m = defaultMaterial();  //smudgeField
     m.surf.roughness  = 0.35*patches(q, 6.0, 0.35);
@@ -348,11 +348,11 @@ float sdf_dust(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_dust(Vector tv){
-    return sphereTrace(tv, DUST_P, 1.2);
+float trace_dust(Ray ray){
+    return sphereTrace(ray, DUST_P, 1.2);
 }
 
-Material material_dust(vec3 p, inout Vector n){
+Material material_dust(vec3 p, inout vec3 n){
     vec3 q = p - DUST_P;
     if(randomFloat() < settle*drainage(q, 1.0, -1.0)){
         Material m = defaultMaterial();  //matte
@@ -376,14 +376,14 @@ float sdf_snow(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_snow(Vector tv){
-    return sphereTrace(tv, SNOW_P, 1.2);
+float trace_snow(Ray ray){
+    return sphereTrace(ray, SNOW_P, 1.2);
 }
 
-Material material_snow(vec3 p, inout Vector n){
+Material material_snow(vec3 p, inout vec3 n){
     vec3 q = p - SNOW_P;
     if(randomFloat() < settle*drainage(q, 0.9, -0.3)){
-        Material m = defaultMaterial();  //porcelain
+        Material m = defaultMaterial();  //subsurface
         m.surf.transmit   = 1.0;
         m.interior.ior    = 1.5;
         m.interior.absorb = absorbFor(vec3(0.94, 0.92, 0.87), 0.5);
@@ -406,11 +406,11 @@ float sdf_lichen(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_lichen(Vector tv){
-    return sphereTrace(tv, LICHEN_P, 1.2);
+float trace_lichen(Ray ray){
+    return sphereTrace(ray, LICHEN_P, 1.2);
 }
 
-Material material_lichen(vec3 p, inout Vector n){
+Material material_lichen(vec3 p, inout vec3 n){
     vec3 q = p - LICHEN_P;
     if(randomFloat() < 0.7*patches(q + vec3(8.1), 9.0, 0.2)){
         Material m = defaultMaterial();  //gloss
@@ -441,11 +441,11 @@ float sdf_planet(vec3 p){
     return sphereDistance(q, 1.2);
 }
 
-float trace_planet(Vector tv){
-    return sphereTrace(tv, PLANET_P, 1.2);
+float trace_planet(Ray ray){
+    return sphereTrace(ray, PLANET_P, 1.2);
 }
 
-Material material_planet(vec3 p, inout Vector n){
+Material material_planet(vec3 p, inout vec3 n){
     vec3 q = p - PLANET_P;
     if(randomFloat() < smoothstep(0.68, 0.8, abs((q/1.2).y) + 0.08*fbm(5.0*(q/1.2)))){
         Material m = defaultMaterial();  //matte
@@ -474,11 +474,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 1.5);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 1.5);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 1.5);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 60.0*vec3(1.0, 0.96, 0.9);
     return m;
@@ -496,11 +496,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(12.0, 6.5, 26.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(12.0, 6.5, 26.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(12.0, 6.5, 26.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(12.0, 6.5, 26.0));
     if(faceData == ROOM_CEILING){
@@ -571,7 +571,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_MARBLE){ return material_marble(p, n); }
     if(id == ID_WOOD){ return material_wood(p, n); }
     if(id == ID_GRANITE){ return material_granite(p, n); }
@@ -613,28 +613,28 @@ bool insideOf(int id, vec3 p){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
+float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_marble(tv));
-    d = min(d, trace_wood(tv));
-    d = min(d, trace_granite(tv));
-    d = min(d, trace_lapis(tv));
-    d = min(d, trace_agate(tv));
-    d = min(d, trace_damascus(tv));
-    d = min(d, trace_rust(tv));
-    d = min(d, trace_patina(tv));
-    d = min(d, trace_lava(tv));
-    d = min(d, trace_smudge(tv));
-    d = min(d, trace_dust(tv));
-    d = min(d, trace_snow(tv));
-    d = min(d, trace_lichen(tv));
-    d = min(d, trace_planet(tv));
-    d = min(d, trace_light(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_marble(ray));
+    d = min(d, trace_wood(ray));
+    d = min(d, trace_granite(ray));
+    d = min(d, trace_lapis(ray));
+    d = min(d, trace_agate(ray));
+    d = min(d, trace_damascus(ray));
+    d = min(d, trace_rust(ray));
+    d = min(d, trace_patina(ray));
+    d = min(d, trace_lava(ray));
+    d = min(d, trace_smudge(ray));
+    d = min(d, trace_dust(ray));
+    d = min(d, trace_snow(ray));
+    d = min(d, trace_lichen(ray));
+    d = min(d, trace_planet(ray));
+    d = min(d, trace_light(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

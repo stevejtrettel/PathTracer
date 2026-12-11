@@ -23,17 +23,16 @@ npm run dev <scene-name>        # same, but open that scene  (e.g. npm run dev g
 npm run build <scene-name>      # build one scene into dist/<scene-name>/
 ```
 
-Each scene is its own Vite page (`scenes/<name>/index.html`); the root `index.html`
-is a gallery linking to them all. Both are generated — after adding or removing a
-scene folder, run `node scripts/gen-pages.mjs` to regenerate them.
+Each scene is served at `/scenes/<name>/` and the root `/` is a live gallery
+linking to them all — adding or removing a folder under `scenes/` updates it
+automatically.
 
 `npm run render-diff` renders every scene small (160×120, 32 frames) and compares it
 with the reference images in `render-tests/baselines/`: each scene comes back
 `identical`, `rounding`, or `CHANGED` (with a side-by-side in `render-tests/diff/`).
 The tracer is deterministic, so a change that shouldn't alter anything must come back
 identical. References are machine-specific; rebake deliberately with
-`npm run render-diff -- --bake` after looking. (`node scripts/render-test.mjs <scene>...`
-still takes a single full-window screenshot.)
+`npm run render-diff -- --bake` after looking.
 
 `npm run render-diff -- --energy` is the white-sky energy test (`render-tests/energy/`):
 objects that absorb nothing, under a sky of brightness exactly 1, where every pixel
@@ -82,7 +81,7 @@ too: mistakes the generator must refuse with a clear message, and inputs no scen
 uses with the GLSL they must give.
 
 The tracer's files are in four folders, joined in this order: `math/` (math, random
-numbers, noise, dual numbers), `rays/` (the Vector and Frame structs, reflection and
+numbers, noise, dual numbers), `rays/` (the Ray struct, reflection and
 refraction, the camera, wavelengths), `interact/` (the material structs, the path, the
 sky, what happens at a surface, roulette), and `trace/` (reading off a hit, raymarch and
 raytrace, the bounce loop, subsurface scattering, curved light, the debug views). The
@@ -103,8 +102,7 @@ which become shapes another way (`docs/varieties.md`).
 
 ## Writing a scene
 
-A scene is a folder `scenes/<name>/` containing a boilerplate `main.js` (a five-line
-stub calling `emit`) plus two files under `src/`:
+A scene is a folder `scenes/<name>/` containing two files under `src/`:
 
 **`src/scene.js`** — the scene itself: a description built from `js/scenegen`
 (`scene()`, `object()`, `sheet()`, `lib.*` shapes and the methods on them, such as
@@ -120,9 +118,7 @@ works is `docs/generator.md`.
 exposure, fov, ...), `location` (`{position, facing}` camera pose), `values` (the scene's knobs,
 `{name: value}`), and optionally `sky` — `{type:'image', src}` (a `.jpg`, or an HDR
 `.hdr` such as `/assets/monkstown_castle_2k.hdr`; default `/assets/office.jpg`),
-`{type:'solid', color}`, or `{type:'gradient', top, bottom}` — and
-`previewWhileMoving: true` to trace at quarter resolution while the camera moves
-(off by default). Knob *declarations* live in `scene.js`; settings only overrides
+`{type:'solid', color}`, or `{type:'gradient', top, bottom}`. Knob *declarations* live in `scene.js`; settings only overrides
 their values.
 
 In dev mode the UI's **Save to Scene** button writes the current camera/parameters
@@ -130,31 +126,28 @@ straight back into the scene's `settings.js`; **Download Settings** downloads th
 same file, and **Copy Pose** puts just the camera pose on the clipboard.
 
 The easiest start: copy `scenes/glassball/` wholesale (one glass sphere in a room,
-26 lines), rename it, and run `node scripts/gen-pages.mjs` to give it a page and a
-gallery entry.
+26 lines) and rename it — it shows up on `/` right away.
 
 ## Controls
 
 - Keyboard flying: arrow keys translate; `'`/`/` move up/down; WASD + QE rotate.
   Speeds are per second, so heavy scenes fly as fast as light ones. Hold Shift for a
-  speed boost; the fly Speed slider lives on the Camera tab. Optionally the view
-  traces at quarter resolution while the camera moves (Render tab: Fast Preview
-  While Moving — off unless the scene's settings set `previewWhileMoving: true`).
+  speed boost; the fly Speed slider lives on the Camera tab. By default the view
+  shows a fast noise-free Lit Preview while the camera moves and resumes path
+  tracing as soon as you stop (Render tab: Preview While Moving).
 - Mouse orbit (toggle on the Camera tab): drag to orbit the origin, pinch on a trackpad to zoom (a scroll wheel does nothing).
 - Keys: **H** shows/hides the panel, **X** saves the image, **P** pauses/resumes.
 - Knobs: double-click a knob's name to reset it to the scene's value; click a
   slider's value to type one.
-- UI panel tabs: **Camera** (Lens — Pinhole, Sphere Focus, Thin Lens or
-  Orthographic, see `docs/camera-plan.md` and `scenes/lenses` — plus aperture,
-  focus distance, fov, exposure (live: it doesn't restart the render), the
-  focus-peaking aid, speed, orbit, Copy Pose / Save to Scene / Download
-  Settings), **Render** (preview scale, aspect, Aim at
-  Lights, samples, Pause, Stop At N spp, Reset), **Export** (Save Image, Auto Save,
-  and HD Render: one image larger than the screen, rendered to a set number of
-  samples, with a Stop button and a time-left estimate). The canvas re-fits when
-  the window is resized. An HD render downloads as `hd_<spp>spp_<W>x<H>.png` when
-  it is done. The whole image is held in memory at once, so about 4,000 pixels on
-  a side is comfortable.
+- UI panel tabs: **Camera** (thin-lens aperture, focus distance, fov, exposure
+  (live: it doesn't restart the render), the focus-peaking aid, speed, orbit,
+  Copy Pose / Save to Scene / Download Settings), **Render** (preview scale, aspect, Aim at
+  Lights, Preview While Moving, samples, Pause, Reset), **Export** (Save Image, Save to Scene /
+  Download Settings, Auto Save every N spp + optional Stop At N spp, and HD Render:
+  locks to a resolution larger than the window and keeps rendering — saving at checkpoints —
+  until you Pause or Exit HD Render). The canvas re-fits when the window is resized.
+  Saved images download as `<scene>_<spp>spp_<W>x<H>.png`. The whole image is held in
+  memory at once, so about 4,000 pixels on a side is comfortable.
 - An on-screen error box reports GLSL compile errors, and scene errors (a
   description the generator rejects), in-page during development.
 

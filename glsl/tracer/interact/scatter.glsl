@@ -22,12 +22,12 @@ void scatter( inout Path path ){
         path.medium=path.dat.back;
         path.region=path.dat.backID;
         path.subSurface=false;
-        flow(path.tv, 10.*GEO_EPS);
+        flow(path.ray, 10.*GEO_EPS);
         return;
     }
 
     Surface surf=path.dat.surf;
-    Vector normal=path.dat.normal;
+    vec3 n=path.dat.normal;
 
     float rough2=surf.roughness*surf.roughness;
 
@@ -36,13 +36,13 @@ void scatter( inout Path path ){
     float ratio=iorRatio(path.dat);
     float F=0.;
     if(surf.gloss!=0. || ratio!=1.){
-        F=FresnelReflectAmount(ratio, path.tv, normal, surf.gloss, 1.);
+        F=FresnelReflectAmount(ratio, path.ray.dir, n, surf.gloss, 1.);
     }
     float probSpecular=F;
     float probTransmit=(1.-F)*surf.transmit;
     //frosted glass, from inside, past the critical angle: the clear part
     //reflects everything, the frosted part still scatters
-    float cosI=clamp(-vDot(path.tv, normal), 0., 1.);
+    float cosI=clamp(-dot(path.ray.dir, n), 0., 1.);
     bool insideTIR = path.dat.frontID == path.dat.hit && ratio > 1. && ratio*ratio*(1.-cosI*cosI) > 1.;
     if(insideTIR && surf.transmit > 0.){
         probSpecular=surf.transmit;
@@ -52,8 +52,8 @@ void scatter( inout Path path ){
 
     //---- pick one -----------------------------------------------------------
     float random = randomFloat();
-    Vector diffuseDir=vNormalize(add(normal, randomVector(path.tv.pos)));
-    Vector newDir;
+    vec3 diffuseDir=normalize(n + randomUnitVec3());
+    vec3 newDir;
 
     if(random < probSpecular){
 
@@ -66,8 +66,8 @@ void scatter( inout Path path ){
         //the specular color whitens toward grazing angles
         path.dat.surf.specular=mix(path.dat.surf.specular, vec3(1.), pow(1.-cosI, 5.));
 
-        newDir=vReflect(path.tv, normal);
-        newDir=vNormalize(mix(newDir, diffuseDir, rough2));
+        newDir=reflect(path.ray.dir, n);
+        newDir=normalize(mix(newDir, diffuseDir, rough2));
 
     }
 
@@ -80,8 +80,8 @@ void scatter( inout Path path ){
         path.region=path.dat.backID;
         path.subSurface=(path.dat.back.mfp < 0.99*maxDist);
 
-        newDir=vRefract(path.tv, normal, ratio);
-        newDir=vNormalize(mix(newDir, negate(diffuseDir), rough2));
+        newDir=refractDir(path.ray.dir, n, ratio);
+        newDir=normalize(mix(newDir, -diffuseDir, rough2));
 
     }
 
@@ -97,10 +97,10 @@ void scatter( inout Path path ){
 
     }
 
-    //----set the new vector and push off the surface
+    //----set the new direction and push off the surface
     //(off the surface first, to the side the ray leaves toward, then along it)
-    path.tv=newDir;
-    nudge(path.tv, normal, (vDot(newDir, normal) > 0. ? 2. : -2.)*GEO_EPS);
-    flow(path.tv, 10.*GEO_EPS);
+    path.ray.dir=newDir;
+    path.ray.pos+=(dot(newDir, n) > 0. ? 2. : -2.)*GEO_EPS*n;
+    flow(path.ray, 10.*GEO_EPS);
 
 }

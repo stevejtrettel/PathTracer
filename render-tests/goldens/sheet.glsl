@@ -15,24 +15,24 @@ float sdf_bubble(vec3 p){
     return sphereDistance(q, 1.3);
 }
 
-float trace_bubble(Vector tv){
-    return sphereTrace(tv, BUBBLE_P, 1.3);
+float trace_bubble(Ray ray){
+    return sphereTrace(ray, BUBBLE_P, 1.3);
 }
 
-Material material_bubble(vec3 p, inout Vector n, bool front){
+Material material_bubble(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();
-        m.surf.transmitTint = frontTint;
-        m.surf.roughness    = 0.04;
-        m.surf.gloss        = sheetGloss;
-        m.surf.transmit     = 1.0;
+        m.surf.diffuse   = frontTint;
+        m.surf.roughness = 0.04;
+        m.surf.gloss     = sheetGloss;
+        m.surf.transmit  = 1.0;
         return m;
     }
     Material m = defaultMaterial();
-    m.surf.transmitTint = backTint;
-    m.surf.roughness    = 0.04;
-    m.surf.gloss        = sheetGloss;
-    m.surf.transmit     = 1.0;
+    m.surf.diffuse   = backTint;
+    m.surf.roughness = 0.04;
+    m.surf.gloss     = sheetGloss;
+    m.surf.transmit  = 1.0;
     return m;
 }
 
@@ -46,11 +46,11 @@ float sdf_ball(vec3 p){
     return sphereDistance(q, 1.3);
 }
 
-float trace_ball(Vector tv){
-    return sphereTrace(tv, BALL_P, 1.3);
+float trace_ball(Ray ray){
+    return sphereTrace(ray, BALL_P, 1.3);
 }
 
-Material material_ball(vec3 p, inout Vector n){
+Material material_ball(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = ballIOR;
@@ -73,7 +73,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return id == ID_BUBBLE; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_BUBBLE){ return material_bubble(p, n, front); }
     return material_ball(p, n);
 }
@@ -81,14 +81,14 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
+float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_bubble(tv));
-    d = min(d, trace_ball(tv));
+    d = min(d, trace_bubble(ray));
+    d = min(d, trace_ball(ray));
     return d;
 }
 

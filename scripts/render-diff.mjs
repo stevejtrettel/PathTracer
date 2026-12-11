@@ -92,7 +92,7 @@ const pickScenes = (all, kind) => {
   return wanted.length ? wanted : all;
 };
 let scenes = energy ? null : pickScenes(readdirSync(path.join(root, 'scenes'), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && existsSync(path.join(root, 'scenes', d.name, 'main.js')))
+  .filter((d) => d.isDirectory() && existsSync(path.join(root, 'scenes', d.name, 'src', 'scene.js')))
   .map((d) => d.name)
   .sort(), 'Scene');
 if (!existsSync(chrome)) { console.error(`Chrome not found at ${chrome} (set CHROME_BIN)`); process.exit(1); }

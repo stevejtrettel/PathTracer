@@ -107,7 +107,9 @@ try{
     }
     else if(wantMaterials){
         const {materialInfo} = await server.ssrLoadModule('/js/scenegen/materials.js');
+        const presets        = await server.ssrLoadModule('/js/presets/materials.js');
         console.log(materialInfo());
+        console.log('\nnamed materials (js/presets/materials.js):\n  ' + Object.keys(presets).join(', '));
     }
     else if(wantEquations){
         //every formula, translated and run against its original

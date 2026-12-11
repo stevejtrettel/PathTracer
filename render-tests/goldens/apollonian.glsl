@@ -82,7 +82,7 @@ float bound_gasket(vec3 p){
     return apollonianBound(q);
 }
 
-Material material_gasket(vec3 p, inout Vector n){
+Material material_gasket(vec3 p, inout vec3 n){
     vec3 q = p;
     vec4 orbitTrapData = apollonianOrbitTrapData(q, morph);
     Material m = defaultMaterial();  //gloss
@@ -102,11 +102,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 0.6);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 0.6);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 0.6);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 24.0*vec3(1.0, 0.9, 0.7);
     return m;
@@ -127,7 +127,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_GASKET){ return material_gasket(p, n); }
     return material_light(p, n);
 }
@@ -135,17 +135,16 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_gasket = bound_gasket(p);
     d = min(d, (b_gasket > BOUND_MARGIN) ? b_gasket : sdf_gasket(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_light(tv));
+    d = min(d, trace_light(ray));
     return d;
 }
 

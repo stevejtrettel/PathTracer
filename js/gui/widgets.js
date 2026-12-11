@@ -238,8 +238,7 @@ function xyPad(knob, onChange){
 // the right widget for a knob's type
 function control(knob, onChange){
     switch(knob.type){
-        case 'bool':   return toggle(knob, onChange);
-        case 'choice': return choice(knob, onChange);
+        case 'bool':  return toggle(knob, onChange);
         case 'color': return colorPicker(knob, onChange);
         case 'vec2':  return xyPad(knob, onChange);
         default:      return slider(knob, onChange);   // float, int
@@ -296,40 +295,23 @@ function select(label, options, value, onChange){
     return row;
 }
 
-// choice knob: [ label · dropdown ]. onChange gets the option's name
-function choice(knob, onChange){
-    let row = select(knob.label ?? knob.name, knob.options.map(o => [o.label ?? o.name, o.name]), knob.value, onChange);
-    let sel = row.querySelector('select');
-    resetOnDoubleClick(row.querySelector('.knob-label'), () => {
-        sel.selectedIndex = knob.options.findIndex(o => o.name === knob.value);
-        onChange(knob.value);
-    });
-    return row;
-}
-
-// grey out a knob that means nothing right now
-function setEnabled(row, on){
-    row.classList.toggle('knob-disabled', !on);
-}
-
 // a small section heading inside a tab body
 function section(title){
     return el('div', 'gui-section', title);
 }
 
-// a collapsible section: a clickable heading that shows/hides its body (closed
-// by default). Returns the wrapper element; append children to its `.body`.
-function collapsible(title){
-    let wrap = el('div', 'gui-collapse');
-    let head = el('div', 'gui-collapse-head');
-    head.append(el('span', 'gui-collapse-arrow', '▸'), el('span', null, title));
-    let body = el('div', 'gui-collapse-body');
-    head.addEventListener('click', () => wrap.classList.toggle('open'));
-    wrap.append(head, body);
-    wrap.body = body;
-    return wrap;
+
+// trigger a browser download of a Blob
+function downloadBlob(blob, filename){
+    let url  = URL.createObjectURL(blob);
+    let link = document.createElement('a');
+    link.download = filename;
+    link.href = url;
+    link.click();
+    //(letting go of the url at once can cancel the download)
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 
-export {el, control, slider, toggle, choice, colorPicker, xyPad, button, numberField, select, section, collapsible,
-        setEnabled, isTypingTarget, fitAspect};
+export {el, control, slider, toggle, colorPicker, xyPad, button, numberField, select, section,
+        isTypingTarget, fitAspect, downloadBlob};

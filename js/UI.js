@@ -1,7 +1,7 @@
 import Panel from "./gui/Panel.js";
-import {el, control, toggle, button, numberField, select, section, setEnabled, isTypingTarget} from "./gui/widgets.js";
+import {el, control, toggle, button, numberField, select, section, isTypingTarget} from "./gui/widgets.js";
 import {withValues, toUniformValue} from "./shaderData/knobs.js";
-import {cameraKnobs, renderKnobs, scratchKnobs, debugKnobs} from "./shaderData/engineKnobs.js";
+import {cameraKnobs, renderKnobs, debugKnobs} from "./shaderData/engineKnobs.js";
 import {saveToScene, downloadSettings} from "./saveSettings.js";
 
 
@@ -25,14 +25,13 @@ function buildPanel(pathtracer){
     const knobs = {
         camera:  withValues(cameraKnobs,  uiParams),
         render:  withValues(renderKnobs,  uiParams),
-        scratch: withValues(scratchKnobs, uiParams),
         debug:   withValues(debugKnobs,   uiParams),
         scene:   pathtracer.settings.params ?? [],
     };
 
     //what every knob is at right now. this is what gets saved
     const values = {};
-    for(let k of [...knobs.camera, ...knobs.render, ...knobs.scratch, ...knobs.debug, ...knobs.scene]){
+    for(let k of [...knobs.camera, ...knobs.render, ...knobs.debug, ...knobs.scene]){
         values[k.name] = k.value;
     }
 
@@ -56,18 +55,23 @@ function buildPanel(pathtracer){
 
     const panel = new Panel();
 
-    //the Stop button of a big render. it sits on the panel itself, not in
-    //a tab, so it still works while the tabs are locked
-    const stopBtn = button('Stop Render', () => pathtracer.bigRender.stop());
-    stopBtn.classList.add('gui-stop');
-    panel.panel.append(stopBtn);
+    //the HD mode bar: sits outside the locked tab bodies so you can save,
+    //pause/resume, or exit HD mode at any time
+    const hdBar      = el('div', 'gui-hd-bar');
+    const hdStatus   = el('div', 'gui-pose');
+    const hdSaveBtn  = button('Save Image', () => pathtracer.saveImage());
+    const hdPauseBtn = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
+    const hdExitBtn  = button('Exit HD Render', () => pathtracer.exitHD());
+    hdExitBtn.classList.add('gui-stop');
+    hdBar.append(hdStatus, hdSaveBtn, hdPauseBtn, hdExitBtn);
+    panel.panel.append(hdBar);
 
     //the tabs. three of them have a readout, and give back how to update it
     sceneTab(panel.tab('Scene'), ui);
     const refreshPose    = cameraTab(panel.tab('Camera'), ui);
     debugTab(panel.tab('Debug'), ui);
     const refreshSamples = renderTab(panel.tab('Render'), ui);
-    const refreshHd      = exportTab(panel.tab('Export'), ui);
+    const refreshHd      = exportTab(panel.tab('Export'), ui, hdStatus, hdPauseBtn);
     helpTab(panel.tab('Help'));
 
     //every frame: update the readouts, and grey out the tabs during a big render
@@ -90,11 +94,11 @@ function flash(btn, msg){
 
 
 //-------------------------------------------------
-// Scene: the scene's knobs, and the scratch dials
+// Scene: the scene's knobs
 //-------------------------------------------------
 
 function sceneTab(tab, {knobs, wire}){
-    for(let k of [...knobs.scene, ...knobs.scratch]) tab.append(control(k, wire(k)));
+    for(let k of knobs.scene) tab.append(control(k, wire(k)));
 }
 
 
@@ -104,26 +108,15 @@ function sceneTab(tab, {knobs, wire}){
 
 function cameraTab(tab, {pathtracer, knobs, values, wire}){
 
-    //a pinhole has no lens: its aperture and focus distance mean nothing, so
-    //they grey out while it is chosen
-    const rows = {};
-    const lensState = () => {
-        for(const name of ['aperture', 'focalLength']) setEnabled(rows[name], values.lens !== 'pinhole');
-    };
-    for(let k of knobs.camera){
-        const onChange = (k.name === 'lens') ? (v) => { wire(k)(v); lensState(); } : wire(k);
-        rows[k.name] = control(k, onChange);
-        tab.append(rows[k.name]);
-    }
-    lensState();
+    for(let k of knobs.camera) tab.append(control(k, wire(k)));
 
-    //focus peaking: a debug view (uDebugMode 8) that colors what is in
+    //focus peaking: a debug view (uDebugMode 5) that colors what is in
     //focus. it sits here with the lens it is for
     const focusBandKnob = knobs.debug.find((k) => k.name === 'dbgFocusBand');
     tab.append(section('Focus Aid'));
-    tab.append(toggle({label: 'Focus Peaking', value: values.uDebugMode === 8}, (on) => {
+    tab.append(toggle({label: 'Focus Peaking', value: values.uDebugMode === 5}, (on) => {
         if(pathtracer.rendering) return;
-        let v = on ? 8 : 0;
+        let v = on ? 5 : 0;
         values.uDebugMode = v;
         pathtracer.tracer.updateUniforms({ uDebugMode: v });
         pathtracer.reset();
@@ -145,12 +138,8 @@ function cameraTab(tab, {pathtracer, knobs, values, wire}){
     //back to where the scene's settings put it
     const home = pathtracer.settings.location;
     tab.append(button('Reset Camera', () => {
-        pathtracer.controls.position.set(home.position[0], home.position[1], home.position[2]);
-        pathtracer.controls.facing.set(
-            home.facing[0], home.facing[1], home.facing[2],
-            home.facing[3], home.facing[4], home.facing[5],
-            home.facing[6], home.facing[7], home.facing[8]
-        ).orthonormalize();
+        pathtracer.controls.position.fromArray(home.position);
+        pathtracer.controls.facing.fromRowMajor(home.facing).orthonormalize();
         pathtracer.tracer.updateUniforms({
             location: pathtracer.controls.position,
             facing:   pathtracer.controls.facing,
@@ -179,17 +168,13 @@ function cameraTab(tab, {pathtracer, knobs, values, wire}){
 // Debug: the debug views (glsl/tracer/trace/debugPass.glsl)
 //-------------------------------------------------
 
-//(focus peaking, view 8, is on the Camera tab)
+//(focus peaking, view 5, is on the Camera tab)
 const DEBUG_VIEWS = [
     ['Off (path trace)', 0],
-    ['Lit Preview',      7],
-    ['Albedo',           6],
-    ['Normals',          1],
-    ['Depth',            4],
-    ['Cost Heatmap',     2],
-    ['DE Quality',       3],
-    ['Overstep',         5],
-    ['Bound Shells',     9],
+    ['Lit Preview',      1],
+    ['Normals',          2],
+    ['Cost Heatmap',     3],
+    ['DE Quality',       4],
 ];
 
 function debugTab(tab, {knobs, values, wire}){
@@ -224,38 +209,33 @@ function renderTab(tab, {pathtracer, knobs, wire}){
     tab.append(select('Scale', [['Full', 1], ['Half', 0.5], ['Quarter', 0.25]], 1,
         (scale) => pathtracer.setViewScale(scale)));
 
-    //trace at quarter scale while the camera moves. off unless the scene's
-    //settings turn it on; Save to Scene records it
-    tab.append(toggle({label: 'Fast Preview While Moving', value: pathtracer.previewWhileMoving},
-        (on) => { pathtracer.previewWhileMoving = on; }));
+    //draw a fast Lit Preview frame while the camera moves, then resume path
+    //tracing once it stops (remembered across scenes)
+    tab.append(toggle({label: 'Preview While Moving', value: pathtracer.previewWhileMoving},
+        (on) => pathtracer.setPreviewWhileMoving(on)));
 
     //the canvas's shape. starts at the scene's settings.aspect
     tab.append(select('Aspect', ASPECTS, pathtracer.aspect,
         (aspect) => pathtracer.setAspect(aspect)));
 
-    //samples so far, pause, an optional stopping point, start over
+    //samples so far, pause, start over
     tab.append(section('Samples'));
     const spp = el('div', 'gui-pose');
     tab.append(spp);
     const pauseBtn = button('Pause', () => { pathtracer.paused = !pathtracer.paused; });
     tab.append(pauseBtn);
-    tab.append(numberField('Stop At (spp, 0 = never)', pathtracer.stopAt,
-        (v) => { pathtracer.stopAt = Math.max(0, Math.round(v)); }));
     tab.append(button('Reset Samples', () => pathtracer.reset()));
 
     return () => {
         let n = Math.floor(pathtracer.frameCount);
-        let state = pathtracer.paused ? ' · paused'
-                  : pathtracer.holding ? ' · done'
-                  : '';
-        spp.textContent = `${n} spp${state}`;
+        spp.textContent = `${n} spp${pathtracer.paused ? ' · paused' : ''}`;
         pauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
     };
 }
 
 
 //-------------------------------------------------
-// Export: saving the image, the settings, and a big render
+// Export: saving images, checkpoints, HD mode, and scene settings
 //-------------------------------------------------
 
 // seconds as a short duration: "42s", "3m 12s", "1h 05m"
@@ -266,7 +246,7 @@ function fmtDuration(secs){
     return `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m`;
 }
 
-function exportTab(tab, {pathtracer, values}){
+function exportTab(tab, {pathtracer, values}, hdStatus, hdPauseBtn){
 
     tab.append(button('Save Image', () => pathtracer.saveImage()));
 
@@ -281,19 +261,17 @@ function exportTab(tab, {pathtracer, values}){
     }
     tab.append(button('Download Settings', () => downloadSettings(pathtracer, values)));
 
-    //save the image every so many samples
+    //auto-save checkpoints and optional stop — work identically in live and HD mode
     tab.append(section('Auto Save'));
-    tab.append(toggle({label: 'Auto Save', value: false},
-        (on) => { pathtracer.autoSave = on; }));
-    tab.append(numberField('Every (spp)', pathtracer.autoSaveSPP,
-        (v) => { pathtracer.autoSaveSPP = v; }));
+    tab.append(numberField('Save Every (spp, 0 = off)', pathtracer.saveEvery,
+        (v) => { pathtracer.saveEvery = Math.max(0, Math.round(v)); }));
+    tab.append(numberField('Stop At (spp, 0 = never)', pathtracer.stopAt,
+        (v) => { pathtracer.stopAt = Math.max(0, Math.round(v)); }));
 
-    //HD render: one image larger than the window (js/BigRender.js). you set
-    //ONE dimension; the other follows the shape of the current view, so the
-    //output matches whatever you have framed on screen.
+    //HD mode: lock the canvas to a larger size matching the current aspect
+    //ratio and keep rendering (saving at checkpoints) until paused or exited.
     tab.append(section('HD Render'));
-    let hd = { fix: 'w', size: window.innerWidth * 2, spp: 1000 };
-    const big = pathtracer.bigRender;
+    let hd = { fix: 'w', size: window.innerWidth * 2 };
 
     const fullSize = () => {
         let h = pathtracer.canvas.height || 1;
@@ -309,25 +287,27 @@ function exportTab(tab, {pathtracer, values}){
         sizeRow.querySelector('.knob-label').textContent = (d === 'w') ? 'Width' : 'Height';
     }));
     tab.append(sizeRow);
-    tab.append(numberField('Samples', hd.spp, (v) => hd.spp = v));
     tab.append(button('Start HD Render', () => {
         let s = fullSize();
-        big.start(s.w, s.h, hd.spp);
+        pathtracer.startHD(s.w, s.h);
     }));
 
-    //the size it will render at, or how far along it is
     const hdInfo = el('div', 'gui-pose');
     tab.append(hdInfo);
 
     return () => {
-        let progress = big.progress();
-        if(progress){
-            let eta = progress.eta === null ? '' : ` · ${fmtDuration(progress.eta)} left`;
-            hdInfo.textContent = `${big.job.w}×${big.job.h} · ${progress.done}/${progress.total} spp${eta}`;
+        let p = pathtracer.hdProgress();
+        if(p){
+            let state = pathtracer.paused ? ' · paused'
+                      : p.eta !== null    ? ` · ${fmtDuration(p.eta)} to ${pathtracer.stopAt > 0 ? 'stop' : 'save'}`
+                      : p.rate > 0        ? ` · ${p.rate.toFixed(1)} spp/s`
+                      : '';
+            hdStatus.textContent   = `${p.w}×${p.h} · ${p.done} spp${state}`;
+            hdPauseBtn.textContent = pathtracer.paused ? 'Resume' : 'Pause';
         } else {
             let want = fullSize();
-            let s = big.size(want.w, want.h);
-            hdInfo.textContent = `${s.w}×${s.h}` + (s.clamped ? ` (the largest this graphics card allows)` : '');
+            let s = pathtracer.hdSize(want.w, want.h);
+            hdInfo.textContent = `${s.w}×${s.h}` + (s.clamped ? ` (clamped to max texture size)` : '');
         }
     };
 }

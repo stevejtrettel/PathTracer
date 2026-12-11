@@ -58,10 +58,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -125,7 +125,7 @@ float bound_tumbler(vec3 p){
     return tumblerBound(q);
 }
 
-Material material_tumbler_cup(vec3 p, inout Vector n){
+Material material_tumbler_cup(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -133,7 +133,7 @@ Material material_tumbler_cup(vec3 p, inout Vector n){
     return m;
 }
 
-Material material_tumbler_drink(vec3 p, inout Vector n){
+Material material_tumbler_drink(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.34;
@@ -151,11 +151,11 @@ float sdf_marble(vec3 p){
     return sphereDistance(q, 1.3);
 }
 
-float trace_marble(Vector tv){
-    return sphereTrace(tv, MARBLE_P, 1.3);
+float trace_marble(Ray ray){
+    return sphereTrace(ray, MARBLE_P, 1.3);
 }
 
-Material material_marble(vec3 p, inout Vector n){
+Material material_marble(vec3 p, inout vec3 n){
     vec3 q = p - MARBLE_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(vec3(0.93, 0.90, 0.85), vec3(0.25, 0.30, 0.42), veining(q));
@@ -181,7 +181,7 @@ float bound_rock(vec3 p){
     return d - 0.5*0.18;
 }
 
-Material material_rock(vec3 p, inout Vector n){
+Material material_rock(vec3 p, inout vec3 n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
@@ -200,11 +200,11 @@ float sdf_lamp(vec3 p){
     return sphereDistance(q, 0.9);
 }
 
-float trace_lamp(Vector tv){
-    return sphereTrace(tv, LAMP_P, 0.9);
+float trace_lamp(Ray ray){
+    return sphereTrace(ray, LAMP_P, 0.9);
 }
 
-Material material_lamp(vec3 p, inout Vector n){
+Material material_lamp(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = lampPower*vec3(1.0, 0.94, 0.86);
     return m;
@@ -222,11 +222,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(10.0, 6.0, 10.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(10.0, 6.0, 10.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(10.0, 6.0, 10.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
@@ -276,7 +276,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_TUMBLER_CUP){ return material_tumbler_cup(p, n); }
     if(id == ID_TUMBLER_DRINK){ return material_tumbler_drink(p, n); }
     if(id == ID_MARBLE){ return material_marble(p, n); }
@@ -288,8 +288,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_tumbler = bound_tumbler(p);
     if(b_tumbler > BOUND_MARGIN){ d = min(d, b_tumbler); }
@@ -303,11 +302,11 @@ float sdf_Scene(Vector tv){
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_marble(tv));
-    d = min(d, trace_lamp(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_marble(ray));
+    d = min(d, trace_lamp(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

@@ -2,7 +2,6 @@ let uiParams = {
     aperture: 0,
     focalLength: 14.92,
     exposure: 1,
-    focusHelp: false,
     fov: 42,
 }
 

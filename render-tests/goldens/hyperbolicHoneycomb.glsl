@@ -295,7 +295,7 @@ float sdf_honey(vec3 p){
     return hyperbolicHoneycombDistance(q, foldDepth);
 }
 
-Material material_honey(vec3 p, inout Vector n){
+Material material_honey(vec3 p, inout vec3 n){
     vec3 q = p;
     int regionData = hyperbolicHoneycombRegionData(q, foldDepth);
     vec2 floorData = hyperbolicHoneycombFloorData(q, foldDepth);
@@ -316,11 +316,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 0.45);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 0.45);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 0.45);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 22.0*vec3(0.95, 0.88, 0.77);
     return m;
@@ -341,7 +341,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_HONEY){ return material_honey(p, n); }
     return material_light(p, n);
 }
@@ -349,16 +349,15 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     d = min(d, sdf_honey(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_light(tv));
+    d = min(d, trace_light(ray));
     return d;
 }
 

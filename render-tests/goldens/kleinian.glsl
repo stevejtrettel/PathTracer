@@ -115,7 +115,7 @@ float sdf_klein(vec3 p){
     return kleinianDistance(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0, 0.8);
 }
 
-Material material_klein(vec3 p, inout Vector n){
+Material material_klein(vec3 p, inout vec3 n){
     vec3 q = p;
     vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), vec2(1.0), vec3(1.0, 0.96, 0.0), 0.8, 1.1, 1.0);
     Material m = defaultMaterial();  //gloss
@@ -135,11 +135,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 0.9);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 0.9);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 0.9);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 26.0*vec3(1.0, 0.92, 0.8);
     return m;
@@ -160,7 +160,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_KLEIN){ return material_klein(p, n); }
     return material_light(p, n);
 }
@@ -168,16 +168,15 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     d = min(d, sdf_klein(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_light(tv));
+    d = min(d, trace_light(ray));
     return d;
 }
 

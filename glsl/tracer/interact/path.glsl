@@ -25,7 +25,7 @@ struct LocalData{
 
     Surface surf;     //the surface, from the object we are on
 
-    Vector  normal;   //facing the incoming ray
+    vec3    normal;   //unit normal facing the incoming ray
 
     bool    isSky;    //the ray left the scene
     bool    render;   //false: no object claimed this point, pass straight through
@@ -64,7 +64,7 @@ float iorRatio(LocalData dat){
 
 struct Path{
 
-    Vector tv;
+    Ray ray;
     vec3 pixel;//color collected so far along the path
     vec3 light;//attenuation applied to any light found from here on
 
@@ -74,8 +74,6 @@ struct Path{
     int region;   //the object that medium is the inside of (ID_NONE = open air)
 
     float distance; //distance traveled on a bounce
-    float totalDistance;// accumulated distance traveled along a ray.
-    float numScatters;//num of scattering events, when this is the useful metric instead of distance
     LocalData dat;
 
     bool keepGoing;
@@ -85,15 +83,13 @@ struct Path{
 
 
 //starts in open air; newFrame() then sets the medium the camera is really in
-Path initializePath(Vector tv){
+Path initializePath(Ray ray){
     Path path;
 
-    path.tv=tv;//set the initial direction
+    path.ray=ray;//set the initial direction
     path.pixel=vec3(0.);//set the pixel black
     path.light=vec3(1.);
-    path.numScatters=0.;
     path.distance=0.;
-    path.totalDistance=0.;
     path.keepGoing=true;
     path.subSurface=false;
 

@@ -6,22 +6,23 @@
 //-------------------------------------------------
 
 
-void updateFromVolume(inout Path path){
+//glow and Beer's law absorption picked up over a segment of length `dist`
+//in the current medium (used by pathTrace, mediumWalk, and ambientTransport).
+void applyMedium(inout Path path, float dist){
 
     //a glowing medium adds light all along the segment, each bit of it
     //dimmed by the absorption between there and here:
     //e(1-exp(-s d))/s, which is e*d when there is no absorption
-    if(length(path.medium.emit)>0.0001){
+    if(length(path.medium.emit) > 0.0001){
         vec3 s = path.medium.absorb;
         vec3 e = path.medium.emit;
-        vec3 glow = mix(e*path.distance, e*(1.-exp(-s*path.distance))/max(s, vec3(1e-6)), step(vec3(1e-6), s));
+        vec3 glow = mix(e*dist, e*(1. - exp(-s*dist))/max(s, vec3(1e-6)), step(vec3(1e-6), s));
         path.pixel += path.light * glow;
     }
 
-    vec3 beersLaw = path.medium.absorb*path.distance;
-
-    if(length(beersLaw)>0.0001){
-        path.light *= exp( -beersLaw );
+    vec3 beersLaw = path.medium.absorb * dist;
+    if(length(beersLaw) > 0.0001){
+        path.light *= exp(-beersLaw);
     }
 }
 
@@ -36,30 +37,18 @@ void emitFromSurface(inout Path path){
 
 
 void updateFromSurface(inout Path path){
-
-    //only do this if we are actually rendering the material
+    //pick up the tint of whichever event scatter() chose:
+    //specular on reflection (type 2), diffuse on diffuse or transmission
     if(path.dat.render){
-
-        //pick up the tint of whichever event scatter() chose
-        if (path.type == 1){
-            path.light *=  path.dat.surf.diffuse;
-        }
-        if (path.type == 2){
-            path.light *=  path.dat.surf.specular;
-        }
-        if (path.type == 3){
-            path.light *=  path.dat.surf.transmitTint;
-        }
-
+        path.light *= (path.type == 2) ? path.dat.surf.specular : path.dat.surf.diffuse;
     }
-
 }
 
 
 
 void updateFromSky(inout Path path){
     if(path.dat.isSky){
-        vec3 skyColor = getSky(path.tv.dir);
+        vec3 skyColor = getSky(path.ray.dir);
         path.pixel += path.light*skyColor;
         path.keepGoing = false;
     }

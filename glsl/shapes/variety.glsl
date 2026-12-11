@@ -10,9 +10,7 @@
 //                      distance to the zero set (math/dualNumbers.glsl)
 //   3. the extent      the zero set is unbounded, so it is clipped to a shape
 //   4. the thickness   a level set is infinitely thin. Left alone it is a
-//                      sheet; thickened, it has an inside.
-//
-// This file holds 2 and 4.
+//                      sheet; thickened with .shell(), it has an inside.
 //----------------------------------------------------------------------------
 
 
@@ -21,12 +19,4 @@
 // which keeps the distance in the object's own units.
 float varietyDistance(vec4 data, float scale){
     return DE(data.w, length(data.xyz)*scale);
-}
-
-
-// Thicken a level set into a shell with an inside: solid where
-// -inner < dist < outer, so the thickness is inner + outer. Keep that well
-// above 2*AT_THRESH, or the two faces cannot be told apart.
-float varietyShell(float dist, float inner, float outer){
-    return abs(dist - 0.5*(outer - inner)) - 0.5*(inner + outer);
 }

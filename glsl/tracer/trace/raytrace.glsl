@@ -5,10 +5,10 @@
 //-------------------------------------------------
 
 
-float raytrace(Vector tv, float stopDist){
+float raytrace(Ray ray, float stopDist){
 
 
-    float dist =  trace_Scene( tv ) ;
+    float dist = trace_Scene(ray);
 
     //if we hit something
     if(dist<stopDist){

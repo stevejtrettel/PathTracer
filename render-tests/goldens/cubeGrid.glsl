@@ -131,7 +131,7 @@ float bound_city(vec3 p){
     return cubeGridBound(q, 1.0, 0.1, towerHeight, vec2(9.0));
 }
 
-Material material_city(vec3 p, inout Vector n){
+Material material_city(vec3 p, inout vec3 n){
     vec3 q = p;
     vec4 cellData = cubeGridCellData(q, 1.0, towerHeight, districtSize, cellJitter, heightPower, citySeed);
     if(cellData.x > 1.0 - lampChance){
@@ -162,11 +162,11 @@ float sdf_ground(vec3 p){
     return planeDistance(q, vec3(0.0, 1.0, 0.0));
 }
 
-float trace_ground(Vector tv){
-    return planeTrace(tv, vec3(0.0), vec3(0.0, 1.0, 0.0));
+float trace_ground(Ray ray){
+    return planeTrace(ray, vec3(0.0), vec3(0.0, 1.0, 0.0));
 }
 
-Material material_ground(vec3 p, inout Vector n){
+Material material_ground(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.055, 0.052, 0.06);
     m.surf.roughness = 0.35;
@@ -184,11 +184,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 7.0);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 7.0);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 7.0);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 26.0*vec3(1.0, 0.88, 0.72);
     return m;
@@ -211,7 +211,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_CITY){ return material_city(p, n); }
     if(id == ID_GROUND){ return material_ground(p, n); }
     return material_light(p, n);
@@ -220,18 +220,17 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_city = bound_city(p);
     d = min(d, (b_city > BOUND_MARGIN) ? b_city : sdf_city(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_ground(tv));
-    d = min(d, trace_light(tv));
+    d = min(d, trace_ground(ray));
+    d = min(d, trace_light(ray));
     return d;
 }
 

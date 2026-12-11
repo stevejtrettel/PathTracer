@@ -23,6 +23,11 @@ import {engineKnobs} from "./engineKnobs.js";
 //  { type:'gradient', top:[r,g,b], bottom:[r,g,b] } vertical gradient
 const SKY_MODE = {image: 0, solid: 1, gradient: 2};
 
+const srgbToLinear = (c) => {
+    c = Math.min(1, Math.max(0, c));
+    return c < 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+};
+
 //only a description: PathTracer makes the actual texture later, once
 //there is a WebGL context
 function buildSky(sky){
@@ -31,8 +36,8 @@ function buildSky(sky){
 
     let mode = SKY_MODE[sky.type] ?? 0;
 
-    let color1 = sky.color ?? sky.top ?? [1,1,1];       //solid / gradient top
-    let color2 = sky.bottom ?? sky.color ?? [1,1,1];    //gradient bottom
+    let color1 = (sky.color ?? sky.top ?? [1,1,1]).map(srgbToLinear);       //solid / gradient top
+    let color2 = (sky.bottom ?? sky.color ?? [1,1,1]).map(srgbToLinear);    //gradient bottom
 
     return {
         mode: mode,
@@ -113,51 +118,22 @@ let buildTraceShader= function(scene, settings){
 
 
     let tracerUniforms = {
-
-        //default resolution and framenumber
-        iResolution: {
-            value: new Vector3(window.innerWidth, window.innerHeight, 0.)
-        },
-        frameNumber: {
-            value: 0
-        },
+        iResolution: {x: window.innerWidth, y: window.innerHeight},
+        frameNumber: 0,
 
         //the sky (see buildSky above). PathTracer makes the texture later
-        sky: {
-            value: null
-        },
-        skyLinear: {
-            value: false   //set by PathTracer when an .hdr sky loads
-        },
-        skyMode: {
-            value: sky.mode
-        },
-        skyColor1: {
-            value: sky.color1
-        },
-        skyColor2: {
-            value: sky.color2
-        },
+        sky:       null,
+        skyMode:   sky.mode,
+        skyColor1: sky.color1,
+        skyColor2: sky.color2,
 
+        //imported from settings: location (a saved pose can be slightly off a rotation)
+        facing:   new Matrix3().fromRowMajor(location.facing).orthonormalize(),
+        location: new Vector3().fromArray(location.position),
 
-        //imported from settings: location
-        facing: {
-            value: new Matrix3().set(
-                location.facing[0],location.facing[1],location.facing[2],
-                location.facing[3],location.facing[4],location.facing[5],
-                location.facing[6],location.facing[7],location.facing[8]
-            ).orthonormalize()   //a saved pose can be slightly off a rotation
-        },
-        location: {
-            value: new Vector3(
-                location.position[0], location.position[1], location.position[2]
-            )
-        },
-
+        //a uniform for every tracer knob (camera/render/debug + scene params)
+        ...knobUniforms(tracerKnobs),
     };
-
-    //add a uniform for every tracer knob (camera/render/scratch + scene params)
-    Object.assign(tracerUniforms, knobUniforms(tracerKnobs));
 
 
     return {

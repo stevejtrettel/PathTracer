@@ -18,11 +18,11 @@ float sdf_chromeBall(vec3 p){
     return sphereDistance(q, 1.0);
 }
 
-float trace_chromeBall(Vector tv){
-    return sphereTrace(tv, CHROMEBALL_P, 1.0);
+float trace_chromeBall(Ray ray){
+    return sphereTrace(ray, CHROMEBALL_P, 1.0);
 }
 
-Material material_chromeBall(vec3 p, inout Vector n){
+Material material_chromeBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //chrome
     m.surf.diffuse   = vec3(0.55, 0.556, 0.554);
     m.surf.specular  = vec3(0.55, 0.556, 0.554);
@@ -41,11 +41,11 @@ float sdf_glassBall(vec3 p){
     return sphereDistance(q, 1.0);
 }
 
-float trace_glassBall(Vector tv){
-    return sphereTrace(tv, GLASSBALL_P, 1.0);
+float trace_glassBall(Ray ray){
+    return sphereTrace(ray, GLASSBALL_P, 1.0);
 }
 
-Material material_glassBall(vec3 p, inout Vector n){
+Material material_glassBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -63,11 +63,11 @@ float sdf_goldBall(vec3 p){
     return sphereDistance(q, 1.0);
 }
 
-float trace_goldBall(Vector tv){
-    return sphereTrace(tv, GOLDBALL_P, 1.0);
+float trace_goldBall(Ray ray){
+    return sphereTrace(ray, GOLDBALL_P, 1.0);
 }
 
-Material material_goldBall(vec3 p, inout Vector n){
+Material material_goldBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gold
     m.surf.diffuse   = vec3(1.0, 0.766, 0.336);
     m.surf.specular  = vec3(1.0, 0.766, 0.336);
@@ -86,11 +86,11 @@ float sdf_matteBall(vec3 p){
     return sphereDistance(q, 1.0);
 }
 
-float trace_matteBall(Vector tv){
-    return sphereTrace(tv, MATTEBALL_P, 1.0);
+float trace_matteBall(Ray ray){
+    return sphereTrace(ray, MATTEBALL_P, 1.0);
 }
 
-Material material_matteBall(vec3 p, inout Vector n){
+Material material_matteBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.8);
     return m;
@@ -104,11 +104,11 @@ float sdf_ground(vec3 p){
     return planeDistance(q, vec3(0.0, 1.0, 0.0));
 }
 
-float trace_ground(Vector tv){
-    return planeTrace(tv, vec3(0.0), vec3(0.0, 1.0, 0.0));
+float trace_ground(Ray ray){
+    return planeTrace(ray, vec3(0.0), vec3(0.0, 1.0, 0.0));
 }
 
-Material material_ground(vec3 p, inout Vector n){
+Material material_ground(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.45);
     return m;
@@ -135,7 +135,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_CHROMEBALL){ return material_chromeBall(p, n); }
     if(id == ID_GLASSBALL){ return material_glassBall(p, n); }
     if(id == ID_GOLDBALL){ return material_goldBall(p, n); }
@@ -146,17 +146,17 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
+float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_chromeBall(tv));
-    d = min(d, trace_glassBall(tv));
-    d = min(d, trace_goldBall(tv));
-    d = min(d, trace_matteBall(tv));
-    d = min(d, trace_ground(tv));
+    d = min(d, trace_chromeBall(ray));
+    d = min(d, trace_glassBall(ray));
+    d = min(d, trace_goldBall(ray));
+    d = min(d, trace_matteBall(ray));
+    d = min(d, trace_ground(ray));
     return d;
 }
 

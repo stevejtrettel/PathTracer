@@ -3,10 +3,6 @@ let uiParams = {
     focalLength: 14.92,
     exposure: 1,
     fov: 50,
-    scratch1: 0.5,
-    scratch2: 0.5,
-    scratch3: 0.5,
-    scratch4: 0.5,
 }
 
 export {uiParams};

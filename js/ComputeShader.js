@@ -1,4 +1,3 @@
-import {Vector3} from "./math/index.js";
 import {showShaderError} from "./gui/ErrorOverlay.js";
 
 
@@ -9,11 +8,7 @@ import {showShaderError} from "./gui/ErrorOverlay.js";
 // it swaps them each time, so a shader can read what it drew last frame.
 //
 //   render() renderToScreen() getData() updateUniforms(obj) setSize(res)
-//   material.uniforms[name].value     uniforms, read and written by callers
-//
-// that last shape, and the shaders writing gl_FragColor with no #version, are
-// left from when this was three.js. shimFragment adds the header and renames
-// those two words, so the .glsl files are untouched.
+//   values[name]     plain uniform values, read and written by callers
 
 
 // one triangle that covers the screen
@@ -26,15 +21,7 @@ void main(){
 const FRAG_PREFIX = `#version 300 es
 precision highp float;
 precision highp int;
-out vec4 pc_fragColor;
 `;
-
-// the header, and the two renames WebGL2 needs
-function shimFragment(src){
-    return FRAG_PREFIX + src
-        .replace(/\bgl_FragColor\b/g, 'pc_fragColor')
-        .replace(/\btexture2D\b/g, 'texture');
-}
 
 // the vertex shader and an empty vertex array, made once per context
 const glShared = new WeakMap();
@@ -55,7 +42,7 @@ function shared(gl){
 
 
 class ComputeShader {
-    //data = { shader: fragment source, uniforms: {name:{value}} }
+    //data = { shader: fragment source, uniforms: {name: value} }
     //numTargets = how many float buffers it needs:
     //  2  it reads its own last frame (accumulate)
     //  1  only another shader reads it (the tracer)
@@ -63,11 +50,7 @@ class ComputeShader {
     constructor(data, gl, res = {x: window.innerWidth, y: window.innerHeight}, numTargets = 2){
         this.gl  = gl;
         this.res = res;
-
-        this.material = { uniforms: {} };
-        for(let name in data.uniforms){
-            this.material.uniforms[name] = { value: data.uniforms[name].value };
-        }
+        this.values = {...data.uniforms};
 
         this.program = this._buildProgram(data.shader);
         this._cacheUniforms();
@@ -77,14 +60,14 @@ class ComputeShader {
         this.b = numTargets > 1 ? this._makeTarget(res.x, res.y) : this.a;
         this.data = this.b ? this.b.tex : null;
 
-        this.updateUniforms({ iResolution: new Vector3(res.x, res.y, 0.) });
+        if('iResolution' in this._locs) this.values.iResolution = {x: res.x, y: res.y};
     }
 
     _buildProgram(fragSrc){
         let gl = this.gl;
         let vs = shared(gl).vs;
         let fs = gl.createShader(gl.FRAGMENT_SHADER);
-        gl.shaderSource(fs, shimFragment(fragSrc));
+        gl.shaderSource(fs, FRAG_PREFIX + fragSrc);
         gl.compileShader(fs);
 
         let program = gl.createProgram();
@@ -106,7 +89,7 @@ class ComputeShader {
     //texture unit for each sampler
     _cacheUniforms(){
         let gl = this.gl;
-        this.uniforms = {};
+        this._locs = {};
         let count = gl.getProgramParameter(this.program, gl.ACTIVE_UNIFORMS);
         let unit = 0;
         for(let i = 0; i < count; i++){
@@ -115,7 +98,7 @@ class ComputeShader {
             let name = info.name.replace(/\[0\]$/, '');
             let entry = { loc: gl.getUniformLocation(this.program, name), type: info.type };
             if(info.type === gl.SAMPLER_2D) entry.unit = unit++;
-            this.uniforms[name] = entry;
+            this._locs[name] = entry;
         }
     }
 
@@ -141,23 +124,20 @@ class ComputeShader {
 
     updateUniforms(obj){
         for(let key in obj){
-            if(this.material.uniforms[key]) this.material.uniforms[key].value = obj[key];
-            else {
-                //a new uniform is fine (a texture set later), but warn if the
-                //shader has no such name: it is probably a typo
-                if(!(key in this.uniforms)) console.warn(`ComputeShader: setting unknown uniform "${key}"`);
-                this.material.uniforms[key] = { value: obj[key] };
+            if(!(key in this.values) && !(key in this._locs)){
+                console.warn(`ComputeShader: setting unknown uniform "${key}"`);
             }
+            this.values[key] = obj[key];
         }
     }
 
     //send every uniform to the shader, by its type
     _applyUniforms(){
         let gl = this.gl;
-        for(let name in this.material.uniforms){
-            let u = this.uniforms[name];
+        for(let name in this.values){
+            let u = this._locs[name];
             if(!u || u.loc === null) continue;          //the shader does not use it
-            let v = this.material.uniforms[name].value;
+            let v = this.values[name];
             switch(u.type){
                 case gl.FLOAT:      gl.uniform1f(u.loc, v); break;
                 case gl.INT:        gl.uniform1i(u.loc, v); break;
@@ -165,7 +145,6 @@ class ComputeShader {
                 case gl.FLOAT_VEC2: gl.uniform2f(u.loc, v.x, v.y); break;
                 case gl.FLOAT_VEC3: gl.uniform3f(u.loc, v.x, v.y, v.z); break;
                 case gl.FLOAT_MAT3: gl.uniformMatrix3fv(u.loc, false, v.elements); break;
-                case gl.FLOAT_MAT4: gl.uniformMatrix4fv(u.loc, false, v.elements); break;
                 case gl.SAMPLER_2D:
                     gl.activeTexture(gl.TEXTURE0 + u.unit);
                     gl.bindTexture(gl.TEXTURE_2D, v || null);
@@ -209,7 +188,7 @@ class ComputeShader {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, res.x, res.y, 0, gl.RGBA, gl.FLOAT, null);
             t.w = res.x; t.h = res.y;
         }
-        this.updateUniforms({ iResolution: new Vector3(res.x, res.y, 0.) });
+        if('iResolution' in this._locs) this.values.iResolution = {x: res.x, y: res.y};
     }
 }
 

@@ -1,20 +1,17 @@
 //-------------------------------------------------
-// THE CAMERA  (docs/camera-plan.md)
+// THE CAMERA  (Thin Lens)
 //
-// A camera turns one image sample into one ray in the world. It is one struct
-// made of three parts, and each part has one function that reads only it:
+// A camera turns one image sample into one ray in the world, in three steps:
 //
 //     Film   the image            filmPoint   pixel (+ jitter) -> a point on the image
-//     Lens   the camera model     lensRay     image point -> a ray in the CAMERA FRAME
+//     Lens   thin lens            lensRay     image point -> a ray in the CAMERA FRAME
 //     Pose   where the camera is  toWorld     camera frame -> world
 //
-// cameraRay runs the three in a row. The camera frame has the lens centre at
-// the origin, looking down -z, x right, y up. An image point is x in [-1, 1]
-// across the width and y in [-1/aspect, 1/aspect] (square pixels).
-//
-// The camera TYPE is lens.model; changing it touches neither film nor pose, so
-// anti-aliasing (film) and keyboard, mouse and Save to Scene (pose) work the
-// same for every model.
+// The camera frame has the lens centre at the origin, looking down -z, x right,
+// y up. An image point is x in [-1, 1] across the width and y in [-1/aspect,
+// 1/aspect] (square pixels). With aperture = 0 every ray leaves the origin
+// (pinhole); with aperture > 0 rays start on the aperture disc and converge on
+// the flat focus plane z = -focus.
 //-------------------------------------------------
 
 
@@ -30,10 +27,9 @@ struct Film {
 };
 
 struct Lens {
-    int   model;        //the camera model: a LENS_* const, generated from the lens knob
     float fov;          //degrees across the image width
-    float aperture;     //radius of the lens opening, world units (0 = no blur)
-    float focus;        //distance to what is sharp (the focalLength setting)
+    float aperture;     //radius of the lens opening, world units (0 = pinhole / all sharp)
+    float focus;        //distance to the plane z = -focus that is sharp
 };
 
 struct Pose {
@@ -52,19 +48,17 @@ struct Camera {
 //where a ray would be aimed at its own starting point
 Camera buildCamFromUniforms(){
     return Camera(
-        Film(iResolution.xy),
-        Lens(lens, fov, aperture, max(focalLength, 1e-4)),
+        Film(iResolution),
+        Lens(fov, aperture, max(focalLength, 1e-4)),
         Pose(location + CAMERA_OFFSET, facing)
     );
 }
 
 
-
 //-------------------------------------------------
-// FILM — which point of the image a sample lands on
+// FILM — pixel (+ jitter, in pixels) -> image point
 //-------------------------------------------------
 
-//pixel (+ jitter, in pixels) -> image point
 vec2 filmPoint(Film film, vec2 pixel, vec2 jitter){
     pixel += jitter;
     vec2 point = (pixel/film.resolution)*2.0 - 1.0;
@@ -73,9 +67,8 @@ vec2 filmPoint(Film film, vec2 pixel, vec2 jitter){
 }
 
 
-
 //-------------------------------------------------
-// LENS — the camera model: image point -> ray in the camera frame
+// LENS — thin lens: image point -> ray in the camera frame
 //-------------------------------------------------
 
 //a point on the lens opening from a sample in [0,1)^2: uniform over the disc
@@ -86,92 +79,42 @@ vec2 apertureDisc(Lens lens, vec2 u){
     return radius*vec2(cos(theta), sin(theta));
 }
 
-//the straight-through direction for an image point: through (point, -1/t) with
-//t = tan(fov/2), so the image's width spans the field of view
-vec3 pinholeDir(Lens lens, vec2 point){
-    return normalize(vec3(point, -1./tan(radians(lens.fov*0.5))));
-}
-
-//PINHOLE: no lens at all. Every ray leaves the lens centre, so everything is
-//sharp; aperture and focus are ignored.
-Vector lensPinhole(Lens lens, vec2 point){
-    return Vector(vec3(0.), pinholeDir(lens, point));
-}
-
-//SPHERE FOCUS (the original camera): the ray starts at a point of the lens
-//opening and aims at the point `focus` along the straight-through direction.
-//Focus is measured ALONG EACH RAY, so what is sharp is a sphere around the lens.
-Vector lensSphereFocus(Lens lens, vec2 point, vec2 u){
-    vec3 d      = pinholeDir(lens, point);
-    vec3 target = lens.focus*d;
-    vec3 origin = vec3(apertureDisc(lens, u), 0.);
-    return Vector(origin, normalize(target - origin));
-}
-
-//THIN LENS: the same, but aimed at where the straight-through direction meets
-//the PLANE z = -focus. What is sharp is that flat plane, as with a real lens.
-//Identical to sphere focus at the image centre; toward the edges sphere focus
-//puts the sharp distance closer (by 1 - cos of the angle off the axis).
-Vector lensThin(Lens lens, vec2 point, vec2 u){
-    vec3 d      = pinholeDir(lens, point);
+//straight-through ray meets the focus plane z = -focus; each sample starts on
+//the aperture disc and aims at that point on the plane
+Ray lensRay(Lens lens, vec2 point, vec2 u){
+    vec3 d      = normalize(vec3(point, -1./tan(radians(lens.fov*0.5))));
     vec3 target = d*(lens.focus/(-d.z));
     vec3 origin = vec3(apertureDisc(lens, u), 0.);
-    return Vector(origin, normalize(target - origin));
+    return Ray(origin, normalize(target - origin));
 }
 
-//ORTHOGRAPHIC: parallel rays, so nothing shrinks with distance. The image spans
-//what a perspective camera sees AT THE FOCUS DISTANCE (half-width focus*t), so
-//switching between the two keeps the in-focus subject the same size; the fov
-//and the focus distance are the zoom. With the aperture open, each ray starts
-//on its own point of the lens opening and aims at its image point on the focus
-//plane: a flat plane of focus, like the thin lens.
-Vector lensOrtho(Lens lens, vec2 point, vec2 u){
-    vec2 onImage = point*lens.focus*tan(radians(lens.fov*0.5));
-    vec3 target  = vec3(onImage, -lens.focus);
-    vec3 origin  = vec3(onImage + apertureDisc(lens, u), 0.);
-    return Vector(origin, normalize(target - origin));
-}
-
-//the camera model the lens setting picks (LENS_* are generated from the knob)
-Vector lensRay(Lens lens, vec2 point, vec2 u){
-    if(lens.model == LENS_PINHOLE)     { return lensPinhole(lens, point); }
-    if(lens.model == LENS_THIN_LENS)   { return lensThin(lens, point, u); }
-    if(lens.model == LENS_ORTHOGRAPHIC){ return lensOrtho(lens, point, u); }
-    return lensSphereFocus(lens, point, u);
-}
-
-//how far a point (in the camera frame) is from being in focus, in world units —
-//each model's own in-focus surface. The focus-peaking view colours by this.
+//how far a point (in the camera frame) is from the focus plane, in world units.
+//The focus-peaking view colours by this.
 float focusError(Lens lens, vec3 point){
-    if(lens.model == LENS_PINHOLE)     { return 0.; }                             //all sharp
-    if(lens.model == LENS_SPHERE_FOCUS){ return abs(length(point) - lens.focus); } //a sphere
-    return abs(-point.z - lens.focus);                                             //a plane
+    return abs(-point.z - lens.focus);
 }
 
 
-
 //-------------------------------------------------
-// POSE — the camera frame into the world
+// POSE — the camera frame into the world, and back
 //-------------------------------------------------
 
-Vector toWorld(Pose pose, Vector ray){
-    return Vector(pose.facing*ray.pos + pose.position, pose.facing*ray.dir);
+Ray toWorld(Pose pose, Ray ray){
+    return Ray(pose.facing*ray.pos + pose.position, pose.facing*ray.dir);
 }
 
-//and back: a world point in the camera frame (facing is a rotation, so its
-//inverse is its transpose, which v*M applies)
+//facing is a rotation, so its inverse is its transpose (applied by v*M)
 vec3 toCameraFrame(Pose pose, vec3 point){
     return (point - pose.position)*pose.facing;
 }
-
 
 
 //-------------------------------------------------
 // THE CAMERA — film, lens, pose in a row
 //-------------------------------------------------
 
-Vector cameraRay(Camera cam, vec2 pixel){
-    vec2   point = filmPoint(cam.film, pixel, randomVec2() - 0.5);
-    Vector ray   = lensRay(cam.lens, point, randomVec2());
+Ray cameraRay(Camera cam, vec2 pixel){
+    vec2 point = filmPoint(cam.film, pixel, randomVec2() - 0.5);
+    Ray  ray   = lensRay(cam.lens, point, randomVec2());
     return toWorld(cam.pose, ray);
 }

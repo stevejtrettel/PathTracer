@@ -28,10 +28,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -78,11 +78,11 @@ float sdf_core(vec3 p){
     return sphereDistance(q, 0.8);
 }
 
-float trace_core(Vector tv){
-    return sphereTrace(tv, CORE_P, 0.8);
+float trace_core(Ray ray){
+    return sphereTrace(ray, CORE_P, 0.8);
 }
 
-Material material_core(vec3 p, inout Vector n){
+Material material_core(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.4;
@@ -102,11 +102,11 @@ float sdf_shell(vec3 p){
     return sphereDistance(q, 1.3);
 }
 
-float trace_shell(Vector tv){
-    return sphereTrace(tv, SHELL_P, 1.3);
+float trace_shell(Ray ray){
+    return sphereTrace(ray, SHELL_P, 1.3);
 }
 
-Material material_shell(vec3 p, inout Vector n){
+Material material_shell(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -124,11 +124,11 @@ float sdf_wax(vec3 p){
     return sphereDistance(q, 1.3);
 }
 
-float trace_wax(Vector tv){
-    return sphereTrace(tv, WAX_P, 1.3);
+float trace_wax(Ray ray){
+    return sphereTrace(ray, WAX_P, 1.3);
 }
 
-Material material_wax(vec3 p, inout Vector n){
+Material material_wax(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.45;
@@ -148,11 +148,11 @@ float sdf_glass(vec3 p){
     return sphereDistance(q, 1.3);
 }
 
-float trace_glass(Vector tv){
-    return sphereTrace(tv, GLASS_P, 1.3);
+float trace_glass(Ray ray){
+    return sphereTrace(ray, GLASS_P, 1.3);
 }
 
-Material material_glass(vec3 p, inout Vector n){
+Material material_glass(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -170,11 +170,11 @@ float sdf_light(vec3 p){
     return sphereDistance(q, 1.5);
 }
 
-float trace_light(Vector tv){
-    return sphereTrace(tv, LIGHT_P, 1.5);
+float trace_light(Ray ray){
+    return sphereTrace(ray, LIGHT_P, 1.5);
 }
 
-Material material_light(vec3 p, inout Vector n){
+Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 100.0*vec3(0.9);
     return m;
@@ -192,11 +192,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(14.25, 7.5, 15.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(14.25, 7.5, 15.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(14.25, 7.5, 15.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(14.25, 7.5, 15.0));
     if(faceData == ROOM_CEILING){
@@ -247,7 +247,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_CORE){ return material_core(p, n); }
     if(id == ID_SHELL){ return material_shell(p, n); }
     if(id == ID_WAX){ return material_wax(p, n); }
@@ -269,18 +269,18 @@ bool insideOf(int id, vec3 p){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
+float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_core(tv));
-    d = min(d, trace_shell(tv));
-    d = min(d, trace_wax(tv));
-    d = min(d, trace_glass(tv));
-    d = min(d, trace_light(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_core(ray));
+    d = min(d, trace_shell(ray));
+    d = min(d, trace_wax(ray));
+    d = min(d, trace_glass(ray));
+    d = min(d, trace_light(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

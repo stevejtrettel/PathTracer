@@ -74,10 +74,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -131,7 +131,7 @@ float bound_stone(vec3 p){
     return gemBound(q, 2.0);
 }
 
-Material material_stone(vec3 p, inout Vector n){
+Material material_stone(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = ior;
@@ -149,11 +149,11 @@ float sdf_keyLight(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_keyLight(Vector tv){
-    return sphereTrace(tv, KEYLIGHT_P, 0.7);
+float trace_keyLight(Ray ray){
+    return sphereTrace(ray, KEYLIGHT_P, 0.7);
 }
 
-Material material_keyLight(vec3 p, inout Vector n){
+Material material_keyLight(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = lightPower*vec3(1.0);
     return m;
@@ -169,11 +169,11 @@ float sdf_rimLight(vec3 p){
     return sphereDistance(q, 0.5);
 }
 
-float trace_rimLight(Vector tv){
-    return sphereTrace(tv, RIMLIGHT_P, 0.5);
+float trace_rimLight(Ray ray){
+    return sphereTrace(ray, RIMLIGHT_P, 0.5);
 }
 
-Material material_rimLight(vec3 p, inout Vector n){
+Material material_rimLight(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 0.4*lightPower*vec3(1.0);
     return m;
@@ -191,11 +191,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(16.0, 11.0, 16.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(16.0, 11.0, 16.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(16.0, 11.0, 16.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(16.0, 11.0, 16.0));
     if(faceData == ROOM_CEILING){
@@ -242,7 +242,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_STONE){ return material_stone(p, n); }
     if(id == ID_KEYLIGHT){ return material_keyLight(p, n); }
     if(id == ID_RIMLIGHT){ return material_rimLight(p, n); }
@@ -252,19 +252,18 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_stone = bound_stone(p);
     d = min(d, (b_stone > BOUND_MARGIN) ? b_stone : sdf_stone(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_keyLight(tv));
-    d = min(d, trace_rimLight(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_keyLight(ray));
+    d = min(d, trace_rimLight(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

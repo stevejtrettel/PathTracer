@@ -51,7 +51,7 @@ export default [
     refuses('a misspelled option on a knob', () => one(lib.sphere({radius: knob('amp', {lable: 'Amp', value: 1})})),
         /knob 'amp': no key 'lable' \(it takes: type, label, min, max, step, value, group\)/),
     refuses('a misspelled field of a material', () => scene({objects: [ball('a', {material: material({surf: {difuse: [1, 0, 0]}})})]}),
-        /material\(\) surf: no key 'difuse' \(it takes: diffuse, specular, emit, transmitTint, roughness, gloss, transmit\)/),
+        /material\(\) surf: no key 'difuse' \(it takes: diffuse, specular, emit, roughness, gloss, transmit\)/),
     refuses('a misspelled field in withSurface', () => scene({objects: [ball('a', {material: clay().withSurface({roughnes: 0.2})})]}),
         /\.withSurface\(\): no option 'roughnes'/),
     refuses('a misspelled argument of a named material', () => scene({objects: [ball('a', {material: matte({difuse: [1, 0, 0]})})]}),
@@ -199,7 +199,7 @@ export default [
         (g) => has(g, 'abs(ampK)*(2.01*4.0)') ?? has(g, '0.5*abs(ampK)')),
 
     writes('a whole-number knob where a float goes', () => one(lib.sphere({radius: knob('ik', {type: 'int', min: 1, max: 3, value: 1})})),
-        (g) => has(g, 'sphereTrace(tv, A_P, float(ik))')),
+        (g) => has(g, 'sphereTrace(ray, A_P, float(ik))')),
 
     //a position with a knob in it cannot be a constant: it is written where it is used
     writes('a knob in a position', () => scene({objects: [ball('a', {at: [0, knob('lift', {min: 0, max: 1, value: 0.5}), 0]})]}),
@@ -286,7 +286,7 @@ export default [
                 m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));
                 return m;
             `})]}),
-        (g) => has(g, 'Material material_film(vec3 p, inout Vector n, bool front){') ?? has(g, 'bool isSheet(int id){ return id == ID_FILM; }')),
+        (g) => has(g, 'Material material_film(vec3 p, inout vec3 n, bool front){') ?? has(g, 'bool isSheet(int id){ return id == ID_FILM; }')),
 
     //what a shape can say about a point is given to a material that names it
     writes('shape data in a material value', () => scene({objects: [object('a', {

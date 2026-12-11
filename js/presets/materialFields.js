@@ -16,8 +16,8 @@
 // material is evaluated once per hit, not once per march step.
 //-------------------------------------------------
 
-import {glsl, choose} from '../scenegen/index.js';
-import {matte, gloss, metal, glass, subsurface, gold, porcelain} from './materials.js';
+import {glsl, choose, absorbFor} from '../scenegen/index.js';
+import {matte, gloss, metal, glass, subsurface, gold} from './materials.js';
 
 
 //a random mix: each hit is material b with probability t, and a otherwise.
@@ -146,9 +146,10 @@ export function dustField({base, amount}){
     return mixMaterial(base, dust, glsl`${amount}*drainage(q, 1.0, -1.0)`);
 }
 
-//snow cap: porcelain snow settled on the top of any base
+//snow cap: dense scattering snow settled on the top of any base
 export function snowCapField({base, amount}){
-    return mixMaterial(base, porcelain(), glsl`${amount}*drainage(q, 0.9, -0.3)`);
+    const snow = subsurface({absorb: absorbFor([0.94, 0.92, 0.87], 0.5), ior: 1.5, mfp: 0.02, blur: 1});
+    return mixMaterial(base, snow, glsl`${amount}*drainage(q, 0.9, -0.3)`);
 }
 
 //lichen: two crusts at different scales over any base

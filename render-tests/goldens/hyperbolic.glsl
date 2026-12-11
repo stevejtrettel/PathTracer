@@ -141,10 +141,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -198,7 +198,7 @@ float bound_dodec(vec3 p){
     return hypDodBound(q, coreRadius)*3.2;
 }
 
-Material material_dodec(vec3 p, inout Vector n){
+Material material_dodec(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.78, 0.74, 0.68);
     return m;
@@ -223,7 +223,7 @@ float bound_coxcube(vec3 p){
     return hypCoxCubeBound(q, dihedral, coreRadius)*3.2;
 }
 
-Material material_coxcube(vec3 p, inout Vector n){
+Material material_coxcube(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.78, 0.74, 0.68);
     return m;
@@ -239,11 +239,11 @@ float sdf_key(vec3 p){
     return sphereDistance(q, 3.0);
 }
 
-float trace_key(Vector tv){
-    return sphereTrace(tv, KEY_P, 3.0);
+float trace_key(Ray ray){
+    return sphereTrace(ray, KEY_P, 3.0);
 }
 
-Material material_key(vec3 p, inout Vector n){
+Material material_key(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 155.0*vec3(0.9);
     return m;
@@ -261,11 +261,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(15.0, 11.0, 28.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(15.0, 11.0, 28.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(15.0, 11.0, 28.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(15.0, 11.0, 28.0));
     if(faceData == ROOM_CEILING){
@@ -312,7 +312,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_DODEC){ return material_dodec(p, n); }
     if(id == ID_COXCUBE){ return material_coxcube(p, n); }
     if(id == ID_KEY){ return material_key(p, n); }
@@ -322,8 +322,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_dodec = bound_dodec(p);
     d = min(d, (b_dodec > BOUND_MARGIN) ? b_dodec : sdf_dodec(p));
@@ -332,10 +331,10 @@ float sdf_Scene(Vector tv){
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_key(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_key(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

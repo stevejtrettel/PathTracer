@@ -28,10 +28,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -86,11 +86,11 @@ float sdf_ball0(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball0(Vector tv){
-    return sphereTrace(tv, BALL0_P, 0.7);
+float trace_ball0(Ray ray){
+    return sphereTrace(ray, BALL0_P, 0.7);
 }
 
-Material material_ball0(vec3 p, inout Vector n){
+Material material_ball0(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.75, 0.25, 0.2);
     m.surf.roughness = 0.2;
@@ -108,11 +108,11 @@ float sdf_ball1(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball1(Vector tv){
-    return sphereTrace(tv, BALL1_P, 0.7);
+float trace_ball1(Ray ray){
+    return sphereTrace(ray, BALL1_P, 0.7);
 }
 
-Material material_ball1(vec3 p, inout Vector n){
+Material material_ball1(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.8, 0.55, 0.2);
     m.surf.roughness = 0.2;
@@ -130,11 +130,11 @@ float sdf_ball2(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball2(Vector tv){
-    return sphereTrace(tv, BALL2_P, 0.7);
+float trace_ball2(Ray ray){
+    return sphereTrace(ray, BALL2_P, 0.7);
 }
 
-Material material_ball2(vec3 p, inout Vector n){
+Material material_ball2(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.75, 0.7, 0.25);
     m.surf.roughness = 0.2;
@@ -152,11 +152,11 @@ float sdf_ball3(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball3(Vector tv){
-    return sphereTrace(tv, BALL3_P, 0.7);
+float trace_ball3(Ray ray){
+    return sphereTrace(ray, BALL3_P, 0.7);
 }
 
-Material material_ball3(vec3 p, inout Vector n){
+Material material_ball3(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.35, 0.65, 0.3);
     m.surf.roughness = 0.2;
@@ -174,11 +174,11 @@ float sdf_ball4(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball4(Vector tv){
-    return sphereTrace(tv, BALL4_P, 0.7);
+float trace_ball4(Ray ray){
+    return sphereTrace(ray, BALL4_P, 0.7);
 }
 
-Material material_ball4(vec3 p, inout Vector n){
+Material material_ball4(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.25, 0.55, 0.7);
     m.surf.roughness = 0.2;
@@ -196,11 +196,11 @@ float sdf_ball5(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball5(Vector tv){
-    return sphereTrace(tv, BALL5_P, 0.7);
+float trace_ball5(Ray ray){
+    return sphereTrace(ray, BALL5_P, 0.7);
 }
 
-Material material_ball5(vec3 p, inout Vector n){
+Material material_ball5(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.35, 0.35, 0.75);
     m.surf.roughness = 0.2;
@@ -218,11 +218,11 @@ float sdf_ball6(vec3 p){
     return sphereDistance(q, 0.7);
 }
 
-float trace_ball6(Vector tv){
-    return sphereTrace(tv, BALL6_P, 0.7);
+float trace_ball6(Ray ray){
+    return sphereTrace(ray, BALL6_P, 0.7);
 }
 
-Material material_ball6(vec3 p, inout Vector n){
+Material material_ball6(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.6, 0.3, 0.65);
     m.surf.roughness = 0.2;
@@ -240,11 +240,11 @@ float sdf_deep0(vec3 p){
     return sphereDistance(q, 0.5);
 }
 
-float trace_deep0(Vector tv){
-    return sphereTrace(tv, DEEP0_P, 0.5);
+float trace_deep0(Ray ray){
+    return sphereTrace(ray, DEEP0_P, 0.5);
 }
 
-Material material_deep0(vec3 p, inout Vector n){
+Material material_deep0(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
@@ -262,11 +262,11 @@ float sdf_deep1(vec3 p){
     return sphereDistance(q, 0.5);
 }
 
-float trace_deep1(Vector tv){
-    return sphereTrace(tv, DEEP1_P, 0.5);
+float trace_deep1(Ray ray){
+    return sphereTrace(ray, DEEP1_P, 0.5);
 }
 
-Material material_deep1(vec3 p, inout Vector n){
+Material material_deep1(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
@@ -284,11 +284,11 @@ float sdf_deep2(vec3 p){
     return sphereDistance(q, 0.5);
 }
 
-float trace_deep2(Vector tv){
-    return sphereTrace(tv, DEEP2_P, 0.5);
+float trace_deep2(Ray ray){
+    return sphereTrace(ray, DEEP2_P, 0.5);
 }
 
-Material material_deep2(vec3 p, inout Vector n){
+Material material_deep2(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
@@ -306,11 +306,11 @@ float sdf_deep3(vec3 p){
     return sphereDistance(q, 0.5);
 }
 
-float trace_deep3(Vector tv){
-    return sphereTrace(tv, DEEP3_P, 0.5);
+float trace_deep3(Ray ray){
+    return sphereTrace(ray, DEEP3_P, 0.5);
 }
 
-Material material_deep3(vec3 p, inout Vector n){
+Material material_deep3(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
     m.surf.diffuse   = vec3(0.85, 0.85, 0.82);
     m.surf.roughness = 0.2;
@@ -328,11 +328,11 @@ float sdf_floor(vec3 p){
     return boxDistance(q, vec3(16.0, 0.05, 22.0));
 }
 
-float trace_floor(Vector tv){
-    return boxTrace(tv, FLOOR_P, vec3(16.0, 0.05, 22.0));
+float trace_floor(Ray ray){
+    return boxTrace(ray, FLOOR_P, vec3(16.0, 0.05, 22.0));
 }
 
-Material material_floor(vec3 p, inout Vector n){
+Material material_floor(vec3 p, inout vec3 n){
     vec3 q = p - FLOOR_P;
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1);
@@ -349,11 +349,11 @@ float sdf_key(vec3 p){
     return sphereDistance(q, 1.5);
 }
 
-float trace_key(Vector tv){
-    return sphereTrace(tv, KEY_P, 1.5);
+float trace_key(Ray ray){
+    return sphereTrace(ray, KEY_P, 1.5);
 }
 
-Material material_key(vec3 p, inout Vector n){
+Material material_key(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 160.0*vec3(0.9);
     return m;
@@ -371,11 +371,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(16.0, 8.0, 22.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(16.0, 8.0, 22.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(16.0, 8.0, 22.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(16.0, 8.0, 22.0));
     if(faceData == ROOM_CEILING){
@@ -442,7 +442,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_BALL0){ return material_ball0(p, n); }
     if(id == ID_BALL1){ return material_ball1(p, n); }
     if(id == ID_BALL2){ return material_ball2(p, n); }
@@ -462,26 +462,26 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
+float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_ball0(tv));
-    d = min(d, trace_ball1(tv));
-    d = min(d, trace_ball2(tv));
-    d = min(d, trace_ball3(tv));
-    d = min(d, trace_ball4(tv));
-    d = min(d, trace_ball5(tv));
-    d = min(d, trace_ball6(tv));
-    d = min(d, trace_deep0(tv));
-    d = min(d, trace_deep1(tv));
-    d = min(d, trace_deep2(tv));
-    d = min(d, trace_deep3(tv));
-    d = min(d, trace_floor(tv));
-    d = min(d, trace_key(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_ball0(ray));
+    d = min(d, trace_ball1(ray));
+    d = min(d, trace_ball2(ray));
+    d = min(d, trace_ball3(ray));
+    d = min(d, trace_ball4(ray));
+    d = min(d, trace_ball5(ray));
+    d = min(d, trace_ball6(ray));
+    d = min(d, trace_deep0(ray));
+    d = min(d, trace_deep1(ray));
+    d = min(d, trace_deep2(ray));
+    d = min(d, trace_deep3(ray));
+    d = min(d, trace_floor(ray));
+    d = min(d, trace_key(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

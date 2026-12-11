@@ -47,8 +47,8 @@ void aimAtLights(inout Path path){
     int N = numLights();
     if(N == 0){ return; }
 
-    vec3 p = path.tv.pos;
-    vec3 n = path.dat.normal.dir;
+    vec3 p = path.ray.pos;
+    vec3 n = path.dat.normal;
     vec3 axis; float cosMax;
 
     //half the time: pick a light, and aim somewhere inside its cone
@@ -61,7 +61,7 @@ void aimAtLights(inout Path path){
             float phi  = 2.*PI*u.y;
             vec3 t1; vec3 t2;
             tangentFrame(axis, t1, t2);
-            path.tv.dir = normalize(cosT*axis + sinT*(cos(phi)*t1 + sin(phi)*t2));
+            path.ray.dir = normalize(cosT*axis + sinT*(cos(phi)*t1 + sin(phi)*t2));
         }
     }
 
@@ -70,7 +70,7 @@ void aimAtLights(inout Path path){
     //now w is chosen with density
     //     (1 - a·K)·lobe + a·(sum of 1/(cone's solid angle), over cones holding w)
     //where a = AIM_PROB/N and K is how many lights can be aimed at from here.
-    vec3 w = path.tv.dir;
+    vec3 w = path.ray.dir;
     float cosW = dot(w, n);
     if(cosW <= 0.){ path.light = vec3(0.); return; }   //aimed below the surface
     float lobe  = cosW/PI;

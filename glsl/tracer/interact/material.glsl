@@ -10,12 +10,10 @@
 
 
 struct Surface{
-    vec3  diffuse;        //tint of the diffuse lobe
+    vec3  diffuse;        //tint of diffuse bounces, and of transmitted rays on sheets
+                          //(leave white for solids, whose absorb gives the color)
     vec3  specular;       //tint of reflections: a metal's color, white otherwise
     vec3  emit;           //surface emission
-    vec3  transmitTint;   //tint on passing through. leave white for a solid
-                          //(its absorb gives the color); set it on thin
-                          //surfaces (lampshades, leaves)
     float roughness;      //blur of the reflected / refracted direction: 0 mirror, 1 matte
     float gloss;          //a floor on how much reflects (0 = fresnel alone)
     float transmit;       //fraction of the light not reflected that passes through
@@ -46,7 +44,6 @@ Surface defaultSurface(){
         vec3(1.),   //diffuse
         vec3(1.),   //specular
         vec3(0.),   //emit
-        vec3(1.),   //transmitTint
         0.,         //roughness
         0.,         //gloss
         0.          //transmit

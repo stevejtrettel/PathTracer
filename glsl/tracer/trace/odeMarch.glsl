@@ -60,17 +60,17 @@ vec3 odeForce(int reg, vec3 p, float eps){
     return odeIndex(reg, p) * g;
 }
 
-// follow path.tv along its curve to the next surface. like the straight
+// follow path.ray along its curve to the next surface. like the straight
 // case in stepForward, it sets path.distance (the length of the curve) and
 // path.dat.isSky, or keepGoing=false if the ray is captured.
 void odeMarch(inout Path path){
 
     // mom is the momentum T = n·(unit tangent), so |mom| = n
     int  reg = path.region;                       // the object we are inside
-    vec3 r   = path.tv.pos;
-    vec3 mom = odeIndex(reg, r) * path.tv.dir;
+    vec3 r   = path.ray.pos;
+    vec3 mom = odeIndex(reg, r) * path.ray.dir;
     float arc = 0.;
-    float sd0 = sdf_Scene(path.tv);
+    float sd0 = sdf_Scene(r);
     float startSgn = sign(sd0);                   // the side we start on
     float surf = abs(sd0);                        // distance to the nearest surface
     vec3 force = odeForce(reg, r, ODE_GRAD_EPS);
@@ -112,22 +112,22 @@ void odeMarch(inout Path path){
         vec3 dir = normalize(mom);
 
         // reached the next surface? (the scene sdf changed sign)
-        float sd = sdf_Scene(Vector(r, dir));
+        float sd = sdf_Scene(r);
         if(startSgn * sd < 0.){
             // the step crossed the surface: halve it until we are close
             // enough for setData_Scene to find the surface
             vec3 a = rBefore, b = r;                   // a = the side we started on, b = across
             for(int k = 0; k < 8; k++){
                 vec3 m = 0.5*(a + b);
-                if(startSgn * sdf_Scene(Vector(m, dir)) < 0.) b = m; else a = m;
+                if(startSgn * sdf_Scene(m) < 0.) b = m; else a = m;
             }
-            path.tv = Vector(a, dir);                  // just short of the surface
+            path.ray = Ray(a, dir);                    // just short of the surface
             path.distance  = arc;
             path.dat.isSky = false;
             return;
         }
 
-        path.tv = Vector(r, dir);
+        path.ray = Ray(r, dir);
         surf = abs(sd);
 
         if(length(r) > maxDist){ break; }  // escaped to infinity

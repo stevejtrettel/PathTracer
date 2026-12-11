@@ -1,4 +1,4 @@
-import {Vector3, Matrix3, Matrix4} from "./math/index.js";
+import {Vector3, Matrix3} from "./math/index.js";
 
 
 //-------------------------------------------------
@@ -79,17 +79,13 @@ class OrbitControls{
     //camera's right, stopping short of the poles
     orbit(dx, dy){
         //--- left and right ---
-        let yaw = new Matrix3().setFromMatrix4(
-            new Matrix4().makeRotationAxis(new Vector3(0, 1, 0), -dx * this.orbitSpeed)   // flip the sign to reverse
-        );
+        let yaw = new Matrix3().makeRotationAxis(new Vector3(0, 1, 0), -dx * this.orbitSpeed);   // flip the sign to reverse
         this.applyRig(yaw);
 
         //--- up and down ---
         let fwd   = this.forward();
         let right = new Vector3().crossVectors(fwd, new Vector3(0, 1, 0)).normalize();
-        let pitch = new Matrix3().setFromMatrix4(
-            new Matrix4().makeRotationAxis(right, dy * this.orbitSpeed)                  // flip the sign to reverse
-        );
+        let pitch = new Matrix3().makeRotationAxis(right, dy * this.orbitSpeed);                  // flip the sign to reverse
         let newFwd = fwd.clone().applyMatrix3(pitch);
         let elev   = Math.asin(Math.max(-1, Math.min(1, newFwd.y)));
         if(elev > this.minElev && elev < this.maxElev) this.applyRig(pitch);

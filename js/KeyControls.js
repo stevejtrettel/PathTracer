@@ -1,4 +1,4 @@
-import {Vector3,Matrix3,Matrix4} from "./math/index.js";
+import {Vector3, Matrix3} from "./math/index.js";
 import {isTypingTarget} from "./gui/widgets.js";
 
 
@@ -41,12 +41,8 @@ class KeyControls{
         }
 
         //start at the position and facing in the settings file
-        this.position = new Vector3(location.position[0], location.position[1], location.position[2]);
-        this.facing = new Matrix3().set(
-            location.facing[0],location.facing[1],location.facing[2],
-            location.facing[3],location.facing[4],location.facing[5],
-            location.facing[6],location.facing[7],location.facing[8]
-        ).orthonormalize();
+        this.position = new Vector3().fromArray(location.position);
+        this.facing = new Matrix3().fromRowMajor(location.facing).orthonormalize();
 
     }
 
@@ -126,8 +122,8 @@ class KeyControls{
         let rotated = false;
         for(const dir in this.rotate){
             if(this.rotate[dir].pressed){
-                let rot = new Matrix4().makeRotationAxis(this.rotate[dir].axis, this.rotateSpeed * dt);
-                this.facing.multiply(new Matrix3().setFromMatrix4(rot));
+                let rot = new Matrix3().makeRotationAxis(this.rotate[dir].axis, this.rotateSpeed * dt);
+                this.facing.multiply(rot);
                 rotated = true;
             }
         }

@@ -290,10 +290,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -352,7 +352,7 @@ float bound_tetra(vec3 p){
     return tetrahedronBound(q, solidSize);
 }
 
-Material material_tetra(vec3 p, inout Vector n){
+Material material_tetra(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -373,7 +373,7 @@ float bound_octa(vec3 p){
     return octahedronBound(q, solidSize);
 }
 
-Material material_octa(vec3 p, inout Vector n){
+Material material_octa(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -394,7 +394,7 @@ float bound_dodeca(vec3 p){
     return dodecahedronBound(q, solidSize);
 }
 
-Material material_dodeca(vec3 p, inout Vector n){
+Material material_dodeca(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -415,7 +415,7 @@ float bound_icosa(vec3 p){
     return icosahedronBound(q, solidSize);
 }
 
-Material material_icosa(vec3 p, inout Vector n){
+Material material_icosa(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -431,7 +431,7 @@ float sdf_cone(vec3 p){
     return coneDistance(q, 1.1, 1.0, coneTop);
 }
 
-Material material_cone(vec3 p, inout Vector n){
+Material material_cone(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -447,7 +447,7 @@ float sdf_cyl(vec3 p){
     return cylinderDistance(q, 1.0, 1.1, rimRound);
 }
 
-Material material_cyl(vec3 p, inout Vector n){
+Material material_cyl(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -463,7 +463,7 @@ float sdf_torus(vec3 p){
     return torusDistance(q, 1.0, tubeRadius);
 }
 
-Material material_torus(vec3 p, inout Vector n){
+Material material_torus(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -479,7 +479,7 @@ float sdf_caps(vec3 p){
     return capsuleDistance(q, vec3(-0.7, -0.6, 0.0), vec3(0.7, 0.6, 0.0), capRadius);
 }
 
-Material material_caps(vec3 p, inout Vector n){
+Material material_caps(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -500,7 +500,7 @@ float bound_egg(vec3 p){
     return ellipsoidBound(q, vec3(1.3, 0.85, 0.95));
 }
 
-Material material_egg(vec3 p, inout Vector n){
+Material material_egg(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -516,7 +516,7 @@ float sdf_frame(vec3 p){
     return boxFrameDistance(q, vec3(1.0), frameEdge);
 }
 
-Material material_frame(vec3 p, inout Vector n){
+Material material_frame(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -537,7 +537,7 @@ float bound_hour(vec3 p){
     return doubleConeBound(q, 1.2, hourFlare);
 }
 
-Material material_hour(vec3 p, inout Vector n){
+Material material_hour(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
@@ -553,11 +553,11 @@ float sdf_key(vec3 p){
     return sphereDistance(q, 3.2);
 }
 
-float trace_key(Vector tv){
-    return sphereTrace(tv, KEY_P, 3.2);
+float trace_key(Ray ray){
+    return sphereTrace(ray, KEY_P, 3.2);
 }
 
-Material material_key(vec3 p, inout Vector n){
+Material material_key(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = 160.0*vec3(0.9);
     return m;
@@ -575,11 +575,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(16.0, 12.0, 34.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(16.0, 12.0, 34.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(16.0, 12.0, 34.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(16.0, 12.0, 34.0));
     if(faceData == ROOM_CEILING){
@@ -644,7 +644,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return false; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_TETRA){ return material_tetra(p, n); }
     if(id == ID_OCTA){ return material_octa(p, n); }
     if(id == ID_DODECA){ return material_dodeca(p, n); }
@@ -663,8 +663,7 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_tetra = bound_tetra(p);
     d = min(d, (b_tetra > BOUND_MARGIN) ? b_tetra : sdf_tetra(p));
@@ -686,10 +685,10 @@ float sdf_Scene(Vector tv){
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_key(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_key(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 

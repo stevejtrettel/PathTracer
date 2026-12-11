@@ -11,9 +11,7 @@
 //                      distance to the zero set (math/dualNumbers.glsl)
 //   3. the extent      the zero set is unbounded, so it is clipped to a shape
 //   4. the thickness   a level set is infinitely thin. Left alone it is a
-//                      sheet; thickened, it has an inside.
-//
-// This file holds 2 and 4.
+//                      sheet; thickened with .shell(), it has an inside.
 //----------------------------------------------------------------------------
 
 
@@ -22,14 +20,6 @@
 // which keeps the distance in the object's own units.
 float varietyDistance(vec4 data, float scale){
     return DE(data.w, length(data.xyz)*scale);
-}
-
-
-// Thicken a level set into a shell with an inside: solid where
-// -inner < dist < outer, so the thickness is inner + outer. Keep that well
-// above 2*AT_THRESH, or the two faces cannot be told apart.
-float varietyShell(float dist, float inner, float outer){
-    return abs(dist - 0.5*(outer - inner)) - 0.5*(inner + outer);
 }
 
 
@@ -63,10 +53,10 @@ float roomDistance(vec3 p, vec3 halfSize){
 // The camera may also be outside, behind the see-through fourth wall. Then the
 // far crossing is a wall only if the ray passes through the box; a ray that
 // misses the box sees the sky.
-float roomTrace(Vector tv, vec3 centre, vec3 halfSize){
-    vec3  o  = tv.pos - centre;
-    vec3  t0 = (-halfSize - o)/tv.dir;
-    vec3  t1 = ( halfSize - o)/tv.dir;
+float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
+    vec3  o  = ray.pos - centre;
+    vec3  t0 = (-halfSize - o)/ray.dir;
+    vec3  t1 = ( halfSize - o)/ray.dir;
     vec3  tm = max(t0, t1);
     vec3  tn = min(t0, t1);
     float t  = min(tm.x, min(tm.y, tm.z));
@@ -142,7 +132,7 @@ float bound_veil(vec3 p){
     return sphereDistance(q, 1.15);
 }
 
-Material material_veil(vec3 p, inout Vector n, bool front){
+Material material_veil(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();  //gloss
         m.surf.diffuse   = frontColor;
@@ -167,11 +157,11 @@ float sdf_marble(vec3 p){
     return sphereDistance(q, 1.25);
 }
 
-float trace_marble(Vector tv){
-    return sphereTrace(tv, MARBLE_P, 1.25);
+float trace_marble(Ray ray){
+    return sphereTrace(ray, MARBLE_P, 1.25);
 }
 
-Material material_marble(vec3 p, inout Vector n){
+Material material_marble(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
     m.surf.transmit   = 1.0;
     m.interior.ior    = 1.5;
@@ -189,11 +179,11 @@ float sdf_lamp(vec3 p){
     return sphereDistance(q, 1.4);
 }
 
-float trace_lamp(Vector tv){
-    return sphereTrace(tv, LAMP_P, 1.4);
+float trace_lamp(Ray ray){
+    return sphereTrace(ray, LAMP_P, 1.4);
 }
 
-Material material_lamp(vec3 p, inout Vector n){
+Material material_lamp(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
@@ -211,11 +201,11 @@ float sdf_room(vec3 p){
     return roomDistance(q, vec3(10.0, 6.0, 10.0));
 }
 
-float trace_room(Vector tv){
-    return roomTrace(tv, ROOM_P, vec3(10.0, 6.0, 10.0));
+float trace_room(Ray ray){
+    return roomTrace(ray, ROOM_P, vec3(10.0, 6.0, 10.0));
 }
 
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
@@ -262,7 +252,7 @@ float sdfOf(int id, vec3 p){
 
 bool isSheet(int id){ return id == ID_VEIL; }
 
-Material materialOf(int id, vec3 p, inout Vector n, bool front){
+Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_VEIL){ return material_veil(p, n, front); }
     if(id == ID_MARBLE){ return material_marble(p, n); }
     if(id == ID_LAMP){ return material_lamp(p, n); }
@@ -272,19 +262,18 @@ Material materialOf(int id, vec3 p, inout Vector n, bool front){
 
 //--- the scene ---------------------------------------------------------
 
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_veil = bound_veil(p);
     d = min(d, (b_veil > BOUND_MARGIN) ? b_veil : march_veil(p));
     return d;
 }
 
-float trace_Scene(Vector tv){
+float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_marble(tv));
-    d = min(d, trace_lamp(tv));
-    d = min(d, trace_room(tv));
+    d = min(d, trace_marble(ray));
+    d = min(d, trace_lamp(ray));
+    d = min(d, trace_room(ray));
     return d;
 }
 
