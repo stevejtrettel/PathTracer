@@ -15,13 +15,17 @@ class FpsMeter {
         this._acc    = 0;
     }
 
-    end(){
+    end(sppPerSec = 0){
         let now = performance.now();
         this._acc += now - this._prev;
         this._prev = now;
         this._frames++;
         if(this._acc >= 500){
-            this.dom.textContent = `${(this._frames * 1000 / this._acc).toFixed(0)} fps`;
+            let fps  = (this._frames * 1000 / this._acc).toFixed(0);
+            let rate = sppPerSec >= 10 ? ` · ${Math.round(sppPerSec)} spp/s`
+                     : sppPerSec > 0   ? ` · ${sppPerSec.toFixed(1)} spp/s`
+                     : '';
+            this.dom.textContent = `${fps} fps${rate}`;
             this._frames = 0;
             this._acc = 0;
         }
