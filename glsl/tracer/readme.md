@@ -18,10 +18,10 @@ them in when the shader is built:
   const int N_OBJ;   float gSDF[N_OBJ];
   void     sdfAll    (vec3 p);                                   // every object's sdf at p
   float    sdfOf     (int id, vec3 p);                           // one object's sdf at p
-  Material materialOf(int id, vec3 p, inout Vector n, bool front);
+  Material materialOf(int id, vec3 p, inout vec3 n, bool front);
   bool     isSheet   (int id);
-  float    sdf_Scene  (Vector tv);                               // everything that is marched
-  float    trace_Scene(Vector tv);                               // exact intersections
+  float    sdf_Scene  (vec3 p);                                  // everything that is marched
+  float    trace_Scene(Ray ray);                                 // exact intersections
   ```
 
   The full list is at the top of `trace/hit.glsl`. To read what a scene
@@ -34,9 +34,8 @@ The folders, in the order the list joins them:
 - **math/** — math helpers, random numbers, noise and patterns
   (`noise.glsl`), and dual numbers for equation surfaces. Nothing here knows
   about rays.
-- **rays/** — a ray: tangent vectors and how they move (`vector.glsl`),
-  frames for placing things (`frame.glsl`), reflection, refraction and Fresnel
-  (`physics.glsl`), the camera, and wavelengths (`spectral.glsl`).
+- **rays/** — a ray and how it moves (`ray.glsl`), reflection, refraction and
+  Fresnel (`physics.glsl`), the camera, and wavelengths (`spectral.glsl`).
 - **interact/** — what a ray meets and what it picks up there: the material
   model (`material.glsl`: the `Surface` and `Medium` structs), the hit and
   path state (`path.glsl`), the sky, the scatter at a surface (`scatter.glsl`,

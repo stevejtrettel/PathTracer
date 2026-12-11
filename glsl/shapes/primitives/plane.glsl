@@ -19,12 +19,12 @@ float planeDistance(vec3 p, vec3 normal){
 }
 
 
-// Exact ray intersection, in world coordinates: the distance along tv to the
+// Exact ray intersection, in world coordinates: the distance along ray to the
 // plane, or maxDist if the ray is parallel to it or heading away.
-float planeTrace(Vector tv, vec3 centre, vec3 normal){
-    float dn = dot(tv.dir, normal);
+float planeTrace(Ray ray, vec3 centre, vec3 normal){
+    float dn = dot(ray.dir, normal);
     if(abs(dn) < 1.0e-9){ return maxDist; }     //parallel
-    float t = -dot(tv.pos - centre, normal)/dn;
+    float t = -dot(ray.pos - centre, normal)/dn;
     if(t < 0.){ return maxDist; }
     return min(t, maxDist);
 }

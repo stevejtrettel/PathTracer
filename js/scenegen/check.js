@@ -58,7 +58,7 @@ export function take(where, given = {}, defaults){
 //words. a knob or a field with one of these names would be silently hidden
 //inside those functions
 const TAKEN = new Set([
-    'p', 'n', 'm', 'id', 'tv', 'front',
+    'p', 'n', 'm', 'id', 'ray', 'front',
     'in', 'out', 'inout', 'uniform', 'const', 'void', 'float', 'int', 'bool',
     'true', 'false', 'if', 'else', 'for', 'while', 'do', 'return', 'break',
     'continue', 'discard', 'struct', 'switch', 'case', 'default',

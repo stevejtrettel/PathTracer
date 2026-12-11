@@ -1,5 +1,4 @@
 let uiParams = {
-    lens: 'thinLens',
     aperture: 0.4,
     focalLength: 14,
     exposure: 1,

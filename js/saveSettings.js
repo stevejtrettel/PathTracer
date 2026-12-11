@@ -1,5 +1,6 @@
 import {serializeValues, serializeUiParams} from "./shaderData/knobs.js";
 import {engineKnobs} from "./shaderData/engineKnobs.js";
+import {downloadBlob} from "./gui/widgets.js";
 
 
 //-------------------------------------------------
@@ -34,11 +35,6 @@ function settingsText(pathtracer, values){
             exportKeys.push(`${key}: ${key}`);
         }
     }
-    //preview while moving, if it is on
-    if(pathtracer.previewWhileMoving){
-        contents += `let previewWhileMoving = true;\n`;
-        exportKeys.push('previewWhileMoving: previewWhileMoving');
-    }
     contents += `\nexport default {${exportKeys.join(', ')}};`;
     return contents;
 }
@@ -46,7 +42,7 @@ function settingsText(pathtracer, values){
 
 //the scene's folder name, from the page's address
 function sceneName(){
-    let m = window.location.pathname.match(/\/(?:scenes|demos)\/([^/]+)\//);
+    let m = window.location.pathname.match(/\/scenes\/([^/]+)\//);
     return m ? m[1] : null;
 }
 
@@ -73,16 +69,8 @@ function saveToScene(pathtracer, values){
 //download the settings as a file
 function downloadSettings(pathtracer, values){
     let contents = settingsText(pathtracer, values);
-    let file = new File([contents], 'settingsNew.js', {type: 'javascript'});
-    let link = document.createElement('a');
-    let url  = URL.createObjectURL(file);
-    link.href = url;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(new Blob([contents], {type: 'text/javascript'}), 'settingsNew.js');
 }
 
 
-export {settingsText, saveToScene, downloadSettings};
+export {settingsText, sceneName, saveToScene, downloadSettings};

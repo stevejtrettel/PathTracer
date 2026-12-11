@@ -23,8 +23,7 @@
 #include math/dualNumbers.glsl
 
 //--- rays: what a ray is, how it bends, where it starts ------------------
-#include rays/vector.glsl
-#include rays/frame.glsl
+#include rays/ray.glsl
 #include rays/physics.glsl
 #include rays/camera.glsl
 #include rays/spectral.glsl

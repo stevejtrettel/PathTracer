@@ -19,7 +19,7 @@ vec3 pathTrace(Path path){
         stepForward(path);
 
         //pick up color from traveling through the medium we were just in.
-        updateFromVolume(path);
+        applyMedium(path, path.distance);
 
         // if you hit the sky: stop
         //(no surface data was set, so do not scatter off of it)

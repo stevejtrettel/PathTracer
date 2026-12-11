@@ -3,7 +3,5 @@
 // file). Only the slice of the API this project calls is kept; the kept
 // method implementations are verbatim three.js, so behaviour matches
 // `import { ... } from "three"` exactly.
-export { Vector2 } from './Vector2.js';
 export { Vector3 } from './Vector3.js';
 export { Matrix3 } from './Matrix3.js';
-export { Matrix4 } from './Matrix4.js';

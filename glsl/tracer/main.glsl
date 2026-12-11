@@ -20,15 +20,15 @@ vec3 newFrame(vec2 fragCoord ){
 
 
     //get the initial path at camera
-    Vector tv=cameraRay(cam, fragCoord);
-    Path path=initializePath(tv);
+    Ray ray=cameraRay(cam, fragCoord);
+    Path path=initializePath(ray);
 
     //tint the light by the wavelength (see spectral.glsl)
     if(spectral){ path.light = spectralWeight(waveLength); }
 
     //which medium the camera is standing in (not always air)
-    path.region = regionAt(path.tv.pos);
-    path.medium = mediumOf(path.region, path.tv.pos);
+    path.region = regionAt(path.ray.pos);
+    path.medium = mediumOf(path.region, path.ray.pos);
 
     //a debug view replaces the path trace (trace/debugPass.glsl)
     if(uDebugMode != 0){
@@ -49,8 +49,10 @@ vec3 newFrame(vec2 fragCoord ){
 //THE MAIN FUNCTION
 //-------------------------------------------------
 
+out vec4 fragColor;
+
 void main() {
     vec3 pixel = newFrame(gl_FragCoord.xy);
-    gl_FragColor=vec4(pixel, 1.);
+    fragColor = vec4(pixel, 1.);
 }
 

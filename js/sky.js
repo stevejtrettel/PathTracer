@@ -10,8 +10,8 @@ import {parseHDR} from "./hdr.js";
 // the texture starts as one white pixel, so the shader always has something
 // to read. if the sky is an image, it loads and replaces the pixel:
 //     .hdr             stored as floats, already linear
-//     anything else    an ordinary image (the shader converts it from sRGB)
-// and onLoad({linear}) is called.
+//     anything else    uploaded as SRGB8_ALPHA8 so the GPU decodes it to linear
+// and onLoad() is called.
 //
 // the window gets a 'pt-sky-ready' event once the sky is final (at once when
 // there is no image to load). the render tests wait for it.
@@ -39,7 +39,7 @@ function makeSkyTexture(gl, desc, onLoad){
                 //(parseHDR gives the rows bottom to top already)
                 gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, data);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-                onLoad({linear: true});
+                onLoad();
             })
             .catch((err) => console.error(`sky .hdr failed to load: ${desc.src} (${err.message ?? err})`))
             .finally(ready);
@@ -49,11 +49,10 @@ function makeSkyTexture(gl, desc, onLoad){
         img.onload = () => {
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-            gl.generateMipmap(gl.TEXTURE_2D);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-            onLoad({linear: false});
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            onLoad();
             ready();
         };
         img.onerror = () => { console.error('sky image failed to load: ' + desc.src); ready(); };

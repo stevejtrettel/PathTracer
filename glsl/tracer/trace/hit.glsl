@@ -8,11 +8,11 @@
 //     float gSDF[N_OBJ];                                  scratch, filled below
 //     void  sdfAll( vec3 p );                             every object's sdf at p
 //     float    sdfOf     ( int id, vec3 p );              one object's sdf at p
-//     Material materialOf( int id, vec3 p, inout Vector n, bool front );
+//     Material materialOf( int id, vec3 p, inout vec3 n, bool front );
 //     bool     isSheet   ( int id );                      a surface with no inside
 //
-//     float sdf_Scene  ( Vector tv );     everything that is marched
-//     float trace_Scene( Vector tv );     everything with an exact intersection
+//     float sdf_Scene  ( vec3 p );        everything that is marched
+//     float trace_Scene( Ray ray );       everything with an exact intersection
 //
 // and, only if some object scatters light inside it,
 //
@@ -33,10 +33,10 @@
 
 const float NRM_E = 0.0002;
 
-Vector normalOf( int id, vec3 p ){
+vec3 normalOf( int id, vec3 p ){
     vec2 k = vec2(1.0,-1.0)*0.5773;
-    return Vector(p, normalize( k.xyy*sdfOf(id, p + k.xyy*NRM_E) + k.yyx*sdfOf(id, p + k.yyx*NRM_E)
-                              + k.yxy*sdfOf(id, p + k.yxy*NRM_E) + k.xxx*sdfOf(id, p + k.xxx*NRM_E) ));
+    return normalize( k.xyy*sdfOf(id, p + k.xyy*NRM_E) + k.yyx*sdfOf(id, p + k.yyx*NRM_E)
+                    + k.yxy*sdfOf(id, p + k.yxy*NRM_E) + k.xxx*sdfOf(id, p + k.xxx*NRM_E) );
 }
 
 
@@ -54,7 +54,7 @@ Medium mediumOf( int id, vec3 p ){
         return defaultMedium();
 #endif
     }
-    Vector n = Vector(p, vec3(0.));
+    vec3 n = vec3(0.);
     return materialOf(id, p, n, true).interior;
 }
 
@@ -86,7 +86,7 @@ int regionAt( vec3 p ){
 
 void setData_Scene(inout Path path){
 
-    vec3 p = path.tv.pos;
+    vec3 p = path.ray.pos;
     sdfAll(p);
 
     //---- (a) whose boundary are we standing on? -------------------------
@@ -103,7 +103,7 @@ void setData_Scene(inout Path path){
         path.dat.front   = path.medium;
         path.dat.back    = path.medium;
         path.dat.render  = false;
-        path.dat.normal  = Vector(p, -path.tv.dir);
+        path.dat.normal  = -path.ray.dir;
         return;
     }
 
@@ -124,10 +124,10 @@ void setData_Scene(inout Path path){
 
     //---- (c) the normal, and which way we cross ---------------------------
     //the normal of the object we are on
-    Vector n = normalOf(hit, p);
+    vec3 n = normalOf(hit, p);
 
     //the normal points out of the object, so a ray going with it is leaving
-    bool leaving = vDot(path.tv, n) > 0.;
+    bool leaving = dot(path.ray.dir, n) > 0.;
     bool front   = !leaving;
 
     //---- (d) fill in the data -------------------------------------------
@@ -139,8 +139,7 @@ void setData_Scene(inout Path path){
     path.dat.surf   = m.surf;
     path.dat.render = true;
 
-    if(leaving){ path.dat.normal = negate(n); }
-    else       { path.dat.normal = n;         }
+    path.dat.normal = leaving ? -n : n;
 
     if(isSheet(hit)){
         //a sheet has the same medium on both sides: whatever contains it

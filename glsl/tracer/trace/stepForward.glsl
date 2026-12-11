@@ -18,16 +18,15 @@ void stepForward(inout Path path){
         //a straight ray: the nearest analytic surface gives a stop distance,
         //then march the sdf up to it. fog in the open air may scatter the
         //ray along the way (ambient.glsl)
-        float distance = raytrace( path.tv, maxDist );
-        distance       = raymarch( path.tv, distance );
+        float distance = raytrace( path.ray, maxDist );
+        distance       = raymarch( path.ray, distance );
         distance       = ambientTransport( path, distance );
         if(!path.keepGoing){ return; }
-        flow(path.tv, distance);
+        flow(path.ray, distance);
         path.distance  = distance;
         path.dat.isSky = (distance > maxDist - 0.1);
     }
 
-    //either way: add up the path length, and read off what we hit
-    path.totalDistance += path.distance;
+    //either way: read off what we hit
     if(!path.dat.isSky){ setData_Scene(path); }
 }

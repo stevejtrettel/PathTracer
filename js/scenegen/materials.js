@@ -221,10 +221,5 @@ export function materialInfo(){
         '  .named(name)                                  its name, as a comment in the GLSL',
         '  choose([condition, material], ..., material)  one of several',
         '  absorbFor(tint, depth)                        an absorb that shows tint after depth',
-        '',
-        'the named materials are in js/presets/materials.js:',
-        '  matte, gloss, metal, plastic, glass, subsurface, light, glow',
-        '  terracotta, rubber, gold .. chrome, liquid, honey, diamond,',
-        '  jade, porcelain, wax, milk, marble',
     ].join('\n');
 }

@@ -18,6 +18,7 @@
 
 import {indent, commentLines, bodyText, vec, isOrigin, localPoint, smallestScale, factor} from './glsl.js';
 import {materialOf, ambientMedium} from './materials.js';
+import {stopOf} from './shapes.js';
 import {collect} from './declare.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
@@ -94,9 +95,6 @@ class Body{
 
     text(result){ return [...this.lines, `    return ${result};`].join('\n'); }
 }
-
-//a sheet is marched to its surface from both sides, unless its shape says where to stop
-const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
 
 
 //-------------------------------------------------
@@ -193,7 +191,7 @@ function writeObject(node, cx){
         else if(s.bound)               bound = fn(`bound_${name}`, s.bound);
     }
     if(bound)  defs.push(bound);
-    if(traced) defs.push(`float trace_${name}(Vector tv){\n    return ${s.trace(P)};\n}`);
+    if(traced) defs.push(`float trace_${name}(Ray ray){\n    return ${s.trace(P)};\n}`);
 
     const region = {
         name, NAME: name.toUpperCase(), local, sheet: isSheet,
@@ -207,7 +205,7 @@ function writeObject(node, cx){
         uses:   s.uses,
         sdfAll: `    gSDF[ID_${region.NAME}] = ${call};`,
         march:  traced ? null : {bound: !!bound, call},
-        trace:  traced ? `trace_${name}(tv)` : null,
+        trace:  traced ? `trace_${name}(ray)` : null,
         //a traced sphere that emits is a light a diffuse bounce may aim at
         light:  (traced && s.lightRadius && node.material?.emits) ? `c = ${P}; r = ${s.lightRadius};` : null,
     };
@@ -269,12 +267,12 @@ function locals(text, r){
 function writeMaterial(r){
     if(r.sheet){
         const f = r.front.write(), k = r.back.write();
-        return `Material material_${r.name}(vec3 p, inout Vector n, bool front){\n`
+        return `Material material_${r.name}(vec3 p, inout vec3 n, bool front){\n`
              + `    if(front){\n${indent(locals(f, r) + f, 4)}\n    }\n${locals(k, r)}${k}\n}`;
     }
     //where light bends, the index is a function of its own, and the material calls it
     const body = r.material.write(r.index ? `indexField_${r.name}(${r.local})` : null);
-    return `Material material_${r.name}(vec3 p, inout Vector n){\n${locals(body, r)}${body}\n}`;
+    return `Material material_${r.name}(vec3 p, inout vec3 n){\n${locals(body, r)}${body}\n}`;
 }
 
 
@@ -399,7 +397,7 @@ export function emit(description, settings = {}){
         `void sdfAll(vec3 p){\n${units.map(u => u.sdfAll).join('\n')}\n}`,
         `float sdfOf(int id, vec3 p){\n${byId(regions, r => `sdf_${r.name}(p)`)}\n}`,
         `bool isSheet(int id){ return ${sheets.length ? sheets.join(' || ') : 'false'}; }`,
-        `Material materialOf(int id, vec3 p, inout Vector n, bool front){\n`
+        `Material materialOf(int id, vec3 p, inout vec3 n, bool front){\n`
             + `${byId(regions, r => `material_${r.name}(p, n${r.sheet ? ', front' : ''})`)}\n}`,
     ];
     if(walk){
@@ -436,10 +434,10 @@ export function emit(description, settings = {}){
     const traces = units.filter(u => u.trace).map(u => `    d = min(d, ${u.trace});`);
     const lights = units.filter(u => u.light).map(u => u.light);
     out.push([banner('the scene'),
-        steps.length  ? `float sdf_Scene(Vector tv){\n    vec3 p = tv.pos;\n    float d = maxDist;\n${steps.join('\n')}\n    return d;\n}`
-                      : `float sdf_Scene(Vector tv){\n    return maxDist;  //nothing here is marched\n}`,
-        traces.length ? `float trace_Scene(Vector tv){\n    float d = maxDist;\n${traces.join('\n')}\n    return d;\n}`
-                      : `float trace_Scene(Vector tv){\n    return maxDist;  //nothing here is intersected exactly\n}`,
+        steps.length  ? `float sdf_Scene(vec3 p){\n    float d = maxDist;\n${steps.join('\n')}\n    return d;\n}`
+                      : `float sdf_Scene(vec3 p){\n    return maxDist;  //nothing here is marched\n}`,
+        traces.length ? `float trace_Scene(Ray ray){\n    float d = maxDist;\n${traces.join('\n')}\n    return d;\n}`
+                      : `float trace_Scene(Ray ray){\n    return maxDist;  //nothing here is intersected exactly\n}`,
         `int numLights(){ return ${lights.length}; }`,
         `void lightSphere(int i, out vec3 c, out float r){\n`
             + (lights.length ? lights.map((l, i) => (i < lights.length - 1) ? `    if(i == ${i}){ ${l} return; }` : `    ${l}`).join('\n')

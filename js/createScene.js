@@ -7,8 +7,8 @@ import {watchErrors} from "./gui/ErrorOverlay.js";
 import PathTracer from "./PathTracer.js";
 import buildPanel from "./UI.js";
 
-import accShaderData from "./shaderData/accShaderData.js";
-import displayShaderData from "./shaderData/displayShaderData.js";
+import accumulateShader from "../glsl/accumulate/accumulate.glsl";
+import displayShader from "../glsl/display/display.glsl";
 import buildTraceShader from "./shaderData/buildTraceShader.js";
 
 
@@ -41,9 +41,9 @@ async function createScene({scene, settings}){
 
     //the three shaders
     let shaders = {
-        tracer: buildTraceShader(scene, settings),
-        accumulate: accShaderData,
-        display: displayShaderData,
+        tracer:     buildTraceShader(scene, settings),
+        accumulate: {shader: accumulateShader, uniforms: {frameNumber: 0, accTex: null, newTex: null}},
+        display:    {shader: displayShader,    uniforms: {accTex: null, exposure: 1}},
     };
 
     //the starting size: the largest box of settings.aspect (width/height)

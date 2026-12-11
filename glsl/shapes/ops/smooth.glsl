@@ -2,26 +2,20 @@
 // ops: combine. Operators that act on a distance, or on two.
 //
 // A hard union is min() and a hard intersection is max(), so they need no
-// operator. Here are the smooth versions, the shell, the offset and the
-// extrusion.
-//
-// math/math.glsl also has smin and smax, with a different formula. Those are
-// for the tracer. A shape should call the ones here.
+// operator. Smooth blends delegate to smin/smax in math/math.glsl so there
+// is one smooth-min formula across the codebase.
 //----------------------------------------------------------------------------
 
 
-//smooth union: min(a,b) with a blend of radius k. At k = 0 it is the hard
-//min; the max() in the divisor avoids 0/0 there.
+//smooth union: min(a,b) with a blend of radius k
 float opSmoothUnion(float a, float b, float k){
-    float h = max(k - abs(a - b), 0.0);
-    float m = 0.25*h*h/max(k, 1e-8);
-    return min(a, b) - m;
+    return smin(a, b, k);
 }
 
 
 //smooth intersection: max(a,b) with a blend of radius k
 float opSmoothIntersect(float a, float b, float k){
-    return -opSmoothUnion(-a, -b, k);
+    return smax(a, b, k);
 }
 
 
@@ -33,7 +27,7 @@ float opSubtract(float a, float b){
 
 //smooth subtraction: the same, with a blend of radius k
 float opSmoothSubtract(float a, float b, float k){
-    return opSmoothIntersect(a, -b, k);
+    return smax(a, -b, k);
 }
 
 
@@ -41,12 +35,6 @@ float opSmoothSubtract(float a, float b, float k){
 //this hollows it out.
 float opOnion(float d, float thickness){
     return abs(d) - thickness;
-}
-
-
-//round: move the surface outward by r, which rounds every convex edge
-float opRound(float d, float r){
-    return d - r;
 }
 
 

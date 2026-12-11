@@ -2,15 +2,10 @@ let uiParams = {
     aperture: 0,
     focalLength: 10.3,
     exposure: 1,
-    focusHelp: false,
     fov: 24,
     spectral: false,
     dispersion: 0.2,
     maxBounces: 16,
-    scratch1: 0.5,
-    scratch2: 0.5,
-    scratch3: 0.5,
-    scratch4: 0.5,
 }
 
 export {uiParams};

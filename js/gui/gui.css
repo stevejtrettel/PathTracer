@@ -125,11 +125,6 @@
    row tint make the armed slider unmistakable. */
 .knob:focus-within .knob-label { color: #6ea8fe; }
 .knob:focus-within .knob-range { background: rgba(110, 168, 254, 0.4); }
-/* a knob the current settings make meaningless (e.g. Aperture for a pinhole) */
-.knob-disabled {
-  opacity: 0.35;
-  pointer-events: none;
-}
 
 .knob-selected {
   background: rgba(110, 168, 254, 0.14);
@@ -211,27 +206,6 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .gui-body > .gui-section:first-child { margin-top: 0; border-top: none; padding-top: 0; }
-
-/* collapsible section: clickable heading (styled like gui-section) + hidden body */
-.gui-collapse-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 2px;
-  padding-top: 8px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #7d7d7d;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  user-select: none;
-}
-.gui-collapse-head:hover { color: #b6b6b6; }
-.gui-collapse-arrow { display: inline-block; font-size: 8px; transition: transform 0.15s; }
-.gui-collapse.open .gui-collapse-arrow { transform: rotate(90deg); }
-.gui-collapse-body { display: none; }
-.gui-collapse.open .gui-collapse-body { display: block; }
 
 /* full-width action buttons */
 .gui-btn {
@@ -315,17 +289,19 @@
   tab-size: 4;
 }
 
-/* Stop Render: only visible while an HD render runs; sits outside the locked
-   bodies so it stays clickable. Styled as an abort (red). */
-.gui-stop {
+/* HD mode bar: only visible while locked in HD mode; sits outside the locked
+   tab bodies so Save Image, Pause/Resume, and Exit HD stay clickable. */
+.gui-hd-bar {
   display: none;
-  width: 100%;
-  margin: 8px 0 2px;
+  padding: 8px 10px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.gui.rendering .gui-hd-bar { display: block; }
+.gui-stop {
   color: #ff9a9a;
   border-color: rgba(255, 120, 120, 0.5);
 }
 .gui-stop:hover { background: rgba(255, 90, 90, 0.22); border-color: #ff7a7a; }
-.gui.rendering .gui-stop { display: block; }
 
 /* FPS readout: minimal always-on overlay, upper-right, just left of the
    hamburger (30px @ right:12px). Matches the hamburger's translucent chrome. */

@@ -6,9 +6,6 @@
 const float PI = 3.14159265;
 const float pi = PI;
 
-//somewhere to put an out-parameter you do not need
-float trashFloat;
-
 
 //-------------------------------------------------
 //Marching  (docs/marching.md)

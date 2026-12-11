@@ -38,15 +38,15 @@
 //-------------------------------------------------
 
 import {fnum, resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glsl.js';
-import {lib as library, shapes as readShapes} from './catalogue.js';
+import {catalogue, shapeBuilder, shapes as readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
 
 //a bound for anything that lies inside s: its own bound, or s itself
 const outer = (s) => s.bound ?? s.dist;
 
-//a sheet is marched to its surface from both sides
-const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
+//a sheet is marched to its surface from both sides, unless its shape says where to stop
+export const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
 
 //the other shape a method is given
 function shapeOf(where, x){
@@ -310,7 +310,7 @@ function fileShape({entry: e, values}){
         bound,
         data:  (e.dataOutputs ?? []).map(d => ({name: d.inject, type: d.type, call: (q) => call(d.fn, q, d.params)})),
         //only a bare library shape has these: a method returns a shape without them
-        trace: e.trace ? (P) => call(`${e.stem}Trace`, `tv, ${P}`, e.trace) : null,
+        trace: e.trace ? (P) => call(`${e.stem}Trace`, `ray, ${P}`, e.trace) : null,
         lightRadius: (e.stem === 'sphere') ? arg.radius : null,
     });
 }
@@ -318,8 +318,11 @@ function fileShape({entry: e, values}){
 //lib.sphere({radius: 1.2}): a shape from glsl/shapes/
 export const lib = new Proxy({}, {
     get(_, name){
-        const make = library[name];
-        return (typeof make === 'function') ? (values) => fileShape(make(values)) : make;
+        if(typeof name !== 'string' || name === 'then' || name.startsWith('__')) return undefined;
+        const shape = catalogue.get(name);
+        if(!shape) throw new Error(`scenegen: no shape '${name}' in glsl/shapes/ (there are: ${[...catalogue.keys()].sort().join(', ')})`);
+        const build = shapeBuilder(shape);
+        return (values) => fileShape(build(values));
     },
 });
 

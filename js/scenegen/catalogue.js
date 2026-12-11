@@ -8,7 +8,7 @@
 //   void  <name>Distance(vec3 p, ..., out float a,   a shape with several regions, one
 //                                     out float b)   `out float` each: one call gives all
 //   float <name>Bound(vec3 p, ...)                   optional: cheaper, never overestimates
-//   float <name>Trace(Vector tv, vec3 centre, ...)   optional: an exact intersection (world)
+//   float <name>Trace(Ray ray, vec3 centre, ...)     optional: an exact intersection (world)
 //   <type> <name><Something>Data(vec3 q, ...)        optional: what a material may ask
 //
 // the parameters of Bound, Trace and Data must be among those of Distance.
@@ -88,7 +88,7 @@ function readFile(file, src, vocabulary){
         }
         const shape = {stem, source, params, regions: regions.length ? regions : null};
         shape.bound = extra(code, `${stem}Bound`, ['vec3 p'], shape, file);
-        shape.trace = extra(code, `${stem}Trace`, ['Vector tv, vec3 centre'], shape, file);
+        shape.trace = extra(code, `${stem}Trace`, ['Ray ray, vec3 centre'], shape, file);
         //anything named <stem>...Data is offered to materials under the part after the stem
         shape.dataOutputs = [...new Set([...code.matchAll(new RegExp(`\\b\\w+\\s+(${stem}\\w*Data)\\s*\\(`, 'g'))].map(d => d[1]))]
             .map(fn => ({
@@ -147,7 +147,7 @@ function filesNamedIn(text){
 
 //shape -> a function of its named parameters, returning {entry, values}.
 //shapes.js turns that into a shape
-function builder(shape){
+export function shapeBuilder(shape){
     const names = shape.params.map(p => p.name);
     return (values = {}) => {
         for(const key of Object.keys(values)){
@@ -160,15 +160,6 @@ function builder(shape){
     };
 }
 
-export const lib = new Proxy({}, {
-    get(_, name){
-        if(typeof name !== 'string' || name === 'then' || name.startsWith('__')) return undefined;
-        const shape = catalogue.get(name);
-        if(!shape) throw new Error(`scenegen: no shape '${name}' in glsl/shapes/ (there are: ${[...catalogue.keys()].sort().join(', ')})`);
-        return builder(shape);
-    },
-});
-
 //the shapes in a file kept beside a scene (imported with ?raw), by name.
 //library files it calls into come with it
 export function shapes(src){
@@ -178,7 +169,7 @@ export function shapes(src){
     }
     source.file  = `(the scene) ${source.shapes.map(s => s.stem).join(', ')}`;
     source.needs = filesNamedIn(src);
-    return Object.fromEntries(source.shapes.map(shape => [shape.stem, builder(shape)]));
+    return Object.fromEntries(source.shapes.map(shape => [shape.stem, shapeBuilder(shape)]));
 }
 
 
