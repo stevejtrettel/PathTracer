@@ -6,7 +6,7 @@ integration over light paths, accumulated frame-by-frame in a full-screen shader
 
 ## Where things are
 
-- `scenes/` — the 55 live scenes. Each is a short JavaScript description.
+- `scenes/` — the 56 live scenes. Each is a short JavaScript description.
 - `docs/scene-authoring.md` — how to write one. Start here.
 - `ROADMAP.md` — what is built, with the doc for each system, and what is
   still open. The files in `docs/` say how each system works now; the plans
