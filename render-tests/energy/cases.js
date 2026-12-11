@@ -81,7 +81,7 @@ export default {
     frosted:       one(ball, () => glass({absorb: CLEAR, ior: 1.5, transmit: 0.5})),
     frostedCube:   one(() => lib.box({halfSize: [0.7, 0.7, 0.7]}), () => glass({absorb: CLEAR, ior: 1.5, transmit: 0.5})),
     spectralGlass: one(ball, () => glass({absorb: CLEAR, ior: 1.5}),
-                       {ui: {spectral: true, dispersion: 0.1}, noisy: true}),
+                       {ui: {dispersion: 0.1}, noisy: true}),
 
     //---- regions: nesting, sheets, curved light, scattering --------------
     nestedGlass:   furnace(() => [
