@@ -4,8 +4,6 @@ let uiParams = {
     fov: 46,
     exposure: 1,
     maxBounces: 12,
-    spectral: false,
-    dispersion: 0.2,
     uDebugMode: 0,
     dbgHeatScale: 128,
     dbgFocusBand: 0.1,

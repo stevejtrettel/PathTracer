@@ -3,8 +3,6 @@ let uiParams = {
     focalLength: 10.3,
     exposure: 1,
     fov: 24,
-    spectral: false,
-    dispersion: 0.2,
     maxBounces: 16,
 }
 

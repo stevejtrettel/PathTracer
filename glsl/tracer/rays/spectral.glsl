@@ -1,16 +1,14 @@
 //-------------------------------------------------
 // SPECTRAL DISPERSION
 //
-// with the `spectral` switch on, each ray carries one random wavelength.
-// its light is tinted that wavelength's color, and the index of refraction
-// is shifted by it (blue bends more than red). averaged over many samples
-// the tints add up to white, so nothing changes color except where
-// refraction has pulled the wavelengths apart: prisms, rainbows.
+// when `dispersion > 0.`, each ray carries one random wavelength. its light
+// is tinted that wavelength's color, and the index of refraction is shifted
+// by it (blue bends more than red). averaged over many samples the tints add
+// up to white, so nothing changes color except where refraction has pulled
+// the wavelengths apart: prisms, rainbows.
 //
-// with the switch off the wavelength is the middle one and the tint is
-// white, and nothing here does anything.
-//
-// `dispersion` is how strongly the wavelength shifts the index.
+// when `dispersion == 0.` the wavelength is the middle one and the tint is
+// white, with no extra noise.
 //-------------------------------------------------
 
 

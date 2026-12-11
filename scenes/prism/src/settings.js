@@ -3,9 +3,7 @@ let uiParams = {
     focalLength: 14.92,
     exposure: 1,
     fov: 34,
-    //this scene exists to show spectral dispersion, so ship with it ON:
-    //spectral is the master switch, dispersion the strength of the IOR shift.
-    spectral: true,
+    //this scene exists to show spectral dispersion (> 0 turns spectral on)
     dispersion: 0.15,
     maxBounces: 24,
 }
