@@ -63,17 +63,19 @@ export default scene({
                 roughness: 0.55,
             }),
         }),
+    ],
 
+    lights: [
         sphereLight({
             name: 'lamp',
             at: [-1.5, 8.2, 3.5], radius: 0.9,
             color: [1.0, 0.94, 0.86],
             power: knob('lampPower', {label: 'Lamp Power', min: 0, max: 80, step: 0.5, value: 30}),
         }),
-
-        room({
-            center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
-            knobs: {roomLight: {max: 3, value: 0.35}},
-        }),
     ],
+
+    environment: room({
+        center: [0.0, 6.0, 0.0], half: [10.0, 6.0, 10.0],
+        knobs: {roomLight: {max: 3, value: 0.35}},
+    }),
 });

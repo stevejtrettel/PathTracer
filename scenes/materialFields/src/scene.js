@@ -56,12 +56,14 @@ export default scene({
             shape: lib.sphere({radius: R}),
             material,
         })),
-
-        sphereLight({at: [-5.0, 11.0, 12.0], radius: 1.5, color: [1.0, 0.96, 0.9], power: 60}),
-
-        room({
-            center: [0.0, 6.2, 0.0], half: [12.0, 6.5, 26.0],
-            knobs: {roomLight: {value: 0.8}},
-        }),
     ],
+
+    lights: [
+        sphereLight({at: [-5.0, 11.0, 12.0], radius: 1.5, color: [1.0, 0.96, 0.9], power: 60}),
+    ],
+
+    environment: room({
+        center: [0.0, 6.2, 0.0], half: [12.0, 6.5, 26.0],
+        knobs: {roomLight: {value: 0.8}},
+    }),
 });

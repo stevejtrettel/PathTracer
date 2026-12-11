@@ -26,9 +26,11 @@ export default scene({
                 liquid: glass({absorb: glsl`vec3(0.1, 0.05, 0.0)`, ior: 1.3}),
             },
         }),
-
-        sphereLight({at: [-6.0, 3.0, 0.0], radius: 1.0, color: [0.9, 0.9, 0.9], power: 150}),
-
-        room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0], knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    lights: [
+        sphereLight({at: [-6.0, 3.0, 0.0], radius: 1.0, color: [0.9, 0.9, 0.9], power: 150}),
+    ],
+
+    environment: room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0], knobs: {roomLight: {value: 0.5}}}),
 });

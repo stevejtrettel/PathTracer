@@ -70,6 +70,8 @@ export function scene(spec){
     const {knobs, fields} = collect();     //first, so a refused scene leaves none behind
     return {__scene: true, knobs, fields, ...take('scene', spec, {
         objects: REQUIRED,
+        lights: [],                           //optional: one entry or a list of entries
+        environment: [],                      //optional: one entry or a list (room, floor, backdrop, ...)
         sky: undefined, march: undefined,     //passed on to the harness as they are
         glsl: [],                             //the scene's own helper GLSL
         ambient: null,                        //fog: the medium of the open air
@@ -344,12 +346,19 @@ function knobValues(knobs, saved = {}){
     });
 }
 
+const asEntries = (where, x) => {
+    const list = (x == null) ? [] : Array.isArray(x) ? x : [x];
+    if(list.some(o => !o || !o.__node)) fail(`scene: ${where} must be object(...) or sheet(...) entries`);
+    return list;
+};
+
 export function emit(description, settings = {}){
     if(!description || !description.__scene) fail('emit() takes what a scene.js exports: scene({...})');
-    const {objects, knobs, fields, ambient} = description;
-    if(!Array.isArray(objects) || !objects.length || objects.some(o => !o || !o.__node)){
+    const {objects: subjectList, lights: lightEntries, environment: envEntries, knobs, fields, ambient} = description;
+    if(!Array.isArray(subjectList) || !subjectList.length || subjectList.some(o => !o || !o.__node)){
         fail('scene: objects is a list of object(...) and sheet(...) entries, with at least one');
     }
+    const objects = [...subjectList, ...asEntries('lights', lightEntries), ...asEntries('environment', envEntries)];
 
     //a region whose index of refraction is an expression of the point bends
     //light inside it (trace/odeMarch.glsl), and its surface must be marched
@@ -456,9 +465,8 @@ export function emit(description, settings = {}){
     if(description.sky   !== undefined) result.sky   = description.sky;
     if(description.march !== undefined) result.march = description.march;
 
-    //default orbit pivot: average position of the scene's subjects (not the room or lights)
-    const subjects = objects.filter(o => o.name !== 'room' && !o.material?.emits
-        && Array.isArray(o.at) && o.at.every(x => typeof x === 'number'));
+    //default orbit pivot: average position of the scene's subjects
+    const subjects = subjectList.filter(o => Array.isArray(o.at) && o.at.every(x => typeof x === 'number'));
     if(subjects.length && settings.target === undefined){
         result.target = [0, 1, 2].map(i => subjects.reduce((s, o) => s + o.at[i], 0) / subjects.length);
     }

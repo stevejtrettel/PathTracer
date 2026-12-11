@@ -28,12 +28,14 @@ export default scene({
                                   mfp: glsl`0.02`, blur: sssScatter})
                           .withSurface({roughness: 0.0}),
         }),
-
-        sphereLight({at: [-12.0, 8.0, 2.0], radius: 1.5, color: [1.0, 1.0, 1.0], power: 60}),
-
-        room({
-            center: [-5.75, 5.75, -5.0], half: [14.25, 8.25, 15.0],
-            knobs: {roomLight: {value: 0.1}},
-        }),
     ],
+
+    lights: [
+        sphereLight({at: [-12.0, 8.0, 2.0], radius: 1.5, color: [1.0, 1.0, 1.0], power: 60}),
+    ],
+
+    environment: room({
+        center: [-5.75, 5.75, -5.0], half: [14.25, 8.25, 15.0],
+        knobs: {roomLight: {value: 0.1}},
+    }),
 });

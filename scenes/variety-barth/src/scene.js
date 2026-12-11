@@ -40,16 +40,18 @@ export default scene({
             front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.2}),
             back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.2}),
         }),
+    ],
 
+    lights: [
         sphereLight({
             name: 'light',
             at: [-7.0, 4.0, 2.0], radius: 1.5,
             color: [0.9, 0.9, 0.9], power: 100,
         }),
-
-        room({
-            center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0],
-            knobs: {roomLight: {max: 2, value: 0.6}},
-        }),
     ],
+
+    environment: room({
+        center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0],
+        knobs: {roomLight: {max: 2, value: 0.6}},
+    }),
 });

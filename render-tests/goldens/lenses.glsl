@@ -69,8 +69,8 @@ const int ID_DEEP0 = 7;
 const int ID_DEEP1 = 8;
 const int ID_DEEP2 = 9;
 const int ID_DEEP3 = 10;
-const int ID_FLOOR = 11;
-const int ID_KEY = 12;
+const int ID_KEY = 11;
+const int ID_FLOOR = 12;
 const int ID_ROOM = 13;
 
 const int N_OBJ = 14;
@@ -319,6 +319,26 @@ Material material_deep3(vec3 p, inout vec3 n){
 }
 
 
+//--- key ---------------------------------------------------------------
+
+const vec3 KEY_P = vec3(-6.0, 10.0, 4.0);
+
+float sdf_key(vec3 p){
+    vec3 q = p - KEY_P;
+    return sphereDistance(q, 1.5);
+}
+
+float trace_key(Ray ray){
+    return sphereTrace(ray, KEY_P, 1.5);
+}
+
+Material material_key(vec3 p, inout vec3 n){
+    Material m = defaultMaterial();  //light
+    m.surf.emit = 160.0*vec3(0.9);
+    return m;
+}
+
+
 //--- floor -------------------------------------------------------------
 
 const vec3 FLOOR_P = vec3(0.0, -0.049, -6.0);
@@ -336,26 +356,6 @@ Material material_floor(vec3 p, inout vec3 n){
     vec3 q = p - FLOOR_P;
     Material m = defaultMaterial();  //matte
     m.surf.diffuse = mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1);
-    return m;
-}
-
-
-//--- key ---------------------------------------------------------------
-
-const vec3 KEY_P = vec3(-6.0, 10.0, 4.0);
-
-float sdf_key(vec3 p){
-    vec3 q = p - KEY_P;
-    return sphereDistance(q, 1.5);
-}
-
-float trace_key(Ray ray){
-    return sphereTrace(ray, KEY_P, 1.5);
-}
-
-Material material_key(vec3 p, inout vec3 n){
-    Material m = defaultMaterial();  //light
-    m.surf.emit = 160.0*vec3(0.9);
     return m;
 }
 
@@ -418,8 +418,8 @@ void sdfAll(vec3 p){
     gSDF[ID_DEEP1] = sdf_deep1(p);
     gSDF[ID_DEEP2] = sdf_deep2(p);
     gSDF[ID_DEEP3] = sdf_deep3(p);
-    gSDF[ID_FLOOR] = sdf_floor(p);
     gSDF[ID_KEY] = sdf_key(p);
+    gSDF[ID_FLOOR] = sdf_floor(p);
     gSDF[ID_ROOM] = sdf_room(p);
 }
 
@@ -435,8 +435,8 @@ float sdfOf(int id, vec3 p){
     if(id == ID_DEEP1){ return sdf_deep1(p); }
     if(id == ID_DEEP2){ return sdf_deep2(p); }
     if(id == ID_DEEP3){ return sdf_deep3(p); }
-    if(id == ID_FLOOR){ return sdf_floor(p); }
     if(id == ID_KEY){ return sdf_key(p); }
+    if(id == ID_FLOOR){ return sdf_floor(p); }
     return sdf_room(p);
 }
 
@@ -454,8 +454,8 @@ Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_DEEP1){ return material_deep1(p, n); }
     if(id == ID_DEEP2){ return material_deep2(p, n); }
     if(id == ID_DEEP3){ return material_deep3(p, n); }
-    if(id == ID_FLOOR){ return material_floor(p, n); }
     if(id == ID_KEY){ return material_key(p, n); }
+    if(id == ID_FLOOR){ return material_floor(p, n); }
     return material_room(p, n);
 }
 
@@ -479,8 +479,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_deep1(ray));
     d = min(d, trace_deep2(ray));
     d = min(d, trace_deep3(ray));
-    d = min(d, trace_floor(ray));
     d = min(d, trace_key(ray));
+    d = min(d, trace_floor(ray));
     d = min(d, trace_room(ray));
     return d;
 }

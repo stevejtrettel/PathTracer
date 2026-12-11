@@ -60,10 +60,12 @@ export default scene({
             shape:    lib.sphere({radius: 1.0}),
             material: glass({absorb: [0.06, 0.01, 0.04], ior: 1.5}),
         }),
-
-        sphereLight({name: 'key', at: [-8.0, 9.0, 6.0], radius: 2.0, power: 220}),
-
-        room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
-              knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    lights: [
+        sphereLight({name: 'key', at: [-8.0, 9.0, 6.0], radius: 2.0, power: 220}),
+    ],
+
+    environment: room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
+          knobs: {roomLight: {value: 0.5}}}),
 });

@@ -58,9 +58,11 @@ export default scene({
             shape:    lib.sphere({radius: 1.3}),
             material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5}),
         }),
-
-        sphereLight({at: [-7.0, 4.0, 2.0], radius: 1.5, color: [0.9, 0.9, 0.9], power: 100}),
-
-        room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
     ],
+
+    lights: [
+        sphereLight({at: [-7.0, 4.0, 2.0], radius: 1.5, color: [0.9, 0.9, 0.9], power: 100}),
+    ],
+
+    environment: room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
 });

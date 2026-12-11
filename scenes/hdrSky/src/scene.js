@@ -46,13 +46,13 @@ export default scene({
             shape:    lib.sphere({radius: 1.0}),
             material: matte({diffuse: [0.8, 0.8, 0.8]}),
         }),
-
-        object('ground', {
-            at:       [0.0, 0.0, 0.0],
-            shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
-            material: matte({diffuse: [0.45, 0.45, 0.45]}),
-        }),
     ],
+
+    environment: object('ground', {
+        at:       [0.0, 0.0, 0.0],
+        shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
+        material: matte({diffuse: [0.45, 0.45, 0.45]}),
+    }),
 
     sky: {type: 'image', src: '/assets/monkstown_castle_2k.hdr'},
 });

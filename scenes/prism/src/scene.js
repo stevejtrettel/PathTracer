@@ -26,21 +26,23 @@ export default scene({
             shape:    lib.triangle({side: 4.0, thickness: 2.5}),
             material: glass({absorb: glsl`vec3(0.0)`, ior}),
         }),
+    ],
 
+    lights: [
         //small + very bright + BEHIND the prism (from the camera): a tight source
         //keeps the spectral bands crisp
         sphereLight({at: [9.0, 4.0, -12.0], radius: 1.5, color: [1.0, 1.0, 1.0], power: lightPower}),
-
-        //a big dark room with a pale floor to catch the rainbow caustic
-        room({
-            center: [0.0, 12.0, 1.5], half: [30.0, 14.0, 31.5],
-            knobs: {
-                roomLight:  {value: 0.0},
-                floorColor: {value: [0.55, 0.55, 0.55]},
-                wallColor:  {value: [0.012, 0.012, 0.012]},
-                warmColor:  {value: [0.012, 0.012, 0.012]},
-                coolColor:  {value: [0.012, 0.012, 0.012]},
-            },
-        }),
     ],
+
+    //a big dark room with a pale floor to catch the rainbow caustic
+    environment: room({
+        center: [0.0, 12.0, 1.5], half: [30.0, 14.0, 31.5],
+        knobs: {
+            roomLight:  {value: 0.0},
+            floorColor: {value: [0.55, 0.55, 0.55]},
+            wallColor:  {value: [0.012, 0.012, 0.012]},
+            warmColor:  {value: [0.012, 0.012, 0.012]},
+            coolColor:  {value: [0.012, 0.012, 0.012]},
+        },
+    }),
 });

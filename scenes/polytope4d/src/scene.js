@@ -63,11 +63,13 @@ export default scene({
             shape:    sixteenCell({vertexRad, edgeRad, spinAngle: spin}).clip(lib.sphere({radius: 6.0})),
             material: wireframe(DUAL_VERTEX, DUAL_EDGE),
         }),
+    ],
 
+    lights: [
         sphereLight({name: 'key', at: [-12.0, 8.0, 2.0], radius: 1.5,
                      color: [1.0, 1.0, 1.0], power: 60}),
-
-        room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
-              knobs: {roomLight: {value: 0.5}}}),
     ],
+
+    environment: room({center: [0.0, 5.75, -5.0], half: [20.0, 8.25, 15.0],
+          knobs: {roomLight: {value: 0.5}}}),
 });

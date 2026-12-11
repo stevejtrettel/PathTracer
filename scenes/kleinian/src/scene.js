@@ -36,7 +36,9 @@ export default scene({
             //orbitTrapData is the shape's own data, supplied because this names it
             material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.1}),
         }),
+    ],
 
+    lights: [
         sphereLight({at: [6.0, 6.0, -4.0], radius: 0.9, color: [1.0, 0.92, 0.8], power: 26}),
     ],
 

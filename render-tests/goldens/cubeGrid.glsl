@@ -112,8 +112,8 @@ vec3 barPaint(vec4 cell){
 
 //--- the objects, inner to outer
 const int ID_CITY = 0;
-const int ID_GROUND = 1;
-const int ID_LIGHT = 2;
+const int ID_LIGHT = 1;
+const int ID_GROUND = 2;
 
 const int N_OBJ = 3;
 float gSDF[N_OBJ];
@@ -155,26 +155,6 @@ Material material_city(vec3 p, inout vec3 n){
 }
 
 
-//--- ground ------------------------------------------------------------
-
-float sdf_ground(vec3 p){
-    vec3 q = p;
-    return planeDistance(q, vec3(0.0, 1.0, 0.0));
-}
-
-float trace_ground(Ray ray){
-    return planeTrace(ray, vec3(0.0), vec3(0.0, 1.0, 0.0));
-}
-
-Material material_ground(vec3 p, inout vec3 n){
-    Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = vec3(0.055, 0.052, 0.06);
-    m.surf.roughness = 0.35;
-    m.surf.gloss     = 0.04;
-    return m;
-}
-
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(17.0, 15.0, 20.0);
@@ -195,26 +175,46 @@ Material material_light(vec3 p, inout vec3 n){
 }
 
 
+//--- ground ------------------------------------------------------------
+
+float sdf_ground(vec3 p){
+    vec3 q = p;
+    return planeDistance(q, vec3(0.0, 1.0, 0.0));
+}
+
+float trace_ground(Ray ray){
+    return planeTrace(ray, vec3(0.0), vec3(0.0, 1.0, 0.0));
+}
+
+Material material_ground(vec3 p, inout vec3 n){
+    Material m = defaultMaterial();  //gloss
+    m.surf.diffuse   = vec3(0.055, 0.052, 0.06);
+    m.surf.roughness = 0.35;
+    m.surf.gloss     = 0.04;
+    return m;
+}
+
+
 //--- the lists ---------------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_CITY] = sdf_city(p);
-    gSDF[ID_GROUND] = sdf_ground(p);
     gSDF[ID_LIGHT] = sdf_light(p);
+    gSDF[ID_GROUND] = sdf_ground(p);
 }
 
 float sdfOf(int id, vec3 p){
     if(id == ID_CITY){ return sdf_city(p); }
-    if(id == ID_GROUND){ return sdf_ground(p); }
-    return sdf_light(p);
+    if(id == ID_LIGHT){ return sdf_light(p); }
+    return sdf_ground(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
     if(id == ID_CITY){ return material_city(p, n); }
-    if(id == ID_GROUND){ return material_ground(p, n); }
-    return material_light(p, n);
+    if(id == ID_LIGHT){ return material_light(p, n); }
+    return material_ground(p, n);
 }
 
 
@@ -229,8 +229,8 @@ float sdf_Scene(vec3 p){
 
 float trace_Scene(Ray ray){
     float d = maxDist;
-    d = min(d, trace_ground(ray));
     d = min(d, trace_light(ray));
+    d = min(d, trace_ground(ray));
     return d;
 }
 

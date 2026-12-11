@@ -44,10 +44,12 @@ export default scene({
                                   scatterAtSurface: sssScatter})
                           .withSurface({roughness: 0.04}),
         }),
-
-        sphereLight({at: [-7.0, 8.0, 2.0], radius: 1.0, color: [0.9, 0.9, 0.9], power: 100}),
-
-        //the legacy room: y -1..14, x -20..8.5, z -20..10, slate walls, lit ceiling
-        room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
     ],
+
+    lights: [
+        sphereLight({at: [-7.0, 8.0, 2.0], radius: 1.0, color: [0.9, 0.9, 0.9], power: 100}),
+    ],
+
+    //the legacy room: y -1..14, x -20..8.5, z -20..10, slate walls, lit ceiling
+    environment: room({center: [-5.75, 6.5, -5.0], half: [14.25, 7.5, 15.0]}),
 });

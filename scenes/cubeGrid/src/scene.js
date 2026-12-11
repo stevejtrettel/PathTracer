@@ -83,19 +83,22 @@ export default scene({
             ),
         }),
 
-        //the plain the block stands on: analytic, so no ray ever marches at it
-        object('ground', {
-            at:       [0.0, 0.0, 0.0],
-            shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
-            material: gloss({diffuse: groundTint, gloss: 0.04, roughness: 0.35}),
-        }),
+    ],
 
+    lights: [
         //one warm key, high and on the CAMERA's side of the block: from behind, a
         //grid of bars shows nothing but its own shadowed faces. BIG on purpose —
         //a small bright light in a grid of bars is nearly all variance, and this
         //picture is a thousand little shadowed pockets.
         sphereLight({at: [17.0, 15.0, 20.0], radius: 7.0, color: [1.0, 0.88, 0.72], power: 26}),
     ],
+
+    //the plain the block stands on: analytic, so no ray ever marches at it
+    environment: object('ground', {
+        at:       [0.0, 0.0, 0.0],
+        shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
+        material: gloss({diffuse: groundTint, gloss: 0.04, roughness: 0.35}),
+    }),
 
     sky: {type: 'gradient', top: [0.42, 0.52, 0.72], bottom: [0.10, 0.09, 0.11]},
 });

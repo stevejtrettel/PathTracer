@@ -29,23 +29,25 @@ export default scene({
             shape:    lib.gem({size: 2.0}),
             material: glass({absorb: glsl`vec3(0.0)`, ior}),
         }),
+    ],
 
+    lights: [
         //two SMALL bright lights: a key and a dimmer rim
         sphereLight({name: 'keyLight', at: [6.0, 10.0, -7.0], radius: 0.7,
                      color: [1.0, 1.0, 1.0], power: lightPower}),
         sphereLight({name: 'rimLight', at: [-8.0, 6.0, 4.0], radius: 0.5,
                      color: [1.0, 1.0, 1.0], power: glsl`0.4*${lightPower}`}),
-
-        //a big near-black room, pale floor to catch the fire
-        room({
-            center: [0.0, 11.0, 0.0], half: [16.0, 11.0, 16.0],
-            knobs: {
-                roomLight:  {value: 0.0},
-                floorColor: {value: [0.55, 0.55, 0.55]},
-                wallColor:  {value: [0.012, 0.012, 0.012]},
-                warmColor:  {value: [0.012, 0.012, 0.012]},
-                coolColor:  {value: [0.012, 0.012, 0.012]},
-            },
-        }),
     ],
+
+    //a big near-black room, pale floor to catch the fire
+    environment: room({
+        center: [0.0, 11.0, 0.0], half: [16.0, 11.0, 16.0],
+        knobs: {
+            roomLight:  {value: 0.0},
+            floorColor: {value: [0.55, 0.55, 0.55]},
+            wallColor:  {value: [0.012, 0.012, 0.012]},
+            warmColor:  {value: [0.012, 0.012, 0.012]},
+            coolColor:  {value: [0.012, 0.012, 0.012]},
+        },
+    }),
 });
