@@ -7,7 +7,7 @@
 //   writes     an input no scene in scenes/ uses, and the GLSL it must give
 //
 //   npm run gen -- --checks
-import {scene, solid, surface, lib, knob, glsl, field, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
+import {scene, solid, surface, lib, shapes, knob, glsl, field, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
 import {matte, glass, subsurface, fog, fbm2Height} from '../../js/presets/index.js';
 
 const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
@@ -34,6 +34,26 @@ const writes  = (name, build, check, settings) => ({name, build, check, settings
 
 
 export default [
+
+    // Both libraries expose ordinary, reusable functions named by their GLSL.
+    writes('the library exposes its constructors', () => {
+        const {ball, halfSpace} = lib;
+        if(!Object.keys(lib).includes('ball') || !('halfSpace' in lib) || lib.ball !== ball){
+            throw new Error('expected stable, enumerable shape constructors');
+        }
+        return one(ball({radius: 2}).intersect(halfSpace({normal: [0, 1, 0]})));
+    }, g => has(g, 'float d = ballDistance(q, 2.0);')
+         ?? has(g, 'return max(d, halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')),
+    writes('a local shape can be reused with different parameters', () => {
+        const {orb} = shapes('float orbDistance(vec3 p, float r){ return ballDistance(p, r); }');
+        return one(orb({r: 2}).subtract(orb({r: 1})));
+    }, g => has(g, 'float d = orbDistance(q, 2.0);')
+         ?? has(g, 'return opSubtract(d, orbDistance(q, 1.0));')),
+    refuses('a missing library parameter', () => one(lib.ball()), /ball: missing parameter 'radius'/),
+    refuses('a misspelled local parameter', () => {
+        const {orb} = shapes('float orbDistance(vec3 p, float r){ return ballDistance(p, r); }');
+        return one(orb({radius: 1}));
+    }, /orb: no parameter 'radius'/),
 
     //---- a key or an option that does not exist (a typo) ---------------------
     refuses('a misspelled key on an object', () => scene({objects: [ball('a', {rotat: {axis: [0, 1, 0], angle: 30}})]}),
@@ -201,20 +221,20 @@ export default [
 
     // The same ball and half-space give a solid, its whole boundary, or either face.
     writes('clipping a solid adds a flat face', () => one(ball2(), {clip: halfSpace()}),
-        g => has(g, 'return max(d, planeDistance(q, vec3(0.0, 1.0, 0.0)));')),
+        g => has(g, 'return max(d, halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')),
     writes('the boundary of the intersection includes both faces', () => scene({objects: [
         surface('boundary', {shape: ball2().intersect(halfSpace()), front: clay(), back: clay()}),
-    ]}), g => has(g, 'float d2 = max(d, planeDistance(q, vec3(0.0, 1.0, 0.0)));')
+    ]}), g => has(g, 'float d2 = max(d, halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')
            ?? has(g, 'return abs(d2);')),
     writes('clipping a plane leaves a disk', () => scene({objects: [
         surface('disk', {shape: halfSpace(), clip: ball2(), front: clay(), back: clay()}),
-    ]}), g => has(g, 'return planeDistance(q, vec3(0.0, 1.0, 0.0));')
-           ?? has(g, 'return max(abs(d), sphereDistance(q, 2.0));')
+    ]}), g => has(g, 'return halfSpaceDistance(q, vec3(0.0, 1.0, 0.0));')
+           ?? has(g, 'return max(abs(d), ballDistance(q, 2.0));')
            ?? has(g, 'gSDF[ID_DISK] = march_disk(p);')),
     writes('clipping a sphere leaves an open hemisphere', () => scene({objects: [
         surface('dome', {shape: ball2(), clip: halfSpace(), front: clay(), back: clay()}),
-    ]}), g => has(g, 'return sphereDistance(q, 2.0);')
-           ?? has(g, 'return max(abs(d), planeDistance(q, vec3(0.0, 1.0, 0.0)));')),
+    ]}), g => has(g, 'return ballDistance(q, 2.0);')
+           ?? has(g, 'return max(abs(d), halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')),
     writes('an analytic surface has no interior', () => scene({objects: [
         surface('bubble', {shape: ball2(), front: clay(), back: clay()}),
     ]}), g => has(g, 'gSDF[ID_BUBBLE] = abs(sdf_bubble(p));')
@@ -232,16 +252,16 @@ export default [
         g => has(g, 'vec3 q2 = q - vec3(3.0, 0.0, 0.0);')
           ?? has(g, 'vec3 q3 = q2*rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), spin);')
           ?? has(g, 'vec3 q4 = q3/vec3(2.0, 0.5, 1.0);')
-          ?? has(g, 'float d = sphereDistance(q4, 2.0);')
+          ?? has(g, 'float d = ballDistance(q4, 2.0);')
           ?? has(g, 'return d*0.5;')),
     writes('translate before rotating moves the centre', () => one(ball2().translate([3, 0, 0]).rotate([0, 1, 0], 90)),
         g => has(g, 'vec3 q2 = q*rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 90.0);')
           ?? has(g, 'vec3 q3 = q2 - vec3(3.0, 0.0, 0.0);')),
     writes('a bound follows the transformed shape', () => one(ball2().carve().scale(2).translate([1, 0, 0])),
         g => has(g, 'float bound_a(vec3 p){\n vec3 q = p - A_P;\n vec3 q2 = q - vec3(1.0, 0.0, 0.0);'
-                  + '\n vec3 q3 = q2/2.0;\n float d = sphereDistance(q3, 2.0);\n return d*2.0;')),
+                  + '\n vec3 q3 = q2/2.0;\n float d = ballDistance(q3, 2.0);\n return d*2.0;')),
     writes('a translated part in a smooth union', () => one(ball2().union(ball2().translate([1, 0, 0]), {blend: 0.1})),
-        g => has(g, 'return opSmoothUnion(d, sphereDistance(q2, 2.0), 0.1);')),
+        g => has(g, 'return opSmoothUnion(d, ballDistance(q2, 2.0), 0.1);')),
 
     //the smallest scale multiplies the WHOLE distance: `d - r*s` would round a
     //local distance by a world radius
@@ -258,7 +278,7 @@ export default [
     writes('a smooth union can escape both bounds', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).union(ball2(), {blend: 1})),
         g => has(g, 'd = min(d, sdf_a(p));')),
     writes('a hard union keeps the bounds', () => one(lib.ball({radius: 1}).carve().union(ball2())),
-        g => has(g, 'float bound_a(vec3 p)') ?? has(g, 'return min(d, sphereDistance(q, 2.0));')),
+        g => has(g, 'float bound_a(vec3 p)') ?? has(g, 'return min(d, ballDistance(q, 2.0));')),
     writes('a second displacement bounds the first displacement field', () => one(
         lib.ball({radius: 1}).displace(fbm2Height('firstHeight', 4), 0.2).displace(fbm2Height('nextHeight', 9), 0.05)),
         g => has(g.split('float bound_a(vec3 p)')[1]?.split('}')[0] ?? '', 'firstHeight(q)')),
@@ -277,7 +297,7 @@ export default [
         (g) => has(g, 'abs(ampK)*(2.01*4.0)') ?? has(g, '0.5*abs(ampK)')),
 
     writes('a whole-number knob where a float goes', () => one(lib.ball({radius: knob('ik', {type: 'int', min: 1, max: 3, value: 1})})),
-        (g) => has(g, 'sphereTrace(ray, A_P, float(ik))')),
+        (g) => has(g, 'ballTrace(ray, A_P, float(ik))')),
 
     //a position with a knob in it cannot be a constant: it is written where it is used
     writes('a knob in a position', () => scene({objects: [ball('a', {at: [0, knob('lift', {min: 0, max: 1, value: 0.5}), 0]})]}),

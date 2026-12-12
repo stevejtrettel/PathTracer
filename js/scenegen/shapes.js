@@ -31,7 +31,7 @@
 //-------------------------------------------------
 
 import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
-import {catalogue, shapeBuilder, shapes as readShapes} from './catalogue.js';
+import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
 
@@ -270,44 +270,55 @@ export class Shape{
 // where shapes come from
 //-------------------------------------------------
 
-//a shape from a file: it calls into the file's GLSL (read by catalogue.js)
-function fileShape({entry: e, values}){
-    const arg  = Object.fromEntries(e.params.map(p => [p.name, lit(p.type, values[p.name])]));
-    const call = (fn, first, names) => `${fn}(${[first, ...names.map(n => arg[n])].join(', ')})`;
-    const uses = [...(e.source.needs ?? []), e.source];
-    const bound = e.bound ? (b, p) => call(`${e.stem}Bound`, p, e.bound) : null;
+// One GLSL definition gives one JS function, such as ball({radius: 1.2}).
+function makeShape(def){
+    const {stem, params, source, regions} = def;
+    const names = params.map(p => p.name);
+    const uses = [...(source.needs ?? []), source];
 
-    //several regions: one statement fills a variable for each (emit.js names them)
-    if(e.regions) return new Shape({
-        uses, bound, regions: e.regions,
-        fill: (b, p, into) => `${e.stem}Distance(${[p, ...e.params.map(x => arg[x.name]), ...into].join(', ')});`,
-    });
+    return function(values = {}){
+        for(const key of Object.keys(values)){
+            if(!names.includes(key)) fail(`scenegen: ${stem}: no parameter '${key}' (it takes: ${names.join(', ')})`);
+        }
+        const args = {};
+        for(const {name, type} of params){
+            if(values[name] === undefined) fail(`scenegen: ${stem}: missing parameter '${name}'`);
+            args[name] = lit(type, values[name]);
+        }
 
-    return new Shape({
-        uses,
-        dist:  (b, p) => call(`${e.stem}Distance`, p, e.params.map(x => x.name)),
-        bound,
-        data:  (e.dataOutputs ?? []).map(d => ({name: d.inject, type: d.type, call: (q) => call(d.fn, q, d.params)})),
-        //only a bare library shape has these: a method returns a shape without them
-        trace: e.trace ? (P) => call(`${e.stem}Trace`, `ray, ${P}`, e.trace) : null,
-        lightRadius: (e.stem === 'sphere') ? arg.radius : null,
-    });
+        // Each GLSL function takes its own subset of the shape's parameters.
+        function call(fn, first, inputs, outputs = []){
+            const list = [first, ...inputs.map(name => args[name]), ...outputs];
+            return `${fn}(${list.join(', ')})`;
+        }
+
+        const bound = def.bound ? (b, p) => call(`${stem}Bound`, p, def.bound) : null;
+        if(regions) return new Shape({
+            uses, bound, regions,
+            fill: (b, p, into) => call(`${stem}Distance`, p, names, into) + ';',
+        });
+
+        return new Shape({
+            uses, bound,
+            dist: (b, p) => call(`${stem}Distance`, p, names),
+            data: def.dataOutputs.map(d => ({
+                name: d.inject, type: d.type, call: q => call(d.fn, q, d.params),
+            })),
+            trace: def.trace ? P => call(`${stem}Trace`, `ray, ${P}`, def.trace) : null,
+            lightRadius: stem === 'ball' ? args.radius : null,
+        });
+    };
 }
 
-//lib.ball({radius: 1.2}): a shape from glsl/shapes/
-export const lib = new Proxy({}, {
-    get(_, name){
-        if(typeof name !== 'string' || name === 'then' || name.startsWith('__')) return undefined;
-        const shape = catalogue.get(name);
-        if(!shape) throw new Error(`scenegen: no shape '${name}' in glsl/shapes/ (there are: ${[...catalogue.keys()].sort().join(', ')})`);
-        const build = shapeBuilder(shape, name);
-        return (values) => fileShape(build(values));
-    },
-});
+function makeLibrary(definitions){
+    const library = {};
+    for(const def of definitions) library[def.stem] = makeShape(def);
+    return library;
+}
 
-//the shapes in a GLSL file kept beside a scene (imported with ?raw), by name:
-//    const {tumbler} = shapes(source);      tumbler({...}) is then a shape
+export const lib = makeLibrary(catalogue.values());
+
+// A scene can keep its own shapes beside it, imported with ?raw.
 export function shapes(source){
-    return Object.fromEntries(Object.entries(readShapes(source)).map(
-        ([name, make]) => [name, (values) => fileShape(make(values))]));
+    return makeLibrary(readShapes(source));
 }

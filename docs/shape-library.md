@@ -20,7 +20,7 @@ named:
 - **Vocabulary** — the operators (`opSmoothUnion`, `opRepLim`, `opCarveFbm`) and
   the handful of primitives used *all the time*: `box`, `cylinder`, `cone`,
   `torus` (called by the library's own content files, so they must always be
-  available), plus `sphere` and `plane` (in nearly every scene).
+  available), plus `ball` and `halfSpace` (in nearly every scene).
 - **Content** — a named thing you put in a scene: a gem, a Kleinian limit set, a
   hyperbolic honeycomb, a variety. **And the occasional primitives**: the
   platonic solids, `boxFrame`, `capsule`, `ellipsoid`, `doubleCone`, `triangle`.
@@ -77,7 +77,7 @@ glsl/shapes/
                           again, so the two cannot drift
 
   primitives/     exact closed forms
-                  always compiled:  box sphere plane cylinder cone torus
+                  always compiled:  box ball halfSpace cylinder cone torus
                   on demand:        triangle capsule ellipsoid boxFrame line
                                     doubleCone tetrahedron octahedron
                                     dodecahedron icosahedron
@@ -122,7 +122,7 @@ float gemDistance(vec3 p, float size){ ... }
 float gemBound(vec3 p, float size){ ... }
 
 // optional: an exact ray intersection, in world coordinates
-float sphereTrace(Vector tv, vec3 centre, float radius){ ... }
+float ballTrace(Ray ray, vec3 centre, float radius){ ... }
 
 // optional: something a material may ask about a point (which face, which cell)
 int roomFaceData(vec3 q, vec3 halfSize){ ... }
@@ -136,7 +136,7 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 |---|---|
 | `<name>Distance(vec3 p, ...)` | a shape. Returning `float`, it has one region; returning `void` with an `out float` each, several |
 | `<name>Bound(vec3 p, ...)` | its bound |
-| `<name>Trace(Vector tv, vec3 centre, ...)` | its exact intersection |
+| `<name>Trace(Ray ray, vec3 centre, ...)` | its exact intersection |
 | `<name><Something>Data(vec3 q, ...)` | something a material may read, under the name `somethingData` ([shape-data.md](shape-data.md)) |
 | `op<Verb>(...)` | an operator. In `ops/` only |
 | `<name>_helper(...)` | private to its file |

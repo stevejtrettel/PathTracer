@@ -27,11 +27,11 @@ const vec3 FLOOR_POINT = vec3(0., -1.38, 0.);
 const vec3 UP = vec3(0., 1., 0.);
 
 float sdf_floor(vec3 p){
-    return planeDistance(p - FLOOR_POINT, UP);
+    return halfSpaceDistance(p - FLOOR_POINT, UP);
 }
 
 float trace_floor(Ray ray){
-    return planeTrace(ray, FLOOR_POINT, UP);
+    return halfSpaceTrace(ray, FLOOR_POINT, UP);
 }
 
 Material material_floor(vec3 p, inout vec3 n){

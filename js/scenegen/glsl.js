@@ -122,7 +122,7 @@ export const F = (v) => lit('float', v);
 
 //an expression ready to be multiplied or divided: in brackets only if it
 //needs them, which is when it has a + or - (or a comparison, or ?:) outside
-//every bracket of its own. `p - A_P` does; `sphereDistance(q, 1.0)` does not
+//every bracket of its own. `p - A_P` does; `ballDistance(q, 1.0)` does not
 export function factor(text){
     let depth = 0;
     for(const c of text){

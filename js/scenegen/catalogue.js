@@ -1,5 +1,5 @@
 //-------------------------------------------------
-// THE CATALOGUE — shape files read into shape builders
+// THE CATALOGUE — shape definitions read from GLSL
 //
 // a shape file is plain GLSL, in glsl/shapes/ or beside a scene. this reads
 // what a file offers off its function names (docs/shape-library.md):
@@ -128,8 +128,7 @@ for(const [path, src] of Object.entries(RAW)){
     const source = readFile(file, src, everywhere.has(file));
     library.set(file.split('/').pop().replace(/\.glsl$/, ''), source);
     for(const shape of source.shapes){
-        // Name the regions in JS. GLSL names the surfaces it intersects.
-        const name = shape.stem === 'sphere' ? 'ball' : shape.stem === 'plane' ? 'halfSpace' : shape.stem;
+        const name = shape.stem;
         const before = catalogue.get(name);
         if(before) throw new Error(`scenegen: the shape '${name}' is in both ${before.source.file} and ${file}`);
         catalogue.set(name, shape);
@@ -156,35 +155,16 @@ function filesNamedIn(text){
 }
 
 
-//-------------------------------------------------
-// builders
-//-------------------------------------------------
-
-//shape -> a function of its named parameters, returning {entry, values}.
-//shapes.js turns that into a shape
-export function shapeBuilder(shape, name = shape.stem){
-    const names = shape.params.map(p => p.name);
-    return (values = {}) => {
-        for(const key of Object.keys(values)){
-            if(!names.includes(key)) throw new Error(`scenegen: ${name}: no parameter '${key}' (it takes: ${names.join(', ')})`);
-        }
-        for(const param of names){
-            if(values[param] === undefined) throw new Error(`scenegen: ${name}: missing parameter '${param}'`);
-        }
-        return {entry: shape, values};
-    };
-}
-
 //the shapes in a file kept beside a scene (imported with ?raw), by name.
 //library files it calls into come with it
-export function shapes(src){
+export function readShapes(src){
     const source = readFile('(the scene)', src, false);
     if(!source.shapes.length){
         throw new Error('scenegen: shapes(source): found no shape — it needs a function float <name>Distance(vec3 p, ...)');
     }
     source.file  = `(the scene) ${source.shapes.map(s => s.stem).join(', ')}`;
     source.needs = filesNamedIn(src);
-    return Object.fromEntries(source.shapes.map(shape => [shape.stem, shapeBuilder(shape)]));
+    return source.shapes;
 }
 
 

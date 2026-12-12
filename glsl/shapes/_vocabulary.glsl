@@ -34,6 +34,6 @@
 #include ./primitives/box.glsl
 #include ./primitives/cone.glsl
 #include ./primitives/cylinder.glsl
-#include ./primitives/plane.glsl
-#include ./primitives/sphere.glsl
+#include ./primitives/halfSpace.glsl
+#include ./primitives/ball.glsl
 #include ./primitives/torus.glsl

@@ -133,7 +133,7 @@ class Matrix3 {
 
 	// (not from three.js) Snap to the nearest rotation by Gram-Schmidt on the
 	// columns. Camera poses drift off orthonormal as small rotations pile up
-	// (and got saved that way); the shader's sphereTrace assumes unit ray
+	// (and got saved that way); the shader's ballTrace assumes unit ray
 	// directions, and a 0.04% stretch stopped camera rays 0.045 short of glass
 	// spheres 12 units away. A matrix that is already a rotation comes back
 	// unchanged to float32 precision. Assumes a right-handed frame (det > 0).
