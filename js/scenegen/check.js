@@ -6,10 +6,7 @@
 //   when you call something     solid(...), .intersect(...), knob(...): a key or
 //                               an option it does not have, a value missing.
 //                               each checks its own input, with take()
-//   a fact a shape carries      `exact` (false once displaced) and `endless`
-//                               (a variety not yet clipped): set by the method
-//                               that causes it, read by the one that cares
-//                               (shapes.js)
+//   after displacement          shapes.js checks which methods may follow
 //   when the scene is put       two things with one name, a nested object in
 //   together                    the wrong place: checkScene() in emit.js
 //

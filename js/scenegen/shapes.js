@@ -25,11 +25,8 @@
 // a shape with several regions has `regions` (their names) and, in place of
 // dist, fill(b, p, into): one statement filling a variable for each.
 //
-// a shape also carries two facts, for catching mistakes (check.js):
-//     exact      its distance is a true distance. false once displaced, and
-//                then it cannot be rounded, shelled, carved or modified
-//     endless    it goes on forever (a variety not yet clipped), so the object
-//                it is given to must have a bound
+// exact is set to false after displacement. Methods that require the
+// original distance scale check it before changing the shape.
 //
 // p is the NAME of a vec3 variable, and b is the function being written:
 // b.let(type, expr) adds one line to it and returns the new variable's name.
@@ -58,7 +55,7 @@ function fbmArgs(where, options){
 
 
 export class Shape{
-    constructor(parts){ Object.assign(this, {exact: true, endless: false}, parts); }
+    constructor(parts){ Object.assign(this, {exact: true}, parts); }
 
     //a shape with several regions (glass and liquid from one call) is placed
     //by its object and takes no methods: there is no one distance to change
@@ -89,7 +86,7 @@ export class Shape{
             return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
         };
         return new Shape({
-            exact: this.exact, endless: this.endless,
+            exact: this.exact,
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
@@ -145,7 +142,7 @@ export class Shape{
     #changed(where, write, grow = null, exact = this.exact){
         const s = this.single(where);
         return new Shape({
-            exact, endless: s.endless,
+            exact,
             uses:  s.uses,
             dist:  (b, p) => write(b, p, b.let('float', s.dist(b, p))),
             bound: grow ? (b, p) => `${b.let('float', outer(s)(b, p))} - ${grow}` : outer(s),
@@ -244,8 +241,6 @@ export class Shape{
         }
         return new Shape({
             exact: s.exact && c.exact,
-            //what is clipped to fit inside the cutter ends where the cutter ends
-            endless: intersect ? s.endless && c.endless : s.endless,
             uses:  [...s.uses, ...c.uses],
             dist:  (b, p) => { const d = b.let('float', s.dist(b, p)); return join(d, cutter(b, p)); },
             //what is left lies inside this shape. clipped, it lies inside the
@@ -273,7 +268,7 @@ export class Shape{
         };
         const near = both(outer(a), outer(c), false);
         return new Shape({
-            exact: a.exact && c.exact, endless: a.endless || c.endless,
+            exact: a.exact && c.exact,
             uses:  [...a.uses, ...c.uses],
             dist:  both(a.dist, c.dist, blend !== 0),
             //only worth having if a part has something cheaper than itself

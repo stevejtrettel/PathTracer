@@ -153,10 +153,12 @@ export default [
         /\.round\(\): a shape with several regions \(glass, liquid\) cannot be changed or combined/),
 
     //---- varieties -----------------------------------------------------------------
-    refuses('a variety neither clipped nor bounded', () => one(variety(varieties.kummer)),
-        /'a': a variety goes on forever\. Clip it/),
-    refuses('a variety shelled but not clipped', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02})),
-        /a variety goes on forever/),
+    writes('a ball defined by an equation needs no clip', () => one(variety('x^2 + y^2 + z^2 - 1')),
+        g => has(g, 'd = min(d, sdf_a(p));')),
+    writes('an unbounded surface needs no clip', () => scene({objects: [
+        surface('level', {shape: variety('y'), front: clay(), back: clay()}),
+    ]}), g => has(g, 'd = min(d, march_level(p));')),
+    accepts('a variety shelled without a clip', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02}))),
     refuses('one formula name, two different bodies', () => scene({objects: [
         solid('v1', {at: [-3, 0, 0], material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).intersect(ball2())}),
         solid('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y - z*z - 1.0')).intersect(ball2())})]}),

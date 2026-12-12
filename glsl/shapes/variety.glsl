@@ -8,7 +8,7 @@
 //                      the gradient together, for each equation a scene uses
 //   2. the distance    DE(value, |gradient|), a first-order estimate of the
 //                      distance to the zero set (glsl/shapes/dualNumbers.glsl)
-//   3. the extent      the zero set is unbounded, so it is clipped to a shape
+//   3. the extent      an optional clip restricts the visible part of the variety
 //   4. the thickness   a level set is infinitely thin. Left alone it is a
 //                      sheet; thickened with .shell(), it has an inside.
 //----------------------------------------------------------------------------
