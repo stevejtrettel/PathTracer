@@ -459,7 +459,24 @@ export default [
 
     //each variety of an object has its own function for the value and gradient
     writes('two varieties in one object', () => one(variety('x^2 + y^2 + z^2 - 1').union(variety('x^2 + y^2 - z^2 - 1')).intersect(ball2())),
-        (g) => has(g, 'vec4 data_a(vec3 p){') ?? has(g, 'vec4 data_a2(vec3 p){') ?? has(g, 'varietyDistance(data_a2(q))')),
+        (g) => has(g, 'vec4 data_a(vec3 p){') ?? has(g, 'vec4 data2_a(vec3 p){') ?? has(g, 'varietyDistance(data2_a(q))')),
+
+    // Number the helper, so the second variety of a can't take a2's name.
+    ...['a', 'a2'].map(first => writes(`variety names with ${first} listed first`, () => {
+        const a = ball('a', {shape: variety('x').union(variety('y'))});
+        const a2 = ball('a2', {shape: variety('z')});
+        return scene({objects: first === 'a' ? [a, a2] : [a2, a]});
+    }, g => count(g, 'vec4 data_a2(vec3 p)') !== 1 ? 'expected one helper for a2'
+          : has(g, 'vec4 data2_a(vec3 p)') ?? has(g, 'varietyDistance(data2_a(q))'))),
+
+    writes('a repeated variety reuses its helper', () => {
+        const shape = variety('x^2 + y^2 + z^2 - 1');
+        return one(shape.union(shape.translate([1, 0, 0])));
+    }, g => count(g, 'vec4 data_a(') === 1 && count(g, 'varietyDistance(data_a(') === 2
+          ? null : 'expected two calls to one helper'),
+
+    writes('a knob already uses the helper name', () => one(variety('x'), {scale: knob('data_a', {min: 0.1, value: 1})}),
+        g => has(g, 'vec4 data2_a(vec3 p)') ?? has(g, 'varietyDistance(data2_a(q))')),
 
     writes('a variety written as GLSL', () => one(variety(glsl`return vec4(2.0*p, dot(p, p) - 1.0);`).intersect(ball2())),
         (g) => has(g, 'vec4 data_a(vec3 p){\n    return vec4(2.0*p, dot(p, p) - 1.0);\n}')),

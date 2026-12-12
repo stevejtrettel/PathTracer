@@ -149,19 +149,10 @@ export function variety(source, options){
 }
 
 function varietyShape(args, writeData){
-    //written once for each object that uses it, in front of that object's sdf
-    const key = {};
-    const data = (owner) => owner.once(key, () => {
-        const name = owner.fresh('data');
-        const {text, formula} = writeData(name);
-        if(formula) owner.function(formula);
-        owner.define(text);
-        return name;
-    });
     return new Shape({
         args,
         uses: [libraryFile('dualNumbers'), libraryFile('variety')],
-        dist: (b, p) => `varietyDistance(${data(b.owner)}(${p}))`,
+        dist: (b, p) => `varietyDistance(${b.dataFor(writeData)}(${p}))`,
     });
 }
 

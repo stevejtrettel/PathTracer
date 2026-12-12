@@ -89,7 +89,7 @@ export function scene(spec){
 //-------------------------------------------------
 
 class Body{
-    constructor(owner){ this.owner = owner; this.lines = []; this.count = {}; }
+    constructor(dataFor){ this.dataFor = dataFor; this.lines = []; this.count = {}; }
 
     //add `type name = expr;` and return the name: q, q2, q3 for points, d, d2, d3 for the rest
     let(type, expr){
@@ -143,59 +143,61 @@ function placement(node, defs){
 
 //A shape measures distance in its own coordinates. Convert it back to
 //world units before returning it, for the sdf, the march and the bound.
-function distanceFunction(name, write, owner, local, back){
-    const body = new Body(owner);
+function distanceFunction(name, write, dataFor, local, back){
+    const body = new Body(dataFor);
     const q = body.let('vec3', local);
     let result = write(body, q);
     if(back) result = `${factor(result)}*${back}`;
     return `float ${name}(vec3 p){\n${body.text(result)}\n}`;
 }
 
-function writeBound(node, shape, owner, here, local, back){
+function writeBound(node, shape, dataFor, here, local, back){
     //An explicit bound uses the object's position alone. The shape's own
     //bound turns and scales with it.
     const name = `bound_${node.name}`;
     if(node.bound) return `float ${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`;
-    if(shape.bound) return distanceFunction(name, shape.bound, owner, local, back);
+    if(shape.bound) return distanceFunction(name, shape.bound, dataFor, local, back);
     return null;
 }
 
-// Shapes can share helpers across objects and reuse definitions within one.
-function shapeOwner(name, defs, functions){
-    const kept = new Map(), count = {};
-    return {
-        name,
-        //do something once for this object, however many of its functions ask
-        once(key, make){
-            if(!kept.has(key)) kept.set(key, make());
-            return kept.get(key);
-        },
-        //a name no other function of this object has: data_rock, then data_rock2
-        fresh(stem){
-            count[stem] = (count[stem] ?? 0) + 1;
-            const suffix = count[stem] === 1 ? '' : count[stem];
-            return `${stem}_${name}${suffix}`;
-        },
-        //GLSL to put in front of the sdf
-        define: (text) => defs.push(text),
-        //a GLSL function several objects may want, written once: ahead of
-        //every object (shared), or in front of the first object that asks
-        function: (f) => {
-            const prev = functions.get(f.name);
-            if(prev && prev.text !== f.text){
-                fail(`'${name}': two different GLSL functions are named '${f.name}' (${f.from}). `
-                   + `The other is from ${prev.from}, for '${prev.object}'. Rename one.`);
-            }
-            if(prev) return;
-            functions.set(f.name, {...f, object: name});
-            if(!f.shared) defs.push(f.text);
-        },
+// Named formulas are shared across the scene. Each object supplies its
+// own parameters and projection through a value-and-gradient function.
+function writeFormula(f, object, defs, formulas){
+    const prev = formulas.get(f.name);
+    if(prev && prev.text !== f.text){
+        fail(`'${object}': two different GLSL functions are named '${f.name}' (${f.from}). `
+           + `The other is from ${prev.from}, for '${prev.object}'. Rename one.`);
+    }
+    if(prev) return;
+    formulas.set(f.name, {...f, object});
+    if(!f.shared) defs.push(f.text);
+}
+
+function varietyWriter(object, defs, {formulas, inputs}){
+    // A variety may occur in the distance, the bound and the clipped sheet.
+    const names = new Map();
+    let next = 1;
+    return function dataFor(write){
+        if(names.has(write)) return names.get(write);
+
+        // data2_a belongs to a, while data_a2 belongs to a2.
+        let name;
+        do {
+            name = `data${next === 1 ? '' : next}_${object}`;
+            next++;
+        } while(inputs.has(name));
+
+        const {text, formula} = write(name);
+        if(formula) writeFormula(formula, object, defs, formulas);
+        defs.push(text);
+        names.set(write, name);
+        return name;
     };
 }
 
 // Each object writes its own contributions to sdfAll, sdf_Scene and
 // trace_Scene. The scene only has to collect them in order.
-function writeObject(node, functions){
+function writeObject(node, helpers){
     const {name} = node, isSurface = node.__node === 'surface';
     const defs = [];
     const {P, here, local, back} = placement(node, defs);
@@ -211,11 +213,11 @@ function writeObject(node, functions){
         fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
     }
 
-    const owner = shapeOwner(name, defs, functions);
-    if(s.regions) return writeSeveral(node, s, {here, local, back}, defs, owner);
+    const dataFor = varietyWriter(name, defs, helpers);
+    if(s.regions) return writeSeveral(node, s, {here, local, back}, defs, dataFor);
 
     // A solid gains a cut face. A surface keeps its original normal right to the rim.
-    const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, owner, local, back);
+    const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, dataFor, local, back);
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
 
     //traced exactly only if it is a bare library shape with a Trace, unturned,
@@ -230,11 +232,11 @@ function writeObject(node, functions){
             const d = b.let('float', shape.dist(b, p));
             return `max(abs(${d}), ${clip.dist(b, p)})`;
         }
-        defs.push(distanceFunction(`march_${name}`, clippedSheet, owner, local, back));
+        defs.push(distanceFunction(`march_${name}`, clippedSheet, dataFor, local, back));
         distance = `march_${name}(p)`;
     }
 
-    const bound = !traced && writeBound(node, s, owner, here, local, back);
+    const bound = !traced && writeBound(node, s, dataFor, here, local, back);
     if(bound) defs.push(bound);
     if(traced) defs.push(`float trace_${name}(Ray ray){\n    return ${s.trace(P)};\n}`);
 
@@ -265,7 +267,7 @@ function marchStep(name, bound, distance){
 
 //an object whose shape gives several regions from one call: one function
 //fills them all, and each region also gets a function of its own for its normal
-function writeSeveral(node, s, {here, local, back}, defs, owner){
+function writeSeveral(node, s, {here, local, back}, defs, dataFor){
     const {name} = node;
     const names = s.regions.map(r => `${name}_${r}`), list = names.join(', ');
     const given = Object.keys(node.materials ?? {});
@@ -276,7 +278,7 @@ function writeSeveral(node, s, {here, local, back}, defs, owner){
     }
     if(node.nestedIn) fail(`'${name}': nestedIn is not available for an object with several regions`);
 
-    const b = new Body(owner);
+    const b = new Body(dataFor);
     const q = b.let('vec3', local);
     const {clip} = node;
     const cut = clip && b.let('float', clip.dist(b, q));
@@ -293,7 +295,7 @@ function writeSeveral(node, s, {here, local, back}, defs, owner){
 }`);
     }
 
-    const bound = writeBound(node, s, owner, here, local, back);
+    const bound = writeBound(node, s, dataFor, here, local, back);
     if(bound) defs.push(bound);
 
     const regions = names.map((n, i) => ({
@@ -497,8 +499,9 @@ export function emit(description){
     }
     const entries = [...subjectList, ...asEntries('lights', lightEntries), ...asEntries('environment', envEntries)];
 
-    const functions = new Map();
-    const objects = entries.map(entry => writeObject(entry, functions));
+    const formulas = new Map();
+    const inputs = new Set([...knobs, ...fields].map(input => input.name));
+    const objects = entries.map(entry => writeObject(entry, {formulas, inputs}));
     const regions = objects.flatMap(object => object.regions);
     const walk    = regions.some(r => !r.surface && r.material.scatters);
     checkScene(objects, regions, knobs, fields);
@@ -521,7 +524,7 @@ export function emit(description){
 
     if(fields.length) out.push(fields.map(f => f.body).join('\n\n'));
     if(media.length)  out.push(media.map(r => `float indexField_${r.name}(vec3 q){\n    return ${r.material.index};\n}`).join('\n\n'));
-    const shared = [...functions.values()].filter(f => f.shared);
+    const shared = [...formulas.values()].filter(f => f.shared);
     if(shared.length) out.push(shared.map(f => f.text).join('\n\n'));
 
     for(const object of objects){
