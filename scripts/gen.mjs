@@ -11,10 +11,7 @@
 //   node scripts/gen.mjs --equations          check every variety formula's
 //                                             translation against its original
 //                                             (render-tests/equations/check.mjs)
-//   node scripts/gen.mjs --checks             run the generator's edge cases
-//                                             (render-tests/scenegen/checks.mjs):
-//                                             inputs no scene uses, each either
-//                                             refused or emitted correctly
+//   node scripts/gen.mjs --checks             check scene inputs and renderer options
 import { createServer } from 'vite';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import {settingsText} from '../js/saveSettings.js';
@@ -105,38 +102,8 @@ try{
         await import('../render-tests/equations/check.mjs');
     }
     else if(wantChecks){
-        const {emit} = await server.ssrLoadModule('/js/scenegen/index.js');
-        const {sceneKnobs} = await server.ssrLoadModule('/js/shaderData/knobs.js');
-        const cases  = (await server.ssrLoadModule('/render-tests/scenegen/checks.mjs')).default;
-        let failed = 0;
-        for(const c of cases){
-            //a case may bring its own settings (saved knob values); what the loader
-            //warns about is collected and handed to the check, not printed
-            let out = null, error = null;
-            const warnings = [], warn = console.warn;
-            console.warn = (msg) => warnings.push(String(msg));
-            try{
-                out = emit(c.build());
-                out.knobs = sceneKnobs(out.knobs, c.settings?.values);
-            }
-            catch(e){ error = e; }
-            finally{ console.warn = warn; }
-            let problem;
-            if(c.throws){
-                problem = !error ? 'emitted, but should have been refused'
-                        : c.throws.test(error.message) ? null
-                        : `refused for the wrong reason: ${error.message}`;
-            }
-            else if(error){ problem = `threw: ${error.message}`; }
-            else{
-                const names = [...out.glsl.matchAll(/^const\s+\w+\s+(\w+)\s*=/gm)].map(m => m[1]);
-                const dup   = names.find((n, i) => names.indexOf(n) !== i);
-                problem = dup ? `const ${dup} declared twice` : c.check(out.glsl, out, warnings);
-            }
-            if(problem){ console.error(`${c.name}: FAILED — ${problem}`); failed++; }
-            else{ console.log(`${c.name}: OK${c.throws ? ' (refused)' : ''}`); }
-        }
-        if(failed) process.exitCode = 1;
+        await server.ssrLoadModule('/render-tests/scenegen/checks.mjs');
+        console.log('Scene API checks passed');
     }
     else{
         if(!hasScene(sceneName)) throw new Error(`Unknown scene '${sceneName}'`);
@@ -159,7 +126,7 @@ try{
     }
 }
 catch(error){
-    console.error('gen: ' + error.message);
+    console.error(wantChecks ? error : 'gen: ' + error.message);
     process.exitCode = 1;
 }
 finally{

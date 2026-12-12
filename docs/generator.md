@@ -611,9 +611,8 @@ npm run render-diff           every scene against its reference picture
 npm run render-diff -- --energy    lossless objects under a white sky
 ```
 
-`render-tests/scenegen/checks.mjs` holds three kinds of case: a mistake that
-must be refused with its message, something that looks like a mistake and
-must be accepted, and an input no scene uses with the GLSL it must give.
+`render-tests/scenegen/checks.mjs` checks scene construction, shared controls,
+saved values and the transport options passed to the tracer.
 
 A change can be the same mathematics and not render the same bytes: the GPU's
 compiler rounds rearranged arithmetic differently. How to tell that from a

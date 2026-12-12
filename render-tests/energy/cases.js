@@ -68,10 +68,12 @@ function whiteLamp(name, at, radius){
 
 // Every ray hits the sheet head-on. Rotate the sphere to force marching.
 function lampSheet(){
-    const lamp = material({surface: {emit: WHITE, diffuse: CLEAR}});
+    // The camera is inside. Swapping the faces should turn the image black.
     return surface('lamp', {
         at: [0, 0, 6], shape: lib.ball({radius: 6}),
-        rotate: {axis: [0, 1, 0], angle: 90}, front: lamp, back: lamp,
+        rotate: {axis: [0, 1, 0], angle: 90},
+        front: material({surface: {diffuse: CLEAR}}),
+        back: material({surface: {emit: WHITE, diffuse: CLEAR}}),
     });
 }
 
