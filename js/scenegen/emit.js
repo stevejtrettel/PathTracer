@@ -6,7 +6,7 @@
 //
 //   for each object, in order    its position, its sdf, its bound or its exact
 //                                trace, and its material
-//   then the lists               sdfAll, sdfOf, isSurface, materialOf
+//   then the lists               sdfAll, sdfOf, isSheet, materialOf
 //   then the scene               sdf_Scene (what a ray marches), trace_Scene
 //                                (what it intersects exactly), the lights
 //
@@ -39,9 +39,16 @@ export function solid(name, spec){
         comment: null,
     });
     const where = `solid '${name}'`;
+    if(o.material !== null && o.materials !== null){
+        fail(`${where}: give either material for one region or materials for several regions. Remove the other key.`);
+    }
+    if(o.nestedIn !== null && (typeof o.nestedIn !== 'string' || !o.nestedIn)){
+        fail(`${where}: nestedIn needs the name of the enclosing solid, such as 'shell'.`);
+    }
+    if(o.nestedIn === name) fail(`${where}: a solid cannot be nested inside itself. Remove nestedIn or name another solid.`);
     if(o.material !== null) o.material = materialOf(`${where}: material`, o.material);
     if(o.materials !== null){
-        if(typeof o.materials !== 'object') fail(`${where}: materials is {region: material, ...}`);
+        if(typeof o.materials !== 'object' || Array.isArray(o.materials)) fail(`${where}: materials is {region: material, ...}`);
         o.materials = Object.fromEntries(Object.entries(o.materials).map(([r, m]) => [r, materialOf(`${where}: materials.${r}`, m)]));
     }
     return {__node: 'solid', name, ...o};
@@ -72,6 +79,7 @@ export function scene(spec){
         glsl: [],                             //the scene's own helper GLSL
         ambient: null,                        //fog: the medium of the open air
     });
+    if(!Array.isArray(description.glsl)) fail('scene: glsl needs a list of helper functions. Wrap the GLSL in [ ].');
     return {__scene: true, ...description, ...collect(description)};
 }
 
@@ -323,22 +331,41 @@ function writeMaterial(r){
 //-------------------------------------------------
 
 //what can only be seen with the whole list in hand
-function checkScene(regions, objects, knobs, fields){
-    //one name, one thing. ids and position constants are written in capitals,
-    //so two names differing only by case would collide there
+function checkScene(units, regions, knobs, fields){
+    // Each object owns its name and any region names it generates.
+    // IDs and position constants use uppercase names.
     const seen = new Map();
-    for(const name of [...objects.map(o => o.name), ...regions.map(r => r.name)]){
-        const before = seen.get(name.toUpperCase());
-        if(before !== undefined && before !== name) fail(`'${before}' and '${name}' differ only by case. Give them different names.`);
-        seen.set(name.toUpperCase(), name);
+    function claim(name, owner){
+        const key = name.toUpperCase();
+        const prev = seen.get(key);
+        if(prev && prev.name !== name) fail(`'${prev.name}' and '${name}' differ only by case. Give them different names.`);
+        if(prev && prev.owner === owner) fail(`'${name}' is the name of 2 objects. Every object needs its own name.`);
+        if(prev) fail(`'${name}' is used by both '${prev.owner}' and '${owner}'. Rename one object to avoid a region name collision.`);
+        seen.set(key, {name, owner});
     }
-    const counts = new Map();
-    for(const {name} of objects) counts.set(name, (counts.get(name) ?? 0) + 1);
-    for(const [name, n] of counts){
-        if(n > 1) fail(`'${name}' is the name of ${n} objects. Every object needs its own name.`);
+    for(const unit of units){
+        if(unit.name === 'Scene') fail("'Scene' generates sdf_Scene, which the tracer uses for the whole scene. Rename the object.");
+        claim(unit.name, unit.name);
+        for(const r of unit.regions){
+            if(r.name !== unit.name) claim(r.name, unit.name);
+            if(r.NAME === 'NONE') fail(`'${r.name}' generates ID_NONE, which the tracer uses for empty space. Rename the object.`);
+        }
     }
-    //a knob or a field is a global name in the shader; a region is a local one in some of its functions
+    // Knobs and fields share the shader's global namespace.
+    const globals = new Set(['ID_NONE', 'N_OBJ', 'gSDF', 'sdfAll', 'sdfOf', 'isSheet', 'materialOf',
+                             'sdf_Scene', 'trace_Scene', 'numLights', 'lightSphere']);
+    for(const r of regions){
+        globals.add(`ID_${r.NAME}`);
+        globals.add(`material_${r.name}`);
+        globals.add(`sdf_${r.name}`);
+    }
+    for(const u of units){
+        globals.add(`sdf_${u.name}`);
+        if(u.trace) globals.add(`trace_${u.name}`);
+        if(u.march?.bound) globals.add(`bound_${u.name}`);
+    }
     for(const k of [...knobs, ...fields]){
+        if(globals.has(k.name)) fail(`'${k.name}' is already defined by the tracer or generated scene. Rename the ${k.__knob ? 'knob' : 'field'}.`);
         if(seen.has(k.name.toUpperCase())) fail(`'${k.name}' is both ${k.__knob ? 'a knob' : 'a field'} and an object or region. Rename one.`);
     }
 
@@ -347,6 +374,7 @@ function checkScene(regions, objects, knobs, fields){
         if(!r.nestedIn) return;
         const outer = regions.findIndex(x => x.name === r.nestedIn);
         if(outer === -1) fail(`'${r.name}' is nestedIn '${r.nestedIn}', and there is no object of that name`);
+        if(regions[outer].surface) fail(`'${r.name}' is nestedIn '${r.nestedIn}', but a surface has no interior. Name a solid instead.`);
         if(outer < i)    fail(`'${r.name}' is nested in '${r.nestedIn}' but comes after it. List the inner object first.`);
     });
 }
@@ -470,7 +498,7 @@ export function emit(description){
     const units   = objects.map(node => writeObject(node, functions));
     const regions = units.flatMap(u => u.regions);
     const walk    = regions.some(r => !r.surface && r.material.scatters);
-    checkScene(regions, objects, knobs, fields);
+    checkScene(units, regions, knobs, fields);
 
     const media = regions.filter(r => r.material?.index);
     const out = [];

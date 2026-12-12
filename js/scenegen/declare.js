@@ -34,6 +34,15 @@ export function knob(name, options){
     nameOK('knob', name);
     const o = take(`knob '${name}'`, options, knobDefaults(name, options?.type, REQUIRED));
     if(!KNOB_TYPES.includes(o.type)) fail(`knob '${name}': type is one of ${KNOB_TYPES.join(', ')}, not ${JSON.stringify(o.type)}`);
+    const v = o.value;
+    const size = o.type === 'color' ? 3 : 2;
+    const vector = o.type === 'color' || o.type === 'vec2';
+    if(vector && (!Array.isArray(v) || v.length !== size || !v.every(Number.isFinite))){
+        fail(`knob '${name}': a ${o.type} value needs an array of ${size} numbers.`);
+    }
+    if(o.type === 'bool' && typeof v !== 'boolean') fail(`knob '${name}': a bool value must be true or false.`);
+    if(o.type === 'int' && !Number.isInteger(v)) fail(`knob '${name}': an int value must be a whole number.`);
+    if(o.type === 'float' && !Number.isFinite(v)) fail(`knob '${name}': a float value must be a finite number.`);
     //an array is copied: one [r, g, b] may be given to several knobs, and their values must stay apart
     const k = {__knob: true, name, ...o, value: Array.isArray(o.value) ? [...o.value] : o.value};
     k[order] = nextOrder++;

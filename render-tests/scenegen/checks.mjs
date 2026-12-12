@@ -154,6 +154,27 @@ export default [
         /varieties\.kummer\(\): view is 'affine' or 'stereo', not "afine"/),
 
     //---- names -----------------------------------------------------------------
+    refuses('a generated region shadows an object', () => scene({objects: [
+        solid('cup', {shape: pint(), materials: {glass: clay(), liquid: clay()}}), ball('cup_glass'),
+    ]}), /'cup_glass' is used by both 'cup' and 'cup_glass'/),
+    refuses('an object named Scene', () => scene({objects: [ball('Scene')]}), /generates sdf_Scene/),
+    refuses('a knob masking the distance function', () => one(lib.ball({radius: knob('sdf_a', {value: 1})})),
+        /'sdf_a' is already defined/),
+    refuses('a reserved object ID', () => scene({objects: [ball('none')]}), /'none' generates ID_NONE/),
+    refuses('a solid inside itself', () => scene({objects: [ball('a', {nestedIn: 'a'})]}), /cannot be nested inside itself/),
+    refuses('a missing container name', () => scene({objects: [ball('a', {nestedIn: ''})]}), /nestedIn needs the name/),
+    refuses('a surface as container', () => scene({objects: [
+        ball('a', {nestedIn: 'film'}), surface('film', {shape: ball2(), front: clay(), back: clay()}),
+    ]}), /'a' is nestedIn 'film', but a surface has no interior/),
+    refuses('both material keys', () => scene({objects: [ball('a', {materials: {extra: clay()}})]}),
+        /solid 'a': give either material for one region or materials for several regions/),
+    refuses('a single GLSL helper', () => scene({objects: [ball('a')], glsl: 'float f(){ return 1.; }'}),
+        /glsl needs a list/),
+    refuses('a color missing blue', () => knob('tint', {type: 'color', value: [0, 1]}), /array of 3 numbers/),
+    refuses('an invalid vec2', () => knob('center', {type: 'vec2', value: [NaN, 1]}), /array of 2 numbers/),
+    refuses('a fractional int', () => knob('copies', {type: 'int', value: 1.2}), /whole number/),
+    refuses('a string boolean', () => knob('enabled', {type: 'bool', value: 'false'}), /true or false/),
+    refuses('a nonfinite float', () => knob('size', {value: Infinity}), /finite number/),
     refuses('two objects with one name', () => scene({objects: [ball('a'), ball('a')]}), /'a' is the name of 2 objects/),
     refuses('names that differ only by case', () => scene({objects: [ball('rock'), ball('Rock')]}),
         /'rock' and 'Rock' differ only by case/),
