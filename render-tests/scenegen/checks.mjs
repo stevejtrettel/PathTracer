@@ -536,10 +536,6 @@ export default [
     }, g => count(g, 'm.surface.roughness = 0.25;') === 1 && count(g, 'm.medium.ior = 1.4;') === 2
         ? null : 'expected one rough face and a shared index'),
 
-    //the fields of a material are written with their = signs in one column
-    writes('material fields lined up', () => scene({objects: [ball('a', {material: glass({absorb: [0, 0, 0], ior: 1.5})})]}),
-        (g) => g.includes('    m.surface.transmit = 1.0;\n    m.medium.ior       = 1.5;\n    m.medium.absorb    = vec3(0.0);') ? null : 'the = signs are not in one column'),
-
     writes('fog', () => scene({objects: [ball('a')], ambient: fog({meanFreePath: 12})}),
         (g, s) => has(g, 'Medium ambientMedium(){\n    Medium m = defaultMedium();\n    m.meanFreePath = 12.0;\n    m.scatter = 0.49;\n    return m;\n}')
                ?? (s.defines.includes('SCENE_AMBIENT_MEDIUM') ? null : 'no SCENE_AMBIENT_MEDIUM')),

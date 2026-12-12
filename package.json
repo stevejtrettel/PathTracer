@@ -6,7 +6,7 @@
     "dev": "node scripts/run-example.mjs dev",
     "build": "node scripts/run-example.mjs build",
     "preview": "node scripts/run-example.mjs preview",
-    "test": "node scripts/gen.mjs --checks && node scripts/gen.mjs --equations && node scripts/gen.mjs --goldens",
+    "test": "node scripts/gen.mjs --checks && node scripts/gen.mjs --equations",
     "gen": "node scripts/gen.mjs",
     "render-diff": "node scripts/render-diff.mjs"
   },

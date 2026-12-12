@@ -615,11 +615,6 @@ npm run render-diff -- --energy    lossless objects under a white sky
 must be refused with its message, something that looks like a mistake and
 must be accepted, and an input no scene uses with the GLSL it must give.
 
-`npm run gen -- --goldens` compares every scene's GLSL, character for
-character, with a copy saved in `render-tests/goldens/`. A change to the
-generator that should not change its output shows there at once; one that
-should is saved with `--write`, and the difference is then a `git diff`.
-
 A change can be the same mathematics and not render the same bytes: the GPU's
 compiler rounds rearranged arithmetic differently. How to tell that from a
 real change is in the header of `scripts/render-diff.mjs`.

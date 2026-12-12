@@ -3,7 +3,6 @@ dist/
 .vite/
 .DS_Store
 render-tests/*
-!render-tests/goldens/
 !render-tests/equations/
 !render-tests/baselines/
 !render-tests/scenegen/

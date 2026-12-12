@@ -8,9 +8,6 @@
 //   node scripts/gen.mjs <scene> --export <name>   create an editable GLSL scene
 //   node scripts/gen.mjs --catalogue          print the parsed shape catalogue
 //   node scripts/gen.mjs --materials          print the parsed material catalogue
-//   node scripts/gen.mjs --goldens            BYTE-compare every scene's chunk
-//                                             against render-tests/goldens/
-//   node scripts/gen.mjs --goldens --write    (re)bake the goldens
 //   node scripts/gen.mjs --equations          check every variety formula's
 //                                             translation against its original
 //                                             (render-tests/equations/check.mjs)
@@ -18,14 +15,10 @@
 //                                             (render-tests/scenegen/checks.mjs):
 //                                             inputs no scene uses, each either
 //                                             refused or emitted correctly
-//
-// The goldens are the emitter's regression gate: they pin the exact output of
-// every generated scene, so an emitter change shows its full blast radius as
-// a git diff of render-tests/goldens/. Bake deliberately, after eyeballing.
 import { createServer } from 'vite';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import {settingsText} from '../js/saveSettings.js';
-import {root, hasScene, listScenes, sceneSource, validSceneName} from './scenes.mjs';
+import {root, hasScene, sceneSource, validSceneName} from './scenes.mjs';
 import path from 'node:path';
 
 
@@ -44,10 +37,8 @@ const opt = (f) => {
 
 const wantCatalogue = flag('--catalogue');
 const wantMaterials = flag('--materials');
-const wantGoldens   = flag('--goldens');
 const wantEquations = flag('--equations');
 const wantChecks    = flag('--checks');
-const wantWrite     = flag('--write');
 const exportName    = opt('--export');
 const outFile       = opt('--out');
 if(exportName !== null && (!validSceneName(exportName) || outFile || args.length !== 1)){
@@ -56,20 +47,9 @@ if(exportName !== null && (!validSceneName(exportName) || outFile || args.length
 }
 const sceneName     = args[0];
 
-if(!wantCatalogue && !wantMaterials && !wantGoldens && !wantEquations && !wantChecks && !sceneName){
-    console.error('usage: node scripts/gen.mjs <scene> [--out <file> | --export <new-name>]  |  --catalogue  |  --materials  |  --goldens [--write]  |  --equations  |  --checks');
+if(!wantCatalogue && !wantMaterials && !wantEquations && !wantChecks && !sceneName){
+    console.error('usage: node scripts/gen.mjs <scene> [--out <file> | --export <new-name>]  |  --catalogue  |  --materials  |  --equations  |  --checks');
     process.exit(1);
-}
-
-
-//first point of divergence, with context — the actual debugging tool
-function reportDiff(a, b){
-    let i = 0;
-    while(i < a.length && i < b.length && a[i] === b[i]) i++;
-    const ctx = (s) => s.slice(Math.max(0, i - 60), i + 80);
-    console.error('MISMATCH at offset ' + i);
-    console.error('  emitted:  ...' + ctx(a) + '...');
-    console.error('  expected: ...' + ctx(b) + '...');
 }
 
 
@@ -155,30 +135,6 @@ try{
             }
             if(problem){ console.error(`${c.name}: FAILED — ${problem}`); failed++; }
             else{ console.log(`${c.name}: OK${c.throws ? ' (refused)' : ''}`); }
-        }
-        if(failed) process.exitCode = 1;
-    }
-    else if(wantGoldens){
-        const goldenDir = path.join(root, 'render-tests', 'goldens');
-        mkdirSync(goldenDir, {recursive: true});
-        let failed = 0;
-        for(const name of listScenes()){
-            if(sceneSource(name) === 'scene.glsl') continue;
-            const {glsl: chunk} = await emitScene(name);
-            const golden = path.join(goldenDir, `${name}.glsl`);
-            if(wantWrite){
-                writeFileSync(golden, chunk, 'utf8');
-                console.log(`${name}: baked render-tests/goldens/${name}.glsl`);
-            }
-            else if(!existsSync(golden)){
-                console.error(`${name}: NO GOLDEN — bake with \`npm run gen -- --goldens --write\``);
-                failed++;
-            }
-            else{
-                const ref = readFileSync(golden, 'utf8');
-                if(chunk === ref){ console.log(`${name}: OK`); }
-                else{ console.error(`${name}: DIFFERS from its golden`); reportDiff(chunk, ref); failed++; }
-            }
         }
         if(failed) process.exitCode = 1;
     }

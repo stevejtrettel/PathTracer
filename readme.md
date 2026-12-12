@@ -72,12 +72,7 @@ the order they are joined. Two of its lines are filled in by
 ```
 
 The scene's GLSL is written by the scene generator (`js/scenegen/`) from a
-JavaScript description (`docs/generator.md`). `npm run gen <scene>` prints it. The
-copies in `render-tests/goldens/` catch a change to the generator that alters its
-output (`node scripts/gen.mjs --goldens`). They only cover what some scene uses, so
-`node scripts/gen.mjs --checks` runs the cases in `render-tests/scenegen/checks.mjs`
-too: mistakes the generator must refuse with a clear message, and inputs no scene
-uses with the GLSL they must give.
+JavaScript description (`docs/generator.md`). `npm run gen <scene>` prints it.
 
 The tracer's files are in four folders, joined in this order: `math/` (math, random
 numbers, noise), `rays/` (the Ray struct, reflection and
@@ -191,8 +186,7 @@ npm run render-diff -- --smoke --software
 npm run render-diff -- --energy --software
 ```
 
-The first command checks scene descriptions, formula values and gradients,
-and the generated shaders in [goldens](render-tests/goldens/). Run
+The first command checks scene descriptions, formula values and gradients. Run
 `npm run gen glassball` to inspect one shader.
 
 The two browser tests need Chrome or Chromium. Set `CHROME_BIN` to its

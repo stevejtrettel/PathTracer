@@ -131,8 +131,7 @@ float focusError(Lens lens, vec3 point);
 
 ## 5. Order of work, and the check for each step
 
-1. **`choice` knob type** (JS only). Check: goldens, generator checks and
-   render-diff all identical.
+1. **`choice` knob type** (JS only). Run the generator checks and compare renders.
 2. **The three-part structure, with sphere focus as the only model.** Check:
    render-diff byte-identical on all 47 scenes — the proof that the restructure
    changed nothing.

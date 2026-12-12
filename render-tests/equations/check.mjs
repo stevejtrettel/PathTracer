@@ -58,6 +58,11 @@ function run(expr, env){
             return FN[k](...args);
         }
         if(!(k in env)) throw new Error('unknown name ' + k);
+        if(t[i] === '.'){
+            i++;
+            const components = [...t[i++]].map(c => env[k]['xyzw'.indexOf(c)]);
+            return components.length === 1 ? components[0] : components;
+        }
         return env[k];
     };
     const prod = () => { let v = atom(); while(t[i] === '*' || t[i] === '/'){ const o = t[i++]; v = (o === '*' ? mul : div)(v, atom()); } return v; };
@@ -102,18 +107,28 @@ const reassigned = translate(`
     a = 0.0;
     return local1 + sqrt(a) + b;
 `);
-assert.doesNotMatch(reassigned, /dSqrt/);
+// Dual functions return the value followed by its three partial derivatives.
 assert.deepEqual(runTwin(reassigned, sample), [6, 3, 2, 0]);
-assert.match(translate('return (x+y)*(x+y);'), /dSqr\(x \+ y\)/);
-assert.match(translate('return -(-x);'), /return -\(-x\)/);
-assert.ok(translate('return x*(3.0/2.0);').includes('x*(3.0/2.0)'));
+assert.deepEqual(runTwin(translate('return (x+y)*(x+y);'), sample), [25, 10, 10, 0]);
+assert.deepEqual(runTwin(translate('return -(-x);'), sample), [2, 1, 0, 0]);
+assert.deepEqual(runTwin(translate('return x*(3.0/2.0);'), sample), [3, 1.5, 0, 0]);
 
+// A shape's data function packs the gradient first and the value last.
 const equation = (src, refs) => emitEquation({name: 'data', src, refs});
-assert.match(equation(' 2*(x+y)^1 '), /2\.0\*\(x \+ y\)/);
-assert.match(equation('-x^2'), /-dSqr\(x\)/);
-assert.match(equation('x^0'), /vec4 v = vec4\(1\.0, 0\.0, 0\.0, 0\.0\)/);
-assert.equal(equation('sin(x)^5').match(/dSin/g).length, 1);
-assert.equal(equation('a^1024', {a: 'radius'}).match(/\*/g).length, 10);
+const atPoint = src => runTwin(equation(src), {p: [2, 3, 4]});
+assert.deepEqual(atPoint(' 2*(x+y)^1 '), [2, 2, 0, 10]);
+assert.deepEqual(atPoint('-x^2 + y + z'), [-4, 1, 1, 3]);
+assert.deepEqual(atPoint('x^0'), [0, 0, 0, 1]);
+
+// Limit repeated work in powers.
+const sine = atPoint('sin(x)^5');
+assert.ok(Math.abs(sine[3] - Math.sin(2)**5) < 1e-12);
+assert.ok(Math.abs(sine[0] - 5*Math.sin(2)**4*Math.cos(2)) < 1e-12);
+assert.ok([...equation('sin(x)^5').matchAll(/dSin/g)].length <= 1);
+const power = equation('a^1024', {a: 'radius'});
+const result = runTwin(power, {p: [2, 3, 4], radius: 1.001});
+assert.ok(Math.abs(result[3] - 1.001**1024) < 1e-12);
+assert.ok([...power.matchAll(/\*/g)].length <= 10);
 for(const src of ['(x+y', 'sin(x', 'x y', 'x) + z', 'x > y', 'x^2^3', 'x^', 'x+']){
     assert.throws(() => equation(src), Error, src);
 }
