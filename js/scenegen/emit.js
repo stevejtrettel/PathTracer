@@ -334,10 +334,23 @@ function marchSeveral(name, bound, names){
 // each region gets one function: its Surface and the Medium inside it. the
 // body comes from materials.js. Here we supply its local variables.
 
-//a body that names q (the local point) or what the shape says about it (faceData, ...) is given them
-function locals(text, r){
-    const data = r.data.filter(d => new RegExp(`\\b${d.name}\\b`).test(text));
-    return ((/\bq\b/.test(text) || data.length) ? `    vec3 q = ${r.local};\n` : '')
+// Read each face separately. Keep comments in the emitted GLSL, but ignore
+// them and member names such as color.q when looking for material inputs.
+function locals(text, region){
+    const code = text.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
+    const bare = code.replace(/\.\s*[A-Za-z_]\w*/g, ' ');
+    const names = new Set(bare.match(/\b[A-Za-z_]\w*/g));
+    const data = region.data.filter(d => names.has(d.name));
+    if(!names.has('q') && !data.length) return '';
+
+    const declarations = /\b(?:float|int|uint|bool|[biu]?vec[234]|mat[234](?:x[234])?)\s+(\w+)/g;
+    for(const [, name] of code.matchAll(declarations)){
+        if(name === 'q' || data.some(d => d.name === name)){
+            fail(`material '${region.name}': '${name}' is already provided by the object. Rename your local variable.`);
+        }
+    }
+
+    return `    vec3 q = ${region.local};\n`
          + data.map(d => `    ${d.type} ${d.name} = ${d.call};\n`).join('');
 }
 

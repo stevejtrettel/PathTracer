@@ -540,6 +540,35 @@ export default [
             `})]}),
         (g) => has(g, 'Material material_film(vec3 p, inout vec3 n, bool front){') ?? has(g, 'bool isSheet(int id){ return id == ID_FILM; }')),
 
+    // Only references in executable code need material locals.
+    writes('a material label is not a shape data request', () =>
+        one(lib.room({halfSize: [1, 1, 1]}), {material: material({name: 'faceData', surface: {diffuse: [1, 0, 0]}})}),
+        g => has(g, 'Material material_a(vec3 p, inout vec3 n){\n Material m = defaultMaterial(); //faceData')),
+    writes('a commented declaration does not use the local point', () => one(ball2(), {material: glsl`
+        /* vec3 q = p;
+           q.x */
+        Material m = defaultMaterial();
+        return m;
+    `}), g => has(g, 'Material material_a(vec3 p, inout vec3 n){\n /* vec3 q = p;')),
+    writes('a vector swizzle does not use the local point', () =>
+        one(ball2(), {material: material({surface: {roughness: glsl`vec4(0.2).q`}})}),
+        g => has(g, 'Material material_a(vec3 p, inout vec3 n){\n Material m = defaultMaterial();')),
+    writes('a comment cannot hide a real shape data request', () =>
+        one(lib.room({halfSize: [1, 1, 1]}), {material: glsl`
+            // /* ignored
+            Material m = defaultMaterial();
+            m.surface.diffuse = vec3(float(faceData)); /* use the face */
+            return m;
+        `}), g => has(g, 'vec3 q = p - A_P;\n int faceData = roomFaceData(q, vec3(1.0));')),
+    refuses('a material redeclares the local point', () =>
+        one(ball2(), {material: glsl`vec3 q = p * 2.0; return defaultMaterial();`}),
+        /material 'a'.*'q'.*already provided/),
+    refuses('a material redeclares shape data', () =>
+        one(lib.room({halfSize: [1, 1, 1]}), {material: glsl`int faceData = 0; return defaultMaterial();`}),
+        /material 'a'.*'faceData'.*already provided/),
+    accepts('a local named faceData on a shape without face data', () =>
+        one(ball2(), {material: glsl`int faceData = 0; return defaultMaterial();`})),
+
     //what a shape can say about a point is given to a material that names it
     writes('shape data in a material value', () => scene({objects: [solid('a', {
             shape: lib.room({halfSize: [1, 1, 1]}),
