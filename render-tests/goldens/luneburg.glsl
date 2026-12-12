@@ -79,10 +79,9 @@ float sdf_lens(vec3 p){
 }
 
 Material material_lens(vec3 p, inout vec3 n){
-    Material m = defaultMaterial();  //glass
+    Material m = defaultMaterial();  //gradedIndex
     m.surface.transmit = 1.0;
     m.medium.ior       = indexField_lens(p - LENS_P);
-    m.medium.absorb    = vec3(0.0);
     return m;
 }
 

@@ -14,7 +14,7 @@
 //=====================================================================
 
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {glass} from '../../../js/presets/index.js';
+import {gradedIndex} from '../../../js/presets/index.js';
 
 
 const mass = knob('mass', {label: 'Mass', min: 0, max: 0.5, step: 0.005, value: 0.25});
@@ -30,9 +30,8 @@ export default scene({
         solid('space', {
             at:    [0.0, 0.0, 0.0],
             shape: lib.ball({radius: 40.0}),
-            material: glass({
-                ior:    glsl`pow(1.0 + ${mass}/max(length(q), 1e-4), 2.0)`,
-                absorb: glsl`vec3(0.0)`,
+            material: gradedIndex({
+                ior: glsl`pow(1.0 + ${mass}/max(length(q), 1e-4), 2.0)`,
             }),
         }),
     ],

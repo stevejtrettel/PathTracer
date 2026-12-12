@@ -13,7 +13,7 @@
 // js/scenegen/materials.js; spatially varying looks are in materialFields.js.
 //-------------------------------------------------
 
-import {material, take, REQUIRED} from '../scenegen/index.js';
+import {material, isGlsl, take, REQUIRED, fail} from '../scenegen/index.js';
 
 
 //======== the archetypes ====================================================
@@ -55,6 +55,21 @@ export function glass(spec){
         ior: REQUIRED, absorb: REQUIRED, transmit: 1,
         roughness: undefined, gloss: undefined, name: 'glass',
     });
+    if(typeof ior !== 'number' && !ior?.__knob){
+        fail('glass(): ior takes a number or a knob. For a spatially varying index use gradedIndex().');
+    }
+    return material({name, surface, medium: {ior, absorb}});
+}
+
+// The same index n(q) governs refraction at the wall and bending inside.
+export function gradedIndex(spec){
+    const {name, ior, absorb, ...surface} = take('gradedIndex()', spec, {
+        ior: REQUIRED, absorb: undefined, transmit: 1,
+        roughness: undefined, gloss: undefined, name: 'gradedIndex',
+    });
+    if(!isGlsl(ior)){
+        fail('gradedIndex(): ior takes a glsl`...` expression in local coordinates q. For a uniform index use glass().');
+    }
     return material({name, surface, medium: {ior, absorb}});
 }
 

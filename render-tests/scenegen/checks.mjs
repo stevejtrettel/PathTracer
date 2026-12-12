@@ -8,7 +8,7 @@
 //
 //   npm run gen -- --checks
 import {scene, solid, surface, lib, shapes, knob, glsl, field, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
-import {matte, glass, subsurface, fog, fbm2Height} from '../../js/presets/index.js';
+import {matte, glass, gradedIndex, subsurface, fog, fbm2Height} from '../../js/presets/index.js';
 
 const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
 const ball  = (name, more = {}) => solid(name, {at: [0, 1, 0], shape: lib.ball({radius: 1}), material: clay(), ...more});
@@ -79,6 +79,9 @@ export default [
         /knob 'amp': no key 'lable' \(it takes: type, label, min, max, step, value, group\)/),
     refuses('a misspelled field of a material', () => scene({objects: [ball('a', {material: material({surface: {difuse: [1, 0, 0]}})})]}),
         /material\(\) surface: no key 'difuse' \(it takes: diffuse, specular, emit, roughness, gloss, transmit\)/),
+    refuses('a field in uniform glass', () => glass({ior: glsl`1.0 + q.x`, absorb: [0, 0, 0]}),
+        /glass.*gradedIndex/),
+    refuses('a number in gradedIndex', () => gradedIndex({ior: 1.5}), /gradedIndex.*glass/),
     refuses('a misspelled glass parameter', () => one(ball2(), {material: glass({ior: 1.5, absorb: [0, 0, 0], roughnes: 0.2})}),
         /glass\(\): no key 'roughnes'/),
     refuses('a misspelled argument of a named material', () => scene({objects: [ball('a', {material: matte({difuse: [1, 0, 0]})})]}),
@@ -328,6 +331,14 @@ export default [
                    : !w.some(m => m.includes("'oldName'")) ? 'nothing said about the value for no knob'
                    : !w.some(m => m.includes("'amp'") && m.includes('wrong kind')) ? 'nothing said about the value of the wrong kind' : null,
         {values: {amp: [1, 2, 3], oldName: 0.7}}),
+
+    writes('a glass knob is uniform in space', () => one(ball2(), {
+        material: glass({ior: knob('lensIndex', {value: 1.5}), absorb: [0, 0, 0]}),
+    }), (g, s) => has(g, 'm.medium.ior = lensIndex;') ?? (s.defines.includes('SCENE_HAS_MEDIA') ? 'unexpected curved rays' : null)),
+    writes('an absorbing graded lens', () => one(ball2(), {
+        material: gradedIndex({ior: glsl`1.5 - 0.1*dot(q, q)`, absorb: [1, 2, 3], roughness: 0.2}),
+    }), g => has(g, 'm.medium.ior = indexField_a(') ?? has(g, 'm.medium.absorb = vec3(1.0, 2.0, 3.0);')
+        ?? has(g, 'm.surface.roughness = 0.2;')),
 
     //the index of a region light bends inside is read in the object's own frame
     writes('a rotated curved-light region', () => scene({objects: [solid('lens', {

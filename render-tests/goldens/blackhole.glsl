@@ -17,10 +17,9 @@ float sdf_space(vec3 p){
 }
 
 Material material_space(vec3 p, inout vec3 n){
-    Material m = defaultMaterial();  //glass
+    Material m = defaultMaterial();  //gradedIndex
     m.surface.transmit = 1.0;
     m.medium.ior       = indexField_space(p);
-    m.medium.absorb    = vec3(0.0);
     return m;
 }
 

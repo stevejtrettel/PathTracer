@@ -29,7 +29,7 @@
 //-------------------------------------------------
 
 import {scene, solid, surface, lib, glsl, material} from '../../js/scenegen/index.js';
-import {matte, glass, metal, gloss, plastic, subsurface, fog} from '../../js/presets/index.js';
+import {matte, glass, gradedIndex, metal, gloss, plastic, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
 const CLEAR = [0.0, 0.0, 0.0];
@@ -222,7 +222,7 @@ export default {
         front: material({surface: {transmit: 1.0, gloss: 0.3}}),
         back:  material({surface: {transmit: 1.0, gloss: 0.3}})})]),
     luneburgLens:  one(() => lib.ball({radius: 1.0}),
-                       () => glass({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`, absorb: glsl`vec3(0.0)`})),
+                       () => gradedIndex({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`})),
 
     //From the center of a radial lens every ray travels one radius.
     //The surface glow cancels absorption over exactly 0.25 units.
