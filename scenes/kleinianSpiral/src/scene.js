@@ -51,7 +51,7 @@ export default scene({
     //At the engine default (0.001) the marcher stops on the limit set's thin
     //haze and reads it as a SOLID WALL — 20x finer lets it see through into the
     //detail. maxDist 20 is the ray-length cutoff the original used, which fades
-    //the infinite landscape into sky. AT_THRESH follows automatically.
+    //the infinite landscape into sky. HIT_TOLERANCE follows automatically.
     march: {epsilon: 0.00005, maxDist: 20},
 
     objects: [

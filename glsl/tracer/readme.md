@@ -1,54 +1,58 @@
-# The trace shader
+# Follow one light path
 
-**`tracer.glsl` is the whole shader, top to bottom.** It is a list of
-`#include`s in the order they are joined, so reading it tells you everything the
-tracer contains and what can see what: anything above a line can be used below it.
+Start with [main.glsl](main.glsl). Each call to `newFrame` traces one sample
+for one pixel. RGB holds the light the path collected. Alpha holds the first
+hit distance for the camera controls.
 
-Two of its lines are not includes. `js/shaderData/buildShaders.js` fills
-them in when the shader is built:
+1. [cameraRay](rays/camera.glsl) samples a point in the pixel and a point
+   on the lens, then turns the ray into world coordinates.
+2. [initializePath](interact/path.glsl) starts the pixel at black and the
+   path weight at one. The camera may be inside an object, so `newFrame`
+   looks up its medium before the first step.
+3. [pathTrace](trace/pathTrace.glsl) runs the bounce loop. Each bounce
+   starts with [stepForward](trace/stepForward.glsl). The ray picks up
+   absorption and glow as it travels. If it reaches the sky, we add the
+   sky color and finish.
+4. At a surface, [readSurface](trace/hit.glsl) fills `path.hit`. The front
+   is the side we came from. The back is the side we would enter by
+   transmission. A sheet has the same medium on both sides.
+5. [emitFromSurface](interact/updatePath.glsl) adds the surface's own light.
+   Then [scatter](interact/scatter.glsl) chooses reflection, transmission
+   or a diffuse bounce. [Roulette](interact/roulette.glsl) gives dim paths
+   a chance to stop and increases the weight of those that survive.
 
-- `#pragma generated` — the three marching numbers a scene may set
-  (`EPSILON`, `maxDist`, `maxMarchSteps`), any scene switches, and a uniform
-  for every knob (camera, render, and the scene's own). The other constants
-  are in `constants.glsl`.
-- `#pragma scene` — the scene's own code, GENERATED from its `src/scene.js` by
-  `js/scenegen/`. No scene GLSL is hand-written. It supplies, for the tracer:
+Two colors are worth watching through the loop. `path.pixel` is the sum
+we will return. `path.light` is the weight applied to the next light we
+find. A red filter changes the weight. It leaves light we already collected
+alone.
 
-  ```glsl
-  const int N_OBJ;   float gSDF[N_OBJ];
-  void     sdfAll    (vec3 p);                                   // every object's sdf at p
-  float    sdfOf     (int id, vec3 p);                           // one object's sdf at p
-  Material materialOf(int id, vec3 p, inout vec3 n, bool front);
-  bool     isSheet   (int id);
-  float    sdf_Scene  (vec3 p);                                  // everything that is marched
-  float    trace_Scene(Ray ray);                                 // exact intersections
-  ```
+## How the ray travels
 
-  The full list is at the top of `trace/hit.glsl`. To read what a scene
-  generates: `npm run gen <scene>`, or `render-tests/goldens/<scene>.glsl`.
+- [Straight rays](trace/raytrace.glsl) find the nearest exact intersection,
+  then [march](trace/raymarch.glsl) the distance field up to that point.
+  In [fog](trace/ambient.glsl), a particle may interrupt the flight.
+- [Scattering solids](trace/mediumWalk.glsl) use a random walk until the
+  ray reaches a boundary.
+- [Curved rays](trace/odeMarch.glsl) follow a changing refractive index
+  through a lens or around a black hole.
 
-The last include is `main.glsl`: one pixel of one frame, and `main()`.
+The [debug views](trace/debugPass.glsl) replace the bounce loop. The
+[accumulator](../accumulate/) averages samples across frames, and the
+[display shader](../display/) maps the result to the screen.
 
-The folders, in the order the list joins them:
+## How the shader is assembled
 
-- **math/** — math helpers, random numbers, and noise/patterns (`noise.glsl`).
-  Nothing here knows about rays. (Dual numbers for equation surfaces live in
-  `glsl/shapes/dualNumbers.glsl` beside `variety.glsl` and are included on demand.)
-- **rays/** — a ray and how it moves (`ray.glsl`), reflection, refraction and
-  Fresnel (`physics.glsl`), the camera, and wavelengths (`spectral.glsl`).
-- **interact/** — what a ray meets and what it picks up there: the material
-  model (`material.glsl`: the `Surface` and `Medium` structs), the hit and
-  path state (`path.glsl`), the sky, the scatter at a surface (`scatter.glsl`,
-  `aimLights.glsl`), picking up colour (`updatePath.glsl`), and ending dim
-  paths (`roulette.glsl`). No material is defined here: materials are JS
-  bundles (`js/presets/`), and each object's material function is generated.
-- **trace/** — moving the ray through the scene: at a hit, which object this
-  is and what is on the other side (`hit.glsl`), raymarch and raytrace,
-  stepping to the next hit, curved light, fog, the subsurface walk, the bounce
-  loop, and the debug views.
+[tracer.glsl](tracer.glsl) lists the includes in dependency order.
+[buildShaders.js](../../js/shaderData/buildShaders.js) fills two gaps.
 
-`uniforms.glsl` (the inputs), `constants.glsl` and `main.glsl` sit beside `tracer.glsl`.
+- `#pragma generated` supplies the knob uniforms, scene switches and
+  marching settings. See [constants.glsl](constants.glsl) for how they
+  affect surface lookup.
+- `#pragma scene` supplies the geometry and materials generated from
+  `src/scene.js`. Run `npm run gen -- glassball` to inspect a small example.
 
-The separate **accumulate/** and **display/** shaders are their own programs:
-accumulate blends each new frame into the running average; display tone-maps
-and gamma-corrects the accumulated image to the screen.
+The scene provides two ways to find a distance. `trace_Scene(ray)` finds
+exact intersections and `sdf_Scene(p)` samples the combined distance field.
+At a landing, `sdfAll(p)` fills `gSDF` with individual object distances.
+`sdfOf(id, p)` samples just one object for the normal, and `materialOf`
+returns its surface and interior.

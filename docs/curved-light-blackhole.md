@@ -37,19 +37,19 @@ makes the *coordinate* jump `h·n`, which blows up as `n → ∞` near a hole �
 leaps a huge distance, samples `indexField` at garbage points, and diverges.
 Different impact parameters diverge at different radii ⇒ **concentric black rings**.
 
-Fix (in `odeMarch`): choose the coordinate step `ds` (affine `h = ds/n`) per step
-from three limits:
-- **the controller:** how much the force `n·∇n` changed over the last step. The
-  next step grows (at most ×2) where it barely changed and shrinks (at most ×½)
-  where it changed a lot, aiming at `ODE_FTOL` (5%) relative change per step.
-  Leapfrog's error comes from the force varying across a step, so this is the
-  quantity to watch.
-- **field change:** `ds·|∇n|/n ≤ ODE_DTOL`, the strong-field guard near a hole.
-- **surfaces:** `ds ≤ max(|sdf_Scene|, ODE_DS_MIN)`, so a step never jumps a wall
-  or a thin shell; in a uniform medium this is plain sphere tracing.
+`odeStepSize` chooses the distance `ds` for each step. The integrator then
+uses `h = ds/n` in the leapfrog equations.
 
-The first step is `ODE_STEP`; the reused force keeps it at one gradient eval per
-step. The gradient's central-difference spacing grows with the step (`0.1·ds`,
+1. Start with `ODE_STEP`. On later steps, grow or shrink the estimate by
+   up to a factor of two, aiming for a relative change of `ODE_FTOL` (5%)
+   in the force `n·∇n`.
+2. Limit the estimated change in the index itself to `ODE_DTOL` (5%).
+   This keeps steps small in the strong field near a hole.
+3. Slow down near the nearest marched surface. This limit bottoms out at
+   `ODE_DS_MIN` so the ray can cross the boundary.
+
+Reusing the force keeps the cost to one gradient evaluation per step.
+The gradient's central-difference spacing grows with the step (`0.1·ds`,
 never below `ODE_GRAD_EPS`): far from a hole `n` changes by only ~1e-6 across a
 0.002 stencil, which float32 cannot resolve cleanly, and the rounding noise made
 the controller refuse to grow the step (most rays hit `maxMarchSteps`). Bounding the change in `n` alone is not enough: far from the hole `n` barely
@@ -117,9 +117,10 @@ now it follows the one contract like everything else.
    (a RoomBox, an analytic Sphere) inside a medium region will silently lose those
    surfaces.** Give such geometry an sdf, or keep it outside the medium.
 
-2. **Thin shells inside a medium are safe.** The step never exceeds the distance
-   to the nearest marched surface (`ODE_DS_MIN` floor), so a step cannot cross a
-   shell and exit it again unseen; the sign-change test then bisects the crossing.
+2. **Very thin shells can be missed.** The marcher locates a crossing by
+   bisecting a step whose endpoints have opposite signs. Near a wall the
+   surface limit allows a step up to `ODE_DS_MIN`. If that step crosses
+   both faces of a shell, the sign can be the same at both ends.
 
 ## The demo scenes
 

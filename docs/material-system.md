@@ -43,12 +43,14 @@ What a reader needs to know before the plan below:
   The next surface bounce handles emission, reflection and transmission.
   See [the engine](scene-system.md#the-engine-built-in-glsltracer).
 - **Scattering** uses the same two parameters in solids and fog.
-  `meanFreePath` sets the average flight length. `scatter` blends the
+  A positive `meanFreePath` sets the average flight length independently
+  of `maxDist`. The default, zero, switches scattering off. Absorption
+  and emission still apply. `scatter` blends the
   incoming direction toward a random unit vector before normalization.
   Beer foam gets its milky colour from shorter flights near the top.
   The extra scattering skin in the original design has been removed.
-- **`Material` has no `render` flag.** It lives on the hit data, set false only
-  for a landing no object claims.
+- **Unclaimed hits** have `path.hit.objectID == ID_NONE`. The ray continues in
+  its current medium.
 - **Interfaces are classified, not set by hand.** `interaction.glsl` and its
   `setObjectInAir` / `setMaterialInterface` / `applyMaterial` wrappers (§9) are
   gone; `trace/hit.glsl` works out both sides of every interface from the

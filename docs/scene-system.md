@@ -55,17 +55,12 @@ never write interface case-analysis.
 
 ## The engine (built, in `glsl/tracer/`)
 
-- **`trace/hit.glsl` — the classifier.** At a hit it reads every object's sdf
-  (`sdfAll`), finds which object's boundary it is on (`|sdf| < AT_THRESH`), finds
-  what is on the other side (a second coincident boundary, else the innermost
-  containing object, else air), and fills `LocalData`. This replaces the four
-  hand-written `setData` wrappers, now deleted (`interaction.glsl` is gone).
-- **`interact/path.glsl` — `LocalData` / `Path`.** `LocalData` carries the two
-  sides of the interface: `frontID`/`front` and `backID`/`back` (each a `Medium`),
-  the `Surface`, and the normal. `Path` carries `Medium medium` + `int region` —
-  the medium the ray is currently in. No `Material` ever reaches `LocalData`; a
-  Material pairs a surface with *its own* interior, and an interface's two halves
-  come from different objects.
+- **`trace/hit.glsl`** samples each object's distance once with `sdfAll`.
+  `surfaceID` finds the first boundary within `HIT_TOLERANCE`. `otherRegion`
+  looks for a shared wall, then an enclosing solid, then open air.
+- **`interact/path.glsl`** defines `Path` and `Hit`. The ray travels through
+  `path.medium` in `path.region`. At a boundary, `path.hit.front` is the
+  medium it came from and `path.hit.back` is the medium it can enter.
 - **`trace/stepForward.glsl`** follows the ray to its next surface. A ray
   through wax takes a random walk, a ray in a varying refractive index bends,
   and an ordinary ray travels straight. Each leg picks up absorption and glow.
@@ -110,7 +105,7 @@ Two facts about the structure:
   organised by shape, not by region. Splitting them would evaluate the shape
   twice.
 - **Bounds are for marching only, and live only in `sdf_Scene`.** Never in
-  `sdfAll`: the classifier tests `|sdf| < AT_THRESH`, so a distance cut short
+  `sdfAll`: the classifier tests `|sdf| < HIT_TOLERANCE`, so a distance cut short
   by a bound there would stop an object being recognised at its own surface.
 
 The generator works out what an author would forget: the divisor for a

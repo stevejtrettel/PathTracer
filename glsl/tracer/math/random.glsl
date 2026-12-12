@@ -1,97 +1,67 @@
-//-------------------------------------------------
-// The random numbers of one path: PCG
-//-------------------------------------------------
-// each pixel has its own stream, set up once per sample by initRandom().
-// the generator is PCG (Jarzynski & Olano, "Hash Functions for GPU
-// Rendering", 2020).
+// Each pixel gets its own PCG stream for each sample.
+// Jarzynski & Olano, "Hash Functions for GPU Rendering" (2020).
+uint seed;
 
-uint seed;          //the state of the stream
+uint pcgStep(uint state){
+    return state * 747796405u + 2891336453u;
+}
 
-
-//a 32-bit integer hash
-uint pcgHash(uint v){
-    uint state = v * 747796405u + 2891336453u;
+uint pcgOutput(uint state){
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
     return (word >> 22u) ^ word;
 }
 
+uint pcgHash(uint value){
+    return pcgOutput(pcgStep(value));
+}
 
-//set up this pixel's randomness for this sample
-void initRandom(vec2 fCoord, float frame){
-    uint pixelHash = pcgHash(uint(fCoord.x) + pcgHash(uint(fCoord.y)));
+void initRandom(vec2 pixel, float frame){
+    uint pixelHash = pcgHash(uint(pixel.x) + pcgHash(uint(pixel.y)));
     seed = pcgHash(pixelHash ^ pcgHash(uint(frame) + 0x632be5abu));
 }
 
-
-//return a random float in [0,1)
+// The top 24 bits fit exactly in a float. Divide by 2^24 to get [0, 1).
 float randomFloat(){
-    seed = seed * 747796405u + 2891336453u;
-    uint word = ((seed >> ((seed >> 28u) + 4u)) ^ seed) * 277803737u;
-    word = (word >> 22u) ^ word;
-    return float(word >> 8u) * (1. / 16777216.);
+    seed = pcgStep(seed);
+    return float(pcgOutput(seed) >> 8u) * (1. / 16777216.);
 }
 
+float randomFloat(float a, float b){
+    return a + (b - a)*randomFloat();
+}
 
-//two random floats in [0,1)
 vec2 randomVec2(){
     float u = randomFloat();
     float v = randomFloat();
     return vec2(u, v);
 }
 
-
-//return a random float in the interval [a,b)
-float randomFloat(float a, float b){
-    return a+(b-a)*randomFloat();
-}
-
-
-//unit vector from a point u in [0,1)^2, uniform on the sphere when u is:
-//this is thanks to archimedes sphere and the cylinder
+// Uniform height and azimuth give uniform area on the unit sphere.
 vec3 unitVec3From(vec2 u){
-    float z = u.x * 2.0f - 1.0f;
-    float a = u.y * 2.*PI;
-    float r = sqrt(1.0f - z * z);
-    float x = r * cos(a);
-    float y = r * sin(a);
-    return vec3(x, y, z);
+    float z = u.x*2. - 1.;
+    float angle = u.y * 2.*PI;
+    float radius = sqrt(1. - z*z);
+    return vec3(radius*cos(angle), radius*sin(angle), z);
 }
 
-//random unit vector at origin
 vec3 randomUnitVec3(){
     return unitVec3From(randomVec2());
 }
 
-
-//Box-Muller turns two uniform draws into two independent standard normals.
+// Box-Muller turns two uniform draws into independent standard normals.
 vec2 randomGaussian2D(){
     float u = randomFloat();
     float v = randomFloat();
-
-    //(keep u away from 0, where log is -infinity)
     float r = sqrt(abs(2.*log(max(u, 1e-37))));
-    float x = r*cos(2.*PI*v);
-    float y = r*sin(2.*PI*v);
-
-    return vec2(x, y);
-
+    return vec2(r*cos(2.*PI*v), r*sin(2.*PI*v));
 }
 
-
-//get a single one by just projecting off one of them
 float randomGaussian(float mean, float stdev){
-
-    //get 1d normal sample:
-    float x = randomGaussian2D().x;
-
-    //adjust for mean and variance:
-    return stdev*x+mean;
+    return stdev*randomGaussian2D().x + mean;
 }
 
-
-//Invert the exponential CDF, keeping the argument of log positive.
+// Invert the exponential CDF, keeping the argument of log positive.
 float randomExponential(float mean){
     float u = randomFloat();
-    float x = - mean * log(max(1.-u, 1e-30));
-    return x;
+    return -mean * log(max(1. - u, 1e-30));
 }

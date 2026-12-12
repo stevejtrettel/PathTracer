@@ -1,48 +1,25 @@
-//-------------------------------------------------
-// AMBIENT MEDIUM  (docs/material-system.md §5)
-// open air as a scattering medium: fog, god rays, halos.
-//
-// only does anything when the scene sets `ambient:`. the fog is then the
-// medium of open air, which is what path.medium holds while a ray is
-// outside every object.
-//
-// called by stepForward with the distance to the next surface. the ray
-// flies a random distance: if that is shorter than the way to the surface
-// it scatters there and we march again. returns the distance of the last
-// leg, with the ray moved to where that leg starts.
-//-------------------------------------------------
-
-
-float ambientTransport(inout Path path, float distance){
-
-#ifndef SCENE_AMBIENT_MEDIUM
-    return distance;   //no fog
-#else
+// Follow straight flights through fog. Each scatter starts a new leg.
+// Leave the last leg to stepForward and return its length.
+float ambientTransport(inout Path path, float dist){
+#ifdef SCENE_AMBIENT_MEDIUM
+    // Air can absorb or emit light without scattering it.
+    if(path.medium.meanFreePath <= 0.) return dist;
 
     for(int leg = 0; leg < 64; leg++){
-        //inside an object there is no fog
-        if(regionAt(path.ray.pos) != ID_NONE){ return distance; }
+        if(regionAt(path.ray.pos) != ID_NONE) break;
 
         float flight = randomExponential(path.medium.meanFreePath);
-        if(flight >= distance){ break; }        //reached the surface first
+        if(flight >= dist) break;  // reached the surface first
 
-        //scatter: move there, picking up absorption + glow
         flow(path.ray, flight);
         applyMedium(path, flight);
-
         path.ray.dir = blurDirection(path.ray.dir, randomUnitVec3(), path.medium.scatter);
 
         roulette(path);
-        if(!path.keepGoing){ return 0.; }
+        if(!path.keepGoing) return 0.;
 
-        //march the new direction to the next surface
-        distance = raytrace( path.ray, maxDist );
-        distance = raymarch( path.ray, distance );
+        dist = raytrace(path.ray);
     }
-
-    //stepForward applies absorption and emission on the last leg
-
-    return distance;
 #endif
-
+    return dist;
 }

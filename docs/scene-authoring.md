@@ -330,10 +330,15 @@ the model's fields directly (`matte`, `gloss`, `metal`, `plastic`, `glass`,
 Underneath them all is `material({surf: {...}, interior: {...}})`, which sets
 any field.
 
-`meanFreePath` is the average distance between scattering events, in scene
-units. Shorten it for a milkier material. `scatter` controls how much each
-event turns the ray. Zero keeps it going straight and one gives every
-direction equal chance. Fog uses the same two controls.
+A positive `meanFreePath` gives the average distance between scattering
+events in scene units. Shorter flights make the material milkier.
+**Zero switches scattering off.** A tiny positive value gives frequent
+scattering, so keep a slider's minimum above zero for a smooth transition.
+For clearer material, increase the distance between events.
+
+`scatter` controls how much each event turns the ray. Zero keeps it going
+straight and one gives every direction equal chance. Fog uses the same
+two controls.
 
 `roughness` blends a reflection or refraction toward a diffuse direction
 on the same side of the surface. Like `scatter`, it is a linear mixing
@@ -581,11 +586,9 @@ stops on the thin haze around a limit set and reads it as a wall, and a finer
 one lets it through to the detail. `maxDist` is also the length at which a
 ray gives up, which fades an endless landscape into sky.
 
-The tracer's `AT_THRESH` is worked out from these and never set. It must
-contain every point the marcher can stop at, or a hit finds no object and the
-bounce reuses the last material. The formula
-(`1.2*epsilon*(2 + MARCH_CONE*maxDist)`) gives the old hand-tuned 0.003 at
-the defaults ([marching.md](marching.md)).
+The tracer derives `HIT_TOLERANCE` from the marching settings. The default
+is 0.003. If no object's surface is within this tolerance, the ray continues
+in its current medium ([marching.md](marching.md)).
 
 ---
 

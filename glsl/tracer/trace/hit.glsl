@@ -1,52 +1,21 @@
-//-------------------------------------------------
-// WHAT A RAY HIT
-//
-// a scene is a list of OBJECTS, each of which is one region of space.
-// the scene's own code (generated from its scene.js) supplies:
-//
-//     const int N_OBJ;                                    how many
-//     float gSDF[N_OBJ];                                  scratch, filled below
-//     void  sdfAll( vec3 p );                             every object's sdf at p
-//     float    sdfOf     ( int id, vec3 p );              one object's sdf at p
-//     Material materialOf( int id, vec3 p, inout vec3 n, bool front );
-//     bool     isSheet   ( int id );                      a surface with no inside
-//
-//     float sdf_Scene  ( vec3 p );        everything that is marched
-//     float trace_Scene( Ray ray );       everything with an exact intersection
-//
-// and, only if some object scatters light inside it,
-//
-//     bool insideOf( int id, vec3 p );    is p inside region `id`?
-//
-// this file works out, at a hit, which object we are on and what is on the
-// other side of its surface. the normal of an object and the medium inside
-// it are worked out here too, from its sdf and its material.
-//-------------------------------------------------
+// The scene supplies a signed distance field (SDF) for each object.
+// sdfAll fills gSDF once per lookup, in order from inner to outer.
+// The first matching object wins when several share a boundary.
 
+const float NORMAL_EPS = 0.0002;
 
-//-------------------------------------------------
-// The normal of an object
-//-------------------------------------------------
-// the gradient of the object's own signed sdf, from four taps. the sdf is a
-// function of a world point, so a rotation or a scale inside it needs no
-// correction: the chain rule carries it.
-
-const float NRM_E = 0.0002;
-
-vec3 normalOf( int id, vec3 p ){
-    vec2 k = vec2(1.0,-1.0)*0.5773;
-    return normalize( k.xyy*sdfOf(id, p + k.xyy*NRM_E) + k.yyx*sdfOf(id, p + k.yyx*NRM_E)
-                    + k.yxy*sdfOf(id, p + k.yxy*NRM_E) + k.xxx*sdfOf(id, p + k.xxx*NRM_E) );
+// Estimate the gradient in world space with four tetrahedral samples.
+vec3 normalOf(int id, vec3 p){
+    vec2 k = vec2(1., -1.) * 0.5773;
+    return normalize(
+        k.xyy * sdfOf(id, p + k.xyy*NORMAL_EPS) +
+        k.yyx * sdfOf(id, p + k.yyx*NORMAL_EPS) +
+        k.yxy * sdfOf(id, p + k.yxy*NORMAL_EPS) +
+        k.xxx * sdfOf(id, p + k.xxx*NORMAL_EPS)
+    );
 }
 
-
-//-------------------------------------------------
-// The medium inside an object
-//-------------------------------------------------
-// the interior of its material. ID_NONE is open air (which a scene may fill
-// with fog: ambient.glsl).
-
-Medium mediumOf( int id, vec3 p ){
+Medium mediumOf(int id, vec3 p){
     if(id == ID_NONE){
 #ifdef SCENE_AMBIENT_MEDIUM
         return ambientMedium();
@@ -58,116 +27,76 @@ Medium mediumOf( int id, vec3 p ){
     return materialOf(id, p, n, true).interior;
 }
 
-
-//-------------------------------------------------
-// Which object contains a point
-//-------------------------------------------------
-// objects are listed inner to outer, so the first one containing the point
-// is the innermost. ID_NONE means open air.
-
-int regionAt( vec3 p ){
+int regionAt(vec3 p){
     sdfAll(p);
     for(int i = 0; i < N_OBJ; i++){
-        if(gSDF[i] < 0.){ return i; }
+        if(gSDF[i] < 0.) return i;
     }
     return ID_NONE;
 }
 
-
-//-------------------------------------------------
-// Reading off what we hit
-//-------------------------------------------------
-// the marcher gives us a point, not an object. so we ask the sdfs:
-//
-//   the object we are ON         its sdf is zero here
-//   the object on the OTHER SIDE another sdf that is zero here (a shared wall),
-//                                else the innermost object containing the point,
-//                                else air
-
-void setData_Scene(inout Path path){
-
-    vec3 p = path.ray.pos;
-    sdfAll(p);
-
-    //---- (a) whose boundary are we standing on? -------------------------
-    int hit = ID_NONE;
+// Both lookups below use the distances sampled by readSurface.
+int surfaceID(){
     for(int i = 0; i < N_OBJ; i++){
-        if(abs(gSDF[i]) < AT_THRESH){
-            hit = i;
-            break;
+        if(abs(gSDF[i]) < HIT_TOLERANCE) return i;
+    }
+    return ID_NONE;
+}
+
+int otherRegion(int id){
+    // A shared wall takes priority over any enclosing solid.
+    if(!isSheet(id)){
+        for(int i = id + 1; i < N_OBJ; i++){
+            if(!isSheet(i) && abs(gSDF[i]) < HIT_TOLERANCE) return i;
         }
     }
 
-    //no object claims this point: pass straight through, unchanged
-    if(hit == ID_NONE){
-        path.dat.hit     = ID_NONE;
-        path.dat.frontID = path.region;
-        path.dat.backID  = path.region;
-        path.dat.front   = path.medium;
-        path.dat.back    = path.medium;
-        path.dat.render  = false;
-        path.dat.normal  = -path.ray.dir;
-        return;
+    // Otherwise use the innermost enclosing solid, or open air.
+    for(int i = 0; i < N_OBJ; i++){
+        if(i != id && !isSheet(i) && gSDF[i] < -HIT_TOLERANCE) return i;
     }
+    return ID_NONE;
+}
 
-    //---- (b) what is on the other side? ---------------------------------
-    //(a sheet has no inside, so it is never the other side)
-    int other = ID_NONE;
-    if(!isSheet(hit)){
-        //a second surface at this same point: a shared wall
-        for(int i = hit+1; i < N_OBJ; i++){
-            if(!isSheet(i) && abs(gSDF[i]) < AT_THRESH){
-                other = i;
-                break;
-            }
-        }
-    }
-    if(other == ID_NONE){
-        for(int i = 0; i < N_OBJ; i++){
-            if(i != hit && !isSheet(i) && gSDF[i] < -AT_THRESH){
-                other = i;
-                break;
-            }
-        }
-    }
+void readSurface(inout Path path, vec3 p){
+    sdfAll(p);
+    int id = surfaceID();
+    path.hit.objectID = id;
+    if(id == ID_NONE) return;
 
-    //---- (c) the normal, and which way we cross ---------------------------
-    //the normal of the object we are on
-    vec3 n = normalOf(hit, p);
-
-    //the normal points out of the object, so a ray going with it is leaving
+    int other = otherRegion(id);
+    vec3 n = normalOf(id, p);
     bool leaving = dot(path.ray.dir, n) > 0.;
-    bool front   = !leaving;
+    Material material = materialOf(id, p, n, !leaving);
 
-    //---- (d) fill in the data -------------------------------------------
-    //the object we are on gives the Surface and one of the two media;
-    //the other object gives only its medium
-    Material m = materialOf(hit, p, n, front);
+    path.hit.surf = material.surf;
+    path.hit.normal = leaving ? -n : n;
 
-    path.dat.hit    = hit;
-    path.dat.surf   = m.surf;
-    path.dat.render = true;
-
-    path.dat.normal = leaving ? -n : n;
-
-    if(isSheet(hit)){
-        //a sheet has the same medium on both sides: whatever contains it
-        Medium around = mediumOf(other, p);
-        path.dat.frontID = other;
-        path.dat.front = around;
-        path.dat.backID  = other;
-        path.dat.back  = around;
+    // A sheet has no interior. The surrounding medium touches both faces.
+    Medium around = mediumOf(other, p);
+    if(isSheet(id)){
+        path.hit.frontID = other;
+        path.hit.front = around;
+        path.hit.backID = other;
+        path.hit.back = around;
     }
-    else if(leaving){                   //we are inside `hit`, heading out
-        path.dat.frontID = hit;
-        path.dat.front = m.interior;
-        path.dat.backID  = other;
-        path.dat.back  = mediumOf(other, p);
+    else if(leaving){
+        path.hit.frontID = id;
+        path.hit.front = material.interior;
+        path.hit.backID = other;
+        path.hit.back = around;
     }
-    else{                               //we are outside `hit`, heading in
-        path.dat.frontID = other;
-        path.dat.front = mediumOf(other, p);
-        path.dat.backID  = hit;
-        path.dat.back  = m.interior;
+    else{
+        path.hit.frontID = other;
+        path.hit.front = around;
+        path.hit.backID = id;
+        path.hit.back = material.interior;
     }
+}
+
+// Read the material from the incoming side, then leave from the surface.
+void landOnSurface(inout Path path, float dist, float backoff){
+    vec3 nearSide = path.ray.pos + max(0., dist - backoff)*path.ray.dir;
+    readSurface(path, nearSide);
+    flow(path.ray, dist);
 }
