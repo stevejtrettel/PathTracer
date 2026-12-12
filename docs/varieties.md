@@ -17,8 +17,8 @@ Only the equation is written. Four things are worked out from it:
 
 1. **The gradient.** The generator writes GLSL that computes the value and
    the gradient together, in one evaluation (§4).
-2. **The distance.** In `glsl/shapes/variety.glsl`, `varietyDistance` scales
-   the gradient length and passes it with the value to `estimateVarietyDistance`.
+2. **The distance.** In `glsl/shapes/variety.glsl`, `varietyDistance` passes
+   the value and gradient length to `estimateVarietyDistance`.
    The first-order estimate is the value divided by the gradient length.
    The marcher takes a smaller step to reduce the risk of overshooting.
 3. **Extent.** The equation may describe a bounded or unbounded surface.
@@ -48,14 +48,17 @@ The other order would shell the clipping sphere too.
 ## 2 · Where a formula comes from
 
 ```js
-variety(varieties.kummer, {scale, view, params})       // a file in glsl/shapes/varieties/
-variety(formulas(source).tangle, {scale, params})      // a file beside the scene, imported with ?raw
+variety(varieties.kummer, {view, params})       // a file in glsl/shapes/varieties/
+variety(formulas(source).tangle, {params})      // a file beside the scene, imported with ?raw
 variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})  // written in place
 variety(glsl`...`)                                     // not an equation at all (§5)
 ```
 
-`scale` is the zoom: the formula is asked at `scale*q`, so a larger scale is
-a smaller surface. It is a number above 0, or a knob whose `min` is above 0.
+Use `.scale(s)` as for any other shape. The generator evaluates the formula
+at `p/s` and multiplies the estimated distance by `s`. Doubling `s` doubles
+the size of the surface. Use a positive number or a float knob with a
+positive minimum for uniform scaling. Put `.scale(s)` before `.shell(...)`
+to keep the shell thickness independent of the scale.
 
 `params` gives a value to each parameter of the formula after its
 coordinates: a number, or a knob. A knob there is a coefficient of the

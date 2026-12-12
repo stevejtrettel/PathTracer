@@ -18,7 +18,7 @@ import {scene, solid, surface, lib, knob, absorbFor, variety, varieties} from '.
 import {room, sphereLight, glass, gloss} from '../../../js/presets/index.js';
 
 
-const veilScale  = knob('veilScale', {label: 'Veil Scale', min: 0.5, max: 6.0, step: 0.01, value: 2.2});
+const veilScale  = knob('veilScale', {label: 'Veil Scale', min: 1/6.0, max: 2.0, step: 0.001, value: 1/2.2});
 const frontColor = knob('frontColor', {type: 'color', label: 'Veil Front', value: [0.85, 0.28, 0.22]});
 const backColor  = knob('backColor',  {type: 'color', label: 'Veil Back',  value: [0.90, 0.82, 0.30]});
 const veilGloss  = knob('veilGloss', {label: 'Veil Sheen', min: 0, max: 1, step: 0.01, value: 0.3});
@@ -29,7 +29,7 @@ export default scene({
 
         surface('veil', {
             at:    [0.0, 1.5, 0.0],
-            shape: variety(varieties.enneper, {scale: veilScale}),
+            shape: variety(varieties.enneper).scale(veilScale),
             clip:  lib.ball({radius: 1.15}),
             front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.04}),
             back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.04}),

@@ -171,8 +171,10 @@ marched sheet:
 ```glsl
 float march_barth(vec3 p){
     vec3 q = p - BARTH_P;
-    float d = varietyDistance(data_barth(varScale*q), varScale);
-    return max(abs(d), ballDistance(q, 1.9));
+    vec3 q2 = q/varScale;
+    float d = varietyDistance(data_barth(q2));
+    float d2 = d*varScale;
+    return max(abs(d2), ballDistance(q, 1.9));
 }
 ```
 

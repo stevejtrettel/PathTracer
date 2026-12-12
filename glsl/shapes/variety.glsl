@@ -34,9 +34,7 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
     W = dDiv(wNum, denom);
 }
 
-// data.xyz is the gradient and data.w the value, both at the scaled point.
-// `scale` is the variety's zoom. By the chain rule it multiplies the gradient,
-// which keeps the distance in the object's own units.
-float varietyDistance(vec4 data, float scale){
-    return estimateVarietyDistance(data.w, length(data.xyz)*scale);
+// The formula returns the gradient in xyz and the value in w.
+float varietyDistance(vec4 data){
+    return estimateVarietyDistance(data.w, length(data.xyz));
 }

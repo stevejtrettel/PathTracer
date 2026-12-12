@@ -155,11 +155,18 @@ export function rotatePoint(p, axis, angle){
 }
 
 export function scalePoint(p, scale){
-    return `${factor(p)}/${typeof scale === 'number' ? fnum(scale) : fvec(3, scale)}`;
+    return `${factor(p)}/${Array.isArray(scale) ? fvec(3, scale) : lit('float', scale)}`;
 }
 
 // Multiply a local distance by the smallest scale for a conservative step.
 export function smallestScale(scale, where){
+    if(scale?.__knob){
+        if(scale.type !== 'float' || !Number.isFinite(scale.min) || scale.min <= 0 ||
+           !Number.isFinite(scale.value) || scale.value <= 0){
+            fail(`${where}: scale knob '${scale.name}' needs type float and a positive minimum and value`);
+        }
+        return scale.name;
+    }
     const axes = typeof scale === 'number' ? [scale, scale, scale] : scale;
     if(!Array.isArray(axes) || axes.length !== 3 || !axes.every(x => Number.isFinite(x) && x > 0)){
         fail(`${where}: a scale must be greater than 0, given as a number or [sx, sy, sz], not ${JSON.stringify(scale)}`);

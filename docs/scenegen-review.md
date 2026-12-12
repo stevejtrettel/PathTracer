@@ -7,9 +7,8 @@ generated JavaScript scenes. Keep tracer upgrades for a future version.
 
 ## Where to resume
 
-The equation translator and dual arithmetic have been reviewed. Continue
-with [variety.js](../js/scenegen/variety.js), which connects a scene's
-formula, parameters and choice of view to the generated shader.
+Review how library and scene-local formulas are called in
+[variety.js](../js/scenegen/variety.js). Keep `params` for their coefficients.
 Commit at meaningful checkpoints.
 
 ## Decisions so far
@@ -27,6 +26,10 @@ Commit at meaningful checkpoints.
   can hold several formulas, each using only built-in math and its own
   locals. Prioritize correct, efficient dual arithmetic in the generated
   GLSL. Preserve the grouping the author chose.
+- Resize varieties with the same `.scale(s)` operation as other shapes.
+  To migrate an old variety with `{scale: k}`, use `.scale(1/k)` before
+  shelling or clipping. This preserves the zero set. The damping in the
+  distance estimate now scales with the rest of the shape.
 - Use `dMul`, `dSqr`, `dSin` and the same convention for other dual operations.
   Keep `dualNumbers.glsl` focused on automatic differentiation. Projection
   and distance estimation belong in `variety.glsl`.

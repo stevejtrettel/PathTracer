@@ -222,7 +222,7 @@ const mesa = lib.ball({radius: 1.9})
 | | `.radial(n, {axis})` | `n` copies round an axis (`'y'` unless given) |
 | | `.translate([x, y, z])` | move by the given vector |
 | | `.rotate(axis, angle)` | rotate around an axis through the origin, in degrees |
-| | `.scale(s)` | scale about the origin by a positive number or three positive factors |
+| | `.scale(s)` | scale about the origin by a positive number, a float knob with positive minimum, or three positive factors |
 | change the distance | `.round(r)` | take the level set d = r |
 | | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
 | | `.carve({octaves, erosion, gain, blend, seed})` | erode with a noise made of spheres |
@@ -609,8 +609,8 @@ A variety is the surface where a polynomial is zero
 ([varieties.md](varieties.md)):
 
 ```js
-variety(varieties.kummer, {scale: kummerScale, view: 'affine'})     // from glsl/shapes/varieties/
-variety(formulas(source).tangle, {scale: tangleScale, params: {c}})  // from a file beside the scene
+variety(varieties.kummer, {view: 'affine'}).scale(kummerScale)     // from glsl/shapes/varieties/
+variety(formulas(source).tangle, {params: {c}}).scale(tangleScale)  // from a file beside the scene
 variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})                // written in place
 ```
 
@@ -621,7 +621,7 @@ Barth sextic inside a ball.
 
 ```js
 surface('barth', {
-    shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'}),
+    shape: variety(varieties.barthSextic, {view: 'affine'}).scale(varScale),
     clip: lib.ball({radius: 1.9}),
     front: ..., back: ...,
 })

@@ -23,7 +23,7 @@ import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
 //the equation's internal zoom: how much of the sextic fits inside the ball
-const varScale = knob('varScale', {label: 'Variety Scale', min: 0.3, max: 5, step: 0.01, value: 1.1});
+const varScale = knob('varScale', {label: 'Variety Scale', min: 0.2, max: 1/0.3, step: 0.001, value: 1/1.1});
 
 const frontColor = knob('frontColor', {type: 'color', label: 'Front Face', value: [0.85, 0.28, 0.22]});
 const backColor  = knob('backColor',  {type: 'color', label: 'Back Face',  value: [0.90, 0.82, 0.30]});
@@ -35,7 +35,7 @@ export default scene({
 
         surface('barth', {
             at:    [0.0, 1.9, -1.2],
-            shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'}),
+            shape: variety(varieties.barthSextic, {view: 'affine'}).scale(varScale),
             clip:  lib.ball({radius: 1.9}),
             front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.04}),
             back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.04}),

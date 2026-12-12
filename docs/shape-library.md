@@ -149,7 +149,7 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 - A file may hold several shapes. `bottle.glsl` offers `bottle` and
   `filledBottle`.
 - Any other function in the file is a helper. A function named `...Distance`
-  whose first parameter is not a point (`varietyDistance(vec4 data, ...)`) is
+  whose first parameter is not a point (`varietyDistance(vec4 data)`) is
   one too.
 - A parameter is a `float`, an `int` or a vector. A scene gives each by name.
 

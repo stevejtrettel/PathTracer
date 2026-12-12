@@ -88,8 +88,8 @@ export default [
         /matte\(\): no key 'difuse' \(it takes: diffuse, name\)/),
     refuses('a misspelled field of the fog', () => scene({objects: [ball('a')], ambient: {mpf: 12}}),
         /ambient: no key 'mpf' \(it takes: ior, absorb, emit, meanFreePath, scatter\)/),
-    refuses('a misspelled option on a variety', () => one(variety(varieties.kummer, {scael: 2}).intersect(ball2())),
-        /variety\(\): no key 'scael' \(it takes: scale, view, params\)/),
+    refuses('scale belongs on the shape', () => one(variety(varieties.kummer, {scale: 2}).intersect(ball2())),
+        /variety\(\): no key 'scale' \(it takes: view, params\)/),
 
     //---- something missing ------------------------------------------------------
     refuses('no shape', () => scene({objects: [solid('a', {material: clay()})]}), /solid 'a': needs shape/),
@@ -112,6 +112,8 @@ export default [
     refuses('a translation needs three coordinates', () => one(ball2().translate([1, 2])), /translate.*x, y, z/),
     refuses('a zero rotation axis', () => one(ball2().rotate([0, 0, 0], 45)), /nonzero axis/),
     refuses('a missing rotation angle', () => one(ball2().rotate([1, 0, 0])), /angle in degrees/),
+    refuses('a scale knob that reaches zero', () => one(ball2().scale(knob('zeroSize', {min: 0, value: 1}))), /positive minimum/),
+    refuses('an integer scale knob', () => one(ball2().scale(knob('intSize', {type: 'int', min: 1, max: 3, value: 2}))), /type float/),
     refuses('zero scale', () => one(ball2().scale(0)), /a scale must be greater than 0/),
     refuses('a negative component', () => one(ball2().scale([1, -1, 1])), /a scale must be greater than 0/),
     refuses('a two-dimensional scale', () => one(ball2().scale([1, 2])), /sx, sy, sz/),
@@ -251,6 +253,11 @@ export default [
         /clip needs a shape with one region/),
 
     // Invert the transformations in reverse order at the sample point.
+    writes('a scale knob rescales the point and the estimated distance', () =>
+        one(variety('x*x+y*y+z*z-1').scale(knob('sizeFactor', {min: 0.1, max: 3, value: 2}))),
+        g => has(g, 'vec3 q2 = q/sizeFactor;')
+          ?? has(g, 'float d = varietyDistance(data_a(q2));')
+          ?? has(g, 'return d*sizeFactor;')),
     writes('scale, rotate, translate', () => one(ball2().scale([2, 0.5, 1])
         .rotate([0, 1, 0], knob('spin', {value: 90})).translate([3, 0, 0])),
         g => has(g, 'vec3 q2 = q - vec3(3.0, 0.0, 0.0);')
@@ -354,14 +361,14 @@ export default [
     //a formula kept beside the scene is written once too, in front of the first object that uses it
     writes('two objects, one formula of the scene', () => scene({objects: [
             solid('v1', {at: [-3, 0, 0], material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).intersect(ball2())}),
-            solid('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0'), {scale: 2}).intersect(ball2())})]}),
+            solid('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).scale(0.5).intersect(ball2())})]}),
         (g) => count(g, 'vec4 blobG(') !== 1 ? `the formula is written ${count(g, 'vec4 blobG(')} times`
              : g.indexOf('vec4 blobG(') > g.indexOf('float sdf_v1(') ? 'the formula comes after the sdf that calls it'
-             : has(g, 'varietyDistance(data_v2(2.0*q), 2.0)')),
+             : has(g, 'vec3 q2 = q/0.5;') ?? has(g, 'varietyDistance(data_v2(q2))')),
 
     //each variety of an object has its own function for the value and gradient
     writes('two varieties in one object', () => one(variety('x^2 + y^2 + z^2 - 1').union(variety('x^2 + y^2 - z^2 - 1')).intersect(ball2())),
-        (g) => has(g, 'vec4 data_a(vec3 p){') ?? has(g, 'vec4 data_a2(vec3 p){') ?? has(g, 'varietyDistance(data_a2(q), 1.0)')),
+        (g) => has(g, 'vec4 data_a(vec3 p){') ?? has(g, 'vec4 data_a2(vec3 p){') ?? has(g, 'varietyDistance(data_a2(q))')),
 
     writes('a variety written as GLSL', () => one(variety(glsl`return vec4(2.0*p, dot(p, p) - 1.0);`).intersect(ball2())),
         (g) => has(g, 'vec4 data_a(vec3 p){\n    return vec4(2.0*p, dot(p, p) - 1.0);\n}')),

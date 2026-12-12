@@ -16,7 +16,7 @@ export default {
     },
 
     values: {
-        veilScale: 2.2,
+        veilScale: 0.45454545454545453,
         frontColor: [0.85, 0.28, 0.22],
         backColor: [0.9, 0.82, 0.3],
         veilGloss: 0.3,

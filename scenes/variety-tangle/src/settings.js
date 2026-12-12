@@ -17,7 +17,7 @@ export default {
 
     values: {
         c: 11.8,
-        tangleScale: 1.2,
+        tangleScale: 0.8333333333333334,
         lampPower: 30,
         roomLight: 1,
         floorColor: [0.1006, 0.1194, 0.1412],

@@ -16,7 +16,7 @@ export default {
     },
 
     values: {
-        varScale: 1.1,
+        varScale: 0.9090909090909091,
         frontColor: [0.85, 0.28, 0.22],
         backColor: [0.9, 0.82, 0.3],
         sheetGloss: 0.3,

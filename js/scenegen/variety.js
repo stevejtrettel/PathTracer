@@ -4,7 +4,7 @@
 // the surface is where a polynomial is zero. as a solid it fills the region
 // where the polynomial is negative; as a surface it draws the zero set.
 //
-//     variety(varieties.kummer, {scale, view, params})     a formula from glsl/shapes/varieties/
+//     variety(varieties.kummer, {view, params})     a formula from glsl/shapes/varieties/
 //     variety(formulas(source).tangle, {...})              a formula from a GLSL file kept
 //                                                          beside the scene (imported with ?raw)
 //     variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})    one written in place
@@ -14,7 +14,6 @@
 // that gives the value and the gradient together, and the distance to the
 // surface is estimated from those two (glsl/shapes/variety.glsl).
 //
-//   scale     the formula is asked at scale*q, so a larger scale is a smaller surface
 //   params    a value for each parameter of the formula after x, y, z: a number
 //             or a knob. a formula in a file may give defaults:
 //                 //@default kummer.mu 1.3
@@ -88,7 +87,7 @@ export function formulas(source){
 
 //for `npm run gen -- --catalogue`
 export function varietiesInfo(){
-    const lines = ['formulas — variety(varieties.<name>, {scale, view, params}):'];
+    const lines = ['formulas — variety(varieties.<name>, {view, params}):'];
     for(const file of [...new Set(Object.values(varieties).map(f => f.from))].sort()){
         lines.push(`  ${file}`);
         for(const f of Object.values(varieties).filter(f => f.from === file).sort((a, b) => a.name.localeCompare(b.name))){
@@ -113,13 +112,7 @@ function parameterRefs(where, formula, params){
 }
 
 export function variety(source, options){
-    const {scale, view, params} = take('variety()', options, {scale: 1.0, view: null, params: {}});
-    const positive = scale?.__knob
-        ? scale.type === 'float' && scale.min > 0
-        : typeof scale === 'number' && scale > 0;
-    if(!positive){
-        fail(`variety(): scale is a number greater than 0, or a float knob whose min is greater than 0 (the distance is divided by it)`);
-    }
+    const {view, params} = take('variety()', options, {view: null, params: {}});
 
     //how to write the function that gives vec4(gradient, value) at a point,
     //under the name it is given. what can be checked is checked now
@@ -155,12 +148,9 @@ export function variety(source, options){
         owner.define(text);
         return name;
     });
-    //asked at scale*p. dividing by the scale again keeps the distance in the object's units
-    const one = scale === 1, S = lit('float', scale);
     return new Shape({
         uses: [libraryFile('dualNumbers'), libraryFile('variety')],
-        dist: (b, p) => one ? `varietyDistance(${data(b.owner)}(${p}), 1.0)`
-                            : `varietyDistance(${data(b.owner)}(${S}*${p}), ${S})`,
+        dist: (b, p) => `varietyDistance(${data(b.owner)}(${p}))`,
     });
 }
 

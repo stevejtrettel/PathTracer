@@ -8,7 +8,7 @@ import {scene, solid, lib, variety, varieties, knob} from '../../../js/scenegen/
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
-const varScale   = knob('varScale',   {label: 'Variety Scale', min: 1.0, max: 6.0, step: 0.05, value: 3.5});
+const varScale   = knob('varScale',   {label: 'Variety Scale', min: 1/6.0, max: 1.0, step: 0.001, value: 1/3.5});
 const sssScatter = knob('sssScatter', {label: 'Scatter',       min: 0.0, max: 1.0, step: 0.01, value: 0.857476});
 const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0.001, max: 0.2, step: 0.001, value: 0.1238});
 
@@ -19,7 +19,8 @@ export default scene({
     objects: [
         solid('togliatti', {
             at:    [-2.0, 1.8, 0.0],
-            shape: variety(varieties.togliatti, {view: 'affine', scale: varScale})
+            shape: variety(varieties.togliatti, {view: 'affine'})
+                .scale(varScale)
                 .shell({inward: 0.03, outward: 0.0})
                 .intersect(lib.ball({radius: 1.8}), {blend: 0.075}),
             material: subsurface({

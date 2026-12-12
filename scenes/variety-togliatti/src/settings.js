@@ -16,7 +16,7 @@ export default {
     },
 
     values: {
-        varScale: 3.5,
+        varScale: 0.2857142857142857,
         sssScatter: 0.857476,
         sssMeanFreePath: 0.1238,
         roomLight: 0.25,

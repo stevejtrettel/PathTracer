@@ -23,7 +23,7 @@ const {tangle} = formulas(TANGLE);
 //the constant term of the equation — 11.8 is the classic tangle
 const c = knob('c', {label: 'Tangle', min: 8.0, max: 14.0, step: 0.01, value: 11.8});
 
-const tangleScale = knob('tangleScale', {label: 'Scale', min: 0.6, max: 2.5, step: 0.01, value: 1.2});
+const tangleScale = knob('tangleScale', {label: 'Scale', min: 0.4, max: 1/0.6, step: 0.001, value: 1/1.2});
 
 
 export default scene({
@@ -31,7 +31,8 @@ export default scene({
 
         solid('tangle', {
             at:    [0.0, 1.9, -0.5],
-            shape: variety(tangle, {scale: tangleScale, params: {c}})
+            shape: variety(tangle, {params: {c}})
+                .scale(tangleScale)
                 .intersect(lib.ball({radius: 1.9}), {blend: 0.05}),
             material: glass({absorb: absorbFor([0.72, 0.9, 0.8], 1.2), ior: 1.5}),
         }),
