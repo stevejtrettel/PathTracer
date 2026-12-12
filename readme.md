@@ -6,7 +6,7 @@ integration over light paths, accumulated frame-by-frame in a full-screen shader
 
 ## Where things are
 
-- `scenes/` — the 56 live scenes. Each is a short JavaScript description.
+- `scenes/` — the live scenes, written in JavaScript or GLSL.
 - `docs/scene-authoring.md` — how to write one. Start here.
 - `ROADMAP.md` — what is built, with the doc for each system, and what is
   still open. The files in `docs/` say how each system works now; the plans
@@ -73,7 +73,7 @@ the order they are joined. Two of its lines are filled in by
 
 ```
 #pragma generated     the marching numbers a scene may set, and a uniform for every knob
-#pragma scene         the scene chunk, GENERATED from the scene's src/scene.js description
+#pragma scene         the scene GLSL, written by hand or generated from src/scene.js
 ```
 
 The scene's GLSL is written by the scene generator (`js/scenegen/`) from a
@@ -107,7 +107,20 @@ which become shapes another way (`docs/varieties.md`, pulling in `variety.glsl` 
 
 ## Writing a scene
 
-A scene is a folder `scenes/<name>/` containing two files under `src/`:
+Each scene has a `settings.js` file and one scene source under `scenes/<name>/src/`.
+
+**`src/scene.glsl`** lets you write the scene by hand. Copy
+[handwritten](scenes/handwritten/src/scene.glsl) and its settings, or start
+with an editable copy of any generated scene.
+
+```sh
+npm run gen -- glassball --export myGlass
+npm run dev myGlass
+```
+
+This creates a new folder with the GLSL, camera, controls and shader options.
+The two scenes are independent. See [Writing a scene](docs/scene-authoring.md)
+for how the pieces fit together.
 
 **`src/scene.js`** — the scene itself: a description built from `js/scenegen`
 (`scene({objects, lights, environment, ...})`, `object()`, `sheet()`, `lib.*` shapes and
@@ -131,7 +144,7 @@ features the scene needs from its materials and media.
 pose (`camera.position` and `camera.facing`), engine controls (`uiParams`),
 scene knob overrides (`values`) and an optional width/height ratio (`aspect`).
 Omit `aspect` to fill the window. A knob without a saved value starts at its
-declaration in `scene.js`.
+declaration in `scene.js` or, for handwritten scenes, `settings.scene.knobs`.
 
 In dev mode the UI's **Save to Scene** button writes the current camera/parameters
 straight back into the scene's `settings.js`; **Download Settings** downloads the

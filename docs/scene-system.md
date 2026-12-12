@@ -9,10 +9,10 @@ generated see [generator.md](generator.md); for materials see
 
 ## The goal
 
-Scenes are written in JS (`src/scene.js`) and the **generator**
-(`js/scenegen/`) writes the GLSL when the page loads. The generator writes
-only glue; all the mathematics is in hand-written libraries. Every scene in
-`scenes/` runs this way.
+The tracer sees the same GLSL functions whether you write them in
+`src/scene.glsl` or generate them from `src/scene.js` at page load.
+The [handwritten example](../scenes/handwritten/src/scene.glsl) shows the
+functions for two objects. The rest of this guide describes the generator.
 
 Two standing rules:
 
@@ -152,10 +152,3 @@ All eight run. `transform` and `glassball` confirmed ~120 fps; `cocktail` matche
 its legacy twin once lighting is equalised (wall albedo drives path length).
 
 ---
-
-## Where we are
-
-Every scene in `scenes/` is generated from a `src/scene.js` description; no
-scene GLSL is hand-written. `legacy/` holds the old scenes and demos that were
-not ported (excluded from the build). Current state and open items:
-[ROADMAP.md](../ROADMAP.md).

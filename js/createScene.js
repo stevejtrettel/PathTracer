@@ -10,6 +10,7 @@ import buildPanel from "./UI.js";
 import Camera from "./Camera.js";
 import {emit} from "./scenegen/index.js";
 import {prepareKnobs} from "./shaderData/engineKnobs.js";
+import {knobDefaults} from "./shaderData/knobs.js";
 import buildShaders from "./shaderData/buildShaders.js";
 
 //show any error on screen (gui/ErrorOverlay.js)
@@ -19,8 +20,18 @@ watchErrors();
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 
+// Handwritten scenes supply the same shader inputs as the generator.
+// The source already contains the object definitions and lookup functions.
+function handwrittenScene(glsl, options = {}){
+    const {sky, march, target = [0, 0, 0], defines = [], knobs = []} = options;
+    const controls = knobs.map(k => ({...knobDefaults(k.name, k.type), ...k}));
+    return {glsl, sky, march, target, defines, knobs: controls};
+}
+
 async function createScene(description, settings){
-    const scene = emit(description);
+    const scene = typeof description === 'string'
+        ? handwrittenScene(description, settings.scene)
+        : emit(description);
     const camera = new Camera(settings.camera);
     const knobs = prepareKnobs(scene.knobs, settings);
     const shaders = buildShaders(scene, camera, knobs);
@@ -36,6 +47,7 @@ async function createScene(description, settings){
     const pathtracer = new PathTracer(shaders, camera, {
         aspect: settings.aspect,
         target: scene.target,
+        sceneOptions: settings.scene,
     });
     const updatePanel = buildPanel(pathtracer, knobs, stats.dom);
     updatePanel();

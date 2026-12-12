@@ -19,10 +19,11 @@ function loadPreviewPref(){
 
 //class to run the path tracer from
 class PathTracer{
-    constructor(shaders, camera, {aspect, target}){
+    constructor(shaders, camera, {aspect, target, sceneOptions}){
 
         this.camera = camera;
         this.aspect = aspect ?? null;
+        this.sceneOptions = sceneOptions;
         const res = fitAspect(this.aspect);
 
         //checkpoints and stopping (applies to both live view and HD mode):

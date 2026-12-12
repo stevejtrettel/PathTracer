@@ -4,7 +4,7 @@
 // two lines are filled in when the shader is built
 // (js/shaderData/buildShaders.js):
 //     #pragma generated     the knob uniforms, and the marching numbers a scene may set
-//     #pragma scene         the scene's own code, generated from its scene.js
+//     #pragma scene         scene.glsl or the GLSL generated from scene.js
 //
 // everything defined above a line can be used below it.
 

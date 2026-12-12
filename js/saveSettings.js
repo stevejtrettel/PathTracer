@@ -23,10 +23,26 @@ function valueBlock(name, values){
     return `    ${name}: {\n${lines.join('\n')}\n    },`;
 }
 
+// Save to Scene replaces this file. Keep a handwritten shader's inputs
+// separate from the values changed in the panel, with one knob per line.
+function sceneBlock({knobs = [], ...options}){
+    const lines = [];
+    for(const [name, value] of Object.entries(options)){
+        if(value !== undefined) lines.push(`        ${name}: ${JSON.stringify(value)},`);
+    }
+    if(knobs.length){
+        lines.push('        knobs: [');
+        for(const knob of knobs) lines.push(`            ${JSON.stringify(knob)},`);
+        lines.push('        ],');
+    }
+    return `    scene: {\n${lines.join('\n')}\n    },`;
+}
+
 //One default export. Leave empty sections out so an unsaved knob keeps
-//following its declaration in scene.js.
-export function settingsText({camera, uiParams = {}, values = {}, aspect}){
+//following its declaration.
+export function settingsText({camera, uiParams = {}, values = {}, aspect, scene}){
     const blocks = [cameraText(camera)];
+    if(scene) blocks.push(sceneBlock(scene));
     if(aspect != null) blocks.push(`    aspect: ${aspect},`);
     if(Object.keys(uiParams).length) blocks.push(valueBlock('uiParams', uiParams));
     if(Object.keys(values).length) blocks.push(valueBlock('values', values));
@@ -37,7 +53,7 @@ function currentSettings(tracer, knobs){
     const uiParams = {}, values = {};
     for(const k of [...knobs.camera, ...knobs.render, ...knobs.debug]) uiParams[k.name] = k.value;
     for(const k of knobs.scene) values[k.name] = k.value;
-    return settingsText({camera: tracer.camera.pose(), aspect: tracer.aspect, uiParams, values});
+    return settingsText({camera: tracer.camera.pose(), aspect: tracer.aspect, scene: tracer.sceneOptions, uiParams, values});
 }
 
 
