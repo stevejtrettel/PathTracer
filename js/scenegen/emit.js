@@ -152,24 +152,10 @@ function writeBound(node, shape, owner, here, local, back){
     return null;
 }
 
-function writeObject(node, functions){
-    const {name} = node, isSurface = node.__node === 'surface';
-    const defs = [], kept = new Map(), count = {};
-    const {P, here, local, back} = placement(node, defs);
-    const turned = local !== here;
-    const {shape, clip} = node;
-    if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
-    if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
-        fail(`'${name}': clip needs a shape with one region`);
-    }
-    // The intersection supplies the bound and dependencies for either kind of object.
-    const s = clip && !shape.regions ? shape.intersect(clip) : shape;
-    if(!isSurface && !s.regions && !node.material){
-        fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
-    }
-
-    //what a shape may ask of the object it is being written for
-    const owner = {
+// Shapes can share helpers across objects and reuse definitions within one.
+function shapeOwner(name, defs, functions){
+    const kept = new Map(), count = {};
+    return {
         name,
         //do something once for this object, however many of its functions ask
         once(key, make){
@@ -197,6 +183,25 @@ function writeObject(node, functions){
             if(!f.shared) defs.push(f.text);
         },
     };
+}
+
+function writeObject(node, functions){
+    const {name} = node, isSurface = node.__node === 'surface';
+    const defs = [];
+    const {P, here, local, back} = placement(node, defs);
+    const turned = local !== here;
+    const {shape, clip} = node;
+    if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
+    if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
+        fail(`'${name}': clip needs a shape with one region`);
+    }
+    // The intersection supplies the bound and dependencies for either kind of object.
+    const s = clip && !shape.regions ? shape.intersect(clip) : shape;
+    if(!isSurface && !s.regions && !node.material){
+        fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
+    }
+
+    const owner = shapeOwner(name, defs, functions);
     if(s.regions) return writeSeveral(node, s, {here, local, back}, defs, owner);
 
     // A solid gains a cut face. A surface keeps its original normal right to the rim.
@@ -207,14 +212,16 @@ function writeObject(node, functions){
     //and not a region light bends inside (that one must be marched)
     const traced  = !!s.trace && !turned && !node.material?.index;
     if(traced && node.bound) fail(`'${name}': a bound: is only used when an object is marched, and this one is intersected exactly. Remove the bound:`);
-    const marched = isSurface && !traced;
-    if(marched){
+    const signed = `sdf_${name}(p)`;
+    let distance = `abs(${signed})`;
+    if(isSurface && clip){
         // Stop on either face, only inside the clip. No cap across the cut.
-        function distance(b, p){
+        function clippedSheet(b, p){
             const d = b.let('float', shape.dist(b, p));
-            return clip ? `max(abs(${d}), ${clip.dist(b, p)})` : `abs(${d})`;
+            return `max(abs(${d}), ${clip.dist(b, p)})`;
         }
-        defs.push(distanceFunction(`march_${name}`, distance, owner, local, back));
+        defs.push(distanceFunction(`march_${name}`, clippedSheet, owner, local, back));
+        distance = `march_${name}(p)`;
     }
 
     const bound = !traced && writeBound(node, s, owner, here, local, back);
@@ -227,14 +234,13 @@ function writeObject(node, functions){
         nestedIn: node.nestedIn ?? null,
         data: (s.data ?? []).map(d => ({name: d.name, type: d.type, call: d.call('q')})),
     };
-    const call = marched ? `march_${name}(p)` : `sdf_${name}(p)`;
-    // regionAt reads negative entries as interiors, even for analytic hits.
-    const lookup = traced && isSurface ? `abs(${call})` : call;
+    // Only solids can have a negative entry in the region lookup.
+    const lookup = isSurface ? distance : signed;
     return {
         name, defs, regions: [region],
         uses:   s.uses,
         sdfAll: `    gSDF[ID_${region.NAME}] = ${lookup};`,
-        march:  traced ? null : {bound: !!bound, call: isSurface ? call : `abs(${call})`},
+        march:  traced ? null : {bound: !!bound, call: distance},
         trace:  traced ? `trace_${name}(ray)` : null,
         //a traced sphere that emits is a light a diffuse bounce may aim at
         light:  (traced && s.lightRadius && node.material?.emits) ? `c = ${P}; r = ${s.lightRadius};` : null,
@@ -300,9 +306,11 @@ function locals(text, r){
 
 function writeMaterial(r){
     if(r.surface){
-        const f = materialBody(r.front), k = materialBody(r.back);
+        const front = materialBody(r.front), back = materialBody(r.back);
+        const branch = front === back ? '' :
+            `    if(front){\n${indent(locals(front, r) + front, 4)}\n    }\n`;
         return `Material material_${r.name}(vec3 p, inout vec3 n, bool front){\n`
-             + `    if(front){\n${indent(locals(f, r) + f, 4)}\n    }\n${locals(k, r)}${k}\n}`;
+             + `${branch}${locals(back, r)}${back}\n}`;
     }
     //where light bends, the index is a function of its own, and the material calls it
     const body = materialBody(r.material, r.material.index ? `indexField_${r.name}(${r.local})` : null);
@@ -349,9 +357,11 @@ const banner = (title) => `//--- ${title} ${'-'.repeat(Math.max(3, 66 - title.le
 //`if(id == ID_A) return ...;` for each region. with no `otherwise` the
 //last region is the plain return
 function byId(regions, each, otherwise = null){
-    const rows = regions.map(r => `    if(id == ID_${r.NAME}) return ${each(r)};`);
-    if(otherwise === null) rows[rows.length - 1] = `    return ${each(regions[regions.length - 1])};`;
-    else rows.push(`    return ${otherwise};`);
+    const rows = regions.map((r, i) => {
+        const last = otherwise === null && i === regions.length - 1;
+        return last ? `    return ${each(r)};` : `    if(id == ID_${r.NAME}) return ${each(r)};`;
+    });
+    if(otherwise !== null) rows.push(`    return ${otherwise};`);
     return rows.join('\n');
 }
 

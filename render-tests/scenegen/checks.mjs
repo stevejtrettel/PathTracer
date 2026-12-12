@@ -190,7 +190,10 @@ export default [
         g => has(g, 'd = min(d, abs(sdf_a(p)));')),
     writes('an unbounded surface needs no clip', () => scene({objects: [
         surface('level', {shape: variety('y'), front: clay(), back: clay()}),
-    ]}), g => has(g, 'd = min(d, march_level(p));')),
+    ]}), g => has(g, 'd = min(d, abs(sdf_level(p)));')
+        ?? has(g, 'gSDF[ID_LEVEL] = abs(sdf_level(p));')
+        ?? (g.includes('march_level(') ? 'duplicate sheet distance' : null)
+        ?? (g.includes('if(front)') ? 'duplicate sheet material' : null)),
     accepts('a variety shelled without a clip', () => one(varieties.kummer().shell({inward: 0.02, outward: 0.02}))),
     refuses('one formula name, two different bodies', () => scene({objects: [
         solid('v1', {at: [-3, 0, 0], material: clay(), shape: blob('x*x + y*y + z*z - 1.0').intersect(ball2())}),
@@ -243,8 +246,8 @@ export default [
         g => has(g, 'return max(d, halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')),
     writes('the boundary of the intersection includes both faces', () => scene({objects: [
         surface('boundary', {shape: ball2().intersect(halfSpace()), front: clay(), back: clay()}),
-    ]}), g => has(g, 'float d2 = max(d, halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')
-           ?? has(g, 'return abs(d2);')),
+    ]}), g => has(g, 'return max(d, halfSpaceDistance(q, vec3(0.0, 1.0, 0.0)));')
+           ?? has(g, 'abs(sdf_boundary(p))')),
     writes('clipping a plane leaves a disk', () => scene({objects: [
         surface('disk', {shape: halfSpace(), clip: ball2(), front: clay(), back: clay()}),
     ]}), g => has(g, 'return halfSpaceDistance(q, vec3(0.0, 1.0, 0.0));')
