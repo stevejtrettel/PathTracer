@@ -1,44 +1,25 @@
-//---------------------------------------------------------------------
-// NEW FRAME
-// traces one light path for a pixel and returns vec4(color, firstHit):
-//   .rgb  linear radiance sample (exposure is applied by display.glsl)
-//   .a    world distance to the first surface hit, or 0 for sky (read on
-//         demand by Controls for focusing/pivoting under the cursor)
-//---------------------------------------------------------------------
-
+// One sample per pixel. RGB holds linear radiance. The camera controls
+// use alpha for the first hit distance, with zero for the sky.
 vec4 newFrame(vec2 fragCoord){
-
-    //initialize the random number seed from pixel and frame
     initRandom(fragCoord, frameNumber);
+    waveLength = dispersion > 0. ? randomFloat() : 0.5;
 
-    //this ray's wavelength: random when dispersion > 0, the middle one when 0
-    waveLength = (dispersion > 0.) ? randomFloat() : 0.5;
+    Camera camera = buildCamFromUniforms();
+    Ray ray = cameraRay(camera, fragCoord);
+    Path path = initializePath(ray);
+    if(dispersion > 0.) path.light = spectralWeight(waveLength);
 
-    //set up the camera and launch the primary ray
-    Camera cam = buildCamFromUniforms();
-    Ray    ray = cameraRay(cam, fragCoord);
-    Path  path = initializePath(ray);
+    // The camera can start inside glass, fog or a scattering solid.
+    path.region = regionAt(ray.pos);
+    path.medium = mediumOf(path.region, ray.pos);
 
-    //tint the light by the wavelength (see spectral.glsl)
-    if(dispersion > 0.){ path.light = spectralWeight(waveLength); }
+    float firstHit;
+    vec3 color;
+    if(uDebugMode == 0) color = pathTrace(path, firstHit);
+    else color = debugPass(uDebugMode, path, firstHit);
 
-    //which medium the camera is standing in (not always air)
-    path.region = regionAt(path.ray.pos);
-    path.medium = mediumOf(path.region, path.ray.pos);
-
-    float hitDist = 0.;
-
-    //a debug view replaces the path trace (trace/debugPass.glsl)
-    if(uDebugMode != 0){
-        vec3 col = debugPass(uDebugMode, path, hitDist);
-        return vec4(col, hitDist);
-    }
-
-    //trace one full light path through the scene
-    vec3 col = pathTrace(path, hitDist);
-    return vec4(col, hitDist);
+    return vec4(color, firstHit);
 }
-
 
 out vec4 fragColor;
 

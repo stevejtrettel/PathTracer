@@ -147,7 +147,7 @@ void directLight(inout Path path){
     float tLight = raySphere(shadow, L.center, L.radius);
     float t = raytrace(shadow, tLight);
     t       = raymarch(shadow, t);
-    if(t < tLight - AT_THRESH){ return; }
+    if(t < tLight - HIT_TOLERANCE){ return; }
 
     path.pixel += float(NUM_LIGHTS) * path.light * L.emit
                   * cosS * 2.*(1. - cosMax);

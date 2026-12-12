@@ -1,6 +1,4 @@
-//-------------------------------------------------
 // MATH HELPERS
-//-------------------------------------------------
 
 // polynomial smooth min / max (quadratic, safe at k = 0)
 float smin(float a, float b, float k){
@@ -23,10 +21,12 @@ float LInf_Norm(vec3 p){
     return max(p.x, max(p.y, p.z));
 }
 
-
-// Standard 2D rotation formula.
-mat2 rot2(in float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-
+// With column vectors, rot2(a) rotates clockwise by a radians.
+mat2 rot2(float a){
+    float c = cos(a);
+    float s = sin(a);
+    return mat2(c, -s, s, c);
+}
 
 // axis angle: right-hand rotation by angle (degrees) about the unit axis v.
 // entries are listed COLUMN-major (GLSL constructor order), so this is the
@@ -42,7 +42,6 @@ mat3 rot3AxisAngle(vec3 v, float angle){
         ic * v.x * v.z + s * v.y,  ic * v.y * v.z - s * v.x,  c + ic * v.z * v.z
     );
 }
-
 
 // two unit vectors perpendicular to n and to each other
 void tangentFrame(vec3 n, out vec3 t1, out vec3 t2){

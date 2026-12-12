@@ -1,32 +1,24 @@
-//-------------------------------------------------
-// PATH-TRACING
-// this is the main path tracing loop
-//-------------------------------------------------
-
-
-//past maxBounces a path is not cut off: it runs up to RR_TAIL_LEN more
-//bounces, surviving each with probability RR_TAIL (and boosted to match).
-//cutting it off would throw away the light deep glass paths still carry.
+// Give long paths a few extra chances to find light, especially in glass.
+// Roulette compensates surviving paths for the lower survival probability.
 const int   RR_TAIL_LEN = 12;
 const float RR_TAIL     = 0.75;
-
 
 vec3 pathTrace(Path path, out float firstHit){
     firstHit = 0.;
 
-    for(int bounceIndex = 0; bounceIndex < maxBounces + RR_TAIL_LEN; ++bounceIndex){
+    for(int bounce = 0; bounce < maxBounces + RR_TAIL_LEN; ++bounce){
         stepForward(path);
         if(!path.keepGoing) break;
 
-        if(path.dat.isSky){
+        if(path.hit.isSky){
             path.pixel += path.light * getSky(path.ray.dir);
             break;
         }
-        if(bounceIndex == 0) firstHit = path.distance;
+        if(bounce == 0) firstHit = path.distance;
 
-        //Every surface, including the far side of a scattering medium.
+        // Collect the surface's own light before the bounce changes the weight.
         emitFromSurface(path);
-        float survivalScale = bounceIndex < maxBounces ? 1. : RR_TAIL;
+        float survivalScale = bounce < maxBounces ? 1. : RR_TAIL;
         scatter(path, survivalScale);
         if(!path.keepGoing) break;
     }

@@ -1,61 +1,47 @@
-//-------------------------------------------------
-// SCATTER  (docs/material-system.md §3)
-// what a ray does when it hits a surface. one of three things, at random:
-//
-//     SPECULAR  reflect                         chance F (fresnel)
-//     TRANSMIT  cross into the medium beyond    chance (1-F)*transmit
-//     DIFFUSE   leave in a random direction     whatever is left
-//
-// roughness blurs the reflected or refracted direction toward the diffuse
-// one: 0 is a mirror, 1 is matte.
-//
-// the chances are each event's share of the light, so the only thing the
-// path picks up here is a tint before roulette.
-//-------------------------------------------------
-
-
+// At each surface choose reflection, transmission or diffuse scattering.
+// Each event's probability already accounts for its share of the light.
+// See docs/material-system.md for the model.
 void scatter(inout Path path, float survivalScale){
 
-    //nothing claimed this landing: pass straight through
-    if(!path.dat.render){
-        path.medium = path.dat.back;
-        path.region = path.dat.backID;
+    // No surface claimed this point. Move forward to clear the missed hit.
+    if(path.hit.objectID == ID_NONE){
         roulette(path, survivalScale);
         if(path.keepGoing) flow(path.ray, 10.*GEO_EPS);
         return;
     }
 
-    bool walked = inScatteringMedium(path);
-    Surface surf = path.dat.surf;
-    vec3 n = path.dat.normal;
+    Surface surf = path.hit.surf;
+    vec3 n = path.hit.normal;
 
-    //Snell's law. Compute the transmitted angle once for both Fresnel
-    //and the direction of the refracted ray.
-    float ratio = iorRatio(path.dat);
+    // Snell's law. Compute the transmitted angle once for both Fresnel
+    // and the direction of the refracted ray.
+    float ratio = iorRatio(path.hit);
     float cosI = clamp(-dot(path.ray.dir, n), 0., 1.);
     float sinT2 = ratio*ratio*(1. - cosI*cosI);
     float cosT = sqrt(max(0., 1. - sinT2));
 
+    // Evaluate Fresnel on the side with the lower index.
     float cosine = ratio > 1. ? cosT : cosI;
     float probSpecular = reflectChance(ratio, cosine, surf.gloss);
     float probTransmit = (1. - probSpecular)*surf.transmit;
 
-    //Beyond the critical angle cosT is zero, so Fresnel gives 1.
-    //Inside frosted glass the clear fraction reflects and the rest scatters.
-    if(sinT2 > 1. && path.dat.frontID == path.dat.hit && surf.transmit > 0.){
+    // Beyond the critical angle cosT is zero, so Fresnel gives 1.
+    // Inside frosted glass the clear fraction reflects and the rest scatters.
+    bool leaving = path.hit.frontID == path.hit.objectID;
+    if(sinT2 > 1. && leaving && surf.transmit > 0.){
         probSpecular = surf.transmit;
         probTransmit = 0.;
     }
 
-    //Choose the event and apply its tint before roulette. In particular,
-    //the small weight of a ray aimed at a lamp must not kill it here.
+    // Choose the event and apply its tint before roulette. In particular,
+    // the small weight of a ray aimed at a lamp must not kill it here.
     float draw = randomFloat();
     bool specular = draw < probSpecular;
     bool transmit = !specular && draw < probSpecular + probTransmit;
     vec3 diffuseDir = normalize(n + randomUnitVec3());
 
     if(specular){
-        //Reflections whiten toward grazing angles.
+        // Reflections whiten toward grazing angles.
         path.light *= mix(surf.specular, vec3(1.), pow(1. - cosI, 5.));
     }
     else{
@@ -65,10 +51,11 @@ void scatter(inout Path path, float survivalScale){
     roulette(path, survivalScale);
     if(!path.keepGoing) return;
 
-    //Use a fixed point on the outgoing side for both sampling and weighting.
-    //Bisection lands close enough that the normal offset alone suffices.
+    // Push along the normal to clear the surface even at grazing angles.
+    // Use this same origin for both sampling and weighting.
     vec3 outward = transmit ? -n : n;
-    vec3 origin = path.ray.pos + (walked ? 5. : 2.)*GEO_EPS*outward;
+    vec3 origin = path.ray.pos + 7.*GEO_EPS*outward;
+
     vec3 dir;
     if(specular){
         vec3 mirror = reflect(path.ray.dir, n);
@@ -88,14 +75,14 @@ void scatter(inout Path path, float survivalScale){
         path.light *= bounce.weight;
     }
 
+    // Only transmission changes sides.
     if(transmit){
-        path.medium = path.dat.back;
-        path.region = path.dat.backID;
+        path.medium = path.hit.back;
+        path.region = path.hit.backID;
     }
     else{
-        path.medium = path.dat.front;
-        path.region = path.dat.frontID;
+        path.medium = path.hit.front;
+        path.region = path.hit.frontID;
     }
     path.ray = Ray(origin, dir);
-    if(!walked) flow(path.ray, 10.*GEO_EPS);
 }

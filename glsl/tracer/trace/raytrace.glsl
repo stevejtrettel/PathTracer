@@ -1,22 +1,6 @@
-//-------------------------------------------------
-// RAYTRACE
-// this function raytraces a scene
-// does NOT update the path, but gives the distance to an intersection
-//-------------------------------------------------
-
-
-float raytrace(Ray ray, float stopDist){
-
-
-    float dist = trace_Scene(ray);
-
-    //if we hit something
-    if(dist<stopDist){
-        //move slightly less than the full distance to stop right before the object
-        return dist- GEO_EPS/2.;
-    }
-
-    //otherwise, return the threshold
-    return stopDist;
+// Find the nearest surface along a straight ray, or maxDist for the sky.
+// An exact hit gives the marcher a place to stop.
+float raytrace(Ray ray){
+    float stop = trace_Scene(ray);
+    return raymarch(ray, stop);
 }
-

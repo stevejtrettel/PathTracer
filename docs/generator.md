@@ -125,7 +125,7 @@ supplies none of them:
 | holds | the marched objects | every object |
 
 A bound must not appear in `sdfAll`. The classifier tests
-`abs(gSDF[i]) < AT_THRESH`; a distance cut short by a bound there would stop
+`abs(gSDF[i]) < HIT_TOLERANCE`; a distance cut short by a bound there would stop
 an object being recognised at its own surface.
 
 An object intersected exactly is absent from `sdf_Scene` and present in

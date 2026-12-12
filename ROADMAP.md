@@ -19,7 +19,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   of the rebuild is `docs/history/scene-system-plan.md`)
 - **Shape library.** `glsl/objects/` deleted; `glsl/shapes/` is a two-layer library —
   always-compiled vocabulary + on-demand catalogue (64 entries, including `mobiusBand`),
-  per-scene `march:` constants with derived `AT_THRESH`. `dualNumbers.glsl` sits beside
+  per-scene `march:` constants with derived `HIT_TOLERANCE`. `dualNumbers.glsl` sits beside
   `variety.glsl` and is included only by variety scenes. (`docs/shape-library.md`)
 - **Methods on shapes.** `.repeat/.mirror/.radial/.placed`, `.round/.shell/.carve/
   .accrete/.displace`, `.clip/.subtract/.union`, and `.modify()` for a change written

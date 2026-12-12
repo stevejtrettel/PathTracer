@@ -61,7 +61,23 @@ function whiteLamp(name, at, radius){
 }
 
 
+//The camera starts 0.00025 inside the surface, closer than GEO_EPS.
+//At near-normal incidence absorption should exactly cancel the extra glow.
+function closeSurface(shape){
+    const glow = Math.exp(1000 * 0.00025);
+    return furnace(() => [object('shell', {
+        at: [0, 0, 6.99975], shape: shape(),
+        material: material({surf: {emit: [glow, glow, glow], diffuse: CLEAR},
+                            interior: {absorb: [1000, 1000, 1000]}}),
+    })], {sky: CLEAR, ui: {fov: 1}});
+}
+
 export default {
+
+    closeAnalytic: closeSurface(() => lib.sphere({radius: 1})),
+    closeMarched:  closeSurface(ball),
+    //The last 0.05 before maxDist still belongs to the scene.
+    distantLamp: furnace(() => [whiteLamp('lamp', [0, 0, 6], 99.95)], {sky: CLEAR}),
 
     //---- opaque surfaces ------------------------------------------------
     matte:         one(ball, () => matte({diffuse: WHITE})),
@@ -103,6 +119,25 @@ export default {
         return m;
     `),
 
+    //A long flight is still a scattering flight, even beyond the sky cutoff.
+    scatteringDistance: one(ball, () => glsl`
+        Path test = initializePath(Ray(p, n));
+        test.region = 0;
+        bool clear = test.medium.meanFreePath == 0. && !inScatteringMedium(test);
+        test.medium.meanFreePath = 2.*maxDist;
+        bool longFlight = inScatteringMedium(test);
+
+        Material m = defaultMaterial();
+        m.surf.diffuse = vec3(clear && longFlight ? 1. : 0.);
+        return m;
+    `),
+
+    //Five units of absorbing air cancel the lamp's extra glow.
+    //Leaving out meanFreePath must not introduce fog.
+    absorbingAir: one(() => lib.sphere({radius: 1}),
+                      () => material({surf: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR}}),
+                      {ambient: {absorb: [0.2, 0.2, 0.2]}, sky: CLEAR, ui: {fov: 1}}),
+
     //Weak absorption should add up over many short steps.
     shortSteps: one(ball, () => glsl`
         Path whole = initializePath(Ray(p, n));
@@ -135,12 +170,19 @@ export default {
         bool whole = length(test.pixel - expected) < 0.0000002;
         bool split = length(pieces.pixel - expected) < 0.0000002;
 
-        test.dat.surf.emit = vec3(0.0001);
+        test.hit.objectID = 0;
+        test.hit.surf.emit = vec3(0.0001);
         emitFromSurface(test);
         bool surface = length(test.pixel - expected - test.light * 0.0001) < 0.0000002;
 
+        //An unclaimed landing must not emit again from the previous surface.
+        vec3 before = test.pixel;
+        test.hit.objectID = ID_NONE;
+        emitFromSurface(test);
+        bool unclaimed = test.pixel == before;
+
         Material m = defaultMaterial();
-        m.surf.diffuse = vec3(whole && split && surface ? 1. : 0.);
+        m.surf.diffuse = vec3(whole && split && surface && unclaimed ? 1. : 0.);
         return m;
     `),
 
@@ -181,6 +223,22 @@ export default {
         back:  material({surf: {transmit: 1.0, gloss: 0.3}})})]),
     luneburgLens:  one(() => lib.sphere({radius: 1.0}),
                        () => glass({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`, absorb: glsl`vec3(0.0)`})),
+
+    //From the center of a radial lens every ray travels one radius.
+    //The surface glow cancels absorption over exactly 0.25 units.
+    absorbingLens: furnace(() => [object('lens', {
+        at: [0, 0, 6], shape: lib.sphere({radius: 0.25}),
+        material: material({
+            surf: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR},
+            interior: {ior: glsl`1.25 - 4.0*dot(q, q)`, absorb: [4, 4, 4]},
+        }),
+    })], {sky: CLEAR}),
+
+    //Both faces emit half a unit. A long push after entry skips the far face.
+    thinSlab: one(() => lib.box({halfSize: [5, 5, 0.0045]}),
+                  () => material({surf: {transmit: 1, emit: [0.5, 0.5, 0.5]}}),
+                  {sky: CLEAR}),
+
     //Both faces of this slab emit half a unit. The black sky adds nothing.
     //A walk that skips the exit surface only gives half the expected light.
     glowingSlab: one(() => lib.box({halfSize: [5, 5, 1]}),

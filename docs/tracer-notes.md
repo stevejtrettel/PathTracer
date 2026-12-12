@@ -16,12 +16,12 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## constants.glsl
 
-- **`AT_THRESH` is worked out, not chosen.** It must cover every point the
+- **`HIT_TOLERANCE` is worked out, not chosen.** It must cover every point the
   marcher can stop at, or the read of the surface finds nothing and the bounce
   passes straight through. `raymarch` accepts a hit within
-  `EPSILON*(1 + MARCH_CONE*t)` and then backs off by `GEO_EPS`, so a stop can
+  `EPSILON*(1 + MARCH_CONE*t)`. The lookup backs off by up to `GEO_EPS`, so it can
   sit up to `GEO_EPS*(2 + MARCH_CONE*t)` from the surface, with `t` up to
-  `maxDist`. A scene that made `EPSILON` coarser against a fixed `AT_THRESH`
+  `maxDist`. A scene that made `EPSILON` coarser against a fixed `HIT_TOLERANCE`
   would get a band too narrow: a silent, occasional wrong-material bug. The
   margin of 1.2 reproduces the value it had when it was tuned by hand:
   1.2 × 0.001 × (2 + 0.005 × 100) = 0.003.
@@ -37,13 +37,15 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## trace/raymarch.glsl
 
-- **Stopping slightly on the starting side** (`return t + signedRadius - GEO_EPS`).
-  Landing exactly on the surface leaves the sdf at about zero, so "which side
-  am I on" becomes float noise. The normal then flips at random, which showed
-  as rings of speckle centred on head-on incidence. Backing off by `GEO_EPS`
-  keeps the sign stable in all four cases (approaching or overshooting, from
-  outside or inside). It is `GEO_EPS` and not `EPSILON` because a back-off
-  finer than float32 can resolve does nothing.
+- **Separate distance from placement.** The marcher estimates the distance as
+  `t + signedRadius`, bounded by the ray origin and the nearest analytic hit.
+  `stepForward` uses the full distance for absorption and emission. Subtracting
+  an offset here could make a short distance negative and turn absorption into gain.
+  `landOnSurface` reads the material and normal from the incoming side,
+  up to `GEO_EPS` short of the hit (half that after a subsurface walk).
+  Reading exactly on the surface once caused rings of speckle at head-on
+  incidence. The outgoing normal push starts at the estimated hit itself,
+  so the lookup offset doesn't also shift the next ray.
 - **The stop distance is tested with the safe radius, not the relaxed step.**
   A relaxed step is a guess that the next sample checks. If the march exits on
   the guess, that check never runs, and a marched surface sitting just in
@@ -73,10 +75,16 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## trace/mediumWalk.glsl
 
+- **The walk assumes it starts inside.** The normal push can cross a thin
+  wall or fall short of an estimated surface. If the first flight also ends
+  outside, bisection can report an exit almost immediately. Shorter pushes
+  helped some internal reflections but longer ones helped entry into the
+  Togliatti shell. We keep one fixed push and accept occasional errors near
+  fine detail.
 - **16 halvings in `distanceToBoundary`.** The precision is the step
   length over 2^N, and a step is a full random flight. At mean free paths
   near 1, ten halvings could leave the exit farther from the surface than
-  `AT_THRESH`, and the read of the surface that follows then found nothing.
+  `HIT_TOLERANCE`, and the read of the surface that follows then found nothing.
 - **Fly first, then scatter.** Scattering at the entry point threw away the
   direction the ray came in with: at `scatter = 1`, up to half of all entering rays
   turned straight back out, and the walk did not approach clear glass as the
@@ -85,12 +93,6 @@ material model in [material-system.md](material-system.md), curved light in
   reflections and its usual roulette tail applies. The old walk had its
   own loop for reflections. An early version stopped after eight and lost
   3 to 7% of the entering light, about 27% at index 2.
-- **Thin features.** After bisection the ray starts close enough to the
-  surface that a short push along the normal suffices. A longer push along
-  the new direction can skip detail in `kleinianLimit`. At 128 samples per
-  pixel, using the ordinary offset after a walk raised the image mean 1.7%
-  against the previous walk. Keeping the five-`GEO_EPS` normal push instead
-  reduced that change to 0.2% on the same machine.
 - **The endpoint test has a limit.** A long flight may leave a concave
   region and re-enter it before the endpoint. The walk will miss the gap.
   Checking the region once per flight keeps the inner loop cheap.
@@ -110,6 +112,12 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## trace/odeMarch.glsl
 
+- **Measure the path between positions.** Each drift adds the length of
+  the segment it traced. At a crossing, count only the part up to the
+  last point inside. The second kick changes momentum after the drift,
+  so its magnitude times `h` is only an estimate for the next step.
+  The `absorbingLens` test checks this with rays from the center of a
+  radial lens. Each ray should travel exactly one radius.
 - **The spacing for the gradient grows with the step.** Far from a black
   hole the index changes by about 1e-6 across a fixed 0.002 spacing, while
   float32 resolves an index near 1 to about 1e-7. The force came out several
@@ -120,7 +128,7 @@ material model in [material-system.md](material-system.md), curved light in
   reference. Watching the change in the force fixed it, and took a typical
   black-hole ray from about 1750 steps to about 180.
 - **Halving onto the surface at a crossing.** Without it the overshoot is
-  larger than `AT_THRESH`, the surface is not found, and the refraction at
+  larger than `HIT_TOLERANCE`, the surface is not found, and the refraction at
   the wall is skipped. That showed as concentric rings.
 - **The index must not be clamped to 1 at the wall.** Its gradient is taken
   by differences, and a cliff there reads as garbage and bands.
@@ -133,11 +141,13 @@ material model in [material-system.md](material-system.md), curved light in
 - **Frosted glass from inside, past the critical angle.** Without the special
   case, light the frost threw into a steep angle inside the glass could never
   be scattered back out.
-- **Pushing off along the normal before moving along the ray.** A grazing
-  reflection moved along the ray alone stayed within `EPSILON` of the surface
-  it had just left, was hit again at once, and was read as leaving from the
-  inside. Marched glass had a black rim: 0.76 at the silhouette in the
-  white-sky test, where the answer is 1.
+- **Push off along the normal.** At grazing angles a step along the ray
+  barely clears the surface. Hitting it again gave marched glass a dark rim.
+  At normal incidence that same step can skip the far face of a thin slab.
+  Every surface bounce now starts `7 * GEO_EPS` along the outgoing normal,
+  including bounces after a subsurface walk. Smaller pushes gave more
+  immediate repeat hits in the glass gyroid. Larger pushes can skip thin
+  features, especially in fractals like `kleinianLimit`.
 - The chances of the three events are their shares of the light, so dividing
   by a chance here would count that light twice.
 
