@@ -18,13 +18,15 @@
 //   variety.js      a shape from an equation
 //   equations.js    an equation as GLSL that gives its value and gradient
 //   materials.js    materials and their GLSL assignments
-//   emit.js         solid(), surface(), scene(), and writing the scene's GLSL
+//   scene.js        solid(), surface(), and scene() build the description
+//   emit.js         writing the scene's GLSL
 //
 // what has a name (matte, glass, room, sphereLight, ...) is in js/presets/,
 // which imports from here and is never imported by it.
 //-------------------------------------------------
 
-export {scene, solid, surface, emit} from './emit.js';
+export {scene, solid, surface} from './scene.js';
+export {emit} from './emit.js';
 
 export {lib, shapes} from './shapes.js';
 export {variety, varieties, formulas} from './variety.js';
