@@ -182,6 +182,7 @@ and scene descriptions the generator rejects.
 
 ```sh
 npm test
+npm run render-diff -- --geometry --software
 npm run render-diff -- --smoke --software
 npm run render-diff -- --energy --software
 ```
@@ -189,11 +190,13 @@ npm run render-diff -- --energy --software
 The first command checks scene descriptions, formula values and gradients. Run
 `npm run gen glassball` to inspect one shader.
 
-The two browser tests need Chrome or Chromium. Set `CHROME_BIN` to its
-executable if necessary. The smoke test renders every scene at two samples
+The browser tests need Chrome or Chromium. Set `CHROME_BIN` to its
+executable if necessary. The geometry test runs the generated GLSL at known
+points and reads back distances, region membership and material values.
+The smoke test renders every scene at two samples
 per pixel. The energy test compares small scenes with known radiance,
 including clear glass under a white sky and a glowing sheet under a black
-sky. Both run in [CI](.github/workflows/ci.yml).
+sky. All three run in [CI](.github/workflows/ci.yml).
 
 For a visual comparison, `npm run render-diff` renders at 160×120 and 32
 samples per pixel and writes differences to `render-tests/diff/`. The

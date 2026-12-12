@@ -390,8 +390,8 @@ Only `variety.js` uses the last three.
    from code.
 2. Add the method to the `Shape` class: read its options with `take()`, then
    `#moved` or `#changed`, supplying a bound when justified.
-3. Use it in a scene (`scenes/chain` is the sampler) and add a case to
-   `render-tests/scenegen/checks.mjs`.
+3. Use it in a scene (`scenes/chain` is the sampler) and check the distance at
+   known points in `render-tests/scenegen/geometry.js`.
 
 Left out on purpose: `twist`, `bend`, `taper`. Each stretches space, so each
 needs a divisor worked out from how far the shape reaches, and a wrong one
@@ -607,6 +607,7 @@ Open:
 ```
 npm run gen -- --checks       small scenes, each built to hit one thing
 npm run gen -- --equations    every formula's translation against its original
+npm run render-diff -- --geometry  sample generated geometry in WebGL
 npm run render-diff           every scene against its reference picture
 npm run render-diff -- --energy    lossless objects under a white sky
 ```

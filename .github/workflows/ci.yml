@@ -2,7 +2,8 @@
 #
 #   generator  Scene construction, formula values and gradients.
 #
-#   scenes     every scene compiled and rendered for two samples per pixel in headless
+#   scenes     Geometry samples at known points, then every scene compiled
+#              and rendered for two samples per pixel in headless
 #              Chrome (SwiftShader: the runner has no GPU). Fails on a shader
 #              compile error, a JS error, or a blank canvas. No pixel comparison:
 #              render-diff's references are only meaningful on the machine that
@@ -45,6 +46,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Geometry at known points (SwiftShader)
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node scripts/render-diff.mjs --geometry --software
       - name: Every scene compiles and renders (SwiftShader)
         env:
           CHROME_BIN: /usr/bin/google-chrome

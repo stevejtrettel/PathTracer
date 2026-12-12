@@ -5,6 +5,7 @@
 //   node scripts/render-diff.mjs glassball gem    compare just these
 //   node scripts/render-diff.mjs --bake [...]     (re)write the references from the current code
 //   node scripts/render-diff.mjs --smoke [...]    only check every scene RUNS (CI): no compare
+//   node scripts/render-diff.mjs --geometry       sample generated geometry in WebGL
 //   node scripts/render-diff.mjs --energy [...]   the white-sky energy test (render-tests/energy/)
 //   options: --frames N samples per pixel (default 32; 2 with --smoke; 64 with --energy)
 //            --size WxH (default 160x120; 128x128 with --energy)
@@ -63,11 +64,12 @@ const chrome =
 
 //---- arguments -----------------------------------------------------------
 const args = process.argv.slice(2);
-let bake = false, smoke = false, energy = false, software = false, frames = null, W = null, H = null;
+let bake = false, smoke = false, energy = false, geometry = false, software = false, frames = null, W = null, H = null;
 const wanted = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--bake') bake = true;
   else if (args[i] === '--smoke') smoke = true;
+  else if (args[i] === '--geometry') geometry = true;
   else if (args[i] === '--energy') energy = true;
   else if (args[i] === '--software') software = true;
   else if (args[i] === '--frames') frames = parseInt(args[++i], 10);
@@ -77,8 +79,8 @@ for (let i = 0; i < args.length; i++) {
 frames ??= smoke ? 2 : energy ? 64 : 32;
 W ??= energy ? 128 : 160;
 H ??= energy ? 128 : 120;
-if (!(frames > 0) || !(W > 0) || !(H > 0) || [bake, smoke, energy].filter(Boolean).length > 1) {
-  console.error('usage: node scripts/render-diff.mjs [--bake | --smoke | --energy] [--software] [--frames N] [--size WxH] [scene...]');
+if (!(frames > 0) || !(W > 0) || !(H > 0) || (geometry && wanted.length) || [bake, smoke, energy, geometry].filter(Boolean).length > 1) {
+  console.error('usage: node scripts/render-diff.mjs [--bake | --smoke | --energy | --geometry] [--software] [--frames N] [--size WxH] [scene...]');
   process.exit(1);
 }
 
@@ -90,7 +92,7 @@ const pickScenes = (all, kind) => {
   }
   return wanted.length ? wanted : all;
 };
-let scenes = energy ? null : pickScenes(listScenes(), 'Scene');
+let scenes = energy || geometry ? [] : pickScenes(listScenes(), 'Scene');
 if (!existsSync(chrome)) { console.error(`Chrome not found at ${chrome} (set CHROME_BIN)`); process.exit(1); }
 
 
@@ -272,7 +274,7 @@ if (energy) {
 const cdp = await launchChrome();
 
 let failed = 0, changed = 0, unstable = 0, machine = null;
-if (!smoke && !energy) {
+if (!smoke && !energy && !geometry) {
   mkdirSync(baseDir, { recursive: true });
   if (!bake) rmSync(diffDir, { recursive: true, force: true });
 }
@@ -331,6 +333,21 @@ const cmpSession = (await cdp.send('Target.attachToTarget', { targetId: cmpTarge
 const compare = (a, b) => evaluate(cdp, cmpSession, `(${comparePngs.toString()})(${JSON.stringify(a)}, ${JSON.stringify(b)})`);
 
 try {
+  if (geometry) {
+    // Load a page on the Vite origin so the test can import the renderer.
+    await cdp.send('Page.enable', {}, cmpSession);
+    const loaded = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Geometry test page did not load')), 15000);
+      cdp.listeners.push(event => {
+        if (event.sessionId !== cmpSession || event.method !== 'Page.loadEventFired') return;
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+    await cdp.send('Page.navigate', {url: `http://127.0.0.1:${port}/`}, cmpSession);
+    await loaded;
+    console.log(await evaluate(cdp, cmpSession, "import('/render-tests/scenegen/geometry.js').then(m => m.checkGeometry())"));
+  }
   for (const scene of scenes) {
     const t0 = Date.now();
     let verdict, detail = '';
@@ -419,7 +436,7 @@ if (energy) {
   console.log(`${scenes.length} energy cases: ${scenes.length - failed} ok, ${failed} failed`);
 } else if (smoke) {
   console.log(`${scenes.length} scenes: ${scenes.length - failed} ran, ${failed} failed`);
-} else if (!bake) {
+} else if (!bake && !geometry) {
   console.log(`\n${scenes.length} scenes: ${changed} changed, ${failed} failed` + (unstable ? `, ${unstable} unstable` : '') +
     (changed ? ` (side-by-sides in render-tests/diff/)` : ''));
 }
