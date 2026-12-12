@@ -9,7 +9,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Raw-WebGL2 harness.** three.js fully removed; `js/ComputeShader.js` talks directly
   to native WebGL2 (`out vec4 fragColor`, plain uniform values, `readPixel()`), math
   vendored into `js/math/` (`Vector3`, `Matrix3`). `PathTracer` adaptively batches
-  samples per animation frame to maximize `spp/s`. (`docs/webgl-migration.md`)
+  samples per animation frame to maximize `spp/s`. (`docs/history/webgl-migration.md`)
 - **Scene generator.** Scenes can use `src/scene.js` descriptions (`objects`, optional
   `lights` and `environment`) or handwritten `src/scene.glsl`. The generator
   can export a description as an editable GLSL scene. Rebuilt in December 2026 to well under half its

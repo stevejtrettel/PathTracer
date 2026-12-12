@@ -11,3 +11,7 @@ render-tests/*
 
 # scratch output from reviews/experiments (comparison images, one-off scripts)
 audit/
+
+# Local editor state and standalone shader references
+.idea/
+/shadertoys/

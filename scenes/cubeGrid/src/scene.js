@@ -1,7 +1,7 @@
 //=====================================================================
 // CUBEGRID — a city block of rounded bars on an open plain.
 //
-// A port of IQ's audio "equalizer city" (shadertoys/cube-grid.glsl) to a STILL:
+// A port of Inigo Quilez's audio "equalizer city" to a STILL:
 // the four bouncing audio bands are gone, and the skyline comes instead from the
 // shape's height field — a smooth district `swell` mixed with per-cell jitter,
 // shaped so a few towers rise over many low blocks (glsl/shapes/cubeGrid.glsl).
