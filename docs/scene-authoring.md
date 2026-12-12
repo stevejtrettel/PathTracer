@@ -204,9 +204,10 @@ or a `rotate` or `scale`, makes it a marched shape.
 Everything done to a shape is a method on it, and each returns a new shape:
 
 ```js
-shape: lib.ball({radius: 1.9})
+const top = lib.halfSpace({normal: [0, 1, 0]}).translate([0, 0.9, 0]);
+const mesa = lib.ball({radius: 1.9})
     .carve({erosion: 0.85, blend: bite})
-    .intersect(lib.halfSpace({normal: [0, 1, 0]}), {at: [0, 0.9, 0], blend: 0.05}),
+    .intersect(top, {blend: 0.05});
 ```
 
 | | method | what it does |
@@ -214,24 +215,37 @@ shape: lib.ball({radius: 1.9})
 | move the point | `.repeat({spacing, limit})` | a grid of copies, `limit` cells out from the middle each way |
 | | `.mirror('xz')` | reflect across coordinate planes: `'x'`, `'xz'`, `'xyz'`, ... |
 | | `.radial(n, {axis})` | `n` copies round an axis (`'y'` unless given) |
-| | `.placed({at, rotate, scale})` | move, turn and stretch a part inside a larger shape |
+| | `.translate([x, y, z])` | move by the given vector |
+| | `.rotate(axis, angle)` | rotate around an axis through the origin, in degrees |
+| | `.scale(s)` | scale about the origin by a positive number or three positive factors |
 | change the distance | `.round(r)` | take the level set d = r |
 | | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
 | | `.carve({octaves, erosion, gain, blend, seed})` | erode with a noise made of spheres |
 | | `.accrete({...})` | the same noise grown on the surface. `gain` must stay below 1 |
 | | `.displace(field, amp)` | add `amp` times a height field (§8) |
 | | `.modify(expr, {grow})` | a change you write yourself (below) |
-| two shapes | `.intersect(other, {at, blend})` | keep the part inside `other` |
-| | `.subtract(other, {at, blend})` | remove the part inside `other` |
+| two shapes | `.intersect(other, {blend})` | keep the part inside `other` |
+| | `.subtract(other, {blend})` | remove the part inside `other` |
 | | `.union(other, {blend})` | both as one, optionally blended together |
 
 `other` is any shape, with methods of its own if you like: a grid of holes is
 `box.subtract(lib.ball({radius: 0.2}).repeat({spacing: 0.5, limit: [1, 1, 1]}))`.
-`at` places it relative to the shape being cut. A plane's distance is
-negative behind its normal, so clipping to `lib.halfSpace({normal: [0, 1, 0]})`
-keeps what is below it.
+Move the cutter with its own methods. In the example above the half-space
+starts at y ≤ 0. Translating it upward moves the cut to y = 0.9.
 
 ### The order is the order things happen
+
+```js
+const body = lib.ball({radius: 1})
+    .scale([2, 1, 1])
+    .rotate([0, 0, 1], 90)
+    .translate([3, 0, 0]);
+```
+
+This stretches the ball along x, turns the long axis toward y and moves the
+centre to (3, 0, 0). Translating before rotating would swing the centre
+around the origin too. To place the entire object, including its clip and
+material coordinates, use `at`, `rotate` and `scale` on the solid or surface.
 
 ```js
 lib.box({...}).carve({...}).radial(7)     // carve one box, then repeat it: seven identical boxes
@@ -554,7 +568,7 @@ matters for expensive shapes; a plain sphere needs none.
 Bounds are worked out for you:
 
 - a library shape's own `<name>Bound` is used, at the moved point after
-  `.repeat()`, `.mirror()`, `.radial()` or `.placed()`
+  `.repeat()`, `.mirror()`, `.radial()`, `.translate()`, `.rotate()` or `.scale()`
 - `.carve()` and `.subtract()` keep the bound of the shape they cut
 - `.round()`, `.shell()` and blended unions drop inherited bounds. The marcher
   can always evaluate the shape directly

@@ -30,7 +30,7 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
-import {fnum, resolveGlsl, lit, F, vec, isOrigin, localPoint, smallestScale} from './glsl.js';
+import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, shapeBuilder, shapes as readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
@@ -48,6 +48,16 @@ function offset(s, reach){
 function shapeOf(where, x){
     if(x instanceof Shape) return x.single(where);
     fail(`${where}: needs a shape first — lib.<name>({...}) or variety(...), with or without methods applied`);
+}
+
+// Evaluate both fields at the same point, then apply a GLSL operation.
+function combine(left, right, operation, blend = 0){
+    const extra = blend === 0 ? '' : `, ${F(blend)}`;
+    return (b, p) => {
+        const x = b.let('float', left(b, p));
+        const y = right(b, p);
+        return `${operation}(${x}, ${y}${extra})`;
+    };
 }
 
 //the arguments of the two fbm operators, in the order their GLSL takes them
@@ -73,13 +83,13 @@ export class Shape{
     // the shape is asked at a new point. so is everything else about it:
     // its bound and its data.
 
-    #moved(where, inside, scale = null){
+    #moved(where, inside, back = null){
         this.single(where);
         const at = (fn) => (b, p) => {
             const q = b.let('vec3', inside(p));
             const d = fn(b, q);
             //Only a change of scale affects the distance on the way back.
-            return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
+            return back ? `${b.let('float', d)}*${back}` : d;
         };
         return new Shape({
             uses:  this.uses,
@@ -118,12 +128,18 @@ export class Shape{
         return this.#moved('.radial()', p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
     }
 
-    //moved, turned and scaled inside another shape: {at, rotate: {axis, angle}, scale}.
-    //the same placement an object has (glsl.js localPoint)
-    placed(options){
-        const {at, rotate, scale} = take('.placed()', options, {at: [0, 0, 0], rotate: null, scale: null});
-        const inside = p => localPoint(p, isOrigin(at) ? null : vec(at), {rotate, scale});
-        return this.#moved('.placed()', inside, scale);
+    translate(at){
+        const shift = vec(at, '.translate()');
+        return this.#moved('.translate()', p => `${p} - ${shift}`);
+    }
+
+    rotate(axis, angle){
+        return this.#moved('.rotate()', p => rotatePoint(p, axis, angle));
+    }
+
+    scale(amount){
+        const back = smallestScale(amount, '.scale()');
+        return this.#moved('.scale()', p => scalePoint(p, amount), back);
     }
 
 
@@ -131,13 +147,13 @@ export class Shape{
     // change the distance
     //---------------------------------------------
 
-    //write(b, p, d) is the new distance, given the old one in the variable d.
+    //write(d, p) is the new distance, given the old one in the variable d.
     //Supply a bound only when we know a cheaper way to enclose the result.
     #changed(where, write, bound = null){
         const s = this.single(where);
         return new Shape({
             uses:  s.uses,
-            dist:  (b, p) => write(b, p, b.let('float', s.dist(b, p))),
+            dist:  (b, p) => write(b.let('float', s.dist(b, p)), p),
             bound,
             data:  s.data,
         });
@@ -146,23 +162,23 @@ export class Shape{
     //take the level set d = r. For a signed distance this rounds convex edges.
     round(r){
         if(r === undefined) fail(`.round(): needs how far, e.g. .round(0.1)`);
-        return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`);
+        return this.#changed('.round()', d => `${d} - ${F(r)}`);
     }
 
     //keep a skin around the surface: a thickness on both sides, or {inward, outward}
     shell(t){
         if(t === undefined) fail(`.shell(): needs a thickness, e.g. .shell(0.05), or {inward, outward}`);
-        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', (b, p, d) => `abs(${d}) - ${F(t)}`);
+        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', d => `abs(${d}) - ${F(t)}`);
         const {inward, outward} = take('.shell()', t, {inward: 0, outward: 0});
         const I = F(inward), O = F(outward);
-        return this.#changed('.shell()', (b, p, d) => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
+        return this.#changed('.shell()', d => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
     }
 
     //erode with an fbm of sphere lattices: {octaves, erosion, gain, blend, seed}.
     //it only removes, so the bound is unchanged
     carve(options){
         const a = fbmArgs('.carve()', options);
-        return this.#changed('.carve()', (b, p, d) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`, outer(this));
+        return this.#changed('.carve()', (d, p) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`, outer(this));
     }
 
     //the same lattice grown on the surface. its reach, summed over the octaves,
@@ -175,7 +191,7 @@ export class Shape{
             fail(`.accrete(): gain must stay at or above 0 and below 1` + (gain.__knob ? `, so the knob '${gain.name}' needs its min and max inside that` : `, not ${JSON.stringify(gain)}`)
                + `. At 1 the growth, and the bound, have no end.`);
         }
-        return this.#changed('.accrete()', (b, p, d) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
+        return this.#changed('.accrete()', (d, p) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
                              offset(this, `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`));
     }
 
@@ -189,7 +205,7 @@ export class Shape{
         }
         const size  = (amp && amp.__knob) ? (amp.min < 0 ? `abs(${F(amp)})` : F(amp)) : F(Math.abs(amp));
         const reach = Math.max(Math.abs(field.range[0]), Math.abs(field.range[1]));
-        return this.#changed('.displace()', (b, p, d) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
+        return this.#changed('.displace()', (d, p) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
                              offset(this, `${fnum(reach)}*${size}`));
     }
 
@@ -204,7 +220,7 @@ export class Shape{
         if(text.includes(';') || /(^|[^=!<>+\-*/])=(?!=)/.test(text)){
             fail('.modify(): needs one expression that gives the new distance, such as glsl`smax(d, 0.4 - length(q.xz), 0.1)`. It has a ; or an = in it, which makes it a statement.');
         }
-        return this.#changed('.modify()', (b, p, d) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
+        return this.#changed('.modify()', (d, p) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
                              grow === null ? outer(this) : offset(this, F(grow)));
     }
 
@@ -213,50 +229,38 @@ export class Shape{
     // two shapes
     //---------------------------------------------
 
-    //intersect with, or cut away, another shape placed at `at`
-    #cut(where, other, options, intersect){
-        const {at, blend} = take(where, options, {at: [0, 0, 0], blend: 0});
-        const s = this.single(where), c = shapeOf(where, other);
-        const hard = blend === 0, B = hard ? null : F(blend);
-        const there  = (fn) => (b, p) => fn(b, isOrigin(at) ? p : b.let('vec3', `${p} - ${vec(at)}`));
-        const cutter = there(c.dist);
-        //the cutter's bound. a blend needs no allowance: smax(a, b, k) is never
-        //below max(a, b), so a blended cut lies inside the sharp one
-        const fits   = there(outer(c));
-        function join(d, k){
-            if(intersect) return hard ? `max(${d}, ${k})` : `smax(${d}, ${k}, ${B})`;
-            return hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`;
-        }
+    // Even a blended intersection fits inside both shapes.
+    intersect(other, options){
+        const {blend} = take('.intersect()', options, {blend: 0});
+        const a = this.single('.intersect()'), b = shapeOf('.intersect()', other);
         return new Shape({
-            uses:  [...s.uses, ...c.uses],
-            dist:  (b, p) => { const d = b.let('float', s.dist(b, p)); return join(d, cutter(b, p)); },
-            //what is left lies inside this shape. clipped, it lies inside the
-            //cutter too, so both bounds hold: take the tighter, which is the larger
-            bound: !intersect ? outer(s)
-                 : s.bound ? (b, p) => `max(${b.let('float', s.bound(b, p))}, ${fits(b, p)})`
-                           : fits,
-            data:  s.data,
+            uses:  [...a.uses, ...b.uses],
+            dist:  combine(a.dist, b.dist, blend === 0 ? 'max' : 'smax', blend),
+            bound: a.bound ? combine(a.bound, outer(b), 'max') : outer(b),
+            data:  a.data,
         });
     }
 
-    //keep the part inside `other`
-    intersect(other, options){ return this.#cut('.intersect()', other, options, true); }
+    // Removing material leaves the first shape's bound intact.
+    subtract(other, options){
+        const {blend} = take('.subtract()', options, {blend: 0});
+        const a = this.single('.subtract()'), b = shapeOf('.subtract()', other);
+        return new Shape({
+            uses:  [...a.uses, ...b.uses],
+            dist:  combine(a.dist, b.dist, blend === 0 ? 'opSubtract' : 'opSmoothSubtract', blend),
+            bound: outer(a),
+            data:  a.data,
+        });
+    }
 
-    //remove the part inside `other`
-    subtract(other, options){ return this.#cut('.subtract()', other, options, false); }
-
-    //A hard union fits in the union of the bounds. A blend can extend beyond both.
+    // A hard union fits in the union of the bounds. A blend can extend beyond both.
     union(other, options){
         const {blend} = take('.union()', options, {blend: 0});
-        const a = this.single('.union()'), c = shapeOf('.union()', other);
-        const both = (fa, fc, smooth) => (b, p) => {
-            const x = b.let('float', fa(b, p)), y = b.let('float', fc(b, p));
-            return smooth ? `opSmoothUnion(${x}, ${y}, ${F(blend)})` : `min(${x}, ${y})`;
-        };
+        const a = this.single('.union()'), b = shapeOf('.union()', other);
         return new Shape({
-            uses:  [...a.uses, ...c.uses],
-            dist:  both(a.dist, c.dist, blend !== 0),
-            bound: blend === 0 && (a.bound || c.bound) ? both(outer(a), outer(c), false) : null,
+            uses:  [...a.uses, ...b.uses],
+            dist:  combine(a.dist, b.dist, blend === 0 ? 'min' : 'opSmoothUnion', blend),
+            bound: blend === 0 && (a.bound || b.bound) ? combine(outer(a), outer(b), 'min') : null,
         });
     }
 }

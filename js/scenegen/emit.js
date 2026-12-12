@@ -16,7 +16,7 @@
 // material model.
 //-------------------------------------------------
 
-import {indent, commentLines, bodyText, vec, isOrigin, localPoint, smallestScale, factor} from './glsl.js';
+import {indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
 import {materialOf, ambientMedium} from './materials.js';
 import {Shape} from './shapes.js';
 import {collect} from './declare.js';
@@ -110,23 +110,25 @@ class Body{
 //   back    what turns a local distance into a world one, when it is scaled
 
 function placement(node, defs){
-    const {at, scale} = node;
-    if(!at || !(at.__glsl || (Array.isArray(at) && at.length === 3))) fail(`'${node.name}': at is [x, y, z], not ${JSON.stringify(at)}`);
-    if(scale !== null && !((typeof scale === 'number' ? [scale] : scale).every(x => x > 0))){
-        fail(`'${node.name}': a scale must be greater than 0, not ${JSON.stringify(scale)}. To reflect a shape use .mirror().`);
-    }
-    let P = isOrigin(at) ? null : vec(at);
+    const {at, rotate, scale} = node;
+    const where = `'${node.name}'`;
+    let P = vec(at, where);
+    if(isOrigin(at)) P = null;
     //a position made of plain numbers gets a name: it is used in several places
     if(P && Array.isArray(at) && at.every(x => typeof x === 'number')){
         defs.push(`const vec3 ${node.name.toUpperCase()}_P = ${P};`);
         P = `${node.name.toUpperCase()}_P`;
     }
-    const here = localPoint('p', P);
-    if(!node.rotate && !node.scale) return {P: P ?? 'vec3(0.0)', here, local: here, back: null};
+    const here = P ? `p - ${P}` : 'p';
+    P ??= 'vec3(0.0)';
+    if(!rotate && scale === null) return {P, here, local: here, back: null};
 
-    defs.push(`vec3 toLocal_${node.name}(vec3 p){\n    return ${localPoint('p', P, node)};\n}`);
-    return {P: P ?? 'vec3(0.0)', here, local: `toLocal_${node.name}(p)`,
-            back: node.scale ? smallestScale(node.scale) : null};
+    const back = scale === null ? null : smallestScale(scale, where);
+    let q = here;
+    if(rotate) q = rotatePoint(q, rotate.axis, rotate.angle);
+    if(back) q = scalePoint(q, scale);
+    defs.push(`vec3 toLocal_${node.name}(vec3 p){\n    return ${q};\n}`);
+    return {P, here, local: `toLocal_${node.name}(p)`, back};
 }
 
 

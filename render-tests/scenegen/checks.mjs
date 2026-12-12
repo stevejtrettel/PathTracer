@@ -50,7 +50,7 @@ export default [
         environment: ball('floor'),
     })),
     refuses('a misspelled option on a method', () => one(lib.ball({radius: 1}).intersect(halfSpace(), {blnd: 0.2})),
-        /\.intersect\(\): no option 'blnd' \(it takes: at, blend\)/),
+        /\.intersect\(\): no option 'blnd' \(it takes: blend\)/),
     refuses('a misspelled option on carve', () => one(lib.ball({radius: 1}).carve({errosion: 0.2})),
         /\.carve\(\): no option 'errosion' \(it takes: octaves, erosion, gain, blend, seed\)/),
     refuses('a misspelled parameter of a library shape', () => one(lib.ball({raduis: 1})),
@@ -75,7 +75,7 @@ export default [
         /surface 's': needs back/),
     refuses('repeat with no limit', () => one(lib.ball({radius: 0.3}).repeat({spacing: 1})), /\.repeat\(\): needs limit/),
     refuses('round with nothing given', () => one(lib.ball({radius: 1}).round()), /\.round\(\): needs how far/),
-    refuses('clip with no shape', () => one(lib.ball({radius: 1}).intersect({at: [0, 1, 0]})), /\.intersect\(\): needs a shape first/),
+    refuses('intersect with no shape', () => one(lib.ball({radius: 1}).intersect({at: [0, 1, 0]})), /\.intersect\(\): needs a shape first/),
     refuses('displace by a field that does not say how steep it is',
         () => one(lib.ball({radius: 1}).displace(field(glsl`float wob(vec3 q){ return sin(q.x); }`), 0.2)),
         /\.displace\(\): the field 'wob' does not say how steep and how tall it is/),
@@ -86,6 +86,14 @@ export default [
 
     //---- a value of the wrong kind --------------------------------------------
     refuses('at given as a number', () => scene({objects: [ball('a', {at: 3})]}), /'a': at is \[x, y, z\], not 3/),
+    refuses('a translation needs three coordinates', () => one(ball2().translate([1, 2])), /translate.*x, y, z/),
+    refuses('a zero rotation axis', () => one(ball2().rotate([0, 0, 0], 45)), /nonzero axis/),
+    refuses('a missing rotation angle', () => one(ball2().rotate([1, 0, 0])), /angle in degrees/),
+    refuses('zero scale', () => one(ball2().scale(0)), /a scale must be greater than 0/),
+    refuses('a negative component', () => one(ball2().scale([1, -1, 1])), /a scale must be greater than 0/),
+    refuses('a two-dimensional scale', () => one(ball2().scale([1, 2])), /sx, sy, sz/),
+    refuses('placement on a Boolean operation', () => one(ball2().subtract(halfSpace(), {at: [1, 2, 3]})),
+        /subtract.*no option 'at'/),
     refuses('a negative scale', () => scene({objects: [ball('a', {scale: [-1, 1, 1]})]}), /'a': a scale must be greater than 0/),
     refuses('a float knob where a vector goes', () => one(lib.box({halfSize: knob('fk', {value: 1})})),
         /the float knob 'fk' cannot fill a vec3 slot/),
@@ -218,6 +226,23 @@ export default [
     refuses('a clip takes a shape directly', () => one(ball2(), {clip: {shape: halfSpace(), blend: 0.1}}),
         /clip needs a shape with one region/),
 
+    // Invert the transformations in reverse order at the sample point.
+    writes('scale, rotate, translate', () => one(ball2().scale([2, 0.5, 1])
+        .rotate([0, 1, 0], knob('spin', {value: 90})).translate([3, 0, 0])),
+        g => has(g, 'vec3 q2 = q - vec3(3.0, 0.0, 0.0);')
+          ?? has(g, 'vec3 q3 = q2*rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), spin);')
+          ?? has(g, 'vec3 q4 = q3/vec3(2.0, 0.5, 1.0);')
+          ?? has(g, 'float d = sphereDistance(q4, 2.0);')
+          ?? has(g, 'return d*0.5;')),
+    writes('translate before rotating moves the centre', () => one(ball2().translate([3, 0, 0]).rotate([0, 1, 0], 90)),
+        g => has(g, 'vec3 q2 = q*rot3AxisAngle(normalize(vec3(0.0, 1.0, 0.0)), 90.0);')
+          ?? has(g, 'vec3 q3 = q2 - vec3(3.0, 0.0, 0.0);')),
+    writes('a bound follows the transformed shape', () => one(ball2().carve().scale(2).translate([1, 0, 0])),
+        g => has(g, 'float bound_a(vec3 p){\n vec3 q = p - A_P;\n vec3 q2 = q - vec3(1.0, 0.0, 0.0);'
+                  + '\n vec3 q3 = q2/2.0;\n float d = sphereDistance(q3, 2.0);\n return d*2.0;')),
+    writes('a translated part in a smooth union', () => one(ball2().union(ball2().translate([1, 0, 0]), {blend: 0.1})),
+        g => has(g, 'return opSmoothUnion(d, sphereDistance(q2, 2.0), 0.1);')),
+
     //the smallest scale multiplies the WHOLE distance: `d - r*s` would round a
     //local distance by a world radius
     writes('scale, then a rounded shape', () => one(lib.box({halfSize: [1, 1, 1]}).round(0.2), {scale: [0.5, 0.5, 0.5]}),
@@ -233,7 +258,7 @@ export default [
     writes('a smooth union can escape both bounds', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).union(ball2(), {blend: 1})),
         g => has(g, 'd = min(d, sdf_a(p));')),
     writes('a hard union keeps the bounds', () => one(lib.ball({radius: 1}).carve().union(ball2())),
-        g => has(g, 'float bound_a(vec3 p)') ?? has(g, 'return min(d, d2);')),
+        g => has(g, 'float bound_a(vec3 p)') ?? has(g, 'return min(d, sphereDistance(q, 2.0));')),
     writes('a second displacement bounds the first displacement field', () => one(
         lib.ball({radius: 1}).displace(fbm2Height('firstHeight', 4), 0.2).displace(fbm2Height('nextHeight', 9), 0.05)),
         g => has(g.split('float bound_a(vec3 p)')[1]?.split('}')[0] ?? '', 'firstHeight(q)')),
@@ -257,7 +282,7 @@ export default [
     //a position with a knob in it cannot be a constant: it is written where it is used
     writes('a knob in a position', () => scene({objects: [ball('a', {at: [0, knob('lift', {min: 0, max: 1, value: 0.5}), 0]})]}),
         (g) => has(g, 'vec3(0.0, lift, 0.0)') ?? (g.includes('A_P') ? 'A_P should not be written' : null)),
-    writes('an expression in a cutter position', () => one(lib.ball({radius: 1}).intersect(halfSpace(), {at: [0, glsl`0.5*sin(1.0)`, 0]})),
+    writes('an expression in a cutter position', () => one(lib.ball({radius: 1}).intersect(halfSpace().translate([0, glsl`0.5*sin(1.0)`, 0]))),
         (g) => has(g, 'q - vec3(0.0, 0.5*sin(1.0), 0.0)')),
 
     writes('default steps for float and integer knobs', () => {
@@ -358,10 +383,10 @@ export default [
         (g) => has(g, 'int faceData = roomFaceData(q, vec3(1.0));')),
 
     //a part placed inside a shape still answers for itself, at its own point
-    writes('shape data after placed', () => scene({objects: [solid('a', {
-            shape: lib.room({halfSize: [1, 1, 1]}).placed({at: [0, 1, 0]}),
+    writes('shape data after chained transforms', () => scene({objects: [solid('a', {
+            shape: lib.room({halfSize: [1, 1, 1]}).scale(2).rotate([0, 0, 1], 90).translate([0, 1, 0]),
             material: matte({diffuse: glsl`faceData == ROOM_FLOOR ? vec3(1.0) : vec3(0.5)`})})]}),
-        (g) => has(g, 'int faceData = roomFaceData(q - vec3(0.0, 1.0, 0.0), vec3(1.0));')),
+        (g) => has(g, 'int faceData = roomFaceData((q - vec3(0.0, 1.0, 0.0))*rot3AxisAngle(normalize(vec3(0.0, 0.0, 1.0)), 90.0)/2.0, vec3(1.0));')),
 
     //several regions: named from the object, filled by one call
     writes('a shape with several regions', () => scene({objects: [solid('gin', {at: [0, 1, 0], shape: pint(), materials: {glass: clay(), liquid: clay()}})]}),

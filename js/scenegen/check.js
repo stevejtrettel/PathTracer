@@ -30,7 +30,7 @@ export const REQUIRED = Symbol('required');
 //read the keys or options of something. `defaults` lists every one it takes,
 //each with its default, or REQUIRED. what comes back has them all
 //
-//    const {at, blend} = take('.intersect()', options, {at: [0, 0, 0], blend: 0});
+//    const {blend} = take('.intersect()', options, {blend: 0});
 export function take(where, given = {}, defaults){
     const takes = Object.keys(defaults);
     const kind  = where.startsWith('.') ? 'option' : 'key';
