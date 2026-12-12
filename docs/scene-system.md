@@ -92,7 +92,7 @@ float    march_<name>   (vec3 p);                        // a marched sheet: whe
 
 and the scene as a whole gets the lists `sdfAll`, `sdfOf`, `materialOf`,
 `isSheet` (and `insideOf` when light scatters inside something), and the two
-functions a ray uses: `sdf_Scene` (everything marched, behind its bounds) and
+functions a ray uses: `sdf_Scene` (nearest unsigned distance, using bounds) and
 `trace_Scene` (everything intersected exactly). The normal of an object and
 the medium inside it are worked out by the tracer, from `sdfOf` and
 `materialOf`. [generator.md](generator.md) §2 has all of it.

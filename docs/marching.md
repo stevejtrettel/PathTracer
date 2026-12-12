@@ -93,9 +93,10 @@ overlap fallback active, which held geometry-identical across every family in th
 library (fractals, algebraic varieties, varieties-in-glass, Kleinian gaskets).
 Retune it in the file if you add a scene with a pathological field.
 
-The `signedRadius` sign-lock (captured once at the ray origin) lets a single loop
-march from *inside* a solid too — the abs-distance interior marching that glass
-refraction needs.
+Take the absolute value of each region's distance **before** taking the
+minimum. Two units inside glass and 0.1 units from a sheet, the safe radius
+is 0.1. Taking the signed minimum first would give −2 and hide the sheet.
+The same straight march works on either side of a wall.
 
 > **Non-Euclidean caveat.** The overlap fallback assumes Euclidean ball geometry
 > along a straight ray. It is exact for the current straight-line `flow()`. A

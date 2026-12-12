@@ -94,11 +94,9 @@ Plus:
 - **`SCENE_HAS_MEDIA`** is added to the generated shader switches, standing down the engine's
   `#ifndef` defaults (`isMedium → false`, `indexFieldOf → 1.0`). A scene with no
   medium emits none of this and is byte-identical to the straight tracer.
-- **The boundary is always marched.** `odeMarch` finds the wall by a change of
-  sign in `sdf_Scene`, never by an exact intersection, so such a region must be
-  in `sdf_Scene`. A sphere or a box is normally intersected exactly; here it is
-  marched (you'll see `d = min(d, sdf_lens(p))` and no `trace_lens`). This
-  follows from the `ior` being an expression, with nothing for the author to do.
+- **The boundary is always marched.** A straight ray approaching a lens
+  uses `abs(sdf_lens(p))` in `sdf_Scene`. Once inside, the bent ray follows
+  the signed field of the lens through `sdfOf` to find the exit.
 
 ## The engine side (for reference)
 
@@ -120,10 +118,9 @@ starts curving immediately). The field is fixed for the traversal because
 2. **Media must not overlap or touch within an ODE stencil width** — the
    per-traversal field assumes only one region's field matters near its own wall.
    None of the current scenes come close.
-3. **Don't immerse trace-only geometry inside a medium** — `odeMarch` sees
-   surfaces only via `sdf_Scene`, so an analytic-only object placed inside a
-   medium region is invisible to the bent ray (engine contract #1). Give such
-   geometry an sdf or keep it outside.
+3. **Keep other surfaces outside a graded-index medium.** Curved rays
+   test only that medium's own boundary. They will miss any immersed
+   objects, including marched shapes and sheets.
 
 ## The four scenes
 

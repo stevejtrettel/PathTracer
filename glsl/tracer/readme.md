@@ -52,7 +52,7 @@ The [debug views](trace/debugPass.glsl) replace the bounce loop. The
   or the generator output for `src/scene.js`. Run `npm run gen -- glassball` to inspect a small example.
 
 The scene provides two ways to find a distance. `trace_Scene(ray)` finds
-exact intersections and `sdf_Scene(p)` samples the combined distance field.
+exact intersections and `sdf_Scene(p)` returns the nearest unsigned distance to a marched boundary.
 At a landing, `sdfAll(p)` fills `gSDF` with individual object distances.
 `sdfOf(id, p)` samples just one object for the normal, and `materialOf`
 returns its surface and interior.

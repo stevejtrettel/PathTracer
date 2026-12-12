@@ -66,7 +66,7 @@ float bound_rock(vec3 p){
     return d - 0.5*rockAmp;
 }
 
-Material material_rock(vec3 p, inout Vector n){
+Material material_rock(vec3 p, inout vec3 n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
     m.surface.diffuse   = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
@@ -91,8 +91,8 @@ float    sdfOf(int id, vec3 p);     // one region's distance
 bool     isSheet(int id);
 Material materialOf(int id, vec3 p, inout Vector n, bool front);
 
-float    sdf_Scene(Vector tv);      // what a ray marches
-float    trace_Scene(Vector tv);    // what a ray intersects exactly
+float    sdf_Scene(vec3 p);         // what a ray marches
+float    trace_Scene(Ray ray);      // what a ray intersects exactly
 int      numLights();   void lightSphere(int i, out vec3 c, out float r);
 
 // only when the scene needs them
@@ -122,7 +122,7 @@ supplies none of them:
 |---|---|---|
 | runs | hundreds of times a bounce | twice a bounce |
 | bounds | yes: a far object answers with its bound | never |
-| holds | the marched objects | every object |
+| holds | nearest unsigned distance among marched objects | one distance per region, signed for solids |
 
 A bound must not appear in `sdfAll`. The classifier tests
 `abs(gSDF[i]) < HIT_TOLERANCE`; a distance cut short by a bound there would stop
@@ -132,11 +132,10 @@ An object intersected exactly is absent from `sdf_Scene` and present in
 `sdfAll`: the intersection finds the hit, the distance says what was hit.
 
 ```glsl
-float sdf_Scene(Vector tv){
-    vec3 p = tv.pos;
+float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_rock = bound_rock(p);
-    d = min(d, (b_rock > BOUND_MARGIN) ? b_rock : sdf_rock(p));
+    d = min(d, (b_rock > BOUND_MARGIN) ? b_rock : abs(sdf_rock(p)));
     return d;
 }
 ```
@@ -198,8 +197,9 @@ function through `sdfOf`.
   if(id == ID_SHELL){ return sdf_shell(p) < 0.0 && sdf_core(p) >= 0.0; }
   ```
 
-  The same fact shapes `sdf_Scene`: an outer object is marched as
-  `max(sdf_shell(p), -sdf_core(p))`, so a ray inside it stops at the core.
+  Straight rays take the nearest wall with
+  `min(abs(sdf_shell(p)), abs(sdf_core(p)))` when both shapes are marched.
+  Each contributes once, independent of nesting.
 - **Three switches**, added to the shader's `#define`s so whole parts of the
   tracer compile away when a scene does not need them:
 
@@ -446,7 +446,7 @@ expression as a function of its own, `indexField_<name>(q)`. The tracer's
 ray-bending march reads it through `indexFieldOf`, and the material sets its
 `ior` to the same call, so the refraction at the wall and the bending inside
 cannot disagree. Such a region is always marched, never intersected exactly:
-the bending march finds the wall by a change of sign in `sdf_Scene`
+the bending march finds the exit when `sdfOf(region, p)` reaches zero
 ([curved-light-scenegen.md](curved-light-scenegen.md)).
 
 ---

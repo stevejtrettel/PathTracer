@@ -13,6 +13,9 @@ Commit at meaningful checkpoints.
 
 ## Decisions so far
 
+- Keep over-relaxed tracing. Straight rays take the minimum absolute
+  distance across marched regions. Curved rays follow the signed field
+  of their own medium. Keep `nestedIn` for subsurface containment.
 - Collect knobs and fields from the objects and GLSL fragments each scene
   uses. Interpolate them in JavaScript templates so the scene can find them.
   Keep controls in declaration order.

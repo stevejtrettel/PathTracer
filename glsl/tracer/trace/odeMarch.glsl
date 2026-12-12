@@ -86,9 +86,7 @@ void odeMarch(inout Path path){
     vec3 force = odeForce(region, pos, ODE_GRAD_EPS);
 
     float arcLength = 0.;
-    float sd = sdf_Scene(pos);
-    float startSign = sign(sd);
-    float surfaceDist = abs(sd);
+    float surfaceDist = -sdfOf(region, pos);
     float nextStep = ODE_STEP;
     float forceChange = -1.;  // no previous step yet
 
@@ -119,16 +117,16 @@ void odeMarch(inout Path path){
 
         vec3 dir = normalize(momentum);
 
-        // reached the next surface? (the scene sdf changed sign)
-        sd = sdf_Scene(pos);
-        if(startSign * sd < 0.){
+        // Follow this medium until we reach its own boundary.
+        surfaceDist = -sdfOf(region, pos);
+        if(surfaceDist <= 0.){
             // the step crossed the surface: halve it until we are close
             // enough for readSurface to find the surface
             vec3 a = posBefore;  // incoming side
             vec3 b = pos;        // far side
             for(int k = 0; k < 8; k++){
                 vec3 m = 0.5*(a + b);
-                if(startSign * sdf_Scene(m) < 0.) b = m;
+                if(sdfOf(region, m) >= 0.) b = m;
                 else a = m;
             }
             path.ray = Ray(a, dir);
@@ -140,7 +138,6 @@ void odeMarch(inout Path path){
 
         arcLength += length(pos - posBefore);
         path.ray = Ray(pos, dir);
-        surfaceDist = abs(sd);
 
         if(length(pos) > maxDist){ break; }  // escaped to infinity
     }

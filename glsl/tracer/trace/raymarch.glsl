@@ -5,16 +5,12 @@ float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float m
     float t = 0.;
     float previousRadius = 0.;
     float stepLength = 0.;
-    float startSign = 1.;
     steps = 0;
     hit = false;
 
     for(int i = 0; i < maxMarchSteps; i++){
         steps = i + 1;
-        float sd = sdf_Scene(ray.pos);
-        if(i == 0) startSign = sd < 0. ? -1. : 1.;
-        float radius = abs(sd);
-        float signedRadius = startSign * sd;  // positive on the starting side
+        float radius = sdf_Scene(ray.pos);
 
         // If consecutive spheres don't overlap, the last step may have
         // skipped a surface. Back up to the edge of the previous sphere.
@@ -27,7 +23,7 @@ float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float m
         else{
             float tolerance = EPSILON * (1. + MARCH_CONE * t);
             if(radius < tolerance){
-                marched = clamp(t + signedRadius, 0., stopDist);
+                marched = clamp(t + radius, 0., stopDist);
                 hit = marched < stopDist;
                 return marched;
             }
@@ -37,12 +33,12 @@ float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float m
                 marched = stopDist;
                 return stopDist;
             }
-            stepLength = signedRadius * MARCH_RELAX;
+            stepLength = radius * MARCH_RELAX;
         }
         previousRadius = radius;
 
         // Fall back to a safe step if the longer one would cross the stop.
-        if(t + stepLength > stopDist) stepLength = signedRadius;
+        if(t + stepLength > stopDist) stepLength = radius;
 
         t += stepLength;
         if(t > stopDist){

@@ -234,7 +234,7 @@ function writeObject(node, functions){
         name, defs, regions: [region],
         uses:   s.uses,
         sdfAll: `    gSDF[ID_${region.NAME}] = ${lookup};`,
-        march:  traced ? null : {bound: !!bound, call},
+        march:  traced ? null : {bound: !!bound, call: isSurface ? call : `abs(${call})`},
         trace:  traced ? `trace_${name}(ray)` : null,
         //a traced sphere that emits is a light a diffuse bounce may aim at
         light:  (traced && s.lightRadius && node.material?.emits) ? `c = ${P}; r = ${s.lightRadius};` : null,
@@ -386,7 +386,7 @@ function writeLists(units, regions, walk, media, ambient){
 
 //The contribution of one object to sdf_Scene. Far from a bounded
 //object we can take a safe step without evaluating its shape.
-function marchStep({name, march}, regions){
+function marchStep({name, march}){
     const lines = [];
     const b = `b_${name}`;
     if(march.bound) lines.push(`float ${b} = bound_${name}(p);`);
@@ -394,7 +394,7 @@ function marchStep({name, march}, regions){
     if(march.several){
         //A single call fills all the distances. Keep the nearest one.
         const list = march.several.join(', ');
-        const nearest = march.several.reduce((a, b) => `min(${a}, ${b})`);
+        const nearest = march.several.map(d => `abs(${d})`).reduce((a, b) => `min(${a}, ${b})`);
         if(march.bound) lines.push(`if(${b} > BOUND_MARGIN){ d = min(d, ${b}); }`);
         lines.push(march.bound ? 'else{' : '{');
         lines.push(`    float ${list};`);
@@ -402,11 +402,7 @@ function marchStep({name, march}, regions){
         lines.push(`    d = min(d, ${nearest});`);
         lines.push('}');
     } else {
-        //Cut out the regions nested inside this one, so we see their walls.
         let distance = march.call;
-        for(const r of regions){
-            if(r.nestedIn === name) distance = `max(${distance}, -sdf_${r.name}(p))`;
-        }
         if(march.bound) distance = `(${b} > BOUND_MARGIN) ? ${b} : ${distance}`;
         lines.push(`d = min(d, ${distance});`);
     }
@@ -422,10 +418,10 @@ ${steps.join('\n')}
 }`;
 }
 
-function writeScene(units, regions){
+function writeScene(units){
     const steps = [], traces = [], lights = [];
     for(const u of units){
-        if(u.march) steps.push(marchStep(u, regions));
+        if(u.march) steps.push(marchStep(u));
         if(u.trace) traces.push(`    d = min(d, ${u.trace});`);
         if(u.light) lights.push(u.light);
     }
@@ -490,7 +486,7 @@ export function emit(description){
     for(const u of units) out.push([banner(u.name), ...u.defs, ...u.regions.map(writeMaterial)].join('\n\n'));
 
     out.push(writeLists(units, regions, walk, media, ambient));
-    out.push(writeScene(units, regions));
+    out.push(writeScene(units));
 
     //The tracer only compiles the kinds of transport this scene needs.
     const defines = [];

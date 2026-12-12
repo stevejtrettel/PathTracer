@@ -63,7 +63,7 @@ Material materialOf(int id, vec3 p, inout vec3 n, bool front){
 
 // March the ring only as far as the exact floor intersection.
 float sdf_Scene(vec3 p){
-    return sdf_ring(p);
+    return abs(sdf_ring(p));
 }
 
 float trace_Scene(Ray ray){

@@ -24,7 +24,7 @@ the next integer ID, increase `N_OBJ`, then work down the file.
 2. Add its ID to `sdfOf` and `materialOf`. The tracer uses these to look up
    one object's distance and material. Update `isSheet` for a two-sided
    sheet with no interior.
-3. Combine marched distances in `sdf_Scene` and exact ray hits in
+3. Combine unsigned distances to marched boundaries in `sdf_Scene` and exact ray hits in
    `trace_Scene`. Take the minimum in each group. An empty group returns
    `maxDist`. The nearest exact hit limits how far the ray marches.
 4. For sphere lights you want to aim at, update `numLights` and `lightSphere`.
@@ -429,7 +429,8 @@ For other combinations, set any field with `material({surface: {...}, medium: {.
 
 Use `glass` for a uniform index (a number or knob) and `gradedIndex` for
 an index that varies with local position `q`. The latter defaults to zero
-absorption. See [Curved light](curved-light-scenegen.md).
+absorption. Keep other surfaces outside a graded-index object. A bent
+ray follows only that object's boundary. See [Curved light](curved-light-scenegen.md).
 
 ```js
 material: gradedIndex({ior: glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`})
@@ -678,9 +679,9 @@ solid('core',  {nestedIn: 'shell', ...}),
 solid('shell', {...}),
 ```
 
-It matters where light scatters inside the outer one, or a ray marches
-through it: the outer object's inside is then everything within its surface
-that is not the inner object.
+The order tells the tracer which material a point belongs to. For
+subsurface scattering, `nestedIn` excludes the core from the shell's
+interior. Straight rays test both walls independently.
 
 **Fog** is a medium for the open air:
 

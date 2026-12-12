@@ -66,6 +66,14 @@ function whiteLamp(name, at, radius){
                          material: material({surface: {emit: WHITE, diffuse: CLEAR}})});
 }
 
+// Every ray hits the sheet head-on. Rotate the sphere to force marching.
+function lampSheet(){
+    const lamp = material({surface: {emit: WHITE, diffuse: CLEAR}});
+    return surface('lamp', {
+        at: [0, 0, 6], shape: lib.ball({radius: 6}),
+        rotate: {axis: [0, 1, 0], angle: 90}, front: lamp, back: lamp,
+    });
+}
 
 //The camera starts 0.00025 inside the surface, closer than GEO_EPS.
 //At near-normal incidence absorption should exactly cancel the extra glow.
@@ -223,14 +231,14 @@ export default {
                          material: whitePlastic, nestedIn: 'shell'}),
         solid('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.5})}),
     ]),
-    // Every ray hits the sheet head-on. Rotate the sphere to force marching.
-    radialSheet: furnace(() => {
-        const lamp = material({surface: {emit: WHITE, diffuse: CLEAR}});
-        return [surface('lamp', {
-            at: [0, 0, 6], shape: lib.ball({radius: 6}),
-            rotate: {axis: [0, 1, 0], angle: 90}, front: lamp, back: lamp,
-        })];
-    }, {sky: CLEAR}),
+    radialSheet: furnace(() => [lampSheet()], {sky: CLEAR}),
+
+    // The outer wall has a more negative distance than the nearby sheet.
+    sheetInsideGlass: furnace(() => [
+        lampSheet(),
+        solid('shell', {at: [0, 0, 6], shape: lib.ball({radius: 5}), scale: 2,
+                        material: glass({absorb: CLEAR, ior: 1.5})}),
+    ], {sky: CLEAR}),
 
     //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing
     glossSheet:    furnace(() => [surface('bubble', {at: [0, 0, 0], shape: ball(),

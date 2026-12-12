@@ -107,15 +107,10 @@ now it follows the one contract like everything else.
 
 ### What a curved ray can and cannot see (two silent contracts)
 
-1. **Analytic-only surfaces are invisible inside a medium.** `odeMarch` finds
-   surfaces solely by an `sdf_Scene` sign change along the bent curve — `trace_Scene`
-   is (correctly) never consulted, since a straight-line intersection is meaningless
-   on a bent ray. Every current scene satisfies this by construction: the global
-   black holes are sky-only, and the bounded media (cube, Luneburg) end at their
-   walls, so the straight raytrace+raymarch resumes outside and sees the analytic
-   room. But it is a real constraint: **a scene that immerses trace-only geometry
-   (a RoomBox, an analytic Sphere) inside a medium region will silently lose those
-   surfaces.** Give such geometry an sdf, or keep it outside the medium.
+1. **A bent ray sees only its own medium's boundary.** `odeMarch` follows
+   the signed field `sdfOf(region, p)` until it reaches zero. Keep other
+   surfaces outside that medium. In the cube and Luneburg scenes, straight
+   tracing resumes at the exit and finds the surrounding room.
 
 2. **Very thin shells can be missed.** The marcher locates a crossing by
    bisecting a step whose endpoints have opposite signs. Near a wall the

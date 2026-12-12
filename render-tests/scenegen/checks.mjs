@@ -187,7 +187,7 @@ export default [
 
     //---- varieties -----------------------------------------------------------------
     writes('a ball defined by an equation needs no clip', () => one(variety('x^2 + y^2 + z^2 - 1')),
-        g => has(g, 'd = min(d, sdf_a(p));')),
+        g => has(g, 'd = min(d, abs(sdf_a(p)));')),
     writes('an unbounded surface needs no clip', () => scene({objects: [
         surface('level', {shape: variety('y'), front: clay(), back: clay()}),
     ]}), g => has(g, 'd = min(d, march_level(p));')),
@@ -221,6 +221,13 @@ export default [
     accepts('round, then displace', () => one(lib.box({halfSize: [1, 1, 1]}).round(0.1).displace(fbm2Height('bumpsG', 4), 0.1))),
     accepts('a variety with a bound and no clip', () => one(varieties.kummer(), {bound: glsl`length(q) - 2.0`})),
     accepts('a variety shelled, then clipped', () => one(varieties.kummer().shell({inward: 0.02, outward: 0.02}).intersect(lib.ball({radius: 2})))),
+    writes('nested walls march independently and exclude the core from scattering', () => scene({objects: [
+        ball('core', {nestedIn: 'shell', scale: 0.5}),
+        ball('shell', {scale: 2, material: subsurface({absorb: [0, 0, 0], ior: 1.5, meanFreePath: 0.1, scatter: 1})}),
+    ]}), g => has(g, 'gSDF[ID_CORE] = sdf_core(p);')
+        ?? has(g, 'sdf_shell(p) < 0.0 && sdf_core(p) >= 0.0')
+        ?? has(g, 'abs(sdf_core(p))')
+        ?? has(g, 'abs(sdf_shell(p))')),
     accepts('a nested object listed first', () => scene({objects: [ball('inner', {nestedIn: 'outer'}), ball('outer')]})),
     accepts('a knob named depth', () => one(lib.ball({radius: knob('depth', {value: 1})}))),
     accepts('an object with no position', () => scene({objects: [solid('a', {shape: lib.ball({radius: 1}), material: clay()})]})),
@@ -289,11 +296,11 @@ export default [
 
     // 0.1*(r - 1) = 0.2 at r = 3. Expanding the old unit ball by 0.2 would miss it.
     writes('round uses the new field scale', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).round(0.2)),
-        g => has(g, 'float d2 = 0.1*d;') ?? has(g, 'return d2 - 0.2;') ?? has(g, 'd = min(d, sdf_a(p));')),
+        g => has(g, 'float d2 = 0.1*d;') ?? has(g, 'return d2 - 0.2;') ?? has(g, 'd = min(d, abs(sdf_a(p)));')),
     writes('a shell discards the inherited bound', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).shell(0.2)),
-        g => has(g, 'return abs(d2) - 0.2;') ?? has(g, 'd = min(d, sdf_a(p));')),
+        g => has(g, 'return abs(d2) - 0.2;') ?? has(g, 'd = min(d, abs(sdf_a(p)));')),
     writes('a smooth union can escape both bounds', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).union(ball2(), {blend: 1})),
-        g => has(g, 'd = min(d, sdf_a(p));')),
+        g => has(g, 'd = min(d, abs(sdf_a(p)));')),
     writes('a hard union keeps the bounds', () => one(lib.ball({radius: 1}).carve().union(ball2())),
         g => has(g, 'float bound_a(vec3 p)') ?? has(g, 'return min(d, ballDistance(q, 2.0));')),
     writes('a second displacement bounds the first displacement field', () => one(
@@ -496,5 +503,6 @@ export default [
     writes('a shape with several regions', () => scene({objects: [solid('gin', {at: [0, 1, 0], shape: pint(), materials: {glass: clay(), liquid: clay()}})]}),
         (g) => has(g, 'void sdf_gin(vec3 p, out float gin_glass, out float gin_liquid){')
             ?? has(g, 'filledPintDistance(q, 2.0, 0.75, 1.5, 0.01, 1.0, gin_glass, gin_liquid);')
+            ?? has(g, 'd = min(d, min(abs(gin_glass), abs(gin_liquid)));')
             ?? has(g, 'sdf_gin(p, gSDF[ID_GIN_GLASS], gSDF[ID_GIN_LIQUID]);')),
 ];

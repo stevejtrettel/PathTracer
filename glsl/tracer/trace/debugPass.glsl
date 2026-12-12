@@ -1,12 +1,12 @@
 // Surface views follow the primary ray to its first hit.
 // March views measure the straight ray directly, including failed marches.
-// the size of the scene sdf's gradient at p. about 1 for a true distance
-float dbgGradMag(vec3 p){
+// Differentiate the hit object's signed field across the boundary.
+float dbgGradMag(int id, vec3 p){
     const float e = 0.0006;
     return length(vec3(
-        sdf_Scene(p + vec3(e,0,0)) - sdf_Scene(p - vec3(e,0,0)),
-        sdf_Scene(p + vec3(0,e,0)) - sdf_Scene(p - vec3(0,e,0)),
-        sdf_Scene(p + vec3(0,0,e)) - sdf_Scene(p - vec3(0,0,e))
+        sdfOf(id, p + vec3(e,0,0)) - sdfOf(id, p - vec3(e,0,0)),
+        sdfOf(id, p + vec3(0,e,0)) - sdfOf(id, p - vec3(0,e,0)),
+        sdfOf(id, p + vec3(0,0,e)) - sdfOf(id, p - vec3(0,0,e))
     )) / (2.*e);
 }
 
@@ -79,6 +79,9 @@ vec3 debugPass(int mode, Path path, out float firstHit){
     // mode 4: DE quality. green where |grad| is 1, toward red as it strays
     if(!hit){ return vec3(0.02); }
     if(analytic){ return vec3(0.1, 0.9, 0.2); }
-    float dev = clamp(abs(dbgGradMag(hitPos) - 1.), 0., 1.);
+    sdfAll(hitPos);
+    int id = surfaceID();
+    if(id == ID_NONE) return vec3(1., 0., 1.);
+    float dev = clamp(abs(dbgGradMag(id, hitPos) - 1.), 0., 1.);
     return mix(vec3(0.1, 0.9, 0.2), vec3(1.0, 0.15, 0.1), dev);
 }
