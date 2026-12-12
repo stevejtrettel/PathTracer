@@ -107,33 +107,31 @@ class Body{
 //-------------------------------------------------
 // where an entry sits
 //-------------------------------------------------
-// an entry has {at, rotate, scale}, all optional (at is the origin when left
-// out). from them:
-//   P       the text of its position
-//   here    a world point p seen from its position only
-//   local   p seen from the entry itself: turned and scaled too
-//   back    what turns a local distance into a world one, when it is scaled
-
+// A relative point is measured from the object's center in world axes.
+// A local point also undoes the object's rotation and scale.
 function placement(node, defs){
-    const {at, rotate, scale} = node;
-    const where = `'${node.name}'`;
-    let P = vec(at, where);
-    if(isOrigin(at)) P = null;
-    //a position made of plain numbers gets a name: it is used in several places
-    if(P && Array.isArray(at) && at.every(x => typeof x === 'number')){
-        defs.push(`const vec3 ${node.name.toUpperCase()}_P = ${P};`);
-        P = `${node.name.toUpperCase()}_P`;
+    const {name, at, rotate, scale} = node;
+    const where = `'${name}'`;
+    let center = vec(at, where);
+    const atOrigin = isOrigin(at);
+    if(!atOrigin && Array.isArray(at) && at.every(Number.isFinite)){
+        const constant = `${name.toUpperCase()}_P`;
+        defs.push(`const vec3 ${constant} = ${center};`);
+        center = constant;
     }
-    const here = P ? `p - ${P}` : 'p';
-    P ??= 'vec3(0.0)';
-    if(!rotate && scale === null) return {P, here, local: here, back: null};
 
-    const back = scale === null ? null : smallestScale(scale, where);
-    let q = here;
-    if(rotate) q = rotatePoint(q, rotate.axis, rotate.angle);
-    if(back) q = scalePoint(q, scale);
-    defs.push(`vec3 toLocal_${node.name}(vec3 p){\n    return ${q};\n}`);
-    return {P, here, local: `toLocal_${node.name}(p)`, back};
+    const relative = atOrigin ? 'p' : `p - ${center}`;
+    const translationOnly = !rotate && scale === null;
+    const distanceScale = scale === null ? null : smallestScale(scale, where);
+    let local = relative;
+    if(!translationOnly){
+        let q = relative;
+        if(rotate) q = rotatePoint(q, rotate.axis, rotate.angle);
+        if(scale !== null) q = scalePoint(q, scale);
+        defs.push(`vec3 toLocal_${name}(vec3 p){\n    return ${q};\n}`);
+        local = `toLocal_${name}(p)`;
+    }
+    return {center, relative, local, distanceScale, translationOnly};
 }
 
 
@@ -143,20 +141,20 @@ function placement(node, defs){
 
 //A shape measures distance in its own coordinates. Convert it back to
 //world units before returning it, for the sdf, the march and the bound.
-function distanceFunction(name, write, dataFor, local, back){
+function distanceFunction(name, write, dataFor, {local, distanceScale}){
     const body = new Body(dataFor);
     const q = body.let('vec3', local);
     let result = write(body, q);
-    if(back) result = `${factor(result)}*${back}`;
+    if(distanceScale) result = `${factor(result)}*${distanceScale}`;
     return `float ${name}(vec3 p){\n${body.text(result)}\n}`;
 }
 
-function writeBound(node, shape, dataFor, here, local, back){
+function writeBound(node, shape, dataFor, frame){
     //An explicit bound uses the object's position alone. The shape's own
     //bound turns and scales with it.
     const name = `bound_${node.name}`;
-    if(node.bound) return `float ${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`;
-    if(shape.bound) return distanceFunction(name, shape.bound, dataFor, local, back);
+    if(node.bound) return `float ${name}(vec3 p){\n    vec3 q = ${frame.relative};\n    return ${bodyText(node.bound)};\n}`;
+    if(shape.bound) return distanceFunction(name, shape.bound, dataFor, frame);
     return null;
 }
 
@@ -200,8 +198,8 @@ function varietyWriter(object, defs, {formulas, inputs}){
 function writeObject(node, helpers){
     const {name} = node, isSurface = node.__node === 'surface';
     const defs = [];
-    const {P, here, local, back} = placement(node, defs);
-    const turned = local !== here;
+    const frame = placement(node, defs);
+    const {center, local, translationOnly} = frame;
     const {shape, clip} = node;
     if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
     if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
@@ -214,15 +212,15 @@ function writeObject(node, helpers){
     }
 
     const dataFor = varietyWriter(name, defs, helpers);
-    if(s.regions) return writeSeveral(node, s, {here, local, back}, defs, dataFor);
+    if(s.regions) return writeSeveral(node, s, frame, defs, dataFor);
 
     // A solid gains a cut face. A surface keeps its original normal right to the rim.
-    const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, dataFor, local, back);
+    const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, dataFor, frame);
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
 
-    //traced exactly only if it is a bare library shape with a Trace, unturned,
-    //and not a region light bends inside (that one must be marched)
-    const traced  = !!s.trace && !turned && !node.material?.index;
+    // Analytic intersections take a center and a world-space ray.
+    // Graded-index regions use the marcher even for a translated shape.
+    const traced = !!s.trace && translationOnly && !node.material?.index;
     if(traced && node.bound) fail(`'${name}': a bound: is only used when an object is marched, and this one is intersected exactly. Remove the bound:`);
     const signed = `sdf_${name}(p)`;
     let distance = `abs(${signed})`;
@@ -232,13 +230,13 @@ function writeObject(node, helpers){
             const d = b.let('float', shape.dist(b, p));
             return `max(abs(${d}), ${clip.dist(b, p)})`;
         }
-        defs.push(distanceFunction(`march_${name}`, clippedSheet, dataFor, local, back));
+        defs.push(distanceFunction(`march_${name}`, clippedSheet, dataFor, frame));
         distance = `march_${name}(p)`;
     }
 
-    const bound = !traced && writeBound(node, s, dataFor, here, local, back);
+    const bound = !traced && writeBound(node, s, dataFor, frame);
     if(bound) defs.push(bound);
-    if(traced) defs.push(`float trace_${name}(Ray ray){\n    return ${s.trace(P)};\n}`);
+    if(traced) defs.push(`float trace_${name}(Ray ray){\n    return ${s.trace(center)};\n}`);
 
     const region = {
         name, NAME: name.toUpperCase(), local, surface: isSurface,
@@ -254,7 +252,7 @@ function writeObject(node, helpers){
         lookup: `    gSDF[ID_${region.NAME}] = ${regionDistance};`,
         march: traced ? null : marchStep(name, bound, distance),
         trace: traced ? `    d = min(d, trace_${name}(ray));` : null,
-        light: aimAtLight ? `c = ${P}; r = ${s.lightRadius};` : null,
+        light: aimAtLight ? `c = ${center}; r = ${s.lightRadius};` : null,
     };
 }
 
@@ -267,7 +265,8 @@ function marchStep(name, bound, distance){
 
 //an object whose shape gives several regions from one call: one function
 //fills them all, and each region also gets a function of its own for its normal
-function writeSeveral(node, s, {here, local, back}, defs, dataFor){
+function writeSeveral(node, s, frame, defs, dataFor){
+    const {local, distanceScale} = frame;
     const {name} = node;
     const names = s.regions.map(r => `${name}_${r}`), list = names.join(', ');
     const given = Object.keys(node.materials ?? {});
@@ -284,7 +283,7 @@ function writeSeveral(node, s, {here, local, back}, defs, dataFor){
     const cut = clip && b.let('float', clip.dist(b, q));
     const lines = [...b.lines, `    ${s.fill(b, q, names)}`];
     if(cut) for(const n of names) lines.push(`    ${n} = max(${n}, ${cut});`);
-    if(back) for(const n of names) lines.push(`    ${n} *= ${back};`);
+    if(distanceScale) for(const n of names) lines.push(`    ${n} *= ${distanceScale};`);
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '')
         + `void sdf_${name}(vec3 p, ${names.map(n => `out float ${n}`).join(', ')}){\n${lines.join('\n')}\n}`);
     for(const n of names){
@@ -295,7 +294,7 @@ function writeSeveral(node, s, {here, local, back}, defs, dataFor){
 }`);
     }
 
-    const bound = writeBound(node, s, dataFor, here, local, back);
+    const bound = writeBound(node, s, dataFor, frame);
     if(bound) defs.push(bound);
 
     const regions = names.map((n, i) => ({

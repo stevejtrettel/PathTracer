@@ -289,6 +289,18 @@ export default [
     refuses('a clip takes a shape directly', () => one(ball2(), {clip: {shape: halfSpace(), blend: 0.1}}),
         /clip needs a shape with one region/),
 
+    // Placement determines whether a shape can use its analytic intersection.
+    writes('a translated sphere keeps its analytic hit', () => one(ball2()),
+        g => has(g, 'return ballTrace(ray, A_P, 2.0);') ?? has(g, 'd = min(d, trace_a(ray));')),
+    writes('a rotated sphere uses the marcher', () => one(ball2(), {rotate: {axis: [0, 1, 0], angle: 30}}),
+        g => has(g, 'd = min(d, abs(sdf_a(p)));') ?? (g.includes('trace_a(') ? 'unexpected analytic hit' : null)),
+    writes('a scaled sphere keeps its explicit bound in world units', () =>
+        one(ball2(), {scale: [2, 0.5, 1], bound: glsl`length(q) - 4.0`}),
+        g => has(g, 'vec3 q = toLocal_a(p);\n return ballDistance(q, 2.0)*0.5;')
+          ?? has(g, 'float bound_a(vec3 p){\n vec3 q = p - A_P;\n return length(q) - 4.0;')),
+    writes('a translated graded-index sphere uses the marcher', () => one(ball2(), {material: graded()}),
+        g => has(g, 'd = min(d, abs(sdf_a(p)));') ?? has(g, 'return indexField_a(p - A_P);')),
+
     // Invert the transformations in reverse order at the sample point.
     writes('a scale knob rescales the point and the estimated distance', () =>
         one(variety('x*x+y*y+z*z-1').scale(knob('sizeFactor', {min: 0.1, max: 3, value: 2}))),
