@@ -4,14 +4,14 @@
 // Everything done to a shape is a method on it, and each returns a new
 // shape, so they chain. The order written is the order things happen:
 //
-//   mesa    sphere .carve .clip          an eroded boulder with a flat top
-//   beads   sphere .repeat .clip         a lattice trimmed to a disc. The
+//   mesa    ball .carve .intersect       an eroded boulder with a flat top
+//   beads   ball .repeat .intersect      a lattice trimmed to a disc. The
 //                                        lattice has no bound of its own;
 //                                        the clip gives it the cutter's
 //   pillar  box .carve .radial           one eroded box, repeated round:
 //                                        every flute the same
-//   husk    gem .clip .shell             a clipped gem, hollowed to a skin
-//   dice    box .subtract(sphere)        a corner scooped away
+//   husk    gem .intersect .shell        a clipped gem, hollowed to a skin
+//   dice    box .subtract(ball)          a corner scooped away
 //   reef    box .accrete                 carve's mirror: the same lattice
 //                                        GROWN on the block (same knobs as
 //                                        mesa's erosion — one dial, two duals)
@@ -68,9 +68,7 @@ export default scene({
             material: matte({diffuse: [0.72, 0.68, 0.6]}),
         }),
 
-        //a gem clipped against an offset box, then hollowed to a skin —
-        //shell's bound inflates by the thickness (the outer face lies
-        //outside the base surface)
+        //Shell the intersection so the skin covers the flat cut face too.
         solid('husk', {
             at:    [3.2, 1.5, 1.8],
             shape: lib.gem({size: 1.4})

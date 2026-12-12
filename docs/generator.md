@@ -293,12 +293,12 @@ repeat(options){
 ```
 
 **Change the distance.** The shape is asked first, and its answer is used.
-The method also says how far the surface can move outward, if at all:
+The method can also supply a bound. Rounding leaves it out.
 
 ```js
 round(r){
     ...
-    return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`, F(r));
+    return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`);
 }
 ```
 
@@ -321,38 +321,42 @@ order now says it.
 
 ### 4.2 The bound of each method
 
-Each method knows where the new surface can lie relative to the old.
-`outer(s)` is `s.bound`, or `s.dist` when a shape has nothing cheaper.
+A bound lets the marcher skip a costly evaluation far from a shape.
+Outside the enclosing region, a positive bound must be a safe step toward
+the result. Near or inside that region the marcher evaluates the full field.
+An absent bound simply means evaluating the field everywhere.
 
-| method | its bound | why |
-|---|---|---|
-| `carve`, `subtract` | `outer` of the shape | the result lies inside it |
-| `round(r)` | pushed out by `r` | |
-| `shell(t)` | pushed out by `t`, or by `outward` | the outer face lies that far outside the old surface |
-| `accrete` | pushed out by `(ACCRETE_REACH + blend/4)/(1 - gain)` | each octave reaches `gain` times as far as the one before; the sum is finite only for `gain < 1` |
-| `displace(field, amp)` | pushed out by `amp` times the larger end of the field's range | |
-| `modify(expr, {grow})` | pushed out by `grow`; unchanged without it | the author's promise |
-| `intersect` | the larger of the shape's bound and the cutter's | the result lies inside both, so both hold; the larger is the tighter |
-| `union` | the smaller of the two, less a quarter of the blend | a smooth union bulges outward by at most `blend/4` |
-| `repeat`, `mirror`, `radial`, `placed` | the shape's bound, asked at the moved point | |
+| Method | Bound |
+|---|---|
+| `carve`, `subtract` | Keep the old enclosure because these operations only remove material. |
+| `intersect` | Use the cutter, or the maximum of both bounds when the first shape has one. Even a blended intersection lies inside both inputs. |
+| Hard `union` | Take the minimum of both enclosures if at least one saves work. |
+| `round`, `shell`, smooth `union` | Drop the inherited bounds. The new zero set can extend beyond them. |
+| `displace` | Subtract the largest absolute displacement from the input field. |
+| `accrete` | Subtract `(ACCRETE_REACH + blend/4)/(1 - gain)` from the input field, using the geometric series for the octaves. |
+| `modify` | Keep the enclosure if the author promises containment. With `grow`, subtract that amount from the input field. |
+| `repeat`, `mirror`, `radial`, `placed` | Evaluate the bound at the transformed point. Scaling multiplies distances by the smallest scale. |
 
-A blended intersection needs no allowance. `smax(a, b, k)` is never below
-`max(a, b)`, so a blended cut lies inside the sharp one.
+### 4.3 Why the field matters
 
-A displaced distance is the one that is not a true distance. It is written
-`(d + amp*field(q))/(1.0 + amp*gradBound)`: divided by how fast the sum can
-change, so it never overestimates.
+Suppose a method acts on a 1-Lipschitz field d and the resulting region
+lies in d ≤ r. For any point y in that region,
 
-A bound is written in the object's own coordinates, after its `rotate` and
-`scale`, so a tilted object keeps a fitted bound. A distance measured in
-scaled coordinates is multiplied by the smallest scale, which never
-overestimates.
+    d(x) - r ≤ d(x) - d(y) ≤ |x - y|.
 
-### 4.3 After displacement
+So a positive value of d(x) − r is a safe step. This is the rule in
+`offset`. It uses the field the operation acts on. An earlier enclosure
+may have a completely different scale.
 
-The `exact` flag becomes false after `.displace()`. At present `.round()`,
-`.shell()`, `.carve()`, `.accrete()` and `.modify()` check this flag and refuse
-to follow displacement.
+For example, rescaling a unit ball's field to `0.1*(length(p) - 1)`
+leaves its zero set unchanged. Rounding by 0.2 then gives a ball of radius
+3. Expanding the original bounding ball by 0.2 would miss the surface.
+
+Displacement by a field h with gradient bound L gives
+`(d + amp*h)/(1 + abs(amp)*L)`. The divisor keeps the Lipschitz constant
+at most one if d already has that property. A second displacement uses
+this whole expression as its input. For custom fields and approximate
+distance estimators the author has to judge how reliable the estimate is.
 
 ### 4.4 What a shape may ask of its object
 
@@ -376,7 +380,7 @@ Only `variety.js` uses the last three.
    where the new surface can lie relative to the old. That cannot be read
    from code.
 2. Add the method to the `Shape` class: read its options with `take()`, then
-   `#moved` or `#changed`, saying how far the surface can grow.
+   `#moved` or `#changed`, supplying a bound when justified.
 3. Use it in a scene (`scenes/chain` is the sampler) and add a case to
    `render-tests/scenegen/checks.mjs`.
 
@@ -502,7 +506,6 @@ A mistake is caught by whichever part is first to know of it:
 | when | what | where |
 |---|---|---|
 | when something is called | a key or option it does not have, a value missing or of the wrong kind | the function called, through `take()` |
-| after displacement | `exact` (§4.3) | the methods in `shapes.js` |
 | when the scene is put together | two things with one name, a nested object in the wrong place | `checkScene()` in `emit.js` |
 
 `check.js` holds three helpers and imports nothing. `fail(message)` is the

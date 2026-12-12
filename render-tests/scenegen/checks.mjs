@@ -129,12 +129,6 @@ export default [
         /'gin_liquid' is both a knob and an object or region/),
 
     //---- order ------------------------------------------------------------------
-    refuses('round after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsA', 4), 0.2).round(0.1)),
-        /\.round\(\) after \.displace\(\): a displaced shape's distance is no longer exact/),
-    refuses('shell after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsB', 4), 0.2).shell(0.1)),
-        /\.shell\(\) after \.displace\(\)/),
-    refuses('carve after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsC', 4), 0.2).carve()),
-        /\.carve\(\) after \.displace\(\)/),
     refuses('a nested object listed after its container', () => scene({objects: [ball('outer'), ball('inner', {nestedIn: 'outer'})]}),
         /'inner' is nested in 'outer' but comes after it\. List the inner object first\./),
     refuses('nestedIn naming nothing', () => scene({objects: [ball('inner', {nestedIn: 'outr'}), ball('outer')]}),
@@ -176,6 +170,11 @@ export default [
 
 
     //---- things that look like those mistakes and are not ------------------------
+    accepts('round after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsA', 4), 0.2).round(0.1))),
+    accepts('shell after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsB', 4), 0.2).shell(0.1))),
+    accepts('carve after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsC', 4), 0.2).carve())),
+    accepts('accrete after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsH', 4), 0.2).accrete())),
+    accepts('modify after displace', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsI', 4), 0.2).modify(glsl`max(d, q.y)`))),
     accepts('intersect, subtract and union after displace', () => one(
         lib.ball({radius: 1}).displace(fbm2Height('bumpsD', 4), 0.2).intersect(halfSpace()).subtract(lib.ball({radius: 0.3})).union(lib.box({halfSize: [1, 0.1, 1]})))),
     accepts('displace twice', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsE', 4), 0.2).displace(fbm2Height('bumpsF', 9), 0.05))),
@@ -225,6 +224,24 @@ export default [
         (g) => has(g, 'return (d - 0.2)*0.5;')),
     writes('one number as a scale', () => one(lib.box({halfSize: [1, 1, 1]}), {scale: 2}),
         (g) => has(g, 'return (p - A_P)/2.0;') ?? has(g, 'return boxDistance(q, vec3(1.0))*2.0;')),
+
+    // 0.1*(r - 1) = 0.2 at r = 3. Expanding the old unit ball by 0.2 would miss it.
+    writes('round uses the new field scale', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).round(0.2)),
+        g => has(g, 'float d2 = 0.1*d;') ?? has(g, 'return d2 - 0.2;') ?? has(g, 'd = min(d, sdf_a(p));')),
+    writes('a shell discards the inherited bound', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).shell(0.2)),
+        g => has(g, 'return abs(d2) - 0.2;') ?? has(g, 'd = min(d, sdf_a(p));')),
+    writes('a smooth union can escape both bounds', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).union(ball2(), {blend: 1})),
+        g => has(g, 'd = min(d, sdf_a(p));')),
+    writes('a hard union keeps the bounds', () => one(lib.ball({radius: 1}).carve().union(ball2())),
+        g => has(g, 'float bound_a(vec3 p)') ?? has(g, 'return min(d, d2);')),
+    writes('a second displacement bounds the first displacement field', () => one(
+        lib.ball({radius: 1}).displace(fbm2Height('firstHeight', 4), 0.2).displace(fbm2Height('nextHeight', 9), 0.05)),
+        g => has(g.split('float bound_a(vec3 p)')[1]?.split('}')[0] ?? '', 'firstHeight(q)')),
+    writes('accretion uses the current field scale', () => one(lib.ball({radius: 1}).modify(glsl`0.1*d`).accrete()),
+        g => has(g, 'float d2 = 0.1*d;\n    return d2 - (ACCRETE_REACH')),
+    writes('declared growth uses the current field scale', () => one(
+        lib.ball({radius: 1}).modify(glsl`0.1*d`).modify(glsl`d - 0.2`, {grow: 0.2})),
+        g => count(g, 'float d2 = 0.1*d;\n    return d2 - 0.2;') === 2 ? null : 'the bound must use the rescaled field'),
 
     //the divisor and the bound's reach use the SIZE of the amp: 1 + amp*grad
     //below 1 would overestimate, and a negative reach would shrink the bound
