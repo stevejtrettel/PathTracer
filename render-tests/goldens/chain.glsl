@@ -201,14 +201,6 @@ float sdf_husk(vec3 p){
     return abs(d2) - thickness;
 }
 
-float bound_husk(vec3 p){
-    vec3 q = p - HUSK_P;
-    float d = gemBound(q, 1.4);
-    vec3 q2 = q - vec3(0.0, 0.0, 1.2);
-    float d2 = max(d, boxDistance(q2, vec3(2.0, 2.0, 1.0)));
-    return d2 - thickness;
-}
-
 Material material_husk(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //metal
     m.surf.diffuse   = vec3(0.92, 0.8, 0.52);
@@ -375,8 +367,7 @@ float sdf_Scene(vec3 p){
     d = min(d, (b_beads > BOUND_MARGIN) ? b_beads : sdf_beads(p));
     float b_pillar = bound_pillar(p);
     d = min(d, (b_pillar > BOUND_MARGIN) ? b_pillar : sdf_pillar(p));
-    float b_husk = bound_husk(p);
-    d = min(d, (b_husk > BOUND_MARGIN) ? b_husk : sdf_husk(p));
+    d = min(d, sdf_husk(p));
     float b_dice = bound_dice(p);
     d = min(d, (b_dice > BOUND_MARGIN) ? b_dice : sdf_dice(p));
     float b_reef = bound_reef(p);

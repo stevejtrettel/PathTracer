@@ -147,7 +147,7 @@ float sdf_halo(vec3 p){
 
 float bound_halo(vec3 p){
     vec3 q = p - HALO_P;
-    float d = gemBound(q, 1.3);
+    float d = gemDistance(q, 1.3);
     return d - 0.64;
 }
 

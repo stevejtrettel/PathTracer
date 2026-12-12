@@ -180,10 +180,8 @@ float sdf_gyroid(vec3 p){
 
 float bound_gyroid(vec3 p){
     vec3 q = p - GYROID_P;
-    float d = varietyDistance(data_gyroid(gyroidScale*q), gyroidScale);
-    float d2 = d - thickness;
-    float d3 = boxDistance(q, vec3(1.5));
-    return max(d2, d3 - 0.08);
+    float d = boxDistance(q, vec3(1.5));
+    return d - 0.08;
 }
 
 Material material_gyroid(vec3 p, inout vec3 n){

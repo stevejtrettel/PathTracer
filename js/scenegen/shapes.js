@@ -25,9 +25,6 @@
 // a shape with several regions has `regions` (their names) and, in place of
 // dist, fill(b, p, into): one statement filling a variable for each.
 //
-// exact is set to false after displacement. Methods that require the
-// original distance scale check it before changing the shape.
-//
 // p is the NAME of a vec3 variable, and b is the function being written:
 // b.let(type, expr) adds one line to it and returns the new variable's name.
 // a method asks the shape it was called on first, and uses the answer.
@@ -40,6 +37,12 @@ import {fail, take, REQUIRED} from './check.js';
 
 //a bound for anything that lies inside s: its own bound, or s itself
 const outer = (s) => s.bound ?? s.dist;
+
+// If the new region lies in d <= reach, d - reach bounds it. Use the
+// field the operation acts on. Its old bound may have a different scale.
+function offset(s, reach){
+    return (b, p) => `${b.let('float', s.dist(b, p))} - ${reach}`;
+}
 
 //the other shape a method is given
 function shapeOf(where, x){
@@ -55,7 +58,7 @@ function fbmArgs(where, options){
 
 
 export class Shape{
-    constructor(parts){ Object.assign(this, {exact: true}, parts); }
+    constructor(parts){ Object.assign(this, parts); }
 
     //a shape with several regions (glass and liquid from one call) is placed
     //by its object and takes no methods: there is no one distance to change
@@ -63,13 +66,6 @@ export class Shape{
         if(!this.regions) return this;
         fail(`${where}: a shape with several regions (${this.regions.join(', ')}) cannot be changed or combined`);
     }
-
-    //a displaced shape's distance is only an underestimate, so nothing that
-    //needs a true distance may follow
-    #needsExact(where){
-        if(!this.exact) fail(`${where} after .displace(): a displaced shape's distance is no longer exact. Do this first, then displace.`);
-    }
-
 
     //---------------------------------------------
     // move the point
@@ -86,7 +82,6 @@ export class Shape{
             return scale ? `${b.let('float', d)}*${smallestScale(scale)}` : d;
         };
         return new Shape({
-            exact: this.exact,
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
@@ -137,42 +132,37 @@ export class Shape{
     //---------------------------------------------
 
     //write(b, p, d) is the new distance, given the old one in the variable d.
-    //grow is how far the surface can move outward (text), or null if it
-    //cannot: the bound is this shape's, pushed out by that much.
-    #changed(where, write, grow = null, exact = this.exact){
+    //Supply a bound only when we know a cheaper way to enclose the result.
+    #changed(where, write, bound = null){
         const s = this.single(where);
         return new Shape({
-            exact,
             uses:  s.uses,
             dist:  (b, p) => write(b, p, b.let('float', s.dist(b, p))),
-            bound: grow ? (b, p) => `${b.let('float', outer(s)(b, p))} - ${grow}` : outer(s),
+            bound,
             data:  s.data,
         });
     }
 
-    //move the surface outward by r, which rounds every convex edge
+    //take the level set d = r. For a signed distance this rounds convex edges.
     round(r){
         if(r === undefined) fail(`.round(): needs how far, e.g. .round(0.1)`);
-        this.#needsExact('.round()');
-        return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`, F(r));
+        return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`);
     }
 
     //keep a skin around the surface: a thickness on both sides, or {inward, outward}
     shell(t){
         if(t === undefined) fail(`.shell(): needs a thickness, e.g. .shell(0.05), or {inward, outward}`);
-        this.#needsExact('.shell()');
-        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', (b, p, d) => `abs(${d}) - ${F(t)}`, F(t));
+        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', (b, p, d) => `abs(${d}) - ${F(t)}`);
         const {inward, outward} = take('.shell()', t, {inward: 0, outward: 0});
         const I = F(inward), O = F(outward);
-        return this.#changed('.shell()', (b, p, d) => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`, O);
+        return this.#changed('.shell()', (b, p, d) => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
     }
 
     //erode with an fbm of sphere lattices: {octaves, erosion, gain, blend, seed}.
     //it only removes, so the bound is unchanged
     carve(options){
         const a = fbmArgs('.carve()', options);
-        this.#needsExact('.carve()');
-        return this.#changed('.carve()', (b, p, d) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`);
+        return this.#changed('.carve()', (b, p, d) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`, outer(this));
     }
 
     //the same lattice grown on the surface. its reach, summed over the octaves,
@@ -185,9 +175,8 @@ export class Shape{
             fail(`.accrete(): gain must stay at or above 0 and below 1` + (gain.__knob ? `, so the knob '${gain.name}' needs its min and max inside that` : `, not ${JSON.stringify(gain)}`)
                + `. At 1 the growth, and the bound, have no end.`);
         }
-        this.#needsExact('.accrete()');
         return this.#changed('.accrete()', (b, p, d) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
-                             `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`);
+                             offset(this, `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`));
     }
 
     //add amp times a height field (declare.js). the sum is not a distance any
@@ -201,23 +190,22 @@ export class Shape{
         const size  = (amp && amp.__knob) ? (amp.min < 0 ? `abs(${F(amp)})` : F(amp)) : F(Math.abs(amp));
         const reach = Math.max(Math.abs(field.range[0]), Math.abs(field.range[1]));
         return this.#changed('.displace()', (b, p, d) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
-                             `${fnum(reach)}*${size}`, false);
+                             offset(this, `${fnum(reach)}*${size}`));
     }
 
     //a change written in the scene: a glsl`` expression of d (the distance)
-    //and q (the point). grow is how far it can move the surface outward; left
-    //out, the surface stays inside
+    //and q (the point). The author promises the result lies in d <= grow.
+    //Left out, the surface stays inside.
     modify(expr, options){
         const {grow} = take('.modify()', options, {grow: null});
         if(!expr || !expr.__glsl) fail('.modify(): needs a glsl`...` expression of d and q first');
-        this.#needsExact('.modify()');
         const text = resolveGlsl(expr);
         //it is written into the middle of a line, so it must be one expression
         if(text.includes(';') || /(^|[^=!<>+\-*/])=(?!=)/.test(text)){
             fail('.modify(): needs one expression that gives the new distance, such as glsl`smax(d, 0.4 - length(q.xz), 0.1)`. It has a ; or an = in it, which makes it a statement.');
         }
         return this.#changed('.modify()', (b, p, d) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
-                             grow === null ? null : F(grow));
+                             grow === null ? outer(this) : offset(this, F(grow)));
     }
 
 
@@ -240,7 +228,6 @@ export class Shape{
             return hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`;
         }
         return new Shape({
-            exact: s.exact && c.exact,
             uses:  [...s.uses, ...c.uses],
             dist:  (b, p) => { const d = b.let('float', s.dist(b, p)); return join(d, cutter(b, p)); },
             //what is left lies inside this shape. clipped, it lies inside the
@@ -258,7 +245,7 @@ export class Shape{
     //remove the part inside `other`
     subtract(other, options){ return this.#cut('.subtract()', other, options, false); }
 
-    //both shapes as one, optionally blended. a blend bulges outward by at most a quarter of it
+    //A hard union fits in the union of the bounds. A blend can extend beyond both.
     union(other, options){
         const {blend} = take('.union()', options, {blend: 0});
         const a = this.single('.union()'), c = shapeOf('.union()', other);
@@ -266,15 +253,10 @@ export class Shape{
             const x = b.let('float', fa(b, p)), y = b.let('float', fc(b, p));
             return smooth ? `opSmoothUnion(${x}, ${y}, ${F(blend)})` : `min(${x}, ${y})`;
         };
-        const near = both(outer(a), outer(c), false);
         return new Shape({
-            exact: a.exact && c.exact,
             uses:  [...a.uses, ...c.uses],
             dist:  both(a.dist, c.dist, blend !== 0),
-            //only worth having if a part has something cheaper than itself
-            bound: !(a.bound || c.bound) ? null
-                 : blend === 0           ? near
-                                         : (b, p) => `${b.let('float', near(b, p))} - 0.25*${F(blend)}`,
+            bound: blend === 0 && (a.bound || c.bound) ? both(outer(a), outer(c), false) : null,
         });
     }
 }

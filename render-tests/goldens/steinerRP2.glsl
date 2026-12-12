@@ -181,9 +181,7 @@ float sdf_steiner(vec3 p){
 
 float bound_steiner(vec3 p){
     vec3 q = p - STEINER_P;
-    float d = varietyDistance(data_steiner(q), 1.0);
-    float d2 = d - 0.0;
-    return max(d2, sphereDistance(q, 5.0));
+    return sphereDistance(q, 5.0);
 }
 
 Material material_steiner(vec3 p, inout vec3 n){

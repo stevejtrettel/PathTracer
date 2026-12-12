@@ -190,9 +190,7 @@ float sdf_togliatti(vec3 p){
 
 float bound_togliatti(vec3 p){
     vec3 q = p - TOGLIATTI_P;
-    float d = varietyDistance(data_togliatti(varScale*q), varScale);
-    float d2 = d - 0.0;
-    return max(d2, sphereDistance(q, 1.8));
+    return sphereDistance(q, 1.8);
 }
 
 Material material_togliatti(vec3 p, inout vec3 n){

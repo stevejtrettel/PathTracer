@@ -215,7 +215,7 @@ shape: lib.ball({radius: 1.9})
 | | `.mirror('xz')` | reflect across coordinate planes: `'x'`, `'xz'`, `'xyz'`, ... |
 | | `.radial(n, {axis})` | `n` copies round an axis (`'y'` unless given) |
 | | `.placed({at, rotate, scale})` | move, turn and stretch a part inside a larger shape |
-| change the distance | `.round(r)` | push the surface out by `r`, rounding every edge |
+| change the distance | `.round(r)` | take the level set d = r |
 | | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
 | | `.carve({octaves, erosion, gain, blend, seed})` | erode with a noise made of spheres |
 | | `.accrete({...})` | the same noise grown on the surface. `gain` must stay below 1 |
@@ -242,10 +242,11 @@ Both are allowed and they are different pictures. The same holds for a cut:
 `.repeat(...).intersect(ball)` trims the whole grid to a ball, and
 `.intersect(ball).repeat(...)` repeats one trimmed piece.
 
-One order is refused. After `.displace()` the distance is only an
-underestimate, so `.round()`, `.shell()`, `.carve()`, `.accrete()` and
-`.modify()` may not follow it: do those first. `.intersect()`, `.subtract()`,
-`.union()` and another `.displace()` may follow.
+You can keep composing after displacement. For a field d, `.round(r)`
+gives d − r and `.shell(t)` gives |d| − t. When d is a signed distance,
+t measures physical thickness on each side. After displacement or other
+changes of scale, the same field interval can give different thicknesses
+at different points.
 
 ### Things worth knowing about particular methods
 
@@ -283,8 +284,8 @@ You promise two things, and nothing can check either:
    describes. Smooth minimum and maximum of distances, offsets, and the
    library's `op...` functions qualify. `d + noise(q)` does not: that is
    displacement, and `.displace()` pays for it.
-2. `grow` is how far the surface can move outward. Left out, the surface
-   stays inside the shape. A wrong `grow` shows only as rays stepping through.
+2. The new region lies where the input field `d` is at most `grow`.
+   Omit `grow` when the result stays inside the original shape.
 
 Anything longer than a line belongs in `glsl/shapes/ops/` as a function the
 expression calls.
@@ -533,11 +534,10 @@ shape: lib.ball({radius: 2.0}).displace(rockHeight, rockAmp),
 A field is written into GLSL as `${rockHeight}(q)`.
 
 `gradBound` (how steep it can be) and `range` (its lowest and highest value)
-are needed only to displace with it. From them come the two numbers an author
-forgets: the divisor `1 + amp*gradBound` on the distance, and the push
-`amp*(the larger end of range)` on the bound. Forgetting either is not "a bit
-slow": rays miss the surface. They cannot be read off the function's code, so
-they are declared. The usual cases are presets with them filled in:
+are needed only to displace with it. The generator divides the displaced
+field by `1 + abs(amp)*gradBound` and uses `abs(amp)` times the largest
+absolute value in the range to bound the result. The presets supply both
+pieces of information.
 
 ```js
 const rockHeight = fbm2Height('rockHeight', rockFreq);    // |grad fbm2(f q)| <= 2.01 f
@@ -556,11 +556,12 @@ Bounds are worked out for you:
 - a library shape's own `<name>Bound` is used, at the moved point after
   `.repeat()`, `.mirror()`, `.radial()` or `.placed()`
 - `.carve()` and `.subtract()` keep the bound of the shape they cut
-- `.round()`, `.shell()`, `.accrete()` and `.displace()` push it out by as far
-  as the surface can move
-- `.intersect()` keeps the tighter of the shape's bound and the cutter's. This is
-  how a grid, a fractal or a variety, which has no bound of its own, gets one
-- `.union()` takes the nearer of the two
+- `.round()`, `.shell()` and blended unions drop inherited bounds. The marcher
+  can always evaluate the shape directly
+- `.accrete()` and `.displace()` derive a bound from the field they act on
+- `.intersect()` and `clip:` can supply a fresh enclosure, such as a ball
+  around a shelled variety
+- a hard `.union()` takes the nearer of the two bounds
 - an object's `rotate` and `scale` are applied to its bound too
 
 A `bound:` written on the object replaces all of that (§5 says what its `q`
@@ -681,9 +682,8 @@ vocabulary is missing something, and that is a question about the vocabulary.
 A mistake in a scene file is refused with a message that says where it is,
 what is wrong and what to write. It shows in the error box on the page. What
 is caught: a key or option that does not exist (a misspelling), something
-required left out, a value of the wrong kind, two things with one name, a
-method in an order that cannot work, a shape with several regions given the
-wrong materials, a variety left unbounded.
+required left out, a value of the wrong kind, two things with one name, or
+a shape with several regions given the wrong materials.
 
 What is not caught is anything inside your GLSL. That goes to the GLSL
 compiler, whose error shows in the same box.
