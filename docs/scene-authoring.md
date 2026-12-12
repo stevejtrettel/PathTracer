@@ -407,14 +407,13 @@ its fields, and the field names in a scene are the model's own:
 material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5})
 material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, meanFreePath: waxMeanFreePath, scatter: waxScatter})
 material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})
-material: gold({roughness: 0.3})
+material: metal({specular: metals.gold, roughness: 0.3})
 ```
 
-Every named material is a function in `js/presets/materials.js`. Nine take
-the model's fields directly (`matte`, `gloss`, `metal`, `plastic`, `glass`,
-`gradedIndex`, `subsurface`, `light`, `glow`); the rest fix most fields to chosen values.
-Underneath them all is `material({surface: {...}, medium: {...}})`, which sets
-any field.
+The eight presets in `js/presets/materials.js` are `matte`, `gloss`, `metal`,
+`glass`, `gradedIndex`, `subsurface`, `light` and `glow`. The `metals` table
+gives linear RGB reflectance at normal incidence for eight metals.
+For other combinations, set any field with `material({surface: {...}, medium: {...}})`.
 
 Use `glass` for a uniform index (a number or knob) and `gradedIndex` for
 an index that varies with local position `q`. The latter defaults to zero
@@ -489,9 +488,8 @@ material: choose(
 ```
 
 Set shared fields on the branches before calling `choose()`. `mixMaterial(a, b, t)`
-is the random version: material `b` with probability `t`. Looks built this
-way (marble, rust over any metal, dust on anything) are in
-`js/presets/materialFields.js`.
+chooses material `b` with probability `t` at each hit. See the rust and dust
+examples in [the materialFields scene](../scenes/materialFields/src/materials.js).
 
 **A material may be written out by hand**, as the body of its GLSL function:
 
@@ -701,7 +699,7 @@ file per subject:
 
 - `room()` (the six-walled box and its knobs; change one with
   `knobs: {roomLight: {max: 3}}`), `sphereLight()`, `fog()`
-- the named materials, and the looks that vary over a surface
+- the material presets, `metals` and `mixMaterial`
 - `fbmHeight`, `fbm2Height`: height fields with their steepness filled in
 - the named Kleinian boxes and the six regular 4-polytopes
 
@@ -731,7 +729,7 @@ compiler, whose error shows in the same box.
 | a shape | a function `<name>Distance(vec3 p, ...)` in a file under `glsl/shapes/` ([shape-library.md](shape-library.md)) | no: `lib.<name>` exists |
 | a shape for one scene | the same, in the scene's `src/` folder | `shapes(source)` in the scene (§4) |
 | a formula for a variety | a plain float function in `glsl/shapes/varieties/`, or beside the scene | no ([varieties.md](varieties.md)) |
-| a named material, or a look that varies | nothing in GLSL: it is values | a function in `js/presets/materials.js` or `materialFields.js` |
+| a named material, or a look that varies | nothing in GLSL: it is values | a function alongside the scene |
 | a new field of the material model | the field in the `Surface` or `Medium` struct, and what the tracer does with it | nothing in the generator: the fields are read from the structs |
 | a noise or pattern function | the function in `glsl/tracer/math/noise.glsl` | to displace with it, a preset in `js/presets/fields.js` giving `{gradBound, range}` |
 | an operator | a function in `glsl/shapes/ops/` | no: `.modify()` and shape files can call it |

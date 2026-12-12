@@ -160,7 +160,7 @@ float trace_lapis(Ray ray){
 Material material_lapis(vec3 p, inout vec3 n){
     vec3 q = p - LAPIS_P;
     if(randomFloat() < 0.8*speckle(q, 14.0, 0.12)){
-        Material m = defaultMaterial();  //gold
+        Material m = defaultMaterial();  //metal
         m.surface.diffuse   = vec3(1.0, 0.766, 0.336);
         m.surface.specular  = vec3(1.0, 0.766, 0.336);
         m.surface.roughness = 0.09;
@@ -244,7 +244,7 @@ Material material_rust(vec3 p, inout vec3 n){
         m.surface.gloss     = 0.02;
         return m;
     }
-    Material m = defaultMaterial();  //gold
+    Material m = defaultMaterial();  //metal
     m.surface.diffuse   = vec3(1.0, 0.766, 0.336);
     m.surface.specular  = vec3(1.0, 0.766, 0.336);
     m.surface.roughness = 0.04;
@@ -274,7 +274,7 @@ Material material_patina(vec3 p, inout vec3 n){
         m.surface.gloss     = 0.03;
         return m;
     }
-    Material m = defaultMaterial();  //copper
+    Material m = defaultMaterial();  //metal
     m.surface.diffuse   = vec3(0.955, 0.637, 0.538);
     m.surface.specular  = vec3(0.955, 0.637, 0.538);
     m.surface.roughness = 0.04;

@@ -29,10 +29,16 @@
 //-------------------------------------------------
 
 import {scene, solid, surface, lib, glsl, material} from '../../js/scenegen/index.js';
-import {matte, glass, gradedIndex, metal, gloss, plastic, subsurface, fog} from '../../js/presets/index.js';
+import {matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
 const CLEAR = [0.0, 0.0, 0.0];
+
+// An opaque dielectric reflects according to its index relative to its surroundings.
+const whitePlastic = material({
+    surface: {diffuse: WHITE, roughness: 0.09},
+    medium: {ior: 1.5},
+});
 
 //a unit ball the tracer MARCHES: lib.ball has a closed-form hit and would
 //never exercise the marcher's landings
@@ -83,7 +89,7 @@ export default {
     matte:         one(ball, () => matte({diffuse: WHITE})),
     matteAnalytic: one(() => lib.ball({radius: 1.0}), () => matte({diffuse: WHITE})),
     gloss:         one(ball, () => gloss({diffuse: WHITE, gloss: 0.3, roughness: 0.16})),
-    plastic:       one(ball, () => plastic({diffuse: WHITE, roughness: 0.09, ior: 1.5})),
+    plastic:       one(ball, () => whitePlastic),
     roughMirror:   one(ball, () => metal({specular: WHITE, roughness: 0.25})),
 
     //Check the material controls directly. A white sky alone cannot tell
@@ -214,7 +220,7 @@ export default {
     //layer, so only the outer face reflects) nested in a clear shell
     lacquered:     furnace(() => [
         solid('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.8, 0.8, 0.8]}),
-                         material: plastic({diffuse: WHITE, roughness: 0.09, ior: 1.5}), nestedIn: 'shell'}),
+                         material: whitePlastic, nestedIn: 'shell'}),
         solid('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.5})}),
     ]),
     //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing

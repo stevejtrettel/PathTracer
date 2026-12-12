@@ -30,7 +30,7 @@ What a reader needs to know before the plan below:
   constructors (`makeMatte` … `makeLight`, `withCoat`), the GLSL named looks
   (`presets.glsl`) and the GLSL material fields that §7 and §9 mention were
   ported to JS presets and deleted. Named materials: `js/presets/materials.js`;
-  varying looks: `js/presets/materialFields.js`.
+  example recipes in `scenes/materialFields/src/materials.js`.
 - **The event tree has three tiers**: specular, transmit, diffuse. **The coat
   tier was removed**, and with it `coat` and `coatRoughness`. A lacquer is a
   layer of glass: a body nested in a clear shell (`scenes/bottleTorusClearcoat`),

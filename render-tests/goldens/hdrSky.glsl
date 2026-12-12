@@ -23,7 +23,7 @@ float trace_chromeBall(Ray ray){
 }
 
 Material material_chromeBall(vec3 p, inout vec3 n){
-    Material m = defaultMaterial();  //chrome
+    Material m = defaultMaterial();  //metal
     m.surface.diffuse   = vec3(0.55, 0.556, 0.554);
     m.surface.specular  = vec3(0.55, 0.556, 0.554);
     m.surface.roughness = 0.0004;
@@ -66,7 +66,7 @@ float trace_goldBall(Ray ray){
 }
 
 Material material_goldBall(vec3 p, inout vec3 n){
-    Material m = defaultMaterial();  //gold
+    Material m = defaultMaterial();  //metal
     m.surface.diffuse   = vec3(1.0, 0.766, 0.336);
     m.surface.specular  = vec3(1.0, 0.766, 0.336);
     m.surface.roughness = 0.0625;

@@ -103,12 +103,12 @@ no weights, and accumulation converges the edge smoothly. With `t` a pattern
 mask this gives rust eating a metal, dust settling on anything, flecks of real
 gold in lapis.
 
-## The library of looks
+## Examples
 
-`js/presets/materialFields.js` holds named varying looks, each a preset
-returning a bundle or a choice:
+The [materialFields scene](../scenes/materialFields/src/scene.js) shows each
+[recipe](../scenes/materialFields/src/materials.js) on the same sphere.
 
-| preset | what it is |
+| recipe | what it is |
 |---|---|
 | `marbleField({freq, polish})` | ivory stone, rough slate veins |
 | `woodField({tone})` | ring-darkened grain |
@@ -125,14 +125,8 @@ returning a bundle or a choice:
 | `lichenField({base})` | two crusts at different scales |
 | `planetField({radius})` | ocean, continents, polar ice |
 
-`scenes/materialFields` shows every one on a sphere, and is their test: nothing
-else in the gallery uses them.
-
-## Adding one
-
-- **A new pattern** (math): a function in `glsl/tracer/math/noise.glsl`, beside the others.
-- **A new look**: a preset in `materialFields.js` over the archetypes in
-  `materials.js`. Nothing in GLSL and nothing in the generator.
+To try a new look, write a function beside your scene using the material
+presets and the patterns in `glsl/tracer/math/noise.glsl`.
 
 ## Volume fields
 

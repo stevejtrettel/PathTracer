@@ -1,5 +1,5 @@
 // Noise and pattern masks for material fields and shape displacement.
-// See js/presets/materialFields.js for examples.
+// See scenes/materialFields/src/materials.js for examples.
 
 float fieldHash(vec3 p){
     return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453);
