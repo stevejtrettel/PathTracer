@@ -27,19 +27,19 @@ const files = [...readdirSync(dir).filter(f => f.endsWith('.glsl')).map(f => pat
 const isV = Array.isArray;
 const bin = (f) => (a, b) => isV(a) ? a.map((x, i) => f(x, isV(b) ? b[i] : b)) : isV(b) ? b.map(y => f(a, y)) : f(a, b);
 const add = bin((x, y) => x + y), sub = bin((x, y) => x - y), mul = bin((x, y) => x*y), div = bin((x, y) => x/y);
-const tmul2 = (a, b) => [a[0]*b[0], a[0]*b[1] + b[0]*a[1], a[0]*b[2] + b[0]*a[2], a[0]*b[3] + b[0]*a[3]];
+const dMul2 = (a, b) => [a[0]*b[0], a[0]*b[1] + b[0]*a[1], a[0]*b[2] + b[0]*a[2], a[0]*b[3] + b[0]*a[3]];
 const chain = (v, dv, a) => [v, dv*a[1], dv*a[2], dv*a[3]];
 const FN = {
     vec4: (a, b, c, d) => [a, b, c, d],
-    tmul: (...v) => v.reduce(tmul2),
-    tsqr: (a) => tmul2(a, a),
-    tinv: (a) => chain(1/a[0], -1/(a[0]*a[0]), a),
-    tdiv: (a, b) => tmul2(a, chain(1/b[0], -1/(b[0]*b[0]), b)),
-    tsqrt: (a) => chain(Math.sqrt(a[0]), 0.5/Math.sqrt(a[0]), a),
-    tsin: (a) => chain(Math.sin(a[0]), Math.cos(a[0]), a),
-    tcos: (a) => chain(Math.cos(a[0]), -Math.sin(a[0]), a),
-    ttan: (a) => chain(Math.tan(a[0]), 1/Math.cos(a[0])**2, a),
-    texp: (a) => chain(Math.exp(a[0]), Math.exp(a[0]), a),
+    dMul: (...v) => v.reduce(dMul2),
+    dSqr: (a) => dMul2(a, a),
+    dInv: (a) => chain(1/a[0], -1/(a[0]*a[0]), a),
+    dDiv: (a, b) => dMul2(a, chain(1/b[0], -1/(b[0]*b[0]), b)),
+    dSqrt: (a) => chain(Math.sqrt(a[0]), 0.5/Math.sqrt(a[0]), a),
+    dSin: (a) => chain(Math.sin(a[0]), Math.cos(a[0]), a),
+    dCos: (a) => chain(Math.cos(a[0]), -Math.sin(a[0]), a),
+    dTan: (a) => chain(Math.tan(a[0]), 1/Math.cos(a[0])**2, a),
+    dExp: (a) => chain(Math.exp(a[0]), Math.exp(a[0]), a),
     sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp,
 };
 function run(expr, env){
@@ -102,17 +102,17 @@ const reassigned = translate(`
     a = 0.0;
     return local1 + sqrt(a) + b;
 `);
-assert.doesNotMatch(reassigned, /tsqrt/);
+assert.doesNotMatch(reassigned, /dSqrt/);
 assert.deepEqual(runTwin(reassigned, sample), [6, 3, 2, 0]);
-assert.match(translate('return (x+y)*(x+y);'), /tsqr\(x \+ y\)/);
+assert.match(translate('return (x+y)*(x+y);'), /dSqr\(x \+ y\)/);
 assert.match(translate('return -(-x);'), /return -\(-x\)/);
 assert.ok(translate('return x*(3.0/2.0);').includes('x*(3.0/2.0)'));
 
 const equation = (src, refs) => emitEquation({name: 'data', src, refs});
 assert.match(equation(' 2*(x+y)^1 '), /2\.0\*\(x \+ y\)/);
-assert.match(equation('-x^2'), /-tsqr\(x\)/);
+assert.match(equation('-x^2'), /-dSqr\(x\)/);
 assert.match(equation('x^0'), /vec4 v = vec4\(1\.0, 0\.0, 0\.0, 0\.0\)/);
-assert.equal(equation('sin(x)^5').match(/tsin/g).length, 1);
+assert.equal(equation('sin(x)^5').match(/dSin/g).length, 1);
 assert.equal(equation('a^1024', {a: 'radius'}).match(/\*/g).length, 10);
 for(const src of ['(x+y', 'sin(x', 'x y', 'x) + z', 'x > y', 'x^2^3', 'x^', 'x+']){
     assert.throws(() => equation(src), Error, src);

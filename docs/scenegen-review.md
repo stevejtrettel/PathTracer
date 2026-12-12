@@ -7,9 +7,10 @@ generated JavaScript scenes. Keep tracer upgrades for a future version.
 
 ## Where to resume
 
-Review the operation names in [dualNumbers.glsl](../glsl/shapes/dualNumbers.glsl)
-alongside a generated formula. Discuss the convention before renaming
-anything. Commit at meaningful checkpoints.
+The equation translator and dual arithmetic have been reviewed. Continue
+with [variety.js](../js/scenegen/variety.js), which connects a scene's
+formula, parameters and choice of view to the generated shader.
+Commit at meaningful checkpoints.
 
 ## Decisions so far
 
@@ -26,6 +27,9 @@ anything. Commit at meaningful checkpoints.
   can hold several formulas, each using only built-in math and its own
   locals. Prioritize correct, efficient dual arithmetic in the generated
   GLSL. Preserve the grouping the author chose.
+- Use `dMul`, `dSqr`, `dSin` and the same convention for other dual operations.
+  Keep `dualNumbers.glsl` focused on automatic differentiation. Projection
+  and distance estimation belong in `variety.glsl`.
 
 ## Checks
 

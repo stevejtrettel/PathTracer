@@ -1,15 +1,11 @@
 # Algebraic variety formulas — reference
 
 Float-based (vec4, projective) versions of variety formulas collected from
-Shadertoy/Fragmentarium sources. These are NOT compiled into the shader: the
-ported dual-number (`T`) catalogue lives in
-`glsl/objects/varieties/formulas/` (grouped by degree + gallery/misc), and the
-engine that runs them (`T` arithmetic, `DE`, `invStereo`) is in
-`glsl/shapes/dualNumbers.glsl`. Anything new here must be translated to
-dual numbers the same way (replace products with `tmul`, squares with `tsqr`,
-etc. — see the existing pairs, e.g. `Labs7`/`float Labs7` or
-`endrassOctic`/`Endrass8`, for the pattern) and dropped into the right
-formulas file.
+Shadertoy/Fragmentarium sources. To add a formula, write a self-contained float
+function in this directory following [the formula guide](../../../docs/varieties.md).
+The generator translates it to dual arithmetic (`dMul`, `dSqr`, etc.) in
+`glsl/shapes/dualNumbers.glsl`. Projection and distance estimation live in
+`glsl/shapes/variety.glsl`.
 
 Formulas here that have NOT yet been ported: Togliatti5/Dervish variants,
 Barth6T, Chmutov8/Chmutovn + the Cheby helpers, Sarti8, Endrass_8 (the

@@ -24,7 +24,7 @@
 // runs every translated formula against its original.
 //-------------------------------------------------
 
-const FUNCTIONS = ['sqrt', 'sin', 'cos', 'tan', 'exp'];
+const FUNCTIONS = {sqrt: 'dSqrt', sin: 'dSin', cos: 'dCos', tan: 'dTan', exp: 'dExp'};
 
 
 //---- reading ----------------------------------------------------------------
@@ -67,7 +67,7 @@ function read(t, i, tight){
         if(k.op === '-') return {neg: true, a: read(t, i, 25)};
         if(k.id !== undefined){
             if(!is('(')) return {id: k.id};
-            if(!FUNCTIONS.includes(k.id)) throw new Error(`'${k.id}(...)' is not one of ${FUNCTIONS.join(', ')}`);
+            if(!Object.hasOwn(FUNCTIONS, k.id)) throw new Error(`'${k.id}(...)' is not one of ${Object.keys(FUNCTIONS).join(', ')}`);
             return {call: k.id, a: group()};
         }
         throw new Error(`unexpected '${k.op}'`);
@@ -157,7 +157,7 @@ function write(n, kinds, save){
     if(n.neg){ const a = write(n.a, kinds, save); return {text: `-${wrap(a, 26)}`, dual: a.dual, power: 25}; }
     if(n.call){
         const a = write(n.a, kinds, save);
-        return {text: `${a.dual ? 't' : ''}${n.call}(${a.text})`, dual: a.dual, power: 99};
+        return {text: `${a.dual ? FUNCTIONS[n.call] : n.call}(${a.text})`, dual: a.dual, power: 99};
     }
     if(n.pow){
         const a = write(n.a, kinds, save);
@@ -170,10 +170,10 @@ function write(n, kinds, save){
             if(k === 1) return base;
             if(k % 2){
                 const rest = raise(k - 1);
-                return a.dual ? `tmul(${base}, ${rest})` : `(${base}*${rest})`;
+                return a.dual ? `dMul(${base}, ${rest})` : `(${base}*${rest})`;
             }
             const half = raise(k / 2);
-            if(a.dual) return `tsqr(${half})`;
+            if(a.dual) return `dSqr(${half})`;
             const t = k === 2 ? half : save(half, false);
             return `(${t}*${t})`;
         }
@@ -188,12 +188,12 @@ function write(n, kinds, save){
             return {text: `${wrap(A, 10)} ${n.op} ${wrap(B, 11)}`, dual, power: 10};
         }
         case '*':
-            if(a.dual && b.dual && a.text === b.text) return {text: `tsqr(${a.text})`, dual, power: 99};
-            if(a.dual && b.dual) return {text: `tmul(${a.text}, ${b.text})`, dual, power: 99};
+            if(a.dual && b.dual && a.text === b.text) return {text: `dSqr(${a.text})`, dual, power: 99};
+            if(a.dual && b.dual) return {text: `dMul(${a.text}, ${b.text})`, dual, power: 99};
             return {text: `${wrap(a, 20)}*${wrap(b, 21)}`, dual, power: 20};      //a float times anything
         case '/':
-            if(a.dual && b.dual) return {text: `tdiv(${a.text}, ${b.text})`, dual, power: 99};
-            if(b.dual)           return {text: `${wrap(a, 20)}*tinv(${b.text})`, dual, power: 20};
+            if(a.dual && b.dual) return {text: `dDiv(${a.text}, ${b.text})`, dual, power: 99};
+            if(b.dual)           return {text: `${wrap(a, 20)}*dInv(${b.text})`, dual, power: 20};
             return {text: `${wrap(a, 20)}/${wrap(b, 21)}`, dual, power: 20};
     }
 }

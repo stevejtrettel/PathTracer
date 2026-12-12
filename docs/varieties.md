@@ -17,12 +17,10 @@ Only the equation is written. Four things are worked out from it:
 
 1. **The gradient.** The generator writes GLSL that computes the value and
    the gradient together, in one evaluation (§4).
-2. **The distance.** `varietyDistance(data, scale)` is
-   `DE(value, |gradient|*scale)`: the value divided by how fast it changes,
-   which is the distance to the zero set to first order, made cautious so it
-   never overestimates (`glsl/shapes/variety.glsl`,
-   `glsl/shapes/dualNumbers.glsl`). The constants inside `DE` are tuned
-   for marching and are not knobs.
+2. **The distance.** In `glsl/shapes/variety.glsl`, `varietyDistance` scales
+   the gradient length and passes it with the value to `estimateVarietyDistance`.
+   The first-order estimate is the value divided by the gradient length.
+   The marcher takes a smaller step to reduce the risk of overshooting.
 3. **Extent.** The equation may describe a bounded or unbounded surface.
    Use `clip:` to restrict the part you draw. A `bound:` is optional and
    must enclose the geometry you intend to render.
@@ -129,8 +127,8 @@ body. That is why four coordinates give both views.
 `js/scenegen/equations.js` writes the same function over dual numbers. A dual
 number is a `vec4`: the value, then its three partial derivatives. Every
 quantity that depends on the point becomes one, and the arithmetic on them is
-in `glsl/shapes/dualNumbers.glsl` (`tmul`, `tsqr`, `tdiv`, `tinv`,
-`tsqrt`, `tsin`, `tcos`, `ttan`, `texp`):
+in `glsl/shapes/dualNumbers.glsl` (`dMul`, `dSqr`, `dDiv`, `dInv`,
+`dSqrt`, `dSin`, `dCos`, `dTan`, `dExp`):
 
 ```glsl
 vec4 kummer(vec4 x, vec4 y, vec4 z, vec4 w, float muSqr){
@@ -138,15 +136,15 @@ vec4 kummer(vec4 x, vec4 y, vec4 z, vec4 w, float muSqr){
     float s2 = sqrt(2.0);
     vec4 p = z - w + x*s2;
     ...
-    vec4 fmu = tsqr(x) + tsqr(y) + tsqr(z) - tmul(muSqr*w, w);
-    return tsqr(fmu) - tmul(tmul(tmul(lambda*p, q), r), s);
+    vec4 fmu = dSqr(x) + dSqr(y) + dSqr(z) - dMul(muSqr*w, w);
+    return dSqr(fmu) - dMul(dMul(dMul(lambda*p, q), r), s);
 }
 ```
 
 The coefficients `lambda` and `s2` stay floats. Each assignment takes its
 type from the expression on the right. If a variable changes from a float
 to a dual number or back, the translator introduces a fresh local.
-A product like `x*x` uses the square rule `tsqr(x)`. The grouping of
+A product like `x*x` uses the square rule `dSqr(x)`. The grouping of
 `muSqr*w*w` stays as written.
 
 Each object that uses the formula gets a small function that starts the
