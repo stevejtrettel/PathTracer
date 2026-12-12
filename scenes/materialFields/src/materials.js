@@ -1,31 +1,8 @@
-//-------------------------------------------------
-// Material fields: looks that vary over a surface
-//
-// Each is a named material like those in materials.js, but some of its
-// values are GLSL expressions of q, the object's local point. They are built
-// from the noise and pattern functions in glsl/tracer/math/noise.glsl (fbm,
-// veins, rings, patches, speckle, drainage, ...).
-//
-// There are two kinds:
-//   one material whose values vary       marble, wood, granite, lava
-//   a random choice of two materials     rust over metal, dust on anything
-//                                        (see mixMaterial)
-//
-// q moves with the object, so the pattern does too. A pattern used by
-// several values is written into each one; that costs little, since a
-// material is evaluated once per hit, not once per march step.
-//-------------------------------------------------
+// Examples for the materialFields scene. Each recipe uses the local
+// point q, so the pattern moves with the object.
 
-import {glsl, choose, absorbFor} from '../scenegen/index.js';
-import {matte, gloss, metal, glass, subsurface, gold} from './materials.js';
-
-
-//a random mix: each hit is material b with probability t, and a otherwise.
-//Over many frames the two average in the proportion t, so no weights are
-//needed. t is a number, a knob, or a glsl`` expression of q.
-export function mixMaterial(a, b, t){
-    return choose([glsl`randomFloat() < ${t}`, b], a);
-}
+import {glsl, absorbFor} from '../../../js/scenegen/index.js';
+import {matte, gloss, metal, metals, glass, subsurface, mixMaterial} from '../../../js/presets/index.js';
 
 
 //------ stone and wood ----------------------------------------------------
@@ -76,7 +53,7 @@ export function lapisField(){
         gloss:     0.15,
         roughness: 0.01,
     });
-    return mixMaterial(stone, gold({roughness: 0.09}), glsl`0.8*speckle(q, 14.0, 0.12)`);
+    return mixMaterial(stone, metal({specular: metals.gold, roughness: 0.09}), glsl`0.8*speckle(q, 14.0, 0.12)`);
 }
 
 //agate: banded translucent stone. Warped rings set the absorption inside.

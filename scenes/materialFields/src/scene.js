@@ -1,23 +1,18 @@
 //=====================================================================
 // MATERIALFIELDS — the looks that vary over a surface, one sphere each.
 //
-// A reference page, not art: every preset in js/presets/materialFields.js on
-// the same sphere under the same light, so they can be compared and tuned side
-// by side. It is also their only test: nothing else in the gallery uses them,
-// so this page is what proves each one still compiles and renders.
+// Compare the recipes in materials.js on identical spheres under the same light.
 //
 // Row 1  marble, wood, granite, lapis, agate          stone and wood
 // Row 2  damascus, rust, patina, lava, smudged glass  metal, glowing, clear
 // Row 3  dust, snow, lichen, planet                   on top of a base
-//
-// The knobs are the presets' own arguments, so the page is an instrument.
 //=====================================================================
 
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {room, sphereLight, matte, gloss, gold, copper,
-        marbleField, woodField, graniteField, lapisField, agateField,
+import {room, sphereLight, matte, gloss, metal, metals} from '../../../js/presets/index.js';
+import {marbleField, woodField, graniteField, lapisField, agateField,
         damascusField, rustField, patinaField, lavaField, smudgeField,
-        dustField, snowCapField, lichenField, planetField} from '../../../js/presets/index.js';
+        dustField, snowCapField, lichenField, planetField} from './materials.js';
 
 
 const polish     = knob('polish',     {label: 'Marble Polish',  min: 0, max: 1, step: 0.01, value: 0.25});
@@ -35,8 +30,8 @@ const looks = [
     ['agate',    agateField()],
 
     ['damascus', damascusField()],
-    ['rust',     rustField({metal: gold({roughness: 0.04}), weathering})],
-    ['patina',   patinaField({metal: copper({roughness: 0.04}), weathering})],
+    ['rust',     rustField({metal: metal({specular: metals.gold, roughness: 0.04}), weathering})],
+    ['patina',   patinaField({metal: metal({specular: metals.copper, roughness: 0.04}), weathering})],
     ['lava',     lavaField({heat})],
     ['smudge',   smudgeField({ior: 1.5})],
 

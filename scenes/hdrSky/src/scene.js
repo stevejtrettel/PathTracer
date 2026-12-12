@@ -17,7 +17,7 @@
 //=====================================================================
 
 import {scene, solid, lib, absorbFor} from '../../../js/scenegen/index.js';
-import {matte, glass, chrome, gold} from '../../../js/presets/index.js';
+import {matte, glass, metal, metals} from '../../../js/presets/index.js';
 
 
 export default scene({
@@ -26,7 +26,7 @@ export default scene({
         solid('chromeBall', {
             at:       [-3.3, 1.0, 0.0],
             shape:    lib.ball({radius: 1.0}),
-            material: chrome({roughness: 0.0004}),
+            material: metal({specular: metals.chrome, roughness: 0.0004}),
         }),
 
         solid('glassBall', {
@@ -38,7 +38,7 @@ export default scene({
         solid('goldBall', {
             at:       [1.1, 1.0, 0.0],
             shape:    lib.ball({radius: 1.0}),
-            material: gold({roughness: 0.0625}),
+            material: metal({specular: metals.gold, roughness: 0.0625}),
         }),
 
         solid('matteBall', {
