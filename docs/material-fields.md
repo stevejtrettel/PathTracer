@@ -96,12 +96,19 @@ before calling `choose()`.
 
 ### Stochastic mixtures
 
-A condition may be random. `mixMaterial(a, b, t)` is `choose` with the condition
-`randomFloat() < t`: the hit is material `b` with probability `t`, else `a`.
-The probability *is* the coverage fraction, so the blend is energy-correct with
-no weights, and accumulation converges the edge smoothly. With `t` a pattern
-mask this gives rust eating a metal, dust settling on anything, flecks of real
-gold in lapis.
+A condition may be random. The materialFields example defines a local
+helper for flecks of gold in stone and patches of rust on metal.
+
+```js
+// At each hit, choose b with probability t and a otherwise.
+function mixMaterial(a, b, t){
+    return choose([glsl`randomFloat() < ${t}`, b], a);
+}
+```
+
+Each evaluation makes a fresh choice. This works well for surface coverage.
+If the two materials have different interiors, the ray can encounter a
+different medium at exit than it sampled on entry.
 
 ## Examples
 

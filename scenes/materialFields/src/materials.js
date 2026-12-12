@@ -1,8 +1,14 @@
 // Examples for the materialFields scene. Each recipe uses the local
 // point q, so the pattern moves with the object.
 
-import {glsl, absorbFor} from '../../../js/scenegen/index.js';
-import {matte, gloss, metal, metals, glass, subsurface, mixMaterial} from '../../../js/presets/index.js';
+import {glsl, choose, absorbFor} from '../../../js/scenegen/index.js';
+import {matte, gloss, metal, metals, glass, subsurface} from '../../../js/presets/index.js';
+
+
+// At each hit, choose b with probability t and a otherwise.
+function mixMaterial(a, b, t){
+    return choose([glsl`randomFloat() < ${t}`, b], a);
+}
 
 
 //------ stone and wood ----------------------------------------------------
