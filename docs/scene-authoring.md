@@ -410,11 +410,19 @@ material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})
 material: gold({roughness: 0.3})
 ```
 
-Every named material is a function in `js/presets/materials.js`. Eight take
+Every named material is a function in `js/presets/materials.js`. Nine take
 the model's fields directly (`matte`, `gloss`, `metal`, `plastic`, `glass`,
-`subsurface`, `light`, `glow`); the rest fix most fields to chosen values.
+`gradedIndex`, `subsurface`, `light`, `glow`); the rest fix most fields to chosen values.
 Underneath them all is `material({surface: {...}, medium: {...}})`, which sets
 any field.
+
+Use `glass` for a uniform index (a number or knob) and `gradedIndex` for
+an index that varies with local position `q`. The latter defaults to zero
+absorption. See [Curved light](curved-light-scenegen.md).
+
+```js
+material: gradedIndex({ior: glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`})
+```
 
 A positive `meanFreePath` gives the average distance between scattering
 events in scene units. Shorter flights make the material milkier.
@@ -436,7 +444,7 @@ values, to keep the previous mixing weights. The old `scatterAtSurface`
 field is gone. For an example of a thin milky layer, see how the beer
 scene shortens the mean free path near the top of the glass.
 
-Set surface properties directly on a preset. Both `glass` and `subsurface`
+Set surface properties directly on a preset. `glass`, `gradedIndex` and `subsurface`
 take `roughness`, `gloss` and `transmit`. The optional `name` appears as a
 comment in the generated GLSL.
 

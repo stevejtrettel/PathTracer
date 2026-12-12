@@ -16,7 +16,7 @@ export {kleinianStandardBox, kleinianSeahorse, kleinianSpiralBox} from './fracta
 export {fiveCell, hypercube, sixteenCell, twentyFourCell,
         oneHundredTwentyCell, sixHundredCell} from './polytopes.js';
 //materials: the archetypes and measured metals
-export {matte, gloss, metal, plastic, glass, subsurface, light, glow,
+export {matte, gloss, metal, plastic, glass, gradedIndex, subsurface, light, glow,
         gold, copper, brass, bronze, silver, aluminum, iron, chrome} from './materials.js';
 
 //material fields: looks that vary over a surface

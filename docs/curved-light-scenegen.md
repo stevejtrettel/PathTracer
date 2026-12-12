@@ -6,31 +6,31 @@ physics in [curved-light-blackhole.md](curved-light-blackhole.md): that file is
 the *engine* contract (how `odeMarch` bends light); this file is the *scenegen*
 contract (what a `scene.js` writes and what is generated from it).
 
-## The one rule
+## Choosing the index
 
-**A medium is an object whose interior IOR is a position-varying field.**
-
-That's the whole authoring surface. No scene-level hooks, no flags:
+Use `glass` for a uniform index. A knob can change the index between
+frames while keeping it constant throughout the object. Use `gradedIndex`
+for a function of local position `q`, as in this Luneburg lens.
 
 ```js
 solid('lens', {
-    at:    [0, 3, 0],
-    shape: lib.ball({radius: 3.0}),
-    material: glass({
-        ior:    glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,   // ← a field of q, not a constant
-        absorb: glsl`vec3(0.0)`,
+    at: [0, 3, 0],
+    shape: lib.ball({radius: 3}),
+    material: gradedIndex({
+        ior: glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,
     }),
-}),
+})
 ```
 
-An `ior` that is a `glsl\`\`` expression (reading `q`, the object's own local
-frame) instead of a number is the entire signal. Everything else — the geometric
-confinement, the ODE integration, the dynamic-IOR wall — is derived from it.
-This is the same idea as scattering following from `meanFreePath` being set: what a
-material does follows from *how* a field is set, never from reading code a
-scene wrote. So it holds only for a material made of values. A material
-written by hand, a branch of a `choose()`, and a sheet's face cannot bend
-light; the last two are refused.
+The index falls from √2 at the centre to 1 at the rim. In air the
+boundary therefore contributes no refraction. All the bending happens
+inside the lens.
+
+Both presets fill the same `Material`. In a custom `material()`, a GLSL
+expression for `medium.ior` selects curved light. The generator uses that
+expression at the boundary and along the ray. It needs one field for the
+whole region, so a `choose()` branch or a face of a `surface()` cannot
+supply it. A handwritten material body runs only at the boundary.
 
 ## Why per-region, not a global field
 
@@ -79,11 +79,10 @@ call. That is the dynamic-IOR wall: Snell at the surface matches the eikonal
 inside, with nothing written twice:
 
 ```glsl
-Material material_lens(vec3 p, inout Vector n){
-    Material m = defaultMaterial();  //glass
-    m.surface.transmit   = 1.0;
-    m.medium.ior    = indexField_lens(p - LENS_P);
-    m.medium.absorb = vec3(0.0);
+Material material_lens(vec3 p, inout vec3 n){
+    Material m = defaultMaterial();  //gradedIndex
+    m.surface.transmit = 1.0;
+    m.medium.ior       = indexField_lens(p - LENS_P);
     return m;
 }
 ```

@@ -31,7 +31,7 @@ export {variety, varieties, formulas} from './variety.js';
 export {material, choose, absorbFor} from './materials.js';
 
 export {knob, field} from './declare.js';
-export {glsl, lit} from './glsl.js';
+export {glsl, isGlsl, lit} from './glsl.js';
 
 //for the functions in js/presets/, to check what they are given
 export {take, REQUIRED, fail} from './check.js';

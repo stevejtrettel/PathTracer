@@ -1,7 +1,7 @@
 //=====================================================================
 // LUNEBURG — a graded-index lens.
 //
-// n(r) = √(2 − (r/R)²): 2 at the centre, exactly 1 at the rim. Because the field
+// n(r) = √(2 − (r/R)²): √2 at the centre, exactly 1 at the rim. Because the field
 // reaches 1 at the boundary, the wall is index-matched (no edge refraction) and
 // ALL the bending is the curved geodesic through the graded interior — a Luneburg
 // lens focuses parallel rays to the point on the far surface.
@@ -17,7 +17,7 @@
 //=====================================================================
 
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {room, sphereLight, glass} from '../../../js/presets/index.js';
+import {room, sphereLight, gradedIndex} from '../../../js/presets/index.js';
 
 
 const lightPower = knob('lightPower', {label: 'Light Power', min: 0, max: 400, step: 1, value: 22});
@@ -35,9 +35,8 @@ export default scene({
         solid('lens', {
             at:    lensAt,
             shape: lib.ball({radius: lensR}),
-            material: glass({
-                ior:    glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,
-                absorb: glsl`vec3(0.0)`,
+            material: gradedIndex({
+                ior: glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,
             }),
         }),
     ],
