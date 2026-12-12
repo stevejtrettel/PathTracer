@@ -256,6 +256,9 @@ export default [
     accepts('a knob named depth', () => one(lib.ball({radius: knob('depth', {value: 1})}))),
     accepts('an object with no position', () => scene({objects: [solid('a', {shape: lib.ball({radius: 1}), material: clay()})]})),
     accepts('radial with a whole-number knob', () => one(lib.box({halfSize: [1, 1, 1]}).radial(knob('folds', {type: 'int', min: 2, max: 9, value: 5})))),
+    writes('modify substitutes the point but preserves swizzles and comments', () =>
+        one(ball2().modify(glsl`d + vec4(q, 1.0). /* d = q; */ q // q`).scale(2)),
+        g => has(g, 'd + vec4(q2, 1.0). /* d = q; */ q // q\n')),
     accepts('modify with a comparison in it', () => one(lib.ball({radius: 1}).modify(glsl`(q.y >= 0.0) ? d : max(d, 0.2 - length(q.xz))`))),
     accepts('accrete with a gain just below 1', () => one(lib.ball({radius: 1}).accrete({gain: knob('grow', {min: 0, max: 0.95, value: 0.5})}))),
 
@@ -406,6 +409,14 @@ export default [
     }, (g, s) => s.knobs.map(k => k.name).join() !== 'strength,cutoff' ? 'wrong knob order'
         : count(g, 'float wave(') !== 1 || count(g, 'float height(') !== 1 ? 'missing or repeated field'
         : g.indexOf('float wave(') > g.indexOf('float height(') ? 'field written before its dependency' : null),
+
+    writes('a field can call a helper that calls another field', () => {
+        const wave = field(glsl`float wave(vec3 q){ return sin(q.x); }`);
+        const helper = glsl`float sampleWave(vec3 q){ return ${wave}(q); }`;
+        const height = field(glsl`float height(vec3 q){ return sampleWave(q) + q.y; }`);
+        return scene({glsl: [helper], objects: [ball('a', {shape: ball2().modify(glsl`d + ${height}(q)`)})]});
+    }, g => /float wave\(vec3 q\);[^]*float sampleWave\(vec3 q\)[^]*float height\(vec3 q\)\{/.test(g)
+        ? null : 'expected the field declaration before the helper and the definition after it'),
 
     writes('matching declarations in separate objects share one control', () => {
         const sphere = name => ball(name, {shape: lib.ball({radius: knob('commonRadius', {value: 0.7})})});

@@ -67,6 +67,14 @@ export function resolveGlsl(frag){
     return text;
 }
 
+// Blank comments and member names while preserving character positions.
+// A 'q' left in this copy can be referenced in the original by its offset.
+export function bareCode(text){
+    const blank = match => ' '.repeat(match.length);
+    return text.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, blank)
+               .replace(/\.\s*[A-Za-z_]\w*/g, blank);
+}
+
 //a GLSL body written in a scene (or the text of a file imported with ?raw),
 //with the indentation it has in the scene file removed
 export function bodyText(x){

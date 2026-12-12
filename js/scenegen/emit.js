@@ -14,7 +14,7 @@
 // for each material and tells us which kinds of transport it needs.
 //-------------------------------------------------
 
-import {indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
+import {bareCode, indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
 import {materialBody, ambientMedium} from './materials.js';
 import {Shape} from './shapes.js';
 import {fail} from './check.js';
@@ -273,9 +273,8 @@ function marchSeveral(name, bound, names){
 // Read each face separately. Keep comments in the emitted GLSL, but ignore
 // them and member names such as color.q when looking for material inputs.
 function locals(text, region){
-    const code = text.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
-    const bare = code.replace(/\.\s*[A-Za-z_]\w*/g, ' ');
-    const names = new Set(bare.match(/\b[A-Za-z_]\w*/g));
+    const code = bareCode(text);
+    const names = new Set(code.match(/\b[A-Za-z_]\w*/g));
     const data = region.data.filter(d => names.has(d.name));
     if(!names.has('q') && !data.length) return '';
 
@@ -463,6 +462,10 @@ export function emit(description){
         if(e.vocabulary || seen.has(e.file)) continue;
         seen.add(e.file);
         out.push(`//--- library: ${e.file} ---\n` + e.src.trimEnd());
+    }
+    // Scene helpers may call fields, and fields may call scene helpers.
+    if(description.glsl.length && fields.length){
+        out.push(fields.map(f => `float ${f.name}(vec3 q);`).join('\n'));
     }
     for(const block of description.glsl) out.push(bodyText(block));     //the scene's own helper GLSL
 

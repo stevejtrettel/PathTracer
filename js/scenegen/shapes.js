@@ -32,7 +32,7 @@
 //-------------------------------------------------
 
 import {dependencies, inputs} from './declare.js';
-import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
+import {bareCode, fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
@@ -222,13 +222,20 @@ export class Shape{
     modify(expr, options){
         const {grow} = take('.modify()', options, {grow: null});
         if(!expr || !expr.__glsl) fail('.modify(): needs a glsl`...` expression of d and q first');
-        const text = resolveGlsl(expr);
-        //it is written into the middle of a line, so it must be one expression
-        if(text.includes(';') || /(^|[^=!<>+\-*/])=(?!=)/.test(text)){
+        let text = resolveGlsl(expr);
+        // Keep a trailing line comment from swallowing the rest of the statement.
+        if(/\/\/[^\n]*$/.test(text)) text += '\n';
+        const code = bareCode(text);
+        if(code.includes(';') || /(^|[^=!<>+\-*/])=(?!=)/.test(code)){
             fail('.modify(): needs one expression that gives the new distance, such as glsl`smax(d, 0.4 - length(q.xz), 0.1)`. It has a ; or an = in it, which makes it a statement.');
         }
-        return this.#changed('.modify()', [expr, grow], (d, p) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
-                             grow === null ? outer(this) : offset(this, F(grow)));
+        function expression(d, p){
+            return text.replace(/\b[dq]\b/g, (word, i) => {
+                if(code[i] === ' ') return word;
+                return word === 'd' ? d : p;
+            });
+        }
+        return this.#changed('.modify()', [expr, grow], expression, grow === null ? outer(this) : offset(this, F(grow)));
     }
 
 
