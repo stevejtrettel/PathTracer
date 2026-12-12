@@ -152,11 +152,11 @@ const vec3 KEY_P = vec3(6.0, 12.0, 9.0);
 
 float sdf_key(vec3 p){
     vec3 q = p - KEY_P;
-    return sphereDistance(q, 2.6);
+    return ballDistance(q, 2.6);
 }
 
 float trace_key(Ray ray){
-    return sphereTrace(ray, KEY_P, 2.6);
+    return ballTrace(ray, KEY_P, 2.6);
 }
 
 Material material_key(vec3 p, inout vec3 n){

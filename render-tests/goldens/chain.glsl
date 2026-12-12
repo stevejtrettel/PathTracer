@@ -121,17 +121,17 @@ const vec3 MESA_P = vec3(-4.0, 1.9, -1.5);
 
 float sdf_mesa(vec3 p){
     vec3 q = p - MESA_P;
-    float d = sphereDistance(q, 1.9);
+    float d = ballDistance(q, 1.9);
     float d2 = opCarveFbm(q, d, 6, erosion, 0.5, bite, 0.0);
     vec3 q2 = q - vec3(0.0, 0.9, 0.0);
-    return smax(d2, planeDistance(q2, vec3(0.0, 1.0, 0.0)), 0.05);
+    return smax(d2, halfSpaceDistance(q2, vec3(0.0, 1.0, 0.0)), 0.05);
 }
 
 float bound_mesa(vec3 p){
     vec3 q = p - MESA_P;
-    float d = sphereDistance(q, 1.9);
+    float d = ballDistance(q, 1.9);
     vec3 q2 = q - vec3(0.0, 0.9, 0.0);
-    return max(d, planeDistance(q2, vec3(0.0, 1.0, 0.0)));
+    return max(d, halfSpaceDistance(q2, vec3(0.0, 1.0, 0.0)));
 }
 
 Material material_mesa(vec3 p, inout vec3 n){
@@ -149,13 +149,13 @@ const vec3 BEADS_P = vec3(3.6, 0.32, -2.6);
 float sdf_beads(vec3 p){
     vec3 q = p - BEADS_P;
     vec3 q2 = opRepLim(q, 1.0, vec3(3.0, 0.0, 3.0));
-    float d = sphereDistance(q2, 0.32);
-    return max(d, sphereDistance(q, 2.4));
+    float d = ballDistance(q2, 0.32);
+    return max(d, ballDistance(q, 2.4));
 }
 
 float bound_beads(vec3 p){
     vec3 q = p - BEADS_P;
-    return sphereDistance(q, 2.4);
+    return ballDistance(q, 2.4);
 }
 
 Material material_beads(vec3 p, inout vec3 n){
@@ -218,7 +218,7 @@ float sdf_dice(vec3 p){
     vec3 q = p - DICE_P;
     float d = boxDistance(q, vec3(1.0));
     vec3 q2 = q - vec3(0.7);
-    return opSmoothSubtract(d, sphereDistance(q2, 1.25), 0.08);
+    return opSmoothSubtract(d, ballDistance(q2, 1.25), 0.08);
 }
 
 float bound_dice(vec3 p){
@@ -264,11 +264,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

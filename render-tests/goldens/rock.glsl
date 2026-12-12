@@ -81,13 +81,13 @@ const vec3 ROCK_P = vec3(0.0, 2.3, 0.0);
 
 float sdf_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 2.0);
+    float d = ballDistance(q, 2.0);
     return (d + rockAmp*rockHeight(q))/(1.0 + rockAmp*(2.01*rockFreq));
 }
 
 float bound_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 2.0);
+    float d = ballDistance(q, 2.0);
     return d - 0.5*rockAmp;
 }
 
@@ -106,11 +106,11 @@ const vec3 LAMP_P = vec3(-3.5, 8.5, 4.5);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.0);
+    return ballTrace(ray, LAMP_P, 1.0);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

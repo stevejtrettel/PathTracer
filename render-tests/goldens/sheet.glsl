@@ -12,11 +12,11 @@ const vec3 BUBBLE_P = vec3(1.6, 1.3, -1.2);
 
 float sdf_bubble(vec3 p){
     vec3 q = p - BUBBLE_P;
-    return sphereDistance(q, 1.3);
+    return ballDistance(q, 1.3);
 }
 
 float trace_bubble(Ray ray){
-    return sphereTrace(ray, BUBBLE_P, 1.3);
+    return ballTrace(ray, BUBBLE_P, 1.3);
 }
 
 Material material_bubble(vec3 p, inout vec3 n, bool front){
@@ -42,11 +42,11 @@ const vec3 BALL_P = vec3(-1.6, 1.3, -1.2);
 
 float sdf_ball(vec3 p){
     vec3 q = p - BALL_P;
-    return sphereDistance(q, 1.3);
+    return ballDistance(q, 1.3);
 }
 
 float trace_ball(Ray ray){
-    return sphereTrace(ray, BALL_P, 1.3);
+    return ballTrace(ray, BALL_P, 1.3);
 }
 
 Material material_ball(vec3 p, inout vec3 n){

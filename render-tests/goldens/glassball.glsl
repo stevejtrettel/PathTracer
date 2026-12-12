@@ -71,11 +71,11 @@ const vec3 BALL_P = vec3(-1.0, 1.1, -1.2);
 
 float sdf_ball(vec3 p){
     vec3 q = p - BALL_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_ball(Ray ray){
-    return sphereTrace(ray, BALL_P, 1.2);
+    return ballTrace(ray, BALL_P, 1.2);
 }
 
 Material material_ball(vec3 p, inout vec3 n){
@@ -92,11 +92,11 @@ const vec3 LIGHT_P = vec3(-7.0, 4.0, 2.0);
 
 float sdf_light(vec3 p){
     vec3 q = p - LIGHT_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_light(Ray ray){
-    return sphereTrace(ray, LIGHT_P, 1.5);
+    return ballTrace(ray, LIGHT_P, 1.5);
 }
 
 Material material_light(vec3 p, inout vec3 n){

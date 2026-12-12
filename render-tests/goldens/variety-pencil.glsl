@@ -170,12 +170,12 @@ vec4 data_hesse(vec3 p){
 float sdf_hesse(vec3 p){
     vec3 q = p - HESSE_P;
     float d = varietyDistance(data_hesse(q), 1.0);
-    return max(d, sphereDistance(q, 1.8));
+    return max(d, ballDistance(q, 1.8));
 }
 
 float bound_hesse(vec3 p){
     vec3 q = p - HESSE_P;
-    return sphereDistance(q, 1.8);
+    return ballDistance(q, 1.8);
 }
 
 Material material_hesse(vec3 p, inout vec3 n){
@@ -201,12 +201,12 @@ vec4 data_chmutov(vec3 p){
 float sdf_chmutov(vec3 p){
     vec3 q = p - CHMUTOV_P;
     float d = varietyDistance(data_chmutov(q), 1.0);
-    return smax(d, sphereDistance(q, 1.8), 0.06);
+    return smax(d, ballDistance(q, 1.8), 0.06);
 }
 
 float bound_chmutov(vec3 p){
     vec3 q = p - CHMUTOV_P;
-    return sphereDistance(q, 1.8);
+    return ballDistance(q, 1.8);
 }
 
 Material material_chmutov(vec3 p, inout vec3 n){
@@ -223,11 +223,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

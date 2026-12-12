@@ -117,13 +117,13 @@ const vec3 DRILLED_P = vec3(-1.8, 1.0, 0.0);
 
 float sdf_drilled(vec3 p){
     vec3 q = p - DRILLED_P;
-    float d = sphereDistance(q, 1.0);
+    float d = ballDistance(q, 1.0);
     return smax(d, 0.45 - length(q.xz), bite);
 }
 
 float bound_drilled(vec3 p){
     vec3 q = p - DRILLED_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 Material material_drilled(vec3 p, inout vec3 n){
@@ -142,7 +142,7 @@ float sdf_halo(vec3 p){
     vec3 q = p - HALO_P;
     float d = gemDistance(q, 1.3);
     float d2 = min(d, abs(d - gap) - 0.04);
-    return opSubtract(d2, planeDistance(q, vec3(0.0, 0.0, -1.0)));
+    return opSubtract(d2, halfSpaceDistance(q, vec3(0.0, 0.0, -1.0)));
 }
 
 float bound_halo(vec3 p){
@@ -165,11 +165,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

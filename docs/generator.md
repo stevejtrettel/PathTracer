@@ -56,13 +56,13 @@ const vec3 ROCK_P = vec3(0.0, 2.3, 0.0);
 
 float sdf_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 2.0);
+    float d = ballDistance(q, 2.0);
     return (d + rockAmp*rockHeight(q))/(1.0 + rockAmp*(2.01*rockFreq));
 }
 
 float bound_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 2.0);
+    float d = ballDistance(q, 2.0);
     return d - 0.5*rockAmp;
 }
 
@@ -172,7 +172,7 @@ marched sheet:
 float march_barth(vec3 p){
     vec3 q = p - BARTH_P;
     float d = varietyDistance(data_barth(varScale*q), varScale);
-    return max(abs(d), sphereDistance(q, 1.9));
+    return max(abs(d), ballDistance(q, 1.9));
 }
 ```
 
@@ -240,8 +240,8 @@ function through `sdfOf`.
 | `check.js` | `fail`, `take`, `nameOK`: catching a mistake in a scene file (§8) |
 | `glsl.js` | the `` glsl`...` `` tag; `lit(type, value)`, the one rule for a value as GLSL text; positions; indenting |
 | `declare.js` | `knob()` and `field()`: what a scene declares by name |
-| `catalogue.js` | reads shape files into `lib.<name>`, and `shapes(source)` for a file beside a scene |
-| `shapes.js` | what a shape is, and every method on one (§4) |
+| `catalogue.js` | reads GLSL files into shape definitions |
+| `shapes.js` | builds `lib` and `shapes(source)`, defines shapes and their methods (§4) |
 | `variety.js` | a shape from an equation ([varieties.md](varieties.md)) |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | what a material is, its methods, `choose()` (§6) |
@@ -400,13 +400,19 @@ for the same reason. The operators `opRep`, `opElongate`, `opTwist`,
 
 ## 5 · Where shapes come from
 
-**A file** (`catalogue.js`, then `fileShape` in `shapes.js`). The shape's
-entries are calls into the file's GLSL: `dist` is
-`sphereDistance(q, 1.2)`, `bound` is its `<name>Bound` if it has one, and so
-on. The file's text is pasted into the scene once, unless it is one of the
-files every shader already has (`glsl/shapes/_vocabulary.glsl`). A file kept
-beside a scene is read the same way; the library files it calls are found by
-looking for the names they define.
+**A file.** `catalogue.js` reads a shape definition from each GLSL function
+named `<name>Distance` whose first argument is a point. In `shapes.js`,
+`makeLibrary` gives each definition a constructor using `makeShape`.
+The built-in `lib` and a scene's own `shapes(source)` are both ordinary
+JavaScript objects built this way.
+
+For example, `ballDistance(vec3 p, float radius)` gives us `lib.ball`.
+Calling `lib.ball({radius: 1.2})` checks the arguments and returns a shape
+whose `dist` writes `ballDistance(q, 1.2)`. Its `trace` calls `ballTrace`.
+
+The generator includes each source file once, skipping files already in
+`glsl/shapes/_vocabulary.glsl`. For a file kept beside a scene, it also
+looks up library functions called by name.
 
 **An equation** (`variety.js`): [varieties.md](varieties.md).
 

@@ -74,11 +74,11 @@ const vec3 CORE_P = vec3(2.0, 1.3, -1.2);
 
 float sdf_core(vec3 p){
     vec3 q = p - CORE_P;
-    return sphereDistance(q, 0.8);
+    return ballDistance(q, 0.8);
 }
 
 float trace_core(Ray ray){
-    return sphereTrace(ray, CORE_P, 0.8);
+    return ballTrace(ray, CORE_P, 0.8);
 }
 
 Material material_core(vec3 p, inout vec3 n){
@@ -97,11 +97,11 @@ const vec3 SHELL_P = vec3(2.0, 1.3, -1.2);
 
 float sdf_shell(vec3 p){
     vec3 q = p - SHELL_P;
-    return sphereDistance(q, 1.3);
+    return ballDistance(q, 1.3);
 }
 
 float trace_shell(Ray ray){
-    return sphereTrace(ray, SHELL_P, 1.3);
+    return ballTrace(ray, SHELL_P, 1.3);
 }
 
 Material material_shell(vec3 p, inout vec3 n){
@@ -118,11 +118,11 @@ const vec3 WAX_P = vec3(-1.0, 1.3, -1.2);
 
 float sdf_wax(vec3 p){
     vec3 q = p - WAX_P;
-    return sphereDistance(q, 1.3);
+    return ballDistance(q, 1.3);
 }
 
 float trace_wax(Ray ray){
-    return sphereTrace(ray, WAX_P, 1.3);
+    return ballTrace(ray, WAX_P, 1.3);
 }
 
 Material material_wax(vec3 p, inout vec3 n){
@@ -141,11 +141,11 @@ const vec3 GLASS_P = vec3(-4.0, 1.3, -1.2);
 
 float sdf_glass(vec3 p){
     vec3 q = p - GLASS_P;
-    return sphereDistance(q, 1.3);
+    return ballDistance(q, 1.3);
 }
 
 float trace_glass(Ray ray){
-    return sphereTrace(ray, GLASS_P, 1.3);
+    return ballTrace(ray, GLASS_P, 1.3);
 }
 
 Material material_glass(vec3 p, inout vec3 n){
@@ -162,11 +162,11 @@ const vec3 LIGHT_P = vec3(-7.0, 4.0, 2.0);
 
 float sdf_light(vec3 p){
     vec3 q = p - LIGHT_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_light(Ray ray){
-    return sphereTrace(ray, LIGHT_P, 1.5);
+    return ballTrace(ray, LIGHT_P, 1.5);
 }
 
 Material material_light(vec3 p, inout vec3 n){

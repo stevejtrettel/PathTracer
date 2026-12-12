@@ -228,12 +228,12 @@ const vec3 HYPER_P = vec3(0.0, 1.5, 0.0);
 float sdf_hyper(vec3 p){
     vec3 q = p - HYPER_P;
     float d = polytope4DDistance(q, 4, vec4(0.0, 1.0, 0.0, 0.0), vertexRad, edgeRad, vec3(0.0, 1.0, 0.1), spin);
-    return max(d, sphereDistance(q, 6.0));
+    return max(d, ballDistance(q, 6.0));
 }
 
 float bound_hyper(vec3 p){
     vec3 q = p - HYPER_P;
-    return sphereDistance(q, 6.0);
+    return ballDistance(q, 6.0);
 }
 
 Material material_hyper(vec3 p, inout vec3 n){
@@ -253,12 +253,12 @@ const vec3 DUAL_P = vec3(0.0, 1.5, 0.0);
 float sdf_dual(vec3 p){
     vec3 q = p - DUAL_P;
     float d = polytope4DDistance(q, 4, vec4(0.0, 0.0, 0.0, 1.0), vertexRad, edgeRad, vec3(0.0, 1.0, 0.1), spin);
-    return max(d, sphereDistance(q, 6.0));
+    return max(d, ballDistance(q, 6.0));
 }
 
 float bound_dual(vec3 p){
     vec3 q = p - DUAL_P;
-    return sphereDistance(q, 6.0);
+    return ballDistance(q, 6.0);
 }
 
 Material material_dual(vec3 p, inout vec3 n){
@@ -277,11 +277,11 @@ const vec3 KEY_P = vec3(-12.0, 8.0, 2.0);
 
 float sdf_key(vec3 p){
     vec3 q = p - KEY_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_key(Ray ray){
-    return sphereTrace(ray, KEY_P, 1.5);
+    return ballTrace(ray, KEY_P, 1.5);
 }
 
 Material material_key(vec3 p, inout vec3 n){

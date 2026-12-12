@@ -143,11 +143,11 @@ const vec3 KEYLIGHT_P = vec3(6.0, 10.0, -7.0);
 
 float sdf_keyLight(vec3 p){
     vec3 q = p - KEYLIGHT_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_keyLight(Ray ray){
-    return sphereTrace(ray, KEYLIGHT_P, 0.7);
+    return ballTrace(ray, KEYLIGHT_P, 0.7);
 }
 
 Material material_keyLight(vec3 p, inout vec3 n){
@@ -162,11 +162,11 @@ const vec3 RIMLIGHT_P = vec3(-8.0, 6.0, 4.0);
 
 float sdf_rimLight(vec3 p){
     vec3 q = p - RIMLIGHT_P;
-    return sphereDistance(q, 0.5);
+    return ballDistance(q, 0.5);
 }
 
 float trace_rimLight(Ray ray){
-    return sphereTrace(ray, RIMLIGHT_P, 0.5);
+    return ballTrace(ray, RIMLIGHT_P, 0.5);
 }
 
 Material material_rimLight(vec3 p, inout vec3 n){

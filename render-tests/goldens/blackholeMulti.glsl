@@ -16,7 +16,7 @@ float indexField_space(vec3 q){
 
 float sdf_space(vec3 p){
     vec3 q = p;
-    return sphereDistance(q, 40.0);
+    return ballDistance(q, 40.0);
 }
 
 Material material_space(vec3 p, inout vec3 n){

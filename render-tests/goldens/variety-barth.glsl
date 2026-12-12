@@ -187,12 +187,12 @@ float sdf_barth(vec3 p){
 float march_barth(vec3 p){
     vec3 q = p - BARTH_P;
     float d = varietyDistance(data_barth(varScale*q), varScale);
-    return max(abs(d), sphereDistance(q, 1.9));
+    return max(abs(d), ballDistance(q, 1.9));
 }
 
 float bound_barth(vec3 p){
     vec3 q = p - BARTH_P;
-    return sphereDistance(q, 1.9);
+    return ballDistance(q, 1.9);
 }
 
 Material material_barth(vec3 p, inout vec3 n, bool front){
@@ -216,11 +216,11 @@ const vec3 LIGHT_P = vec3(-7.0, 4.0, 2.0);
 
 float sdf_light(vec3 p){
     vec3 q = p - LIGHT_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_light(Ray ray){
-    return sphereTrace(ray, LIGHT_P, 1.5);
+    return ballTrace(ray, LIGHT_P, 1.5);
 }
 
 Material material_light(vec3 p, inout vec3 n){

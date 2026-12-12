@@ -75,7 +75,7 @@ const vec3 LENS_P = vec3(0.0, 3.0, 0.0);
 
 float sdf_lens(vec3 p){
     vec3 q = p - LENS_P;
-    return sphereDistance(q, 3.0);
+    return ballDistance(q, 3.0);
 }
 
 Material material_lens(vec3 p, inout vec3 n){
@@ -92,11 +92,11 @@ const vec3 BACKLIGHT_P = vec3(6.0, 4.0, -14.0);
 
 float sdf_backlight(vec3 p){
     vec3 q = p - BACKLIGHT_P;
-    return sphereDistance(q, 6.0);
+    return ballDistance(q, 6.0);
 }
 
 float trace_backlight(Ray ray){
-    return sphereTrace(ray, BACKLIGHT_P, 6.0);
+    return ballTrace(ray, BACKLIGHT_P, 6.0);
 }
 
 Material material_backlight(vec3 p, inout vec3 n){

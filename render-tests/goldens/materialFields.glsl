@@ -84,11 +84,11 @@ const vec3 MARBLE_P = vec3(-6.0, 7.2, 0.0);
 
 float sdf_marble(vec3 p){
     vec3 q = p - MARBLE_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_marble(Ray ray){
-    return sphereTrace(ray, MARBLE_P, 1.2);
+    return ballTrace(ray, MARBLE_P, 1.2);
 }
 
 Material material_marble(vec3 p, inout vec3 n){
@@ -106,11 +106,11 @@ const vec3 WOOD_P = vec3(-3.0, 7.2, 0.0);
 
 float sdf_wood(vec3 p){
     vec3 q = p - WOOD_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_wood(Ray ray){
-    return sphereTrace(ray, WOOD_P, 1.2);
+    return ballTrace(ray, WOOD_P, 1.2);
 }
 
 Material material_wood(vec3 p, inout vec3 n){
@@ -128,11 +128,11 @@ const vec3 GRANITE_P = vec3(0.0, 7.2, 0.0);
 
 float sdf_granite(vec3 p){
     vec3 q = p - GRANITE_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_granite(Ray ray){
-    return sphereTrace(ray, GRANITE_P, 1.2);
+    return ballTrace(ray, GRANITE_P, 1.2);
 }
 
 Material material_granite(vec3 p, inout vec3 n){
@@ -150,11 +150,11 @@ const vec3 LAPIS_P = vec3(3.0, 7.2, 0.0);
 
 float sdf_lapis(vec3 p){
     vec3 q = p - LAPIS_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_lapis(Ray ray){
-    return sphereTrace(ray, LAPIS_P, 1.2);
+    return ballTrace(ray, LAPIS_P, 1.2);
 }
 
 Material material_lapis(vec3 p, inout vec3 n){
@@ -180,11 +180,11 @@ const vec3 AGATE_P = vec3(6.0, 7.2, 0.0);
 
 float sdf_agate(vec3 p){
     vec3 q = p - AGATE_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_agate(Ray ray){
-    return sphereTrace(ray, AGATE_P, 1.2);
+    return ballTrace(ray, AGATE_P, 1.2);
 }
 
 Material material_agate(vec3 p, inout vec3 n){
@@ -205,11 +205,11 @@ const vec3 DAMASCUS_P = vec3(-6.0, 4.2, 0.0);
 
 float sdf_damascus(vec3 p){
     vec3 q = p - DAMASCUS_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_damascus(Ray ray){
-    return sphereTrace(ray, DAMASCUS_P, 1.2);
+    return ballTrace(ray, DAMASCUS_P, 1.2);
 }
 
 Material material_damascus(vec3 p, inout vec3 n){
@@ -228,11 +228,11 @@ const vec3 RUST_P = vec3(-3.0, 4.2, 0.0);
 
 float sdf_rust(vec3 p){
     vec3 q = p - RUST_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_rust(Ray ray){
-    return sphereTrace(ray, RUST_P, 1.2);
+    return ballTrace(ray, RUST_P, 1.2);
 }
 
 Material material_rust(vec3 p, inout vec3 n){
@@ -258,11 +258,11 @@ const vec3 PATINA_P = vec3(0.0, 4.2, 0.0);
 
 float sdf_patina(vec3 p){
     vec3 q = p - PATINA_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_patina(Ray ray){
-    return sphereTrace(ray, PATINA_P, 1.2);
+    return ballTrace(ray, PATINA_P, 1.2);
 }
 
 Material material_patina(vec3 p, inout vec3 n){
@@ -288,11 +288,11 @@ const vec3 LAVA_P = vec3(3.0, 4.2, 0.0);
 
 float sdf_lava(vec3 p){
     vec3 q = p - LAVA_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_lava(Ray ray){
-    return sphereTrace(ray, LAVA_P, 1.2);
+    return ballTrace(ray, LAVA_P, 1.2);
 }
 
 Material material_lava(vec3 p, inout vec3 n){
@@ -311,11 +311,11 @@ const vec3 SMUDGE_P = vec3(6.0, 4.2, 0.0);
 
 float sdf_smudge(vec3 p){
     vec3 q = p - SMUDGE_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_smudge(Ray ray){
-    return sphereTrace(ray, SMUDGE_P, 1.2);
+    return ballTrace(ray, SMUDGE_P, 1.2);
 }
 
 Material material_smudge(vec3 p, inout vec3 n){
@@ -334,11 +334,11 @@ const vec3 DUST_P = vec3(-6.0, 1.2, 0.0);
 
 float sdf_dust(vec3 p){
     vec3 q = p - DUST_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_dust(Ray ray){
-    return sphereTrace(ray, DUST_P, 1.2);
+    return ballTrace(ray, DUST_P, 1.2);
 }
 
 Material material_dust(vec3 p, inout vec3 n){
@@ -361,11 +361,11 @@ const vec3 SNOW_P = vec3(-3.0, 1.2, 0.0);
 
 float sdf_snow(vec3 p){
     vec3 q = p - SNOW_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_snow(Ray ray){
-    return sphereTrace(ray, SNOW_P, 1.2);
+    return ballTrace(ray, SNOW_P, 1.2);
 }
 
 Material material_snow(vec3 p, inout vec3 n){
@@ -390,11 +390,11 @@ const vec3 LICHEN_P = vec3(0.0, 1.2, 0.0);
 
 float sdf_lichen(vec3 p){
     vec3 q = p - LICHEN_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_lichen(Ray ray){
-    return sphereTrace(ray, LICHEN_P, 1.2);
+    return ballTrace(ray, LICHEN_P, 1.2);
 }
 
 Material material_lichen(vec3 p, inout vec3 n){
@@ -424,11 +424,11 @@ const vec3 PLANET_P = vec3(3.0, 1.2, 0.0);
 
 float sdf_planet(vec3 p){
     vec3 q = p - PLANET_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_planet(Ray ray){
-    return sphereTrace(ray, PLANET_P, 1.2);
+    return ballTrace(ray, PLANET_P, 1.2);
 }
 
 Material material_planet(vec3 p, inout vec3 n){
@@ -456,11 +456,11 @@ const vec3 LIGHT_P = vec3(-5.0, 11.0, 12.0);
 
 float sdf_light(vec3 p){
     vec3 q = p - LIGHT_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_light(Ray ray){
-    return sphereTrace(ray, LIGHT_P, 1.5);
+    return ballTrace(ray, LIGHT_P, 1.5);
 }
 
 Material material_light(vec3 p, inout vec3 n){

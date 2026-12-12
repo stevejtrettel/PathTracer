@@ -185,12 +185,12 @@ float sdf_veil(vec3 p){
 float march_veil(vec3 p){
     vec3 q = p - VEIL_P;
     float d = varietyDistance(data_veil(veilScale*q), veilScale);
-    return max(abs(d), sphereDistance(q, 1.15));
+    return max(abs(d), ballDistance(q, 1.15));
 }
 
 float bound_veil(vec3 p){
     vec3 q = p - VEIL_P;
-    return sphereDistance(q, 1.15);
+    return ballDistance(q, 1.15);
 }
 
 Material material_veil(vec3 p, inout vec3 n, bool front){
@@ -214,11 +214,11 @@ const vec3 MARBLE_P = vec3(0.0, 1.5, 0.0);
 
 float sdf_marble(vec3 p){
     vec3 q = p - MARBLE_P;
-    return sphereDistance(q, 1.25);
+    return ballDistance(q, 1.25);
 }
 
 float trace_marble(Ray ray){
-    return sphereTrace(ray, MARBLE_P, 1.25);
+    return ballTrace(ray, MARBLE_P, 1.25);
 }
 
 Material material_marble(vec3 p, inout vec3 n){
@@ -235,11 +235,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

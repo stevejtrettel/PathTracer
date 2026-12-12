@@ -141,13 +141,13 @@ const vec3 ROCK_P = vec3(-2.9, 2.0, 0.4);
 
 float sdf_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 1.9);
+    float d = ballDistance(q, 1.9);
     return opCarveFbm(q, d, detail, erosion, gain, blend, 0.0);
 }
 
 float bound_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    return sphereDistance(q, 1.9);
+    return ballDistance(q, 1.9);
 }
 
 Material material_rock(vec3 p, inout vec3 n){
@@ -214,11 +214,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

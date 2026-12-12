@@ -92,11 +92,11 @@ const vec3 SPHERE1_P = vec3(0.94280904, 0.0, -0.33333333);
 
 float sdf_sphere1(vec3 p){
     vec3 q = p - SPHERE1_P;
-    return sphereDistance(q, 0.8164966);
+    return ballDistance(q, 0.8164966);
 }
 
 float trace_sphere1(Ray ray){
-    return sphereTrace(ray, SPHERE1_P, 0.8164966);
+    return ballTrace(ray, SPHERE1_P, 0.8164966);
 }
 
 Material material_sphere1(vec3 p, inout vec3 n){
@@ -114,11 +114,11 @@ const vec3 SPHERE2_P = vec3(-0.47140452, 0.8164966, -0.33333333);
 
 float sdf_sphere2(vec3 p){
     vec3 q = p - SPHERE2_P;
-    return sphereDistance(q, 0.8164966);
+    return ballDistance(q, 0.8164966);
 }
 
 float trace_sphere2(Ray ray){
-    return sphereTrace(ray, SPHERE2_P, 0.8164966);
+    return ballTrace(ray, SPHERE2_P, 0.8164966);
 }
 
 Material material_sphere2(vec3 p, inout vec3 n){
@@ -136,11 +136,11 @@ const vec3 SPHERE3_P = vec3(-0.47140452, -0.8164966, -0.33333333);
 
 float sdf_sphere3(vec3 p){
     vec3 q = p - SPHERE3_P;
-    return sphereDistance(q, 0.8164966);
+    return ballDistance(q, 0.8164966);
 }
 
 float trace_sphere3(Ray ray){
-    return sphereTrace(ray, SPHERE3_P, 0.8164966);
+    return ballTrace(ray, SPHERE3_P, 0.8164966);
 }
 
 Material material_sphere3(vec3 p, inout vec3 n){
@@ -158,11 +158,11 @@ const vec3 SPHERE4_P = vec3(0.0, 0.0, 1.0);
 
 float sdf_sphere4(vec3 p){
     vec3 q = p - SPHERE4_P;
-    return sphereDistance(q, 0.8164966);
+    return ballDistance(q, 0.8164966);
 }
 
 float trace_sphere4(Ray ray){
-    return sphereTrace(ray, SPHERE4_P, 0.8164966);
+    return ballTrace(ray, SPHERE4_P, 0.8164966);
 }
 
 Material material_sphere4(vec3 p, inout vec3 n){
@@ -246,11 +246,11 @@ const vec3 LIGHT_P = vec3(-10.0, 5.0, -5.0);
 
 float sdf_light(vec3 p){
     vec3 q = p - LIGHT_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_light(Ray ray){
-    return sphereTrace(ray, LIGHT_P, 1.5);
+    return ballTrace(ray, LIGHT_P, 1.5);
 }
 
 Material material_light(vec3 p, inout vec3 n){

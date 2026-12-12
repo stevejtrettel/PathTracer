@@ -187,16 +187,21 @@ material all follow it.
 A shape comes from one of three places:
 
 ```js
-lib.ball({radius: 1.2})          // a GLSL file in glsl/shapes/
+lib.ball({radius: 1.2})            // a GLSL file in glsl/shapes/
 shapes(source).tumbler()           // a GLSL file kept beside the scene (§4)
 variety('x^3 + y^3 + z^3 - 1')     // an equation (§10)
 ```
 
+Both `lib` and `shapes(source)` are ordinary objects. Use `Object.keys(lib)`
+to see the available names, or `const {ball, halfSpace} = lib` to use those
+functions directly. The GLSL name determines the JavaScript name, so
+`ballDistance` defines `ball` and `halfSpaceDistance` defines `halfSpace`.
+
 Parameters are given by name. A misspelled one is refused, with the names the
 shape does take. How a shape file is written: [shape-library.md](shape-library.md).
 
-A plain library shape that has an exact ray intersection (a sphere, a box, a
-plane, the room) is intersected exactly and never marched. Any method below,
+A plain library shape that has an exact ray intersection (a ball, a box, a
+half-space, the room) is intersected exactly and never marched. Any method below,
 or a `rotate` or `scale`, makes it a marched shape.
 
 ### Methods

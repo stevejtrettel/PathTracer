@@ -153,11 +153,11 @@ const vec3 MARBLE_P = vec3(0.0, 1.3, 0.0);
 
 float sdf_marble(vec3 p){
     vec3 q = p - MARBLE_P;
-    return sphereDistance(q, 1.3);
+    return ballDistance(q, 1.3);
 }
 
 float trace_marble(Ray ray){
-    return sphereTrace(ray, MARBLE_P, 1.3);
+    return ballTrace(ray, MARBLE_P, 1.3);
 }
 
 Material material_marble(vec3 p, inout vec3 n){
@@ -175,13 +175,13 @@ const vec3 ROCK_P = vec3(2.9, 1.35, 0.0);
 
 float sdf_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 1.05);
+    float d = ballDistance(q, 1.05);
     return (d + 0.18*rockHeight(q))/(1.0 + 0.18*(2.01*2.5));
 }
 
 float bound_rock(vec3 p){
     vec3 q = p - ROCK_P;
-    float d = sphereDistance(q, 1.05);
+    float d = ballDistance(q, 1.05);
     return d - 0.5*0.18;
 }
 
@@ -200,11 +200,11 @@ const vec3 LAMP_P = vec3(-1.5, 8.2, 3.5);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 0.9);
+    return ballDistance(q, 0.9);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 0.9);
+    return ballTrace(ray, LAMP_P, 0.9);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

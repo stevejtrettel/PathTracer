@@ -183,12 +183,12 @@ float sdf_chart(vec3 p){
     vec3 q = p - CHART_P;
     float d = varietyDistance(data_chart(kummerScale*q), kummerScale);
     float d2 = abs(d - (shellOut - shellIn)*0.5) - (shellIn + shellOut)*0.5;
-    return smax(d2, sphereDistance(q, 1.9), 0.06);
+    return smax(d2, ballDistance(q, 1.9), 0.06);
 }
 
 float bound_chart(vec3 p){
     vec3 q = p - CHART_P;
-    return sphereDistance(q, 1.9);
+    return ballDistance(q, 1.9);
 }
 
 Material material_chart(vec3 p, inout vec3 n){
@@ -216,12 +216,12 @@ float sdf_cover(vec3 p){
     vec3 q = p - COVER_P;
     float d = varietyDistance(data_cover(kummerScale*q), kummerScale);
     float d2 = abs(d - (shellOut - shellIn)*0.5) - (shellIn + shellOut)*0.5;
-    return smax(d2, sphereDistance(q, 1.9), 0.06);
+    return smax(d2, ballDistance(q, 1.9), 0.06);
 }
 
 float bound_cover(vec3 p){
     vec3 q = p - COVER_P;
-    return sphereDistance(q, 1.9);
+    return ballDistance(q, 1.9);
 }
 
 Material material_cover(vec3 p, inout vec3 n){
@@ -238,11 +238,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){

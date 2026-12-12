@@ -82,11 +82,11 @@ const vec3 BALL0_P = vec3(-7.2, 0.7, -6.0);
 
 float sdf_ball0(vec3 p){
     vec3 q = p - BALL0_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball0(Ray ray){
-    return sphereTrace(ray, BALL0_P, 0.7);
+    return ballTrace(ray, BALL0_P, 0.7);
 }
 
 Material material_ball0(vec3 p, inout vec3 n){
@@ -103,11 +103,11 @@ const vec3 BALL1_P = vec3(-4.8, 0.7, -6.0);
 
 float sdf_ball1(vec3 p){
     vec3 q = p - BALL1_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball1(Ray ray){
-    return sphereTrace(ray, BALL1_P, 0.7);
+    return ballTrace(ray, BALL1_P, 0.7);
 }
 
 Material material_ball1(vec3 p, inout vec3 n){
@@ -124,11 +124,11 @@ const vec3 BALL2_P = vec3(-2.4, 0.7, -6.0);
 
 float sdf_ball2(vec3 p){
     vec3 q = p - BALL2_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball2(Ray ray){
-    return sphereTrace(ray, BALL2_P, 0.7);
+    return ballTrace(ray, BALL2_P, 0.7);
 }
 
 Material material_ball2(vec3 p, inout vec3 n){
@@ -145,11 +145,11 @@ const vec3 BALL3_P = vec3(0.0, 0.7, -6.0);
 
 float sdf_ball3(vec3 p){
     vec3 q = p - BALL3_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball3(Ray ray){
-    return sphereTrace(ray, BALL3_P, 0.7);
+    return ballTrace(ray, BALL3_P, 0.7);
 }
 
 Material material_ball3(vec3 p, inout vec3 n){
@@ -166,11 +166,11 @@ const vec3 BALL4_P = vec3(2.4, 0.7, -6.0);
 
 float sdf_ball4(vec3 p){
     vec3 q = p - BALL4_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball4(Ray ray){
-    return sphereTrace(ray, BALL4_P, 0.7);
+    return ballTrace(ray, BALL4_P, 0.7);
 }
 
 Material material_ball4(vec3 p, inout vec3 n){
@@ -187,11 +187,11 @@ const vec3 BALL5_P = vec3(4.8, 0.7, -6.0);
 
 float sdf_ball5(vec3 p){
     vec3 q = p - BALL5_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball5(Ray ray){
-    return sphereTrace(ray, BALL5_P, 0.7);
+    return ballTrace(ray, BALL5_P, 0.7);
 }
 
 Material material_ball5(vec3 p, inout vec3 n){
@@ -208,11 +208,11 @@ const vec3 BALL6_P = vec3(7.2, 0.7, -6.0);
 
 float sdf_ball6(vec3 p){
     vec3 q = p - BALL6_P;
-    return sphereDistance(q, 0.7);
+    return ballDistance(q, 0.7);
 }
 
 float trace_ball6(Ray ray){
-    return sphereTrace(ray, BALL6_P, 0.7);
+    return ballTrace(ray, BALL6_P, 0.7);
 }
 
 Material material_ball6(vec3 p, inout vec3 n){
@@ -229,11 +229,11 @@ const vec3 DEEP0_P = vec3(-1.2, 0.5, 3.0);
 
 float sdf_deep0(vec3 p){
     vec3 q = p - DEEP0_P;
-    return sphereDistance(q, 0.5);
+    return ballDistance(q, 0.5);
 }
 
 float trace_deep0(Ray ray){
-    return sphereTrace(ray, DEEP0_P, 0.5);
+    return ballTrace(ray, DEEP0_P, 0.5);
 }
 
 Material material_deep0(vec3 p, inout vec3 n){
@@ -250,11 +250,11 @@ const vec3 DEEP1_P = vec3(1.2, 0.5, -1.5);
 
 float sdf_deep1(vec3 p){
     vec3 q = p - DEEP1_P;
-    return sphereDistance(q, 0.5);
+    return ballDistance(q, 0.5);
 }
 
 float trace_deep1(Ray ray){
-    return sphereTrace(ray, DEEP1_P, 0.5);
+    return ballTrace(ray, DEEP1_P, 0.5);
 }
 
 Material material_deep1(vec3 p, inout vec3 n){
@@ -271,11 +271,11 @@ const vec3 DEEP2_P = vec3(-1.2, 0.5, -11.0);
 
 float sdf_deep2(vec3 p){
     vec3 q = p - DEEP2_P;
-    return sphereDistance(q, 0.5);
+    return ballDistance(q, 0.5);
 }
 
 float trace_deep2(Ray ray){
-    return sphereTrace(ray, DEEP2_P, 0.5);
+    return ballTrace(ray, DEEP2_P, 0.5);
 }
 
 Material material_deep2(vec3 p, inout vec3 n){
@@ -292,11 +292,11 @@ const vec3 DEEP3_P = vec3(1.2, 0.5, -16.0);
 
 float sdf_deep3(vec3 p){
     vec3 q = p - DEEP3_P;
-    return sphereDistance(q, 0.5);
+    return ballDistance(q, 0.5);
 }
 
 float trace_deep3(Ray ray){
-    return sphereTrace(ray, DEEP3_P, 0.5);
+    return ballTrace(ray, DEEP3_P, 0.5);
 }
 
 Material material_deep3(vec3 p, inout vec3 n){
@@ -313,11 +313,11 @@ const vec3 KEY_P = vec3(-6.0, 10.0, 4.0);
 
 float sdf_key(vec3 p){
     vec3 q = p - KEY_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_key(Ray ray){
-    return sphereTrace(ray, KEY_P, 1.5);
+    return ballTrace(ray, KEY_P, 1.5);
 }
 
 Material material_key(vec3 p, inout vec3 n){

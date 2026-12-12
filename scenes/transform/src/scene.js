@@ -39,7 +39,7 @@ export default scene({
             rotate: {axis: [0.25, 1.0, 0.15], angle: spin},
             shape:  lib.ball({radius: bodyRadius}),
             //a sphere of the largest semi-axis encloses the body whatever the rotation
-            bound: glsl`sphereDistance(q, ${{maxSemiAxis: bodyRadius*Math.max(...bodyScale)}})`,
+            bound: glsl`ballDistance(q, ${{maxSemiAxis: bodyRadius*Math.max(...bodyScale)}})`,
             material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough}),
         }),
 

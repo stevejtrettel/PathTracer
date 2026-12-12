@@ -15,11 +15,11 @@ const vec3 CHROMEBALL_P = vec3(-3.3, 1.0, 0.0);
 
 float sdf_chromeBall(vec3 p){
     vec3 q = p - CHROMEBALL_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 float trace_chromeBall(Ray ray){
-    return sphereTrace(ray, CHROMEBALL_P, 1.0);
+    return ballTrace(ray, CHROMEBALL_P, 1.0);
 }
 
 Material material_chromeBall(vec3 p, inout vec3 n){
@@ -37,11 +37,11 @@ const vec3 GLASSBALL_P = vec3(-1.1, 1.0, 0.0);
 
 float sdf_glassBall(vec3 p){
     vec3 q = p - GLASSBALL_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 float trace_glassBall(Ray ray){
-    return sphereTrace(ray, GLASSBALL_P, 1.0);
+    return ballTrace(ray, GLASSBALL_P, 1.0);
 }
 
 Material material_glassBall(vec3 p, inout vec3 n){
@@ -58,11 +58,11 @@ const vec3 GOLDBALL_P = vec3(1.1, 1.0, 0.0);
 
 float sdf_goldBall(vec3 p){
     vec3 q = p - GOLDBALL_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 float trace_goldBall(Ray ray){
-    return sphereTrace(ray, GOLDBALL_P, 1.0);
+    return ballTrace(ray, GOLDBALL_P, 1.0);
 }
 
 Material material_goldBall(vec3 p, inout vec3 n){
@@ -80,11 +80,11 @@ const vec3 MATTEBALL_P = vec3(3.3, 1.0, 0.0);
 
 float sdf_matteBall(vec3 p){
     vec3 q = p - MATTEBALL_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 float trace_matteBall(Ray ray){
-    return sphereTrace(ray, MATTEBALL_P, 1.0);
+    return ballTrace(ray, MATTEBALL_P, 1.0);
 }
 
 Material material_matteBall(vec3 p, inout vec3 n){
@@ -97,11 +97,11 @@ Material material_matteBall(vec3 p, inout vec3 n){
 
 float sdf_ground(vec3 p){
     vec3 q = p;
-    return planeDistance(q, vec3(0.0, 1.0, 0.0));
+    return halfSpaceDistance(q, vec3(0.0, 1.0, 0.0));
 }
 
 float trace_ground(Ray ray){
-    return planeTrace(ray, vec3(0.0), vec3(0.0, 1.0, 0.0));
+    return halfSpaceTrace(ray, vec3(0.0), vec3(0.0, 1.0, 0.0));
 }
 
 Material material_ground(vec3 p, inout vec3 n){

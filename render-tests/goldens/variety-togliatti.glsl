@@ -185,12 +185,12 @@ float sdf_togliatti(vec3 p){
     vec3 q = p - TOGLIATTI_P;
     float d = varietyDistance(data_togliatti(varScale*q), varScale);
     float d2 = abs(d - (0.0 - 0.03)*0.5) - (0.03 + 0.0)*0.5;
-    return smax(d2, sphereDistance(q, 1.8), 0.075);
+    return smax(d2, ballDistance(q, 1.8), 0.075);
 }
 
 float bound_togliatti(vec3 p){
     vec3 q = p - TOGLIATTI_P;
-    return sphereDistance(q, 1.8);
+    return ballDistance(q, 1.8);
 }
 
 Material material_togliatti(vec3 p, inout vec3 n){
@@ -210,11 +210,11 @@ const vec3 LIGHT1_P = vec3(7.0, 5.0, 10.0);
 
 float sdf_light1(vec3 p){
     vec3 q = p - LIGHT1_P;
-    return sphereDistance(q, 1.2);
+    return ballDistance(q, 1.2);
 }
 
 float trace_light1(Ray ray){
-    return sphereTrace(ray, LIGHT1_P, 1.2);
+    return ballTrace(ray, LIGHT1_P, 1.2);
 }
 
 Material material_light1(vec3 p, inout vec3 n){
@@ -229,11 +229,11 @@ const vec3 LIGHT2_P = vec3(-10.0, 3.0, 10.0);
 
 float sdf_light2(vec3 p){
     vec3 q = p - LIGHT2_P;
-    return sphereDistance(q, 1.0);
+    return ballDistance(q, 1.0);
 }
 
 float trace_light2(Ray ray){
-    return sphereTrace(ray, LIGHT2_P, 1.0);
+    return ballTrace(ray, LIGHT2_P, 1.0);
 }
 
 Material material_light2(vec3 p, inout vec3 n){
@@ -248,11 +248,11 @@ const vec3 LIGHT3_P = vec3(-3.0, 5.0, 8.0);
 
 float sdf_light3(vec3 p){
     vec3 q = p - LIGHT3_P;
-    return sphereDistance(q, 0.8);
+    return ballDistance(q, 0.8);
 }
 
 float trace_light3(Ray ray){
-    return sphereTrace(ray, LIGHT3_P, 0.8);
+    return ballTrace(ray, LIGHT3_P, 0.8);
 }
 
 Material material_light3(vec3 p, inout vec3 n){

@@ -76,12 +76,12 @@ vec3 toLocal_body(vec3 p){
 
 float sdf_body(vec3 p){
     vec3 q = toLocal_body(p);
-    return sphereDistance(q, 1.0)*0.65;
+    return ballDistance(q, 1.0)*0.65;
 }
 
 float bound_body(vec3 p){
     vec3 q = p - BODY_P;
-    return sphereDistance(q, /*maxSemiAxis*/1.5);
+    return ballDistance(q, /*maxSemiAxis*/1.5);
 }
 
 Material material_body(vec3 p, inout vec3 n){
@@ -100,7 +100,7 @@ const vec3 BEADS_P = vec3(2.6, -0.68, 0.5);
 float sdf_beads(vec3 p){
     vec3 q = p - BEADS_P;
     vec3 q2 = opRepLim(q, 1.0, vec3(2.0, 0.0, 1.0));
-    return sphereDistance(q2, 0.32);
+    return ballDistance(q2, 0.32);
 }
 
 float bound_beads(vec3 p){
@@ -122,11 +122,11 @@ const vec3 LIGHT_P = vec3(-7.0, 4.0, 2.0);
 
 float sdf_light(vec3 p){
     vec3 q = p - LIGHT_P;
-    return sphereDistance(q, 1.5);
+    return ballDistance(q, 1.5);
 }
 
 float trace_light(Ray ray){
-    return sphereTrace(ray, LIGHT_P, 1.5);
+    return ballTrace(ray, LIGHT_P, 1.5);
 }
 
 Material material_light(vec3 p, inout vec3 n){

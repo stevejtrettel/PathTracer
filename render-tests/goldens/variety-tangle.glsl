@@ -176,12 +176,12 @@ vec4 data_tangle(vec3 p){
 float sdf_tangle(vec3 p){
     vec3 q = p - TANGLE_P;
     float d = varietyDistance(data_tangle(tangleScale*q), tangleScale);
-    return smax(d, sphereDistance(q, 1.9), 0.05);
+    return smax(d, ballDistance(q, 1.9), 0.05);
 }
 
 float bound_tangle(vec3 p){
     vec3 q = p - TANGLE_P;
-    return sphereDistance(q, 1.9);
+    return ballDistance(q, 1.9);
 }
 
 Material material_tangle(vec3 p, inout vec3 n){
@@ -198,11 +198,11 @@ const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
 
 float sdf_lamp(vec3 p){
     vec3 q = p - LAMP_P;
-    return sphereDistance(q, 1.4);
+    return ballDistance(q, 1.4);
 }
 
 float trace_lamp(Ray ray){
-    return sphereTrace(ray, LAMP_P, 1.4);
+    return ballTrace(ray, LAMP_P, 1.4);
 }
 
 Material material_lamp(vec3 p, inout vec3 n){
