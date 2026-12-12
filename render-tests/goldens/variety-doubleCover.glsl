@@ -63,7 +63,6 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
     W = tdiv(wNum, denom);
 }
 
-
 //--- library: glsl/shapes/variety.glsl ---
 //----------------------------------------------------------------------------
 // Algebraic varieties
@@ -87,7 +86,6 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
 float varietyDistance(vec4 data, float scale){
     return DE(data.w, length(data.xyz)*scale);
 }
-
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
@@ -147,8 +145,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_CHART = 0;
 const int ID_COVER = 1;
 const int ID_LAMP = 2;
@@ -156,7 +154,6 @@ const int ID_ROOM = 3;
 
 const int N_OBJ = 4;
 float gSDF[N_OBJ];
-
 
 vec4 kummer(vec4 x, vec4 y, vec4 z, vec4 w, float muSqr){
     float lambda = (3.0*muSqr - 1.0)/(3.0 - muSqr);
@@ -168,7 +165,6 @@ vec4 kummer(vec4 x, vec4 y, vec4 z, vec4 w, float muSqr){
     vec4 fmu = tmul(x, x) + tmul(y, y) + tmul(z, z) - tmul(muSqr*w, w);
     return tmul(fmu, fmu) - tmul(tmul(tmul(lambda*p, q), r), s);
 }
-
 
 //--- chart -------------------------------------------------------------
 
@@ -205,7 +201,6 @@ Material material_chart(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- cover -------------------------------------------------------------
 
 const vec3 COVER_P = vec3(2.2, 1.9, -1.2);
@@ -241,7 +236,6 @@ Material material_cover(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lamp --------------------------------------------------------------
 
 const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
@@ -260,7 +254,6 @@ Material material_lamp(vec3 p, inout vec3 n){
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -305,8 +298,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_CHART] = sdf_chart(p);
@@ -316,23 +308,22 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CHART){ return sdf_chart(p); }
-    if(id == ID_COVER){ return sdf_cover(p); }
-    if(id == ID_LAMP){ return sdf_lamp(p); }
+    if(id == ID_CHART) return sdf_chart(p);
+    if(id == ID_COVER) return sdf_cover(p);
+    if(id == ID_LAMP) return sdf_lamp(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_CHART){ return material_chart(p, n); }
-    if(id == ID_COVER){ return material_cover(p, n); }
-    if(id == ID_LAMP){ return material_lamp(p, n); }
+    if(id == ID_CHART) return material_chart(p, n);
+    if(id == ID_COVER) return material_cover(p, n);
+    if(id == ID_LAMP) return material_lamp(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -349,6 +340,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

@@ -63,7 +63,6 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
     W = tdiv(wNum, denom);
 }
 
-
 //--- library: glsl/shapes/variety.glsl ---
 //----------------------------------------------------------------------------
 // Algebraic varieties
@@ -87,7 +86,6 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
 float varietyDistance(vec4 data, float scale){
     return DE(data.w, length(data.xyz)*scale);
 }
-
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
@@ -147,8 +145,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_VEIL = 0;
 const int ID_MARBLE = 1;
 const int ID_LAMP = 2;
@@ -156,7 +154,6 @@ const int ID_ROOM = 3;
 
 const int N_OBJ = 4;
 float gSDF[N_OBJ];
-
 
 vec4 enneper(vec4 x, vec4 y, vec4 z){
     vec4 x2 = tmul(x, x);
@@ -167,7 +164,6 @@ vec4 enneper(vec4 x, vec4 y, vec4 z){
     vec4 term2 = 0.25*(y2 - x2) - tmul(0.25*z, x2 + y2 + 8.0/9.0*z2) + 2.0/9.0*z;
     return tmul(tmul(-term1, term1), term1) + tmul(tmul(6.0*z, term2), term2);
 }
-
 
 //--- veil --------------------------------------------------------------
 
@@ -213,7 +209,6 @@ Material material_veil(vec3 p, inout vec3 n, bool front){
     return m;
 }
 
-
 //--- marble ------------------------------------------------------------
 
 const vec3 MARBLE_P = vec3(0.0, 1.5, 0.0);
@@ -235,7 +230,6 @@ Material material_marble(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lamp --------------------------------------------------------------
 
 const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
@@ -254,7 +248,6 @@ Material material_lamp(vec3 p, inout vec3 n){
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -299,8 +292,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_VEIL] = march_veil(p);
@@ -310,23 +302,22 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_VEIL){ return sdf_veil(p); }
-    if(id == ID_MARBLE){ return sdf_marble(p); }
-    if(id == ID_LAMP){ return sdf_lamp(p); }
+    if(id == ID_VEIL) return sdf_veil(p);
+    if(id == ID_MARBLE) return sdf_marble(p);
+    if(id == ID_LAMP) return sdf_lamp(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return id == ID_VEIL; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_VEIL){ return material_veil(p, n, front); }
-    if(id == ID_MARBLE){ return material_marble(p, n); }
-    if(id == ID_LAMP){ return material_lamp(p, n); }
+    if(id == ID_VEIL) return material_veil(p, n, front);
+    if(id == ID_MARBLE) return material_marble(p, n);
+    if(id == ID_LAMP) return material_lamp(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -342,6 +333,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

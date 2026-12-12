@@ -41,7 +41,6 @@ float tetrahedronBound(vec3 p, float size){
     return length(p) - size;
 }
 
-
 //--- library: glsl/shapes/primitives/octahedron.glsl ---
 //----------------------------------------------------------------------------
 // octahedron: a regular octahedron.
@@ -74,7 +73,6 @@ float octahedronDistance(vec3 p, float size){
 float octahedronBound(vec3 p, float size){
     return length(p) - size;
 }
-
 
 //--- library: glsl/shapes/primitives/dodecahedron.glsl ---
 //----------------------------------------------------------------------------
@@ -119,7 +117,6 @@ float dodecahedronDistance(vec3 p, float size){
 float dodecahedronBound(vec3 p, float size){
     return length(p) - size;
 }
-
 
 //--- library: glsl/shapes/primitives/icosahedron.glsl ---
 //----------------------------------------------------------------------------
@@ -174,7 +171,6 @@ float icosahedronBound(vec3 p, float size){
     return length(p) - size;
 }
 
-
 //--- library: glsl/shapes/primitives/capsule.glsl ---
 //----------------------------------------------------------------------------
 // capsule: the segment from a to b, thickened by `radius`. Exact: the distance
@@ -189,7 +185,6 @@ float capsuleDistance(vec3 p, vec3 a, vec3 b, float radius){
     float h  = clamp(dot(pa, ba)/dot(ba, ba), 0.0, 1.0);
     return length(pa - ba*h) - radius;
 }
-
 
 //--- library: glsl/shapes/primitives/ellipsoid.glsl ---
 //----------------------------------------------------------------------------
@@ -215,7 +210,6 @@ float ellipsoidBound(vec3 p, vec3 radii){
     return length(p) - max(radii.x, max(radii.y, radii.z));
 }
 
-
 //--- library: glsl/shapes/primitives/boxFrame.glsl ---
 //----------------------------------------------------------------------------
 // boxFrame: the twelve edges of a box, as square struts. `halfSize` is the
@@ -235,7 +229,6 @@ float boxFrameDistance(vec3 p, vec3 halfSize, float edge){
         length(max(vec3(q.x, d.y, q.z), 0.0)) + min(max(q.x, max(d.y, q.z)), 0.0)),
         length(max(vec3(q.x, q.y, d.z), 0.0)) + min(max(q.x, max(q.y, d.z)), 0.0));
 }
-
 
 //--- library: glsl/shapes/primitives/doubleCone.glsl ---
 //----------------------------------------------------------------------------
@@ -258,7 +251,6 @@ float doubleConeDistance(vec3 p, float height, float radius){
 float doubleConeBound(vec3 p, float height, float radius){
     return length(p) - length(vec2(radius, height));
 }
-
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
@@ -318,8 +310,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_TETRA = 0;
 const int ID_OCTA = 1;
 const int ID_DODECA = 2;
@@ -336,7 +328,6 @@ const int ID_ROOM = 12;
 
 const int N_OBJ = 13;
 float gSDF[N_OBJ];
-
 
 //--- tetra -------------------------------------------------------------
 
@@ -358,7 +349,6 @@ Material material_tetra(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- octa --------------------------------------------------------------
 
 const vec3 OCTA_P = vec3(-1.5, 7.4, 0.0);
@@ -378,7 +368,6 @@ Material material_octa(vec3 p, inout vec3 n){
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-
 
 //--- dodeca ------------------------------------------------------------
 
@@ -400,7 +389,6 @@ Material material_dodeca(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- icosa -------------------------------------------------------------
 
 const vec3 ICOSA_P = vec3(4.6, 7.4, 0.0);
@@ -421,7 +409,6 @@ Material material_icosa(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- cone --------------------------------------------------------------
 
 const vec3 CONE_P = vec3(-4.6, 4.0, 0.0);
@@ -436,7 +423,6 @@ Material material_cone(vec3 p, inout vec3 n){
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-
 
 //--- cyl ---------------------------------------------------------------
 
@@ -453,7 +439,6 @@ Material material_cyl(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- torus -------------------------------------------------------------
 
 const vec3 TORUS_P = vec3(1.5, 4.0, 0.0);
@@ -469,7 +454,6 @@ Material material_torus(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- caps --------------------------------------------------------------
 
 const vec3 CAPS_P = vec3(4.6, 4.0, 0.0);
@@ -484,7 +468,6 @@ Material material_caps(vec3 p, inout vec3 n){
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-
 
 //--- egg ---------------------------------------------------------------
 
@@ -506,7 +489,6 @@ Material material_egg(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- frame -------------------------------------------------------------
 
 const vec3 FRAME_P = vec3(0.0, 1.3, 0.0);
@@ -521,7 +503,6 @@ Material material_frame(vec3 p, inout vec3 n){
     m.surf.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
-
 
 //--- hour --------------------------------------------------------------
 
@@ -543,7 +524,6 @@ Material material_hour(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- key ---------------------------------------------------------------
 
 const vec3 KEY_P = vec3(8.0, 16.0, 12.0);
@@ -562,7 +542,6 @@ Material material_key(vec3 p, inout vec3 n){
     m.surf.emit = 160.0*vec3(0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -607,8 +586,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_TETRA] = sdf_tetra(p);
@@ -627,41 +605,40 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_TETRA){ return sdf_tetra(p); }
-    if(id == ID_OCTA){ return sdf_octa(p); }
-    if(id == ID_DODECA){ return sdf_dodeca(p); }
-    if(id == ID_ICOSA){ return sdf_icosa(p); }
-    if(id == ID_CONE){ return sdf_cone(p); }
-    if(id == ID_CYL){ return sdf_cyl(p); }
-    if(id == ID_TORUS){ return sdf_torus(p); }
-    if(id == ID_CAPS){ return sdf_caps(p); }
-    if(id == ID_EGG){ return sdf_egg(p); }
-    if(id == ID_FRAME){ return sdf_frame(p); }
-    if(id == ID_HOUR){ return sdf_hour(p); }
-    if(id == ID_KEY){ return sdf_key(p); }
+    if(id == ID_TETRA) return sdf_tetra(p);
+    if(id == ID_OCTA) return sdf_octa(p);
+    if(id == ID_DODECA) return sdf_dodeca(p);
+    if(id == ID_ICOSA) return sdf_icosa(p);
+    if(id == ID_CONE) return sdf_cone(p);
+    if(id == ID_CYL) return sdf_cyl(p);
+    if(id == ID_TORUS) return sdf_torus(p);
+    if(id == ID_CAPS) return sdf_caps(p);
+    if(id == ID_EGG) return sdf_egg(p);
+    if(id == ID_FRAME) return sdf_frame(p);
+    if(id == ID_HOUR) return sdf_hour(p);
+    if(id == ID_KEY) return sdf_key(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_TETRA){ return material_tetra(p, n); }
-    if(id == ID_OCTA){ return material_octa(p, n); }
-    if(id == ID_DODECA){ return material_dodeca(p, n); }
-    if(id == ID_ICOSA){ return material_icosa(p, n); }
-    if(id == ID_CONE){ return material_cone(p, n); }
-    if(id == ID_CYL){ return material_cyl(p, n); }
-    if(id == ID_TORUS){ return material_torus(p, n); }
-    if(id == ID_CAPS){ return material_caps(p, n); }
-    if(id == ID_EGG){ return material_egg(p, n); }
-    if(id == ID_FRAME){ return material_frame(p, n); }
-    if(id == ID_HOUR){ return material_hour(p, n); }
-    if(id == ID_KEY){ return material_key(p, n); }
+    if(id == ID_TETRA) return material_tetra(p, n);
+    if(id == ID_OCTA) return material_octa(p, n);
+    if(id == ID_DODECA) return material_dodeca(p, n);
+    if(id == ID_ICOSA) return material_icosa(p, n);
+    if(id == ID_CONE) return material_cone(p, n);
+    if(id == ID_CYL) return material_cyl(p, n);
+    if(id == ID_TORUS) return material_torus(p, n);
+    if(id == ID_CAPS) return material_caps(p, n);
+    if(id == ID_EGG) return material_egg(p, n);
+    if(id == ID_FRAME) return material_frame(p, n);
+    if(id == ID_HOUR) return material_hour(p, n);
+    if(id == ID_KEY) return material_key(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -691,6 +668,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

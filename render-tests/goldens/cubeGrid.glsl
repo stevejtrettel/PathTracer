@@ -95,7 +95,6 @@ vec4 cubeGridCellData(vec3 q, float spacing, float height,
     return vec4(cubeGrid_id(cell, seed), f, up, swell);
 }
 
-
 //the palette rides the district, nudged by the cell's own id
 vec3 barPalette(vec4 cell){
     float t = mix(cell.w, cell.x, 0.3) + paletteShift;
@@ -109,15 +108,14 @@ vec3 barPaint(vec4 cell){
     return mix(0.62*c, c, cell.z);
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_CITY = 0;
 const int ID_LIGHT = 1;
 const int ID_GROUND = 2;
 
 const int N_OBJ = 3;
 float gSDF[N_OBJ];
-
 
 //--- city --------------------------------------------------------------
 
@@ -154,7 +152,6 @@ Material material_city(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(17.0, 15.0, 20.0);
@@ -173,7 +170,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 26.0*vec3(1.0, 0.88, 0.72);
     return m;
 }
-
 
 //--- ground ------------------------------------------------------------
 
@@ -194,8 +190,7 @@ Material material_ground(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_CITY] = sdf_city(p);
@@ -204,21 +199,20 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CITY){ return sdf_city(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_CITY) return sdf_city(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_ground(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_CITY){ return material_city(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_CITY) return material_city(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_ground(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -233,6 +227,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_ground(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

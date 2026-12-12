@@ -17,7 +17,6 @@ float lineDistance(vec3 p, vec3 point, vec3 dir, float radius){
     return length(d - dot(d, dir)*dir) - radius;
 }
 
-
 //--- library: (the scene) cubicFigure, blowUpDiagram ---
 // what the data in scene3d.glsl and scene2d.glsl is made of (those files declare these as their assumptions)
 struct Line     { vec3 point; vec3 dir; };
@@ -308,7 +307,6 @@ float blowUpDiagramBound(vec3 p){
     return boxDistance(p, vec3(1.2, 0.15, 1.2));
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -367,8 +365,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_CUBIC_SURFACE = 0;
 const int ID_CUBIC_PAIRS = 1;
 const int ID_CUBIC_CONICS = 2;
@@ -384,7 +382,6 @@ const int ID_ROOM = 10;
 const int N_OBJ = 11;
 float gSDF[N_OBJ];
 
-
 //--- cubic -------------------------------------------------------------
 
 const vec3 CUBIC_P = vec3(3.5, 0.0, 0.0);
@@ -398,11 +395,35 @@ void sdf_cubic(vec3 p, out float cubic_surface, out float cubic_pairs, out float
     cubicFigureDistance(q, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
 }
 
-float sdf_cubic_surface(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_surface; }
-float sdf_cubic_pairs(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_pairs; }
-float sdf_cubic_conics(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_conics; }
-float sdf_cubic_exceptional(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_exceptional; }
-float sdf_cubic_ring(vec3 p){ float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring; sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring); return cubic_ring; }
+float sdf_cubic_surface(vec3 p){
+    float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+    sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+    return cubic_surface;
+}
+
+float sdf_cubic_pairs(vec3 p){
+    float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+    sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+    return cubic_pairs;
+}
+
+float sdf_cubic_conics(vec3 p){
+    float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+    sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+    return cubic_conics;
+}
+
+float sdf_cubic_exceptional(vec3 p){
+    float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+    sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+    return cubic_exceptional;
+}
+
+float sdf_cubic_ring(vec3 p){
+    float cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring;
+    sdf_cubic(p, cubic_surface, cubic_pairs, cubic_conics, cubic_exceptional, cubic_ring);
+    return cubic_ring;
+}
 
 float bound_cubic(vec3 p){
     vec3 q = toLocal_cubic(p);
@@ -453,7 +474,6 @@ Material material_cubic_ring(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- diagram -----------------------------------------------------------
 
 const vec3 DIAGRAM_P = vec3(-1.0, -2.4, 0.0);
@@ -463,10 +483,29 @@ void sdf_diagram(vec3 p, out float diagram_plate, out float diagram_checkers, ou
     blowUpDiagramDistance(q, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
 }
 
-float sdf_diagram_plate(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_plate; }
-float sdf_diagram_checkers(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_checkers; }
-float sdf_diagram_lines(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_lines; }
-float sdf_diagram_conics(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_conics; }
+float sdf_diagram_plate(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_plate;
+}
+
+float sdf_diagram_checkers(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_checkers;
+}
+
+float sdf_diagram_lines(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_lines;
+}
+
+float sdf_diagram_conics(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_conics;
+}
 
 float bound_diagram(vec3 p){
     vec3 q = p - DIAGRAM_P;
@@ -508,7 +547,6 @@ Material material_diagram_conics(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- key ---------------------------------------------------------------
 
 const vec3 KEY_P = vec3(-12.0, 8.0, 2.0);
@@ -527,7 +565,6 @@ Material material_key(vec3 p, inout vec3 n){
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -572,8 +609,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_cubic(p, gSDF[ID_CUBIC_SURFACE], gSDF[ID_CUBIC_PAIRS], gSDF[ID_CUBIC_CONICS], gSDF[ID_CUBIC_EXCEPTIONAL], gSDF[ID_CUBIC_RING]);
@@ -583,37 +619,36 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CUBIC_SURFACE){ return sdf_cubic_surface(p); }
-    if(id == ID_CUBIC_PAIRS){ return sdf_cubic_pairs(p); }
-    if(id == ID_CUBIC_CONICS){ return sdf_cubic_conics(p); }
-    if(id == ID_CUBIC_EXCEPTIONAL){ return sdf_cubic_exceptional(p); }
-    if(id == ID_CUBIC_RING){ return sdf_cubic_ring(p); }
-    if(id == ID_DIAGRAM_PLATE){ return sdf_diagram_plate(p); }
-    if(id == ID_DIAGRAM_CHECKERS){ return sdf_diagram_checkers(p); }
-    if(id == ID_DIAGRAM_LINES){ return sdf_diagram_lines(p); }
-    if(id == ID_DIAGRAM_CONICS){ return sdf_diagram_conics(p); }
-    if(id == ID_KEY){ return sdf_key(p); }
+    if(id == ID_CUBIC_SURFACE) return sdf_cubic_surface(p);
+    if(id == ID_CUBIC_PAIRS) return sdf_cubic_pairs(p);
+    if(id == ID_CUBIC_CONICS) return sdf_cubic_conics(p);
+    if(id == ID_CUBIC_EXCEPTIONAL) return sdf_cubic_exceptional(p);
+    if(id == ID_CUBIC_RING) return sdf_cubic_ring(p);
+    if(id == ID_DIAGRAM_PLATE) return sdf_diagram_plate(p);
+    if(id == ID_DIAGRAM_CHECKERS) return sdf_diagram_checkers(p);
+    if(id == ID_DIAGRAM_LINES) return sdf_diagram_lines(p);
+    if(id == ID_DIAGRAM_CONICS) return sdf_diagram_conics(p);
+    if(id == ID_KEY) return sdf_key(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_CUBIC_SURFACE){ return material_cubic_surface(p, n); }
-    if(id == ID_CUBIC_PAIRS){ return material_cubic_pairs(p, n); }
-    if(id == ID_CUBIC_CONICS){ return material_cubic_conics(p, n); }
-    if(id == ID_CUBIC_EXCEPTIONAL){ return material_cubic_exceptional(p, n); }
-    if(id == ID_CUBIC_RING){ return material_cubic_ring(p, n); }
-    if(id == ID_DIAGRAM_PLATE){ return material_diagram_plate(p, n); }
-    if(id == ID_DIAGRAM_CHECKERS){ return material_diagram_checkers(p, n); }
-    if(id == ID_DIAGRAM_LINES){ return material_diagram_lines(p, n); }
-    if(id == ID_DIAGRAM_CONICS){ return material_diagram_conics(p, n); }
-    if(id == ID_KEY){ return material_key(p, n); }
+    if(id == ID_CUBIC_SURFACE) return material_cubic_surface(p, n);
+    if(id == ID_CUBIC_PAIRS) return material_cubic_pairs(p, n);
+    if(id == ID_CUBIC_CONICS) return material_cubic_conics(p, n);
+    if(id == ID_CUBIC_EXCEPTIONAL) return material_cubic_exceptional(p, n);
+    if(id == ID_CUBIC_RING) return material_cubic_ring(p, n);
+    if(id == ID_DIAGRAM_PLATE) return material_diagram_plate(p, n);
+    if(id == ID_DIAGRAM_CHECKERS) return material_diagram_checkers(p, n);
+    if(id == ID_DIAGRAM_LINES) return material_diagram_lines(p, n);
+    if(id == ID_DIAGRAM_CONICS) return material_diagram_conics(p, n);
+    if(id == ID_KEY) return material_key(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -640,6 +675,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

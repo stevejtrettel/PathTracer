@@ -46,7 +46,6 @@ float filledPintBound(vec3 p, float height, float base, float flare){
     return pintBound(p, height, base, flare);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -105,8 +104,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_BEER_GLASS = 0;
 const int ID_BEER_LIQUID = 1;
 const int ID_LIGHT = 2;
@@ -115,12 +114,10 @@ const int ID_ROOM = 3;
 const int N_OBJ = 4;
 float gSDF[N_OBJ];
 
-
 float foam(vec3 q){
     float h = abs((q.y - 1.53846154)/0.4);
     return exp(-2.0*pow(h, 5.0));
 }
-
 
 //--- beer --------------------------------------------------------------
 
@@ -131,8 +128,17 @@ void sdf_beer(vec3 p, out float beer_glass, out float beer_liquid){
     filledPintDistance(q, 2.0, 0.75, 1.5, 0.01, 1.53846154, beer_glass, beer_liquid);
 }
 
-float sdf_beer_glass(vec3 p){ float beer_glass, beer_liquid; sdf_beer(p, beer_glass, beer_liquid); return beer_glass; }
-float sdf_beer_liquid(vec3 p){ float beer_glass, beer_liquid; sdf_beer(p, beer_glass, beer_liquid); return beer_liquid; }
+float sdf_beer_glass(vec3 p){
+    float beer_glass, beer_liquid;
+    sdf_beer(p, beer_glass, beer_liquid);
+    return beer_glass;
+}
+
+float sdf_beer_liquid(vec3 p){
+    float beer_glass, beer_liquid;
+    sdf_beer(p, beer_glass, beer_liquid);
+    return beer_liquid;
+}
 
 float bound_beer(vec3 p){
     vec3 q = p - BEER_P;
@@ -159,7 +165,6 @@ Material material_beer_liquid(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-8.0, 3.0, 0.0);
@@ -178,7 +183,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 150.0*vec3(0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -223,8 +227,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_beer(p, gSDF[ID_BEER_GLASS], gSDF[ID_BEER_LIQUID]);
@@ -233,31 +236,30 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_BEER_GLASS){ return sdf_beer_glass(p); }
-    if(id == ID_BEER_LIQUID){ return sdf_beer_liquid(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_BEER_GLASS) return sdf_beer_glass(p);
+    if(id == ID_BEER_LIQUID) return sdf_beer_liquid(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_BEER_GLASS){ return material_beer_glass(p, n); }
-    if(id == ID_BEER_LIQUID){ return material_beer_liquid(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_BEER_GLASS) return material_beer_glass(p, n);
+    if(id == ID_BEER_LIQUID) return material_beer_liquid(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_BEER_GLASS){ return sdf_beer_glass(p) < 0.0; }
-    if(id == ID_BEER_LIQUID){ return sdf_beer_liquid(p) < 0.0; }
-    if(id == ID_LIGHT){ return sdf_light(p) < 0.0; }
-    if(id == ID_ROOM){ return sdf_room(p) < 0.0; }
+    if(id == ID_BEER_GLASS) return sdf_beer_glass(p) < 0.0;
+    if(id == ID_BEER_LIQUID) return sdf_beer_liquid(p) < 0.0;
+    if(id == ID_LIGHT) return sdf_light(p) < 0.0;
+    if(id == ID_ROOM) return sdf_room(p) < 0.0;
     return false;
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -277,6 +279,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

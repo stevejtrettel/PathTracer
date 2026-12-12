@@ -27,7 +27,6 @@ float tumblerBound(vec3 p){
     return cylinderSlab(p, CUP_R + 0.15, CUP_H + 0.15);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -86,8 +85,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_TUMBLER_CUP = 0;
 const int ID_TUMBLER_DRINK = 1;
 const int ID_MARBLE = 2;
@@ -98,7 +97,6 @@ const int ID_ROOM = 5;
 const int N_OBJ = 6;
 float gSDF[N_OBJ];
 
-
 float rockHeight(vec3 q){
     return fbm2(2.5*q) - 0.5;
 }
@@ -106,7 +104,6 @@ float rockHeight(vec3 q){
 float veining(vec3 q){
     return veins(q, 3.5, 4.0);
 }
-
 
 //--- tumbler -----------------------------------------------------------
 
@@ -117,8 +114,17 @@ void sdf_tumbler(vec3 p, out float tumbler_cup, out float tumbler_drink){
     tumblerDistance(q, tumbler_cup, tumbler_drink);
 }
 
-float sdf_tumbler_cup(vec3 p){ float tumbler_cup, tumbler_drink; sdf_tumbler(p, tumbler_cup, tumbler_drink); return tumbler_cup; }
-float sdf_tumbler_drink(vec3 p){ float tumbler_cup, tumbler_drink; sdf_tumbler(p, tumbler_cup, tumbler_drink); return tumbler_drink; }
+float sdf_tumbler_cup(vec3 p){
+    float tumbler_cup, tumbler_drink;
+    sdf_tumbler(p, tumbler_cup, tumbler_drink);
+    return tumbler_cup;
+}
+
+float sdf_tumbler_drink(vec3 p){
+    float tumbler_cup, tumbler_drink;
+    sdf_tumbler(p, tumbler_cup, tumbler_drink);
+    return tumbler_drink;
+}
 
 float bound_tumbler(vec3 p){
     vec3 q = p - TUMBLER_P;
@@ -141,7 +147,6 @@ Material material_tumbler_drink(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- marble ------------------------------------------------------------
 
 const vec3 MARBLE_P = vec3(0.0, 1.3, 0.0);
@@ -163,7 +168,6 @@ Material material_marble(vec3 p, inout vec3 n){
     m.surf.gloss     = polish*(1.0 - 0.7*veining(q));
     return m;
 }
-
 
 //--- rock --------------------------------------------------------------
 
@@ -190,7 +194,6 @@ Material material_rock(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lamp --------------------------------------------------------------
 
 const vec3 LAMP_P = vec3(-1.5, 8.2, 3.5);
@@ -209,7 +212,6 @@ Material material_lamp(vec3 p, inout vec3 n){
     m.surf.emit = lampPower*vec3(1.0, 0.94, 0.86);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -254,8 +256,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_tumbler(p, gSDF[ID_TUMBLER_CUP], gSDF[ID_TUMBLER_DRINK]);
@@ -266,27 +267,26 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_TUMBLER_CUP){ return sdf_tumbler_cup(p); }
-    if(id == ID_TUMBLER_DRINK){ return sdf_tumbler_drink(p); }
-    if(id == ID_MARBLE){ return sdf_marble(p); }
-    if(id == ID_ROCK){ return sdf_rock(p); }
-    if(id == ID_LAMP){ return sdf_lamp(p); }
+    if(id == ID_TUMBLER_CUP) return sdf_tumbler_cup(p);
+    if(id == ID_TUMBLER_DRINK) return sdf_tumbler_drink(p);
+    if(id == ID_MARBLE) return sdf_marble(p);
+    if(id == ID_ROCK) return sdf_rock(p);
+    if(id == ID_LAMP) return sdf_lamp(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_TUMBLER_CUP){ return material_tumbler_cup(p, n); }
-    if(id == ID_TUMBLER_DRINK){ return material_tumbler_drink(p, n); }
-    if(id == ID_MARBLE){ return material_marble(p, n); }
-    if(id == ID_ROCK){ return material_rock(p, n); }
-    if(id == ID_LAMP){ return material_lamp(p, n); }
+    if(id == ID_TUMBLER_CUP) return material_tumbler_cup(p, n);
+    if(id == ID_TUMBLER_DRINK) return material_tumbler_drink(p, n);
+    if(id == ID_MARBLE) return material_marble(p, n);
+    if(id == ID_ROCK) return material_rock(p, n);
+    if(id == ID_LAMP) return material_lamp(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -309,6 +309,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

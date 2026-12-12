@@ -56,8 +56,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_BALL0 = 0;
 const int ID_BALL1 = 1;
 const int ID_BALL2 = 2;
@@ -75,7 +75,6 @@ const int ID_ROOM = 13;
 
 const int N_OBJ = 14;
 float gSDF[N_OBJ];
-
 
 //--- ball0 -------------------------------------------------------------
 
@@ -98,7 +97,6 @@ Material material_ball0(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- ball1 -------------------------------------------------------------
 
 const vec3 BALL1_P = vec3(-4.8, 0.7, -6.0);
@@ -119,7 +117,6 @@ Material material_ball1(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.04;
     return m;
 }
-
 
 //--- ball2 -------------------------------------------------------------
 
@@ -142,7 +139,6 @@ Material material_ball2(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- ball3 -------------------------------------------------------------
 
 const vec3 BALL3_P = vec3(0.0, 0.7, -6.0);
@@ -163,7 +159,6 @@ Material material_ball3(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.04;
     return m;
 }
-
 
 //--- ball4 -------------------------------------------------------------
 
@@ -186,7 +181,6 @@ Material material_ball4(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- ball5 -------------------------------------------------------------
 
 const vec3 BALL5_P = vec3(4.8, 0.7, -6.0);
@@ -207,7 +201,6 @@ Material material_ball5(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.04;
     return m;
 }
-
 
 //--- ball6 -------------------------------------------------------------
 
@@ -230,7 +223,6 @@ Material material_ball6(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- deep0 -------------------------------------------------------------
 
 const vec3 DEEP0_P = vec3(-1.2, 0.5, 3.0);
@@ -251,7 +243,6 @@ Material material_deep0(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.04;
     return m;
 }
-
 
 //--- deep1 -------------------------------------------------------------
 
@@ -274,7 +265,6 @@ Material material_deep1(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- deep2 -------------------------------------------------------------
 
 const vec3 DEEP2_P = vec3(-1.2, 0.5, -11.0);
@@ -295,7 +285,6 @@ Material material_deep2(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.04;
     return m;
 }
-
 
 //--- deep3 -------------------------------------------------------------
 
@@ -318,7 +307,6 @@ Material material_deep3(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- key ---------------------------------------------------------------
 
 const vec3 KEY_P = vec3(-6.0, 10.0, 4.0);
@@ -337,7 +325,6 @@ Material material_key(vec3 p, inout vec3 n){
     m.surf.emit = 160.0*vec3(0.9);
     return m;
 }
-
 
 //--- floor -------------------------------------------------------------
 
@@ -358,7 +345,6 @@ Material material_floor(vec3 p, inout vec3 n){
     m.surf.diffuse = mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -403,8 +389,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_BALL0] = sdf_ball0(p);
@@ -424,43 +409,42 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_BALL0){ return sdf_ball0(p); }
-    if(id == ID_BALL1){ return sdf_ball1(p); }
-    if(id == ID_BALL2){ return sdf_ball2(p); }
-    if(id == ID_BALL3){ return sdf_ball3(p); }
-    if(id == ID_BALL4){ return sdf_ball4(p); }
-    if(id == ID_BALL5){ return sdf_ball5(p); }
-    if(id == ID_BALL6){ return sdf_ball6(p); }
-    if(id == ID_DEEP0){ return sdf_deep0(p); }
-    if(id == ID_DEEP1){ return sdf_deep1(p); }
-    if(id == ID_DEEP2){ return sdf_deep2(p); }
-    if(id == ID_DEEP3){ return sdf_deep3(p); }
-    if(id == ID_KEY){ return sdf_key(p); }
-    if(id == ID_FLOOR){ return sdf_floor(p); }
+    if(id == ID_BALL0) return sdf_ball0(p);
+    if(id == ID_BALL1) return sdf_ball1(p);
+    if(id == ID_BALL2) return sdf_ball2(p);
+    if(id == ID_BALL3) return sdf_ball3(p);
+    if(id == ID_BALL4) return sdf_ball4(p);
+    if(id == ID_BALL5) return sdf_ball5(p);
+    if(id == ID_BALL6) return sdf_ball6(p);
+    if(id == ID_DEEP0) return sdf_deep0(p);
+    if(id == ID_DEEP1) return sdf_deep1(p);
+    if(id == ID_DEEP2) return sdf_deep2(p);
+    if(id == ID_DEEP3) return sdf_deep3(p);
+    if(id == ID_KEY) return sdf_key(p);
+    if(id == ID_FLOOR) return sdf_floor(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_BALL0){ return material_ball0(p, n); }
-    if(id == ID_BALL1){ return material_ball1(p, n); }
-    if(id == ID_BALL2){ return material_ball2(p, n); }
-    if(id == ID_BALL3){ return material_ball3(p, n); }
-    if(id == ID_BALL4){ return material_ball4(p, n); }
-    if(id == ID_BALL5){ return material_ball5(p, n); }
-    if(id == ID_BALL6){ return material_ball6(p, n); }
-    if(id == ID_DEEP0){ return material_deep0(p, n); }
-    if(id == ID_DEEP1){ return material_deep1(p, n); }
-    if(id == ID_DEEP2){ return material_deep2(p, n); }
-    if(id == ID_DEEP3){ return material_deep3(p, n); }
-    if(id == ID_KEY){ return material_key(p, n); }
-    if(id == ID_FLOOR){ return material_floor(p, n); }
+    if(id == ID_BALL0) return material_ball0(p, n);
+    if(id == ID_BALL1) return material_ball1(p, n);
+    if(id == ID_BALL2) return material_ball2(p, n);
+    if(id == ID_BALL3) return material_ball3(p, n);
+    if(id == ID_BALL4) return material_ball4(p, n);
+    if(id == ID_BALL5) return material_ball5(p, n);
+    if(id == ID_BALL6) return material_ball6(p, n);
+    if(id == ID_DEEP0) return material_deep0(p, n);
+    if(id == ID_DEEP1) return material_deep1(p, n);
+    if(id == ID_DEEP2) return material_deep2(p, n);
+    if(id == ID_DEEP3) return material_deep3(p, n);
+    if(id == ID_KEY) return material_key(p, n);
+    if(id == ID_FLOOR) return material_floor(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
@@ -484,6 +468,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

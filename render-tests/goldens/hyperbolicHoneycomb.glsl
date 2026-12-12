@@ -261,7 +261,6 @@ vec2 hyperbolicHoneycombFloorData(vec3 q, int iterations){
     return vec2(float(parity), hc_boundaryMirrorDist(p));
 }
 
-
 vec3 honeycombColor(int region, vec2 floorCell){
     if(region == HC_FLOOR){
         vec3 f = floorCell.x < 0.0 ? /*colLine*/vec3(0.72, 0.55, 0.3)
@@ -279,14 +278,13 @@ vec3 honeycombColor(int region, vec2 floorCell){
     return c;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_HONEY = 0;
 const int ID_LIGHT = 1;
 
 const int N_OBJ = 2;
 float gSDF[N_OBJ];
-
 
 //--- honey -------------------------------------------------------------
 
@@ -305,7 +303,6 @@ Material material_honey(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.2;
     return m;
 }
-
 
 //--- light -------------------------------------------------------------
 
@@ -326,8 +323,7 @@ Material material_light(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_HONEY] = sdf_honey(p);
@@ -335,19 +331,18 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_HONEY){ return sdf_honey(p); }
+    if(id == ID_HONEY) return sdf_honey(p);
     return sdf_light(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_HONEY){ return material_honey(p, n); }
+    if(id == ID_HONEY) return material_honey(p, n);
     return material_light(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -360,6 +355,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_light(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

@@ -64,7 +64,6 @@ float mobiusBandBound(vec3 p, float radius, float width, float thickness){
     return length(p) - R;
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -123,8 +122,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_MOBIUS1_BAND = 0;
 const int ID_MOBIUS1_BORDER = 1;
 const int ID_MOBIUS2_BAND = 2;
@@ -135,7 +134,6 @@ const int ID_ROOM = 5;
 const int N_OBJ = 6;
 float gSDF[N_OBJ];
 
-
 //--- mobius1 -----------------------------------------------------------
 
 const vec3 MOBIUS1_P = vec3(-5.0, 1.5, -2.0);
@@ -145,8 +143,17 @@ void sdf_mobius1(vec3 p, out float mobius1_band, out float mobius1_border){
     mobiusBandDistance(q, 1.0, 0.4, 0.04, 1.0, 0, mobius1_band, mobius1_border);
 }
 
-float sdf_mobius1_band(vec3 p){ float mobius1_band, mobius1_border; sdf_mobius1(p, mobius1_band, mobius1_border); return mobius1_band; }
-float sdf_mobius1_border(vec3 p){ float mobius1_band, mobius1_border; sdf_mobius1(p, mobius1_band, mobius1_border); return mobius1_border; }
+float sdf_mobius1_band(vec3 p){
+    float mobius1_band, mobius1_border;
+    sdf_mobius1(p, mobius1_band, mobius1_border);
+    return mobius1_band;
+}
+
+float sdf_mobius1_border(vec3 p){
+    float mobius1_band, mobius1_border;
+    sdf_mobius1(p, mobius1_band, mobius1_border);
+    return mobius1_border;
+}
 
 float bound_mobius1(vec3 p){
     vec3 q = p - MOBIUS1_P;
@@ -175,7 +182,6 @@ Material material_mobius1_border(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- mobius2 -----------------------------------------------------------
 
 const vec3 MOBIUS2_P = vec3(-5.0, 1.5, -2.0);
@@ -185,8 +191,17 @@ void sdf_mobius2(vec3 p, out float mobius2_band, out float mobius2_border){
     mobiusBandDistance(q, 1.0, 0.4, 0.04, 1.0, 1, mobius2_band, mobius2_border);
 }
 
-float sdf_mobius2_band(vec3 p){ float mobius2_band, mobius2_border; sdf_mobius2(p, mobius2_band, mobius2_border); return mobius2_band; }
-float sdf_mobius2_border(vec3 p){ float mobius2_band, mobius2_border; sdf_mobius2(p, mobius2_band, mobius2_border); return mobius2_border; }
+float sdf_mobius2_band(vec3 p){
+    float mobius2_band, mobius2_border;
+    sdf_mobius2(p, mobius2_band, mobius2_border);
+    return mobius2_band;
+}
+
+float sdf_mobius2_border(vec3 p){
+    float mobius2_band, mobius2_border;
+    sdf_mobius2(p, mobius2_band, mobius2_border);
+    return mobius2_border;
+}
 
 float bound_mobius2(vec3 p){
     vec3 q = p - MOBIUS2_P;
@@ -215,7 +230,6 @@ Material material_mobius2_border(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-7.0, 8.0, 2.0);
@@ -234,7 +248,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 100.0*vec3(0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -279,8 +292,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_mobius1(p, gSDF[ID_MOBIUS1_BAND], gSDF[ID_MOBIUS1_BORDER]);
@@ -290,37 +302,36 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_MOBIUS1_BAND){ return sdf_mobius1_band(p); }
-    if(id == ID_MOBIUS1_BORDER){ return sdf_mobius1_border(p); }
-    if(id == ID_MOBIUS2_BAND){ return sdf_mobius2_band(p); }
-    if(id == ID_MOBIUS2_BORDER){ return sdf_mobius2_border(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_MOBIUS1_BAND) return sdf_mobius1_band(p);
+    if(id == ID_MOBIUS1_BORDER) return sdf_mobius1_border(p);
+    if(id == ID_MOBIUS2_BAND) return sdf_mobius2_band(p);
+    if(id == ID_MOBIUS2_BORDER) return sdf_mobius2_border(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_MOBIUS1_BAND){ return material_mobius1_band(p, n); }
-    if(id == ID_MOBIUS1_BORDER){ return material_mobius1_border(p, n); }
-    if(id == ID_MOBIUS2_BAND){ return material_mobius2_band(p, n); }
-    if(id == ID_MOBIUS2_BORDER){ return material_mobius2_border(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_MOBIUS1_BAND) return material_mobius1_band(p, n);
+    if(id == ID_MOBIUS1_BORDER) return material_mobius1_border(p, n);
+    if(id == ID_MOBIUS2_BAND) return material_mobius2_band(p, n);
+    if(id == ID_MOBIUS2_BORDER) return material_mobius2_border(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_MOBIUS1_BAND){ return sdf_mobius1_band(p) < 0.0; }
-    if(id == ID_MOBIUS1_BORDER){ return sdf_mobius1_border(p) < 0.0; }
-    if(id == ID_MOBIUS2_BAND){ return sdf_mobius2_band(p) < 0.0; }
-    if(id == ID_MOBIUS2_BORDER){ return sdf_mobius2_border(p) < 0.0; }
-    if(id == ID_LIGHT){ return sdf_light(p) < 0.0; }
-    if(id == ID_ROOM){ return sdf_room(p) < 0.0; }
+    if(id == ID_MOBIUS1_BAND) return sdf_mobius1_band(p) < 0.0;
+    if(id == ID_MOBIUS1_BORDER) return sdf_mobius1_border(p) < 0.0;
+    if(id == ID_MOBIUS2_BAND) return sdf_mobius2_band(p) < 0.0;
+    if(id == ID_MOBIUS2_BORDER) return sdf_mobius2_border(p) < 0.0;
+    if(id == ID_LIGHT) return sdf_light(p) < 0.0;
+    if(id == ID_ROOM) return sdf_room(p) < 0.0;
     return false;
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -347,6 +358,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

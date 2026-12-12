@@ -48,8 +48,8 @@ The [debug views](trace/debugPass.glsl) replace the bounce loop. The
 - `#pragma generated` supplies the knob uniforms, scene switches and
   marching settings. See [constants.glsl](constants.glsl) for how they
   affect surface lookup.
-- `#pragma scene` supplies the geometry and materials generated from
-  `src/scene.js`. Run `npm run gen -- glassball` to inspect a small example.
+- `#pragma scene` supplies the geometry and materials from `src/scene.glsl`
+  or the generator output for `src/scene.js`. Run `npm run gen -- glassball` to inspect a small example.
 
 The scene provides two ways to find a distance. `trace_Scene(ray)` finds
 exact intersections and `sdf_Scene(p)` samples the combined distance field.

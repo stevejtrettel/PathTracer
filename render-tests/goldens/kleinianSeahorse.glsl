@@ -93,7 +93,6 @@ vec3 kleinianOrbitTrapData(vec3 q, float kleinR, float kleinI, int iterations, v
     return trap;
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -152,7 +151,6 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
-
 vec3 ksh_pal(float t, vec3 a, vec3 b, vec3 c, vec3 d){
     return a + b*cos(6.28318*(c*t + d));
 }
@@ -160,14 +158,13 @@ vec3 ksh_spectrum(float n){
     return ksh_pal(n, vec3(0.5, 0.48, 0.30), vec3(0.45, 0.36, 0.10), vec3(1.0), vec3(0.0, 0.17, 0.0));
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_KLEIN = 0;
 const int ID_ROOM = 1;
 
 const int N_OBJ = 2;
 float gSDF[N_OBJ];
-
 
 //--- klein -------------------------------------------------------------
 
@@ -185,7 +182,6 @@ Material material_klein(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.15;
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -230,8 +226,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_KLEIN] = sdf_klein(p);
@@ -239,19 +234,18 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_KLEIN){ return sdf_klein(p); }
+    if(id == ID_KLEIN) return sdf_klein(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_KLEIN){ return material_klein(p, n); }
+    if(id == ID_KLEIN) return material_klein(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -265,8 +259,11 @@ float trace_Scene(Ray ray){
     return d;
 }
 
+//--- Light aiming ------------------------------------------------------
+
 int numLights(){ return 0; }
 
 void lightSphere(int i, out vec3 c, out float r){
-    c = vec3(0.); r = 0.;
+    c = vec3(0.);
+    r = 0.;
 }

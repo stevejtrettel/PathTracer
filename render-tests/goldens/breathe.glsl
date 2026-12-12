@@ -81,14 +81,13 @@ float breatheOrbitTrapData(vec3 p, float time){
 // There is no bound. The ellipsoid above is a hollow, not a container, and
 // the outer extent would have to be measured.
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_FORM = 0;
 const int ID_LIGHT = 1;
 
 const int N_OBJ = 2;
 float gSDF[N_OBJ];
-
 
 //--- form --------------------------------------------------------------
 
@@ -104,7 +103,6 @@ Material material_form(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.15;
     return m;
 }
-
 
 //--- light -------------------------------------------------------------
 
@@ -125,8 +123,7 @@ Material material_light(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_FORM] = sdf_form(p);
@@ -134,19 +131,18 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_FORM){ return sdf_form(p); }
+    if(id == ID_FORM) return sdf_form(p);
     return sdf_light(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_FORM){ return material_form(p, n); }
+    if(id == ID_FORM) return material_form(p, n);
     return material_light(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -159,6 +155,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_light(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

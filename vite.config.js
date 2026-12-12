@@ -2,7 +2,7 @@ import glsl from 'vite-plugin-glsl';
 import { defineConfig } from 'vite';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {root as projectRoot, hasScene, listScenes} from './scripts/scenes.mjs';
+import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
 
 const scene = process.env.SCENE;
 
@@ -19,7 +19,7 @@ const sceneHtml = (name) => `<!doctype html>
 </html>
 `;
 
-// Serves every scene folder (scenes/<name>/src/scene.js + settings.js) without
+// Serves every scene folder (scenes/<name>/src/scene.js or scene.glsl, plus settings.js) without
 // per-scene main.js or index.html boilerplate, and populates the root gallery
 // dynamically in dev. With SCENE=<name> set (npm run build <name>), turns
 // index.html into that scene's standalone build entry.
@@ -34,10 +34,12 @@ function scenesPlugin(){
             const m = id.match(/^\0scene:([A-Za-z0-9_-]+)$/);
             if(!m) return null;
             const name = m[1];
+            const source = sceneSource(name);
+            if(!source) throw new Error(`Unknown scene '${name}'`);
             const abs = (...parts) => JSON.stringify(path.join(projectRoot, ...parts));
             return [
                 `import createScene from ${abs('js/createScene.js')};`,
-                `import description from ${abs('scenes', name, 'src/scene.js')};`,
+                `import description from ${abs('scenes', name, 'src', source)};`,
                 `import settings from ${abs('scenes', name, 'src/settings.js')};`,
                 `createScene(description, settings);`,
             ].join('\n');

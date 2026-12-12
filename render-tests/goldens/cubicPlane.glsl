@@ -17,7 +17,6 @@ float lineDistance(vec3 p, vec3 point, vec3 dir, float radius){
     return length(d - dot(d, dir)*dir) - radius;
 }
 
-
 //--- library: (the scene) blowUpDiagram ---
 // what the data in scene2d.glsl is made of (that file declares these as its assumptions)
 struct Line2D  { vec2 point; vec2 dir; };
@@ -166,7 +165,6 @@ float blowUpDiagramBound(vec3 p){
     return length(p - vec3(0.0, 0.05, 0.0)) - 2.95;
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -225,8 +223,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_DIAGRAM_PLATE = 0;
 const int ID_DIAGRAM_CHECKERS = 1;
 const int ID_DIAGRAM_LINES = 2;
@@ -237,7 +235,6 @@ const int ID_ROOM = 5;
 const int N_OBJ = 6;
 float gSDF[N_OBJ];
 
-
 //--- diagram -----------------------------------------------------------
 
 void sdf_diagram(vec3 p, out float diagram_plate, out float diagram_checkers, out float diagram_lines, out float diagram_conics){
@@ -245,10 +242,29 @@ void sdf_diagram(vec3 p, out float diagram_plate, out float diagram_checkers, ou
     blowUpDiagramDistance(q, checkerRadius, curveRadius, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
 }
 
-float sdf_diagram_plate(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_plate; }
-float sdf_diagram_checkers(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_checkers; }
-float sdf_diagram_lines(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_lines; }
-float sdf_diagram_conics(vec3 p){ float diagram_plate, diagram_checkers, diagram_lines, diagram_conics; sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics); return diagram_conics; }
+float sdf_diagram_plate(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_plate;
+}
+
+float sdf_diagram_checkers(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_checkers;
+}
+
+float sdf_diagram_lines(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_lines;
+}
+
+float sdf_diagram_conics(vec3 p){
+    float diagram_plate, diagram_checkers, diagram_lines, diagram_conics;
+    sdf_diagram(p, diagram_plate, diagram_checkers, diagram_lines, diagram_conics);
+    return diagram_conics;
+}
 
 float bound_diagram(vec3 p){
     vec3 q = p;
@@ -290,7 +306,6 @@ Material material_diagram_conics(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- key ---------------------------------------------------------------
 
 const vec3 KEY_P = vec3(-12.0, 8.0, 2.0);
@@ -309,7 +324,6 @@ Material material_key(vec3 p, inout vec3 n){
     m.surf.emit = 60.0*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -354,8 +368,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_diagram(p, gSDF[ID_DIAGRAM_PLATE], gSDF[ID_DIAGRAM_CHECKERS], gSDF[ID_DIAGRAM_LINES], gSDF[ID_DIAGRAM_CONICS]);
@@ -364,27 +377,26 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_DIAGRAM_PLATE){ return sdf_diagram_plate(p); }
-    if(id == ID_DIAGRAM_CHECKERS){ return sdf_diagram_checkers(p); }
-    if(id == ID_DIAGRAM_LINES){ return sdf_diagram_lines(p); }
-    if(id == ID_DIAGRAM_CONICS){ return sdf_diagram_conics(p); }
-    if(id == ID_KEY){ return sdf_key(p); }
+    if(id == ID_DIAGRAM_PLATE) return sdf_diagram_plate(p);
+    if(id == ID_DIAGRAM_CHECKERS) return sdf_diagram_checkers(p);
+    if(id == ID_DIAGRAM_LINES) return sdf_diagram_lines(p);
+    if(id == ID_DIAGRAM_CONICS) return sdf_diagram_conics(p);
+    if(id == ID_KEY) return sdf_key(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_DIAGRAM_PLATE){ return material_diagram_plate(p, n); }
-    if(id == ID_DIAGRAM_CHECKERS){ return material_diagram_checkers(p, n); }
-    if(id == ID_DIAGRAM_LINES){ return material_diagram_lines(p, n); }
-    if(id == ID_DIAGRAM_CONICS){ return material_diagram_conics(p, n); }
-    if(id == ID_KEY){ return material_key(p, n); }
+    if(id == ID_DIAGRAM_PLATE) return material_diagram_plate(p, n);
+    if(id == ID_DIAGRAM_CHECKERS) return material_diagram_checkers(p, n);
+    if(id == ID_DIAGRAM_LINES) return material_diagram_lines(p, n);
+    if(id == ID_DIAGRAM_CONICS) return material_diagram_conics(p, n);
+    if(id == ID_KEY) return material_key(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -404,6 +416,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

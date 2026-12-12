@@ -66,7 +66,6 @@ float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckHe
     return bottleBound(p, baseRadius, baseHeight, neckHeight, thickness, rounded, smoothJoin);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -125,8 +124,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_BOTTLE_GLASS = 0;
 const int ID_BOTTLE_LIQUID = 1;
 const int ID_LIGHT = 2;
@@ -134,7 +133,6 @@ const int ID_ROOM = 3;
 
 const int N_OBJ = 4;
 float gSDF[N_OBJ];
-
 
 //--- bottle ------------------------------------------------------------
 
@@ -145,8 +143,17 @@ void sdf_bottle(vec3 p, out float bottle_glass, out float bottle_liquid){
     filledBottleDistance(q, 1.25, 1.5, 0.3, 1.0, 0.1, 0.1, 0.3, 1.0, 0.6, bottle_glass, bottle_liquid);
 }
 
-float sdf_bottle_glass(vec3 p){ float bottle_glass, bottle_liquid; sdf_bottle(p, bottle_glass, bottle_liquid); return bottle_glass; }
-float sdf_bottle_liquid(vec3 p){ float bottle_glass, bottle_liquid; sdf_bottle(p, bottle_glass, bottle_liquid); return bottle_liquid; }
+float sdf_bottle_glass(vec3 p){
+    float bottle_glass, bottle_liquid;
+    sdf_bottle(p, bottle_glass, bottle_liquid);
+    return bottle_glass;
+}
+
+float sdf_bottle_liquid(vec3 p){
+    float bottle_glass, bottle_liquid;
+    sdf_bottle(p, bottle_glass, bottle_liquid);
+    return bottle_liquid;
+}
 
 float bound_bottle(vec3 p){
     vec3 q = p - BOTTLE_P;
@@ -169,7 +176,6 @@ Material material_bottle_liquid(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-6.0, 3.0, 0.0);
@@ -188,7 +194,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 150.0*vec3(0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -233,8 +238,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_bottle(p, gSDF[ID_BOTTLE_GLASS], gSDF[ID_BOTTLE_LIQUID]);
@@ -243,23 +247,22 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_BOTTLE_GLASS){ return sdf_bottle_glass(p); }
-    if(id == ID_BOTTLE_LIQUID){ return sdf_bottle_liquid(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_BOTTLE_GLASS) return sdf_bottle_glass(p);
+    if(id == ID_BOTTLE_LIQUID) return sdf_bottle_liquid(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_BOTTLE_GLASS){ return material_bottle_glass(p, n); }
-    if(id == ID_BOTTLE_LIQUID){ return material_bottle_liquid(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_BOTTLE_GLASS) return material_bottle_glass(p, n);
+    if(id == ID_BOTTLE_LIQUID) return material_bottle_liquid(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -279,6 +282,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

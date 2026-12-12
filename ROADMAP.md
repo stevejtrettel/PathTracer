@@ -10,9 +10,9 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   to native WebGL2 (`out vec4 fragColor`, plain uniform values, `readPixel()`), math
   vendored into `js/math/` (`Vector3`, `Matrix3`). `PathTracer` adaptively batches
   samples per animation frame to maximize `spp/s`. (`docs/webgl-migration.md`)
-- **Scene generator.** Scenes are `src/scene.js` descriptions (`objects`, optional
-  `lights` and `environment`); their GLSL is written by `js/scenegen/`, for all 56
-  scenes (`legacy/` removed). Rebuilt in December 2026 to well under half its
+- **Scene generator.** Scenes can use `src/scene.js` descriptions (`objects`, optional
+  `lights` and `environment`) or handwritten `src/scene.glsl`. The generator
+  can export a description as an editable GLSL scene. Rebuilt in December 2026 to well under half its
   size: a shape and a material each write their own GLSL, everything done to a shape
   is a method on it, bounds are derived for turned and scaled objects, and two shapes
   can be blended into one. (`docs/scene-authoring.md`, `docs/generator.md`; the record
@@ -47,7 +47,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   symplectic `odeMarch` + the bounded-medium contract. (`docs/curved-light-blackhole.md`)
 - **Spectral dispersion.** Controlled by `dispersion > 0` (off = white rays, zero extra
   noise); refractivity-scaled `iorAt`. (`glsl/tracer/rays/spectral.glsl`)
-- **Scene startup and saved views.** All 56 scenes use one settings object.
+- **Scene startup and saved views.** All scenes use one settings object.
   The camera, aspect and knob values travel with the view. The sky, marching
   parameters and generated shader switches travel with the scene.
   Vite and the command line share `scripts/scenes.mjs`.

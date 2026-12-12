@@ -66,7 +66,6 @@ float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckHe
     return bottleBound(p, baseRadius, baseHeight, neckHeight, thickness, rounded, smoothJoin);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -125,8 +124,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_ROCK = 0;
 const int ID_BLOCK = 1;
 const int ID_NUGGET = 2;
@@ -135,7 +134,6 @@ const int ID_ROOM = 4;
 
 const int N_OBJ = 5;
 float gSDF[N_OBJ];
-
 
 //--- rock --------------------------------------------------------------
 
@@ -161,7 +159,6 @@ Material material_rock(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- block -------------------------------------------------------------
 
 const vec3 BLOCK_P = vec3(1.4, 1.7, -0.6);
@@ -185,7 +182,6 @@ Material material_block(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.03;
     return m;
 }
-
 
 //--- nugget ------------------------------------------------------------
 
@@ -212,7 +208,6 @@ Material material_nugget(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lamp --------------------------------------------------------------
 
 const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
@@ -231,7 +226,6 @@ Material material_lamp(vec3 p, inout vec3 n){
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -276,8 +270,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_ROCK] = sdf_rock(p);
@@ -288,25 +281,24 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_ROCK){ return sdf_rock(p); }
-    if(id == ID_BLOCK){ return sdf_block(p); }
-    if(id == ID_NUGGET){ return sdf_nugget(p); }
-    if(id == ID_LAMP){ return sdf_lamp(p); }
+    if(id == ID_ROCK) return sdf_rock(p);
+    if(id == ID_BLOCK) return sdf_block(p);
+    if(id == ID_NUGGET) return sdf_nugget(p);
+    if(id == ID_LAMP) return sdf_lamp(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_ROCK){ return material_rock(p, n); }
-    if(id == ID_BLOCK){ return material_block(p, n); }
-    if(id == ID_NUGGET){ return material_nugget(p, n); }
-    if(id == ID_LAMP){ return material_lamp(p, n); }
+    if(id == ID_ROCK) return material_rock(p, n);
+    if(id == ID_BLOCK) return material_block(p, n);
+    if(id == ID_NUGGET) return material_nugget(p, n);
+    if(id == ID_LAMP) return material_lamp(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -325,6 +317,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

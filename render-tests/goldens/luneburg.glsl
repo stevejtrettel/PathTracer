@@ -56,8 +56,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_LENS = 0;
 const int ID_BACKLIGHT = 1;
 const int ID_ROOM = 2;
@@ -65,11 +65,9 @@ const int ID_ROOM = 2;
 const int N_OBJ = 3;
 float gSDF[N_OBJ];
 
-
 float indexField_lens(vec3 q){
     return sqrt(max(2.0 - dot(q, q)/9.0, 0.0));
 }
-
 
 //--- lens --------------------------------------------------------------
 
@@ -87,7 +85,6 @@ Material material_lens(vec3 p, inout vec3 n){
     m.interior.absorb = vec3(0.0);
     return m;
 }
-
 
 //--- backlight ---------------------------------------------------------
 
@@ -107,7 +104,6 @@ Material material_backlight(vec3 p, inout vec3 n){
     m.surf.emit = lightPower*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -152,8 +148,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_LENS] = sdf_lens(p);
@@ -162,28 +157,27 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_LENS){ return sdf_lens(p); }
-    if(id == ID_BACKLIGHT){ return sdf_backlight(p); }
+    if(id == ID_LENS) return sdf_lens(p);
+    if(id == ID_BACKLIGHT) return sdf_backlight(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_LENS){ return material_lens(p, n); }
-    if(id == ID_BACKLIGHT){ return material_backlight(p, n); }
+    if(id == ID_LENS) return material_lens(p, n);
+    if(id == ID_BACKLIGHT) return material_backlight(p, n);
     return material_room(p, n);
 }
 
 bool isMedium(int id){ return id == ID_LENS; }
 
 float indexFieldOf(int id, vec3 p){
-    if(id == ID_LENS){ return indexField_lens(p - LENS_P); }
+    if(id == ID_LENS) return indexField_lens(p - LENS_P);
     return 1.0;
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -197,6 +191,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

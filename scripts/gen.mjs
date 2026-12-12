@@ -5,6 +5,7 @@
 // usage:
 //   node scripts/gen.mjs <scene>              print the emitted chunk
 //   node scripts/gen.mjs <scene> --out <f>    write it to a file
+//   node scripts/gen.mjs <scene> --export <name>   create an editable GLSL scene
 //   node scripts/gen.mjs --catalogue          print the parsed shape catalogue
 //   node scripts/gen.mjs --materials          print the parsed material catalogue
 //   node scripts/gen.mjs --goldens            BYTE-compare every scene's chunk
@@ -23,7 +24,8 @@
 // a git diff of render-tests/goldens/. Bake deliberately, after eyeballing.
 import { createServer } from 'vite';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import {root, hasScene, listScenes} from './scenes.mjs';
+import {settingsText} from '../js/saveSettings.js';
+import {root, hasScene, listScenes, sceneSource, validSceneName} from './scenes.mjs';
 import path from 'node:path';
 
 
@@ -46,11 +48,16 @@ const wantGoldens   = flag('--goldens');
 const wantEquations = flag('--equations');
 const wantChecks    = flag('--checks');
 const wantWrite     = flag('--write');
+const exportName    = opt('--export');
 const outFile       = opt('--out');
+if(exportName !== null && (!validSceneName(exportName) || outFile || args.length !== 1)){
+    console.error('usage: npm run gen -- <scene> --export <new-name>');
+    process.exit(1);
+}
 const sceneName     = args[0];
 
 if(!wantCatalogue && !wantMaterials && !wantGoldens && !wantEquations && !wantChecks && !sceneName){
-    console.error('usage: node scripts/gen.mjs <scene> [--out <file>]  |  --catalogue  |  --materials  |  --goldens [--write]  |  --equations  |  --checks');
+    console.error('usage: node scripts/gen.mjs <scene> [--out <file> | --export <new-name>]  |  --catalogue  |  --materials  |  --goldens [--write]  |  --equations  |  --checks');
     process.exit(1);
 }
 
@@ -85,7 +92,24 @@ async function emitScene(name){
     await clearRegistries();
     const description = (await server.ssrLoadModule(`/scenes/${name}/src/scene.js`)).default;
     const {emit}      = await server.ssrLoadModule('/js/scenegen/index.js');
-    return emit(description).glsl;
+    return emit(description);
+}
+
+// Export the complete scene so the GLSL can use the same uniforms and camera.
+async function exportScene(name, destination, scene){
+    const folder = path.join(root, 'scenes', destination);
+    if(existsSync(folder)) throw new Error(`Scene folder already exists: ${destination}`);
+    const settings = (await server.ssrLoadModule(`/scenes/${name}/src/settings.js`)).default;
+    const {sky, march, target, defines} = scene;
+    const knobs = scene.knobs.map(({__knob, ...knob}) => knob);
+    const text = settingsText({...settings, scene: {sky, march, target, defines, knobs}});
+
+    mkdirSync(folder);
+    const src = path.join(folder, 'src');
+    mkdirSync(src);
+    writeFileSync(path.join(src, 'settings.js'), text);
+    writeFileSync(path.join(src, 'scene.glsl'), scene.glsl);
+    console.log(`Created scenes/${destination}/src. Run npm run dev ${destination}`);
 }
 
 try{
@@ -147,7 +171,8 @@ try{
         mkdirSync(goldenDir, {recursive: true});
         let failed = 0;
         for(const name of listScenes()){
-            const chunk  = await emitScene(name);
+            if(sceneSource(name) === 'scene.glsl') continue;
+            const {glsl: chunk} = await emitScene(name);
             const golden = path.join(goldenDir, `${name}.glsl`);
             if(wantWrite){
                 writeFileSync(golden, chunk, 'utf8');
@@ -166,21 +191,28 @@ try{
         if(failed) process.exitCode = 1;
     }
     else{
-        if(!hasScene(sceneName)){
-            console.error(`gen: no scenes/${sceneName}/src/scene.js`);
-            process.exit(1);
-        }
-
-        const scene = await emitScene(sceneName);
-
-        if(outFile){
-            writeFileSync(outFile, scene, 'utf8');
-            console.log(`${sceneName}: wrote ${outFile}`);
+        if(!hasScene(sceneName)) throw new Error(`Unknown scene '${sceneName}'`);
+        const handwritten = sceneSource(sceneName) === 'scene.glsl';
+        const scene = handwritten ? null : await emitScene(sceneName);
+        if(exportName){
+            if(handwritten) throw new Error('Already handwritten. Copy its scene folder to make a new version.');
+            await exportScene(sceneName, exportName, scene);
         }
         else{
-            console.log(scene);
+            const chunk = handwritten
+                ? readFileSync(path.join(root, 'scenes', sceneName, 'src/scene.glsl'), 'utf8')
+                : scene.glsl;
+            if(outFile){
+                writeFileSync(outFile, chunk, 'utf8');
+                console.log(`${sceneName}: wrote ${outFile}`);
+            }
+            else console.log(chunk);
         }
     }
+}
+catch(error){
+    console.error('gen: ' + error.message);
+    process.exitCode = 1;
 }
 finally{
     await server.close();

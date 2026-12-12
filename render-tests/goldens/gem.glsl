@@ -43,7 +43,6 @@ float gemBound(vec3 p, float size){
     return length(p) - 1.15*size;
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -102,8 +101,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_STONE = 0;
 const int ID_KEYLIGHT = 1;
 const int ID_RIMLIGHT = 2;
@@ -111,7 +110,6 @@ const int ID_ROOM = 3;
 
 const int N_OBJ = 4;
 float gSDF[N_OBJ];
-
 
 //--- stone -------------------------------------------------------------
 
@@ -139,7 +137,6 @@ Material material_stone(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- keyLight ----------------------------------------------------------
 
 const vec3 KEYLIGHT_P = vec3(6.0, 10.0, -7.0);
@@ -159,7 +156,6 @@ Material material_keyLight(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- rimLight ----------------------------------------------------------
 
 const vec3 RIMLIGHT_P = vec3(-8.0, 6.0, 4.0);
@@ -178,7 +174,6 @@ Material material_rimLight(vec3 p, inout vec3 n){
     m.surf.emit = 0.4*lightPower*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -223,8 +218,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_STONE] = sdf_stone(p);
@@ -234,23 +228,22 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_STONE){ return sdf_stone(p); }
-    if(id == ID_KEYLIGHT){ return sdf_keyLight(p); }
-    if(id == ID_RIMLIGHT){ return sdf_rimLight(p); }
+    if(id == ID_STONE) return sdf_stone(p);
+    if(id == ID_KEYLIGHT) return sdf_keyLight(p);
+    if(id == ID_RIMLIGHT) return sdf_rimLight(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_STONE){ return material_stone(p, n); }
-    if(id == ID_KEYLIGHT){ return material_keyLight(p, n); }
-    if(id == ID_RIMLIGHT){ return material_rimLight(p, n); }
+    if(id == ID_STONE) return material_stone(p, n);
+    if(id == ID_KEYLIGHT) return material_keyLight(p, n);
+    if(id == ID_RIMLIGHT) return material_rimLight(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -266,6 +259,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 2; }
 

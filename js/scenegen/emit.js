@@ -245,7 +245,13 @@ function writeSeveral(node, s, {here, local, back}, defs){
     const lines = [...b.lines, `    ${s.fill(b, q, names)}`, ...(back ? names.map(n => `    ${n} *= ${back};`) : [])];
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '')
         + `void sdf_${name}(vec3 p, ${names.map(n => `out float ${n}`).join(', ')}){\n${lines.join('\n')}\n}`);
-    defs.push(names.map(n => `float sdf_${n}(vec3 p){ float ${list}; sdf_${name}(p, ${list}); return ${n}; }`).join('\n'));
+    for(const n of names){
+        defs.push(`float sdf_${n}(vec3 p){
+    float ${list};
+    sdf_${name}(p, ${list});
+    return ${n};
+}`);
+    }
 
     const bound = writeBound(node, {name}, here, local, back);
     if(bound) defs.push(bound);
@@ -322,10 +328,10 @@ function checkScene(regions, objects, knobs, fields){
 
 const banner = (title) => `//--- ${title} ${'-'.repeat(Math.max(3, 66 - title.length))}`;
 
-//`if(id == ID_A){ return ...; }` for each region. with no `otherwise` the
+//`if(id == ID_A) return ...;` for each region. with no `otherwise` the
 //last region is the plain return
 function byId(regions, each, otherwise = null){
-    const rows = regions.map(r => `    if(id == ID_${r.NAME}){ return ${each(r)}; }`);
+    const rows = regions.map(r => `    if(id == ID_${r.NAME}) return ${each(r)};`);
     if(otherwise === null) rows[rows.length - 1] = `    return ${each(regions[regions.length - 1])};`;
     else rows.push(`    return ${otherwise};`);
     return rows.join('\n');
@@ -357,7 +363,7 @@ function writeLists(units, regions, walk, media, ambient){
         lists.push(`float indexFieldOf(int id, vec3 p){\n${byId(media, r => `indexField_${r.name}(${r.local})`, '1.0')}\n}`);
     }
     if(ambient) lists.push(ambientMedium(ambient));
-    return [banner('the lists'), ...lists].join('\n\n');
+    return [banner('Object lookup'), ...lists].join('\n\n');
 }
 
 //The contribution of one object to sdf_Scene. Far from a bounded
@@ -410,12 +416,13 @@ function writeScene(units, regions){
     for(let i = 0; i < lights.length - 1; i++){
         choices.push(`    if(i == ${i}){ ${lights[i]} return; }`);
     }
-    choices.push(lights.length ? `    ${lights.at(-1)}` : '    c = vec3(0.); r = 0.;');
+    choices.push(lights.length ? `    ${lights.at(-1)}` : '    c = vec3(0.);\n    r = 0.;');
 
     return [
-        banner('the scene'),
+        banner('Scene intersections'),
         nearestHit('sdf_Scene(vec3 p)', steps, 'nothing here is marched'),
         nearestHit('trace_Scene(Ray ray)', traces, 'nothing here is intersected exactly'),
+        banner('Light aiming'),
         `int numLights(){ return ${lights.length}; }`,
         `void lightSphere(int i, out vec3 c, out float r){\n${choices.join('\n')}\n}`,
     ].join('\n\n');
@@ -453,7 +460,7 @@ export function emit(description){
     }
     for(const block of description.glsl) out.push(bodyText(block));     //the scene's own helper GLSL
 
-    out.push(`//--- the objects, inner to outer\n`
+    out.push(banner('Objects, inner to outer') + `\n\n`
         + regions.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')
         + `\n\nconst int N_OBJ = ${regions.length};\nfloat gSDF[N_OBJ];`);
 
@@ -483,6 +490,6 @@ export function emit(description){
         for(let i = 0; i < 3; i++) target[i] /= subjects.length;
     }
 
-    const glsl = out.join('\n\n\n') + '\n';
+    const glsl = out.join('\n\n') + '\n';
     return {glsl, knobs, defines, target, sky: description.sky, march: description.march};
 }

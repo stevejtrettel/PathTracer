@@ -53,7 +53,6 @@ float apollonianBound(vec3 p){
     return length(p) - 6.0;
 }
 
-
 vec3 trapColor(vec4 trap){
     float c0   = pow(clamp(trap.w, 0.0, 1.0), 2.0);
     vec3  col1 = mix(vec3(1.0), vec3(0.4, 0.0, 0.0), clamp(3.5*trap.y, 0.0, 1.0));
@@ -61,14 +60,13 @@ vec3 trapColor(vec4 trap){
     return clamp(col1 - col0, 0.0, 1.0);
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_GASKET = 0;
 const int ID_LIGHT = 1;
 
 const int N_OBJ = 2;
 float gSDF[N_OBJ];
-
 
 //--- gasket ------------------------------------------------------------
 
@@ -92,7 +90,6 @@ Material material_gasket(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-3.4, 0.56, -2.0);
@@ -112,8 +109,7 @@ Material material_light(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_GASKET] = sdf_gasket(p);
@@ -121,19 +117,18 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_GASKET){ return sdf_gasket(p); }
+    if(id == ID_GASKET) return sdf_gasket(p);
     return sdf_light(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_GASKET){ return material_gasket(p, n); }
+    if(id == ID_GASKET) return material_gasket(p, n);
     return material_light(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -147,6 +142,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_light(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

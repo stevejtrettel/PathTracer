@@ -13,7 +13,6 @@ float triangleDistance(vec3 p, float side, float thickness){
     return max(q.z - thickness, max(q.x*0.86602 + p.y*0.5, -p.y) - side*0.5);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -72,8 +71,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_SPHERE1 = 0;
 const int ID_SPHERE2 = 1;
 const int ID_SPHERE3 = 2;
@@ -86,7 +85,6 @@ const int ID_ROOM = 8;
 
 const int N_OBJ = 9;
 float gSDF[N_OBJ];
-
 
 //--- sphere1 -----------------------------------------------------------
 
@@ -110,7 +108,6 @@ Material material_sphere1(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- sphere2 -----------------------------------------------------------
 
 const vec3 SPHERE2_P = vec3(-0.47140452, 0.8164966, -0.33333333);
@@ -132,7 +129,6 @@ Material material_sphere2(vec3 p, inout vec3 n){
     m.surf.gloss     = 1.0;
     return m;
 }
-
 
 //--- sphere3 -----------------------------------------------------------
 
@@ -156,7 +152,6 @@ Material material_sphere3(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- sphere4 -----------------------------------------------------------
 
 const vec3 SPHERE4_P = vec3(0.0, 0.0, 1.0);
@@ -178,7 +173,6 @@ Material material_sphere4(vec3 p, inout vec3 n){
     m.surf.gloss     = 1.0;
     return m;
 }
-
 
 //--- wallRed -----------------------------------------------------------
 
@@ -202,7 +196,6 @@ Material material_wallRed(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- wallGreen ---------------------------------------------------------
 
 const vec3 WALLGREEN_P = vec3(0.58925565, 1.0206207, 0.41666667);
@@ -224,7 +217,6 @@ Material material_wallGreen(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.5;
     return m;
 }
-
 
 //--- wallBlue ----------------------------------------------------------
 
@@ -248,7 +240,6 @@ Material material_wallBlue(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-10.0, 5.0, -5.0);
@@ -267,7 +258,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 50.0*vec3(0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -312,8 +302,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_SPHERE1] = sdf_sphere1(p);
@@ -328,33 +317,32 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_SPHERE1){ return sdf_sphere1(p); }
-    if(id == ID_SPHERE2){ return sdf_sphere2(p); }
-    if(id == ID_SPHERE3){ return sdf_sphere3(p); }
-    if(id == ID_SPHERE4){ return sdf_sphere4(p); }
-    if(id == ID_WALLRED){ return sdf_wallRed(p); }
-    if(id == ID_WALLGREEN){ return sdf_wallGreen(p); }
-    if(id == ID_WALLBLUE){ return sdf_wallBlue(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_SPHERE1) return sdf_sphere1(p);
+    if(id == ID_SPHERE2) return sdf_sphere2(p);
+    if(id == ID_SPHERE3) return sdf_sphere3(p);
+    if(id == ID_SPHERE4) return sdf_sphere4(p);
+    if(id == ID_WALLRED) return sdf_wallRed(p);
+    if(id == ID_WALLGREEN) return sdf_wallGreen(p);
+    if(id == ID_WALLBLUE) return sdf_wallBlue(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_SPHERE1){ return material_sphere1(p, n); }
-    if(id == ID_SPHERE2){ return material_sphere2(p, n); }
-    if(id == ID_SPHERE3){ return material_sphere3(p, n); }
-    if(id == ID_SPHERE4){ return material_sphere4(p, n); }
-    if(id == ID_WALLRED){ return material_wallRed(p, n); }
-    if(id == ID_WALLGREEN){ return material_wallGreen(p, n); }
-    if(id == ID_WALLBLUE){ return material_wallBlue(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_SPHERE1) return material_sphere1(p, n);
+    if(id == ID_SPHERE2) return material_sphere2(p, n);
+    if(id == ID_SPHERE3) return material_sphere3(p, n);
+    if(id == ID_SPHERE4) return material_sphere4(p, n);
+    if(id == ID_WALLRED) return material_wallRed(p, n);
+    if(id == ID_WALLGREEN) return material_wallGreen(p, n);
+    if(id == ID_WALLBLUE) return material_wallBlue(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -374,6 +362,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

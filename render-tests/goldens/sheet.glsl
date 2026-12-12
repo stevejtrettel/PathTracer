@@ -1,10 +1,10 @@
-//--- the objects, inner to outer
+//--- Objects, inner to outer -------------------------------------------
+
 const int ID_BUBBLE = 0;
 const int ID_BALL = 1;
 
 const int N_OBJ = 2;
 float gSDF[N_OBJ];
-
 
 //--- bubble ------------------------------------------------------------
 
@@ -36,7 +36,6 @@ Material material_bubble(vec3 p, inout vec3 n, bool front){
     return m;
 }
 
-
 //--- ball --------------------------------------------------------------
 
 const vec3 BALL_P = vec3(-1.6, 1.3, -1.2);
@@ -58,8 +57,7 @@ Material material_ball(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_BUBBLE] = sdf_bubble(p);
@@ -67,19 +65,18 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_BUBBLE){ return sdf_bubble(p); }
+    if(id == ID_BUBBLE) return sdf_bubble(p);
     return sdf_ball(p);
 }
 
 bool isSheet(int id){ return id == ID_BUBBLE; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_BUBBLE){ return material_bubble(p, n, front); }
+    if(id == ID_BUBBLE) return material_bubble(p, n, front);
     return material_ball(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
@@ -92,8 +89,11 @@ float trace_Scene(Ray ray){
     return d;
 }
 
+//--- Light aiming ------------------------------------------------------
+
 int numLights(){ return 0; }
 
 void lightSphere(int i, out vec3 c, out float r){
-    c = vec3(0.); r = 0.;
+    c = vec3(0.);
+    r = 0.;
 }

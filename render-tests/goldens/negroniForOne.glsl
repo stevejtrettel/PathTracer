@@ -53,7 +53,6 @@ float filledCocktailGlassBound(vec3 p, float radius, float height, float base){
     return cocktailGlassBound(p, radius, height, base);
 }
 
-
 //--- library: glsl/shapes/models/bottle.glsl ---
 //----------------------------------------------------------------------------
 // bottle: a rounded cylinder for the base and one for the neck, joined
@@ -122,7 +121,6 @@ float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckHe
     return bottleBound(p, baseRadius, baseHeight, neckHeight, thickness, rounded, smoothJoin);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -181,8 +179,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_NEGRONI_GLASS = 0;
 const int ID_NEGRONI_LIQUID = 1;
 const int ID_GIN_GLASS = 2;
@@ -197,7 +195,6 @@ const int ID_ROOM = 9;
 const int N_OBJ = 10;
 float gSDF[N_OBJ];
 
-
 //--- negroni -----------------------------------------------------------
 
 const vec3 NEGRONI_P = vec3(-1.0, -0.15, -1.2);
@@ -207,8 +204,17 @@ void sdf_negroni(vec3 p, out float negroni_glass, out float negroni_liquid){
     filledCocktailGlassDistance(q, 1.0, 1.0, 0.1, 0.3, 0.33333333, negroni_glass, negroni_liquid);
 }
 
-float sdf_negroni_glass(vec3 p){ float negroni_glass, negroni_liquid; sdf_negroni(p, negroni_glass, negroni_liquid); return negroni_glass; }
-float sdf_negroni_liquid(vec3 p){ float negroni_glass, negroni_liquid; sdf_negroni(p, negroni_glass, negroni_liquid); return negroni_liquid; }
+float sdf_negroni_glass(vec3 p){
+    float negroni_glass, negroni_liquid;
+    sdf_negroni(p, negroni_glass, negroni_liquid);
+    return negroni_glass;
+}
+
+float sdf_negroni_liquid(vec3 p){
+    float negroni_glass, negroni_liquid;
+    sdf_negroni(p, negroni_glass, negroni_liquid);
+    return negroni_liquid;
+}
 
 float bound_negroni(vec3 p){
     vec3 q = p - NEGRONI_P;
@@ -231,7 +237,6 @@ Material material_negroni_liquid(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- gin ---------------------------------------------------------------
 
 const vec3 GIN_P = vec3(2.0, 0.48, 1.0);
@@ -241,8 +246,17 @@ void sdf_gin(vec3 p, out float gin_glass, out float gin_liquid){
     filledBottleDistance(q, 1.25, 1.5, 0.3, 1.0, 0.1, 0.1, 0.3, 1.0, 0.6, gin_glass, gin_liquid);
 }
 
-float sdf_gin_glass(vec3 p){ float gin_glass, gin_liquid; sdf_gin(p, gin_glass, gin_liquid); return gin_glass; }
-float sdf_gin_liquid(vec3 p){ float gin_glass, gin_liquid; sdf_gin(p, gin_glass, gin_liquid); return gin_liquid; }
+float sdf_gin_glass(vec3 p){
+    float gin_glass, gin_liquid;
+    sdf_gin(p, gin_glass, gin_liquid);
+    return gin_glass;
+}
+
+float sdf_gin_liquid(vec3 p){
+    float gin_glass, gin_liquid;
+    sdf_gin(p, gin_glass, gin_liquid);
+    return gin_liquid;
+}
 
 float bound_gin(vec3 p){
     vec3 q = p - GIN_P;
@@ -265,7 +279,6 @@ Material material_gin_liquid(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- campari -----------------------------------------------------------
 
 const vec3 CAMPARI_P = vec3(3.0, 2.4, -6.0);
@@ -275,8 +288,17 @@ void sdf_campari(vec3 p, out float campari_glass, out float campari_liquid){
     filledBottleDistance(q, 1.0, 3.5, 0.3, 0.75, 0.02, 0.1, 0.5, 0.0, 0.5, campari_glass, campari_liquid);
 }
 
-float sdf_campari_glass(vec3 p){ float campari_glass, campari_liquid; sdf_campari(p, campari_glass, campari_liquid); return campari_glass; }
-float sdf_campari_liquid(vec3 p){ float campari_glass, campari_liquid; sdf_campari(p, campari_glass, campari_liquid); return campari_liquid; }
+float sdf_campari_glass(vec3 p){
+    float campari_glass, campari_liquid;
+    sdf_campari(p, campari_glass, campari_liquid);
+    return campari_glass;
+}
+
+float sdf_campari_liquid(vec3 p){
+    float campari_glass, campari_liquid;
+    sdf_campari(p, campari_glass, campari_liquid);
+    return campari_liquid;
+}
 
 float bound_campari(vec3 p){
     vec3 q = p - CAMPARI_P;
@@ -299,7 +321,6 @@ Material material_campari_liquid(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- vermouth ----------------------------------------------------------
 
 const vec3 VERMOUTH_P = vec3(5.0, 1.32, -3.0);
@@ -309,8 +330,17 @@ void sdf_vermouth(vec3 p, out float vermouth_glass, out float vermouth_liquid){
     filledBottleDistance(q, 0.75, 2.5, 0.3, 2.25, 0.05, 0.1, 1.5, 1.0, 0.6, vermouth_glass, vermouth_liquid);
 }
 
-float sdf_vermouth_glass(vec3 p){ float vermouth_glass, vermouth_liquid; sdf_vermouth(p, vermouth_glass, vermouth_liquid); return vermouth_glass; }
-float sdf_vermouth_liquid(vec3 p){ float vermouth_glass, vermouth_liquid; sdf_vermouth(p, vermouth_glass, vermouth_liquid); return vermouth_liquid; }
+float sdf_vermouth_glass(vec3 p){
+    float vermouth_glass, vermouth_liquid;
+    sdf_vermouth(p, vermouth_glass, vermouth_liquid);
+    return vermouth_glass;
+}
+
+float sdf_vermouth_liquid(vec3 p){
+    float vermouth_glass, vermouth_liquid;
+    sdf_vermouth(p, vermouth_glass, vermouth_liquid);
+    return vermouth_liquid;
+}
 
 float bound_vermouth(vec3 p){
     vec3 q = p - VERMOUTH_P;
@@ -333,7 +363,6 @@ Material material_vermouth_liquid(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-7.0, 3.0, 2.0);
@@ -352,7 +381,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 200.0*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -397,8 +425,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     sdf_negroni(p, gSDF[ID_NEGRONI_GLASS], gSDF[ID_NEGRONI_LIQUID]);
@@ -410,35 +437,34 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_NEGRONI_GLASS){ return sdf_negroni_glass(p); }
-    if(id == ID_NEGRONI_LIQUID){ return sdf_negroni_liquid(p); }
-    if(id == ID_GIN_GLASS){ return sdf_gin_glass(p); }
-    if(id == ID_GIN_LIQUID){ return sdf_gin_liquid(p); }
-    if(id == ID_CAMPARI_GLASS){ return sdf_campari_glass(p); }
-    if(id == ID_CAMPARI_LIQUID){ return sdf_campari_liquid(p); }
-    if(id == ID_VERMOUTH_GLASS){ return sdf_vermouth_glass(p); }
-    if(id == ID_VERMOUTH_LIQUID){ return sdf_vermouth_liquid(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_NEGRONI_GLASS) return sdf_negroni_glass(p);
+    if(id == ID_NEGRONI_LIQUID) return sdf_negroni_liquid(p);
+    if(id == ID_GIN_GLASS) return sdf_gin_glass(p);
+    if(id == ID_GIN_LIQUID) return sdf_gin_liquid(p);
+    if(id == ID_CAMPARI_GLASS) return sdf_campari_glass(p);
+    if(id == ID_CAMPARI_LIQUID) return sdf_campari_liquid(p);
+    if(id == ID_VERMOUTH_GLASS) return sdf_vermouth_glass(p);
+    if(id == ID_VERMOUTH_LIQUID) return sdf_vermouth_liquid(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_NEGRONI_GLASS){ return material_negroni_glass(p, n); }
-    if(id == ID_NEGRONI_LIQUID){ return material_negroni_liquid(p, n); }
-    if(id == ID_GIN_GLASS){ return material_gin_glass(p, n); }
-    if(id == ID_GIN_LIQUID){ return material_gin_liquid(p, n); }
-    if(id == ID_CAMPARI_GLASS){ return material_campari_glass(p, n); }
-    if(id == ID_CAMPARI_LIQUID){ return material_campari_liquid(p, n); }
-    if(id == ID_VERMOUTH_GLASS){ return material_vermouth_glass(p, n); }
-    if(id == ID_VERMOUTH_LIQUID){ return material_vermouth_liquid(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_NEGRONI_GLASS) return material_negroni_glass(p, n);
+    if(id == ID_NEGRONI_LIQUID) return material_negroni_liquid(p, n);
+    if(id == ID_GIN_GLASS) return material_gin_glass(p, n);
+    if(id == ID_GIN_LIQUID) return material_gin_liquid(p, n);
+    if(id == ID_CAMPARI_GLASS) return material_campari_glass(p, n);
+    if(id == ID_CAMPARI_LIQUID) return material_campari_liquid(p, n);
+    if(id == ID_VERMOUTH_GLASS) return material_vermouth_glass(p, n);
+    if(id == ID_VERMOUTH_LIQUID) return material_vermouth_liquid(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -479,6 +505,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

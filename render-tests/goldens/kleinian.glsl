@@ -93,20 +93,18 @@ vec3 kleinianOrbitTrapData(vec3 q, float kleinR, float kleinI, int iterations, v
     return trap;
 }
 
-
 vec3 trapColor(vec3 trap){
     float t = clamp(0.5 + 0.5*trap.y, 0.0, 1.0);
     return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_KLEIN = 0;
 const int ID_LIGHT = 1;
 
 const int N_OBJ = 2;
 float gSDF[N_OBJ];
-
 
 //--- klein -------------------------------------------------------------
 
@@ -124,7 +122,6 @@ Material material_klein(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.15;
     return m;
 }
-
 
 //--- light -------------------------------------------------------------
 
@@ -145,8 +142,7 @@ Material material_light(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_KLEIN] = sdf_klein(p);
@@ -154,19 +150,18 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_KLEIN){ return sdf_klein(p); }
+    if(id == ID_KLEIN) return sdf_klein(p);
     return sdf_light(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_KLEIN){ return material_klein(p, n); }
+    if(id == ID_KLEIN) return material_klein(p, n);
     return material_light(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -179,6 +174,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_light(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

@@ -56,15 +56,14 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_ROCK = 0;
 const int ID_LAMP = 1;
 const int ID_ROOM = 2;
 
 const int N_OBJ = 3;
 float gSDF[N_OBJ];
-
 
 float rockHeight(vec3 q){
     return fbm2(rockFreq*q) - 0.5;
@@ -75,7 +74,6 @@ float rockTone(vec3 q){
     float grain = fbm(9.0*q);
     return clamp(mix(0.5, smoothstep(0.3, 0.72, t), tintDepth) + 0.12*(grain-0.5), 0.0, 1.0);
 }
-
 
 //--- rock --------------------------------------------------------------
 
@@ -102,7 +100,6 @@ Material material_rock(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lamp --------------------------------------------------------------
 
 const vec3 LAMP_P = vec3(-3.5, 8.5, 4.5);
@@ -121,7 +118,6 @@ Material material_lamp(vec3 p, inout vec3 n){
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -166,8 +162,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_ROCK] = sdf_rock(p);
@@ -176,21 +171,20 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_ROCK){ return sdf_rock(p); }
-    if(id == ID_LAMP){ return sdf_lamp(p); }
+    if(id == ID_ROCK) return sdf_rock(p);
+    if(id == ID_LAMP) return sdf_lamp(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_ROCK){ return material_rock(p, n); }
-    if(id == ID_LAMP){ return material_lamp(p, n); }
+    if(id == ID_ROCK) return material_rock(p, n);
+    if(id == ID_LAMP) return material_lamp(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -205,6 +199,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

@@ -13,7 +13,6 @@ float triangleDistance(vec3 p, float side, float thickness){
     return max(q.z - thickness, max(q.x*0.86602 + p.y*0.5, -p.y) - side*0.5);
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -72,15 +71,14 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_PRISM = 0;
 const int ID_LIGHT = 1;
 const int ID_ROOM = 2;
 
 const int N_OBJ = 3;
 float gSDF[N_OBJ];
-
 
 //--- prism -------------------------------------------------------------
 
@@ -103,7 +101,6 @@ Material material_prism(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(9.0, 4.0, -12.0);
@@ -122,7 +119,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = lightPower*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -167,8 +163,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_PRISM] = sdf_prism(p);
@@ -177,21 +172,20 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_PRISM){ return sdf_prism(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_PRISM) return sdf_prism(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_PRISM){ return material_prism(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_PRISM) return material_prism(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -205,6 +199,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

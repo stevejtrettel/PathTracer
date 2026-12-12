@@ -56,8 +56,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_CORE = 0;
 const int ID_SHELL = 1;
 const int ID_WAX = 2;
@@ -67,7 +67,6 @@ const int ID_ROOM = 5;
 
 const int N_OBJ = 6;
 float gSDF[N_OBJ];
-
 
 //--- core --------------------------------------------------------------
 
@@ -92,7 +91,6 @@ Material material_core(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- shell -------------------------------------------------------------
 
 const vec3 SHELL_P = vec3(2.0, 1.3, -1.2);
@@ -113,7 +111,6 @@ Material material_shell(vec3 p, inout vec3 n){
     m.interior.absorb = absorbFor(vec3(0.9, 0.93, 0.96), 3.0);
     return m;
 }
-
 
 //--- wax ---------------------------------------------------------------
 
@@ -138,7 +135,6 @@ Material material_wax(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- glass -------------------------------------------------------------
 
 const vec3 GLASS_P = vec3(-4.0, 1.3, -1.2);
@@ -160,7 +156,6 @@ Material material_glass(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-7.0, 4.0, 2.0);
@@ -179,7 +174,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 100.0*vec3(0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -224,8 +218,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_CORE] = sdf_core(p);
@@ -237,37 +230,36 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_CORE){ return sdf_core(p); }
-    if(id == ID_SHELL){ return sdf_shell(p); }
-    if(id == ID_WAX){ return sdf_wax(p); }
-    if(id == ID_GLASS){ return sdf_glass(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_CORE) return sdf_core(p);
+    if(id == ID_SHELL) return sdf_shell(p);
+    if(id == ID_WAX) return sdf_wax(p);
+    if(id == ID_GLASS) return sdf_glass(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_CORE){ return material_core(p, n); }
-    if(id == ID_SHELL){ return material_shell(p, n); }
-    if(id == ID_WAX){ return material_wax(p, n); }
-    if(id == ID_GLASS){ return material_glass(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_CORE) return material_core(p, n);
+    if(id == ID_SHELL) return material_shell(p, n);
+    if(id == ID_WAX) return material_wax(p, n);
+    if(id == ID_GLASS) return material_glass(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_CORE){ return sdf_core(p) < 0.0; }
-    if(id == ID_SHELL){ return sdf_shell(p) < 0.0 && sdf_core(p) >= 0.0; }
-    if(id == ID_WAX){ return sdf_wax(p) < 0.0; }
-    if(id == ID_GLASS){ return sdf_glass(p) < 0.0; }
-    if(id == ID_LIGHT){ return sdf_light(p) < 0.0; }
-    if(id == ID_ROOM){ return sdf_room(p) < 0.0; }
+    if(id == ID_CORE) return sdf_core(p) < 0.0;
+    if(id == ID_SHELL) return sdf_shell(p) < 0.0 && sdf_core(p) >= 0.0;
+    if(id == ID_WAX) return sdf_wax(p) < 0.0;
+    if(id == ID_GLASS) return sdf_glass(p) < 0.0;
+    if(id == ID_LIGHT) return sdf_light(p) < 0.0;
+    if(id == ID_ROOM) return sdf_room(p) < 0.0;
     return false;
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
@@ -283,6 +275,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

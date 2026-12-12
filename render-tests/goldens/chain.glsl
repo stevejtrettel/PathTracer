@@ -43,7 +43,6 @@ float gemBound(vec3 p, float size){
     return length(p) - 1.15*size;
 }
 
-
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
 // room: a closed box, seen from the inside.
@@ -102,8 +101,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_MESA = 0;
 const int ID_BEADS = 1;
 const int ID_PILLAR = 2;
@@ -115,7 +114,6 @@ const int ID_ROOM = 7;
 
 const int N_OBJ = 8;
 float gSDF[N_OBJ];
-
 
 //--- mesa --------------------------------------------------------------
 
@@ -144,7 +142,6 @@ Material material_mesa(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- beads -------------------------------------------------------------
 
 const vec3 BEADS_P = vec3(3.6, 0.32, -2.6);
@@ -169,7 +166,6 @@ Material material_beads(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- pillar ------------------------------------------------------------
 
 const vec3 PILLAR_P = vec3(-0.6, 1.2, 0.6);
@@ -192,7 +188,6 @@ Material material_pillar(vec3 p, inout vec3 n){
     m.surf.diffuse = vec3(0.72, 0.68, 0.6);
     return m;
 }
-
 
 //--- husk --------------------------------------------------------------
 
@@ -223,7 +218,6 @@ Material material_husk(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- dice --------------------------------------------------------------
 
 const vec3 DICE_P = vec3(-2.2, 1.0, 3.2);
@@ -247,7 +241,6 @@ Material material_dice(vec3 p, inout vec3 n){
     m.interior.absorb = vec3(0.03, 0.005, 0.02);
     return m;
 }
-
 
 //--- reef --------------------------------------------------------------
 
@@ -273,7 +266,6 @@ Material material_reef(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lamp --------------------------------------------------------------
 
 const vec3 LAMP_P = vec3(-4.0, 8.5, 5.0);
@@ -292,7 +284,6 @@ Material material_lamp(vec3 p, inout vec3 n){
     m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -337,8 +328,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_MESA] = sdf_mesa(p);
@@ -352,31 +342,30 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_MESA){ return sdf_mesa(p); }
-    if(id == ID_BEADS){ return sdf_beads(p); }
-    if(id == ID_PILLAR){ return sdf_pillar(p); }
-    if(id == ID_HUSK){ return sdf_husk(p); }
-    if(id == ID_DICE){ return sdf_dice(p); }
-    if(id == ID_REEF){ return sdf_reef(p); }
-    if(id == ID_LAMP){ return sdf_lamp(p); }
+    if(id == ID_MESA) return sdf_mesa(p);
+    if(id == ID_BEADS) return sdf_beads(p);
+    if(id == ID_PILLAR) return sdf_pillar(p);
+    if(id == ID_HUSK) return sdf_husk(p);
+    if(id == ID_DICE) return sdf_dice(p);
+    if(id == ID_REEF) return sdf_reef(p);
+    if(id == ID_LAMP) return sdf_lamp(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_MESA){ return material_mesa(p, n); }
-    if(id == ID_BEADS){ return material_beads(p, n); }
-    if(id == ID_PILLAR){ return material_pillar(p, n); }
-    if(id == ID_HUSK){ return material_husk(p, n); }
-    if(id == ID_DICE){ return material_dice(p, n); }
-    if(id == ID_REEF){ return material_reef(p, n); }
-    if(id == ID_LAMP){ return material_lamp(p, n); }
+    if(id == ID_MESA) return material_mesa(p, n);
+    if(id == ID_BEADS) return material_beads(p, n);
+    if(id == ID_PILLAR) return material_pillar(p, n);
+    if(id == ID_HUSK) return material_husk(p, n);
+    if(id == ID_DICE) return material_dice(p, n);
+    if(id == ID_REEF) return material_reef(p, n);
+    if(id == ID_LAMP) return material_lamp(p, n);
     return material_room(p, n);
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -401,6 +390,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 1; }
 

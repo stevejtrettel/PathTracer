@@ -56,8 +56,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_MARBLE = 0;
 const int ID_WOOD = 1;
 const int ID_GRANITE = 2;
@@ -77,7 +77,6 @@ const int ID_ROOM = 15;
 
 const int N_OBJ = 16;
 float gSDF[N_OBJ];
-
 
 //--- marble ------------------------------------------------------------
 
@@ -101,7 +100,6 @@ Material material_marble(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- wood --------------------------------------------------------------
 
 const vec3 WOOD_P = vec3(-3.0, 7.2, 0.0);
@@ -124,7 +122,6 @@ Material material_wood(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- granite -----------------------------------------------------------
 
 const vec3 GRANITE_P = vec3(0.0, 7.2, 0.0);
@@ -146,7 +143,6 @@ Material material_granite(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.15;
     return m;
 }
-
 
 //--- lapis -------------------------------------------------------------
 
@@ -178,7 +174,6 @@ Material material_lapis(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- agate -------------------------------------------------------------
 
 const vec3 AGATE_P = vec3(6.0, 7.2, 0.0);
@@ -204,7 +199,6 @@ Material material_agate(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- damascus ----------------------------------------------------------
 
 const vec3 DAMASCUS_P = vec3(-6.0, 4.2, 0.0);
@@ -227,7 +221,6 @@ Material material_damascus(vec3 p, inout vec3 n){
     m.surf.gloss     = 1.0;
     return m;
 }
-
 
 //--- rust --------------------------------------------------------------
 
@@ -259,7 +252,6 @@ Material material_rust(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- patina ------------------------------------------------------------
 
 const vec3 PATINA_P = vec3(0.0, 4.2, 0.0);
@@ -290,7 +282,6 @@ Material material_patina(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- lava --------------------------------------------------------------
 
 const vec3 LAVA_P = vec3(3.0, 4.2, 0.0);
@@ -314,7 +305,6 @@ Material material_lava(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- smudge ------------------------------------------------------------
 
 const vec3 SMUDGE_P = vec3(6.0, 4.2, 0.0);
@@ -337,7 +327,6 @@ Material material_smudge(vec3 p, inout vec3 n){
     m.interior.absorb = vec3(0.0);
     return m;
 }
-
 
 //--- dust --------------------------------------------------------------
 
@@ -365,7 +354,6 @@ Material material_dust(vec3 p, inout vec3 n){
     m.surf.gloss     = 0.3;
     return m;
 }
-
 
 //--- snow --------------------------------------------------------------
 
@@ -395,7 +383,6 @@ Material material_snow(vec3 p, inout vec3 n){
     m.surf.diffuse = vec3(0.15, 0.25, 0.5);
     return m;
 }
-
 
 //--- lichen ------------------------------------------------------------
 
@@ -431,7 +418,6 @@ Material material_lichen(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- planet ------------------------------------------------------------
 
 const vec3 PLANET_P = vec3(3.0, 1.2, 0.0);
@@ -464,7 +450,6 @@ Material material_planet(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light -------------------------------------------------------------
 
 const vec3 LIGHT_P = vec3(-5.0, 11.0, 12.0);
@@ -483,7 +468,6 @@ Material material_light(vec3 p, inout vec3 n){
     m.surf.emit = 60.0*vec3(1.0, 0.96, 0.9);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -528,8 +512,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_MARBLE] = sdf_marble(p);
@@ -551,67 +534,66 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_MARBLE){ return sdf_marble(p); }
-    if(id == ID_WOOD){ return sdf_wood(p); }
-    if(id == ID_GRANITE){ return sdf_granite(p); }
-    if(id == ID_LAPIS){ return sdf_lapis(p); }
-    if(id == ID_AGATE){ return sdf_agate(p); }
-    if(id == ID_DAMASCUS){ return sdf_damascus(p); }
-    if(id == ID_RUST){ return sdf_rust(p); }
-    if(id == ID_PATINA){ return sdf_patina(p); }
-    if(id == ID_LAVA){ return sdf_lava(p); }
-    if(id == ID_SMUDGE){ return sdf_smudge(p); }
-    if(id == ID_DUST){ return sdf_dust(p); }
-    if(id == ID_SNOW){ return sdf_snow(p); }
-    if(id == ID_LICHEN){ return sdf_lichen(p); }
-    if(id == ID_PLANET){ return sdf_planet(p); }
-    if(id == ID_LIGHT){ return sdf_light(p); }
+    if(id == ID_MARBLE) return sdf_marble(p);
+    if(id == ID_WOOD) return sdf_wood(p);
+    if(id == ID_GRANITE) return sdf_granite(p);
+    if(id == ID_LAPIS) return sdf_lapis(p);
+    if(id == ID_AGATE) return sdf_agate(p);
+    if(id == ID_DAMASCUS) return sdf_damascus(p);
+    if(id == ID_RUST) return sdf_rust(p);
+    if(id == ID_PATINA) return sdf_patina(p);
+    if(id == ID_LAVA) return sdf_lava(p);
+    if(id == ID_SMUDGE) return sdf_smudge(p);
+    if(id == ID_DUST) return sdf_dust(p);
+    if(id == ID_SNOW) return sdf_snow(p);
+    if(id == ID_LICHEN) return sdf_lichen(p);
+    if(id == ID_PLANET) return sdf_planet(p);
+    if(id == ID_LIGHT) return sdf_light(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_MARBLE){ return material_marble(p, n); }
-    if(id == ID_WOOD){ return material_wood(p, n); }
-    if(id == ID_GRANITE){ return material_granite(p, n); }
-    if(id == ID_LAPIS){ return material_lapis(p, n); }
-    if(id == ID_AGATE){ return material_agate(p, n); }
-    if(id == ID_DAMASCUS){ return material_damascus(p, n); }
-    if(id == ID_RUST){ return material_rust(p, n); }
-    if(id == ID_PATINA){ return material_patina(p, n); }
-    if(id == ID_LAVA){ return material_lava(p, n); }
-    if(id == ID_SMUDGE){ return material_smudge(p, n); }
-    if(id == ID_DUST){ return material_dust(p, n); }
-    if(id == ID_SNOW){ return material_snow(p, n); }
-    if(id == ID_LICHEN){ return material_lichen(p, n); }
-    if(id == ID_PLANET){ return material_planet(p, n); }
-    if(id == ID_LIGHT){ return material_light(p, n); }
+    if(id == ID_MARBLE) return material_marble(p, n);
+    if(id == ID_WOOD) return material_wood(p, n);
+    if(id == ID_GRANITE) return material_granite(p, n);
+    if(id == ID_LAPIS) return material_lapis(p, n);
+    if(id == ID_AGATE) return material_agate(p, n);
+    if(id == ID_DAMASCUS) return material_damascus(p, n);
+    if(id == ID_RUST) return material_rust(p, n);
+    if(id == ID_PATINA) return material_patina(p, n);
+    if(id == ID_LAVA) return material_lava(p, n);
+    if(id == ID_SMUDGE) return material_smudge(p, n);
+    if(id == ID_DUST) return material_dust(p, n);
+    if(id == ID_SNOW) return material_snow(p, n);
+    if(id == ID_LICHEN) return material_lichen(p, n);
+    if(id == ID_PLANET) return material_planet(p, n);
+    if(id == ID_LIGHT) return material_light(p, n);
     return material_room(p, n);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_MARBLE){ return sdf_marble(p) < 0.0; }
-    if(id == ID_WOOD){ return sdf_wood(p) < 0.0; }
-    if(id == ID_GRANITE){ return sdf_granite(p) < 0.0; }
-    if(id == ID_LAPIS){ return sdf_lapis(p) < 0.0; }
-    if(id == ID_AGATE){ return sdf_agate(p) < 0.0; }
-    if(id == ID_DAMASCUS){ return sdf_damascus(p) < 0.0; }
-    if(id == ID_RUST){ return sdf_rust(p) < 0.0; }
-    if(id == ID_PATINA){ return sdf_patina(p) < 0.0; }
-    if(id == ID_LAVA){ return sdf_lava(p) < 0.0; }
-    if(id == ID_SMUDGE){ return sdf_smudge(p) < 0.0; }
-    if(id == ID_DUST){ return sdf_dust(p) < 0.0; }
-    if(id == ID_SNOW){ return sdf_snow(p) < 0.0; }
-    if(id == ID_LICHEN){ return sdf_lichen(p) < 0.0; }
-    if(id == ID_PLANET){ return sdf_planet(p) < 0.0; }
-    if(id == ID_LIGHT){ return sdf_light(p) < 0.0; }
-    if(id == ID_ROOM){ return sdf_room(p) < 0.0; }
+    if(id == ID_MARBLE) return sdf_marble(p) < 0.0;
+    if(id == ID_WOOD) return sdf_wood(p) < 0.0;
+    if(id == ID_GRANITE) return sdf_granite(p) < 0.0;
+    if(id == ID_LAPIS) return sdf_lapis(p) < 0.0;
+    if(id == ID_AGATE) return sdf_agate(p) < 0.0;
+    if(id == ID_DAMASCUS) return sdf_damascus(p) < 0.0;
+    if(id == ID_RUST) return sdf_rust(p) < 0.0;
+    if(id == ID_PATINA) return sdf_patina(p) < 0.0;
+    if(id == ID_LAVA) return sdf_lava(p) < 0.0;
+    if(id == ID_SMUDGE) return sdf_smudge(p) < 0.0;
+    if(id == ID_DUST) return sdf_dust(p) < 0.0;
+    if(id == ID_SNOW) return sdf_snow(p) < 0.0;
+    if(id == ID_LICHEN) return sdf_lichen(p) < 0.0;
+    if(id == ID_PLANET) return sdf_planet(p) < 0.0;
+    if(id == ID_LIGHT) return sdf_light(p) < 0.0;
+    if(id == ID_ROOM) return sdf_room(p) < 0.0;
     return false;
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     return maxDist;  //nothing here is marched
@@ -637,6 +619,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 2; }
 

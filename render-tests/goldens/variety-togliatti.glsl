@@ -63,7 +63,6 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
     W = tdiv(wNum, denom);
 }
 
-
 //--- library: glsl/shapes/variety.glsl ---
 //----------------------------------------------------------------------------
 // Algebraic varieties
@@ -87,7 +86,6 @@ void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4
 float varietyDistance(vec4 data, float scale){
     return DE(data.w, length(data.xyz)*scale);
 }
-
 
 //--- library: glsl/shapes/environments/room.glsl ---
 //----------------------------------------------------------------------------
@@ -147,8 +145,8 @@ int roomFaceData(vec3 p, vec3 halfSize){
     return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
 }
 
+//--- Objects, inner to outer -------------------------------------------
 
-//--- the objects, inner to outer
 const int ID_TOGLIATTI = 0;
 const int ID_LIGHT1 = 1;
 const int ID_LIGHT2 = 2;
@@ -157,7 +155,6 @@ const int ID_ROOM = 4;
 
 const int N_OBJ = 5;
 float gSDF[N_OBJ];
-
 
 vec4 togliatti(vec4 x, vec4 y, vec4 z, vec4 w){
     vec4 x2 = tmul(x, x);
@@ -170,7 +167,6 @@ vec4 togliatti(vec4 x, vec4 y, vec4 z, vec4 w){
     Q = tmul(tmul(2.0*z - q5*w, Q), Q);
     return tmul(64.0*(x - w), P) - 5.0*q5*Q;
 }
-
 
 //--- togliatti ---------------------------------------------------------
 
@@ -210,7 +206,6 @@ Material material_togliatti(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light1 ------------------------------------------------------------
 
 const vec3 LIGHT1_P = vec3(7.0, 5.0, 10.0);
@@ -229,7 +224,6 @@ Material material_light1(vec3 p, inout vec3 n){
     m.surf.emit = 140.0*vec3(0.8);
     return m;
 }
-
 
 //--- light2 ------------------------------------------------------------
 
@@ -250,7 +244,6 @@ Material material_light2(vec3 p, inout vec3 n){
     return m;
 }
 
-
 //--- light3 ------------------------------------------------------------
 
 const vec3 LIGHT3_P = vec3(-3.0, 5.0, 8.0);
@@ -269,7 +262,6 @@ Material material_light3(vec3 p, inout vec3 n){
     m.surf.emit = 100.0*vec3(1.0);
     return m;
 }
-
 
 //--- room --------------------------------------------------------------
 
@@ -314,8 +306,7 @@ Material material_room(vec3 p, inout vec3 n){
     return m;
 }
 
-
-//--- the lists ---------------------------------------------------------
+//--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
     gSDF[ID_TOGLIATTI] = sdf_togliatti(p);
@@ -326,34 +317,33 @@ void sdfAll(vec3 p){
 }
 
 float sdfOf(int id, vec3 p){
-    if(id == ID_TOGLIATTI){ return sdf_togliatti(p); }
-    if(id == ID_LIGHT1){ return sdf_light1(p); }
-    if(id == ID_LIGHT2){ return sdf_light2(p); }
-    if(id == ID_LIGHT3){ return sdf_light3(p); }
+    if(id == ID_TOGLIATTI) return sdf_togliatti(p);
+    if(id == ID_LIGHT1) return sdf_light1(p);
+    if(id == ID_LIGHT2) return sdf_light2(p);
+    if(id == ID_LIGHT3) return sdf_light3(p);
     return sdf_room(p);
 }
 
 bool isSheet(int id){ return false; }
 
 Material materialOf(int id, vec3 p, inout vec3 n, bool front){
-    if(id == ID_TOGLIATTI){ return material_togliatti(p, n); }
-    if(id == ID_LIGHT1){ return material_light1(p, n); }
-    if(id == ID_LIGHT2){ return material_light2(p, n); }
-    if(id == ID_LIGHT3){ return material_light3(p, n); }
+    if(id == ID_TOGLIATTI) return material_togliatti(p, n);
+    if(id == ID_LIGHT1) return material_light1(p, n);
+    if(id == ID_LIGHT2) return material_light2(p, n);
+    if(id == ID_LIGHT3) return material_light3(p, n);
     return material_room(p, n);
 }
 
 bool insideOf(int id, vec3 p){
-    if(id == ID_TOGLIATTI){ return sdf_togliatti(p) < 0.0; }
-    if(id == ID_LIGHT1){ return sdf_light1(p) < 0.0; }
-    if(id == ID_LIGHT2){ return sdf_light2(p) < 0.0; }
-    if(id == ID_LIGHT3){ return sdf_light3(p) < 0.0; }
-    if(id == ID_ROOM){ return sdf_room(p) < 0.0; }
+    if(id == ID_TOGLIATTI) return sdf_togliatti(p) < 0.0;
+    if(id == ID_LIGHT1) return sdf_light1(p) < 0.0;
+    if(id == ID_LIGHT2) return sdf_light2(p) < 0.0;
+    if(id == ID_LIGHT3) return sdf_light3(p) < 0.0;
+    if(id == ID_ROOM) return sdf_room(p) < 0.0;
     return false;
 }
 
-
-//--- the scene ---------------------------------------------------------
+//--- Scene intersections -----------------------------------------------
 
 float sdf_Scene(vec3 p){
     float d = maxDist;
@@ -370,6 +360,8 @@ float trace_Scene(Ray ray){
     d = min(d, trace_room(ray));
     return d;
 }
+
+//--- Light aiming ------------------------------------------------------
 
 int numLights(){ return 3; }
 

@@ -1,7 +1,8 @@
 # scenegen: the scene generator
 
-A scene is written as JS (`scenes/<name>/src/scene.js`) and turned into GLSL
-when the page loads. Nothing generated is saved.
+A generated scene is written as JS (`scenes/<name>/src/scene.js`) and turned into GLSL
+when the page loads. Run `npm run gen -- glassball --export myGlass` to
+save an editable copy. Scenes written directly in `src/scene.glsl` skip this step.
 
 - **How to write a scene:** [docs/scene-authoring.md](../../docs/scene-authoring.md)
 - **How this code works, and why:** [docs/generator.md](../../docs/generator.md)

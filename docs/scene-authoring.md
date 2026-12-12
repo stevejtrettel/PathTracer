@@ -5,7 +5,54 @@ classified) is in [scene-system.md](scene-system.md). How the generator turns
 a scene file into GLSL, and why it is built the way it is, is in
 [generator.md](generator.md).
 
-Two rules run through everything here:
+## Writing GLSL by hand
+
+Copy the [ring and floor](../scenes/handwritten/src/scene.glsl) together with
+[its settings](../scenes/handwritten/src/settings.js).
+
+```sh
+cp -R scenes/handwritten scenes/myScene
+npm run dev myScene
+```
+
+Each object has a signed distance function and a material function. The floor
+also knows how to intersect a ray exactly. To add another object, give it
+the next integer ID, increase `N_OBJ`, then work down the file.
+
+1. Add its distance to `sdfAll`, which fills the scratch array `gSDF` for a
+   point. Include the floor here too. Even an exact hit needs a material.
+2. Add its ID to `sdfOf` and `materialOf`. The tracer uses these to look up
+   one object's distance and material. Update `isSheet` for a two-sided
+   sheet with no interior.
+3. Combine marched distances in `sdf_Scene` and exact ray hits in
+   `trace_Scene`. Take the minimum in each group. An empty group returns
+   `maxDist`. The nearest exact hit limits how far the ray marches.
+4. For sphere lights you want to aim at, update `numLights` and `lightSphere`.
+   The template uses only the sky, so the count is zero.
+
+In `settings.js`, the optional `scene` object holds `sky`, `march`, the orbit
+`target`, shader `defines` and `knobs`. Each knob supplies a uniform and a
+panel control. Use its name directly in GLSL, as the ring uses `ringColor`.
+**Save to Scene** rewrites the settings file, keeping the declarations and
+putting the current control values in `values`. It leaves the GLSL alone.
+
+For a more involved starting point, export an existing JavaScript scene.
+
+```sh
+npm run gen -- glassball --export myGlass
+npm run dev myGlass
+```
+
+This writes a snapshot to a new folder. Keep just one source file per scene,
+either `scene.glsl` or `scene.js`. Use `--out file.glsl` for the shader alone.
+For scenes with special features, keep the functions paired with their
+`scene.defines` entries. Subsurface walks use `insideOf` (`SCENE_SUBSURFACE`),
+media use `isMedium` and `indexFieldOf` (`SCENE_HAS_MEDIA`), and an ambient
+medium uses `ambientMedium` (`SCENE_AMBIENT_MEDIUM`).
+
+## Writing JavaScript scenes
+
+Two rules run through the generator:
 
 - **The generator knows no mathematics.** It writes calls into hand-written
   GLSL (`glsl/shapes/`, `glsl/tracer/`) and applies a few fixed formulas to
