@@ -16,5 +16,4 @@ export {kleinianStandardBox, kleinianSeahorse, kleinianSpiralBox} from './fracta
 export {fiveCell, hypercube, sixteenCell, twentyFourCell,
         oneHundredTwentyCell, sixHundredCell} from './polytopes.js';
 
-export {matte, gloss, metal, glass, gradedIndex, subsurface, light, glow,
-        mixMaterial, metals} from './materials.js';
+export {matte, gloss, metal, glass, gradedIndex, subsurface, light, glow, metals} from './materials.js';

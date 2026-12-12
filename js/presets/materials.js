@@ -1,7 +1,7 @@
 // Material presets fill the Surface and Medium fields defined in
 // glsl/tracer/interact/material.glsl. Each argument keeps its GLSL name.
 
-import {material, choose, glsl, isGlsl, take, REQUIRED, fail} from '../scenegen/index.js';
+import {material, isGlsl, take, REQUIRED, fail} from '../scenegen/index.js';
 
 
 // Pure diffuse reflection.
@@ -70,11 +70,6 @@ export function light(spec){
 export function glow(spec){
     const {name, emit} = take('glow()', spec, {emit: REQUIRED, name: 'glow'});
     return material({name, surface: {transmit: 1}, medium: {emit}});
-}
-
-// At each hit, choose b with probability t and a otherwise.
-export function mixMaterial(a, b, t){
-    return choose([glsl`randomFloat() < ${t}`, b], a);
 }
 
 

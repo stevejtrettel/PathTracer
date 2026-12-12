@@ -487,9 +487,10 @@ material: choose(
 ),
 ```
 
-Set shared fields on the branches before calling `choose()`. `mixMaterial(a, b, t)`
-chooses material `b` with probability `t` at each hit. See the rust and dust
-examples in [the materialFields scene](../scenes/materialFields/src/materials.js).
+Set shared fields on the branches before calling `choose()`. The
+[materialFields example](../scenes/materialFields/src/materials.js) defines
+a local helper `mixMaterial(a, b, t)` that chooses `b` with probability `t`
+at each hit.
 
 **A material may be written out by hand**, as the body of its GLSL function:
 
@@ -699,7 +700,7 @@ file per subject:
 
 - `room()` (the six-walled box and its knobs; change one with
   `knobs: {roomLight: {max: 3}}`), `sphereLight()`, `fog()`
-- the material presets, `metals` and `mixMaterial`
+- the material presets and the `metals` table
 - `fbmHeight`, `fbm2Height`: height fields with their steepness filled in
 - the named Kleinian boxes and the six regular 4-polytopes
 
