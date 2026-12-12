@@ -30,6 +30,7 @@ const FUNCTIONS = ['sqrt', 'sin', 'cos', 'tan', 'exp'];
 //---- reading ----------------------------------------------------------------
 
 function tokens(src){
+    src = src.trim();
     const out = [], re = /\s*(?:(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)|([A-Za-z_]\w*)|(.))/gy;
     for(let m; (m = re.exec(src)) && m[0] !== ''; ){
         if(m[1] !== undefined) out.push({num: m[1]});
@@ -40,20 +41,34 @@ function tokens(src){
 }
 
 //an expression, as a tree: {num} | {id} | {neg, a} | {op, a, b} | {pow, a, n} | {call, a}
-function expression(t, i = {at: 0}, tight = 0){
+function expression(src){
+    const t = tokens(src), i = {at: 0};
+    const e = read(t, i, 0);
+    const extra = t[i.at];
+    if(extra) throw new Error(`unexpected '${extra.op ?? extra.id ?? extra.num}' after expression`);
+    return e;
+}
+
+function read(t, i, tight){
     const next = () => t[i.at], take = () => t[i.at++];
     const is   = (op) => next() && next().op === op;
+    function group(){
+        take();
+        const e = read(t, i, 0);
+        if(!is(')')) throw new Error("expected ')'");
+        take();
+        return e;
+    }
     function atom(){
+        if(is('(')) return group();
         const k = take();
         if(!k) throw new Error('the expression ends too soon');
         if(k.num !== undefined) return {num: k.num};
-        if(k.op === '('){ const e = expression(t, i, 0); take(); return e; }
-        if(k.op === '-') return {neg: true, a: expression(t, i, 25)};
+        if(k.op === '-') return {neg: true, a: read(t, i, 25)};
         if(k.id !== undefined){
             if(!is('(')) return {id: k.id};
             if(!FUNCTIONS.includes(k.id)) throw new Error(`'${k.id}(...)' is not one of ${FUNCTIONS.join(', ')}`);
-            take(); const a = expression(t, i, 0); take();
-            return {call: k.id, a};
+            return {call: k.id, a: group()};
         }
         throw new Error(`unexpected '${k.op}'`);
     }
@@ -66,9 +81,11 @@ function expression(t, i = {at: 0}, tight = 0){
         if(op === '^'){
             const n = take();
             if(!n || n.num === undefined || !/^\d+$/.test(n.num)) throw new Error('a power must be a whole number');
+            if(is('^')) throw new Error('parenthesize successive powers');
+            if(!Number.isSafeInteger(Number(n.num))) throw new Error('power too large');
             left = {pow: true, a: left, n: parseInt(n.num, 10)};
         }
-        else left = {op, a: left, b: expression(t, i, power)};
+        else left = {op, a: left, b: read(t, i, power)};
     }
 }
 
@@ -76,20 +93,31 @@ function expression(t, i = {at: 0}, tight = 0){
 export function parseFunctions(src){
     const code = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
     const found = new Map();
-    for(const m of code.matchAll(/float\s+(\w+)\s*\(([^)]*)\)\s*\{([^}]*)\}/g)){
+    const pattern = /\s*float\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*\{([^}]*)\}/y;
+    const source = code.trim();
+    while(pattern.lastIndex < source.length){
+        const m = pattern.exec(source);
+        if(!m) throw new Error('expected a float formula with a complete function body');
         const [, name, params, body] = m;
-        const args = params.split(',').map(s => s.trim().split(/\s+/));
-        if(args.some(a => a[0] !== 'float')) throw new Error(`${name}: every parameter must be a float`);
-        const names  = args.map(a => a[1]);
-        const coords = ['x', 'y', 'z', 'w'].filter((c, k) => names[k] === c);
-        if(coords.length < 3) throw new Error(`${name}: a formula starts (float x, float y, float z[, float w], ...)`);
-        const lines = body.split(';').map(s => s.trim()).filter(Boolean).map(line => {
-            const r = line.match(/^return\s+([\s\S]*)$/);
-            if(r) return {ret: true, e: expression(tokens(r[1]))};
-            const a = line.match(/^(float\s+)?(\w+)\s*=\s*([\s\S]*)$/);
-            if(!a) throw new Error(`${name}: cannot read '${line}' (only 'float a = ...;', 'a = ...;' and 'return ...;')`);
-            return {declares: !!a[1], name: a[2], e: expression(tokens(a[3]))};
+        const names = params.split(',').map(param => {
+            const arg = param.trim().match(/^float\s+([A-Za-z_]\w*)$/);
+            if(!arg) throw new Error(`${name}: every parameter must be a named float`);
+            return arg[1];
         });
+        if(new Set(names).size !== names.length) throw new Error(`${name}: duplicate parameter`);
+        if(names.slice(0, 3).join(',') !== 'x,y,z') throw new Error(`${name}: a formula starts (float x, float y, float z[, float w], ...)`);
+        const coords = names.slice(0, names[3] === 'w' ? 4 : 3);
+        if(!body.trimEnd().endsWith(';')) throw new Error(`${name}: expected ';'`);
+        const lines = body.split(';').map(s => s.trim()).filter(Boolean).map(line => {
+            const r = line.match(/^return\b\s*([\s\S]*)$/);
+            if(r) return {ret: true, e: expression(r[1])};
+            const a = line.match(/^(float\s+)?([A-Za-z_]\w*)\s*=\s*([\s\S]*)$/);
+            if(!a) throw new Error(`${name}: cannot read '${line}' (only 'float a = ...;', 'a = ...;' and 'return ...;')`);
+            return {declares: !!a[1], name: a[2], e: expression(a[3])};
+        });
+        if(!lines.at(-1)?.ret || lines.slice(0, -1).some(s => s.ret))
+            throw new Error(`${name}: expected one return at the end`);
+        if(found.has(name)) throw new Error(`duplicate formula '${name}'`);
         found.set(name, {name, formula: true, arity: coords.length, coords,
                          trailing: names.slice(coords.length).map(n => ({name: n, type: 'float'})), lines});
     }
@@ -99,7 +127,7 @@ export function parseFunctions(src){
 
 //one expression: the names that are not x y z w are its parameters
 export function parseEquation(src){
-    const e = expression(tokens(src));
+    const e = expression(src);
     const ids = new Set();
     (function walk(n){ if(n.id) ids.add(n.id); for(const k of ['a', 'b']) if(n[k]) walk(n[k]); })(e);
     const coords = ids.has('w') ? ['x', 'y', 'z', 'w'] : ['x', 'y', 'z'];
@@ -120,37 +148,49 @@ const lifted = (s) => `vec4(${s}, 0.0, 0.0, 0.0)`;
 const wrap   = (x, power) => x.power < power ? `(${x.text})` : x.text;
 
 //an expression as GLSL: {text, dual, power}. `dual` says whether it depends on the point
-function write(n, kinds){
+function write(n, kinds, save){
     if(n.num !== undefined) return {text: float(n.num), dual: false, power: 99};
     if(n.id  !== undefined){
         if(!(n.id in kinds)) throw new Error(`'${n.id}' is not a coordinate, a parameter, or a name defined above`);
         return {text: kinds[n.id].text ?? n.id, dual: kinds[n.id].dual, power: 99};
     }
-    if(n.neg){ const a = write(n.a, kinds); return {text: `-${wrap(a, 25)}`, dual: a.dual, power: 25}; }
+    if(n.neg){ const a = write(n.a, kinds, save); return {text: `-${wrap(a, 26)}`, dual: a.dual, power: 25}; }
     if(n.call){
-        const a = write(n.a, kinds);
+        const a = write(n.a, kinds, save);
         return {text: `${a.dual ? 't' : ''}${n.call}(${a.text})`, dual: a.dual, power: 99};
     }
     if(n.pow){
-        const a = write(n.a, kinds);
+        const a = write(n.a, kinds, save);
         if(n.n === 0) return {text: '1.0', dual: false, power: 99};
-        //repeated squaring: a^5 = a * (a^2)^2
-        const raise = (k) => k === 1 ? a.text
-            : (k % 2) ? (a.dual ? `tmul(${a.text}, ${raise(k - 1)})` : `(${wrap(a, 21)}*${raise(k - 1)})`)
-                      : (a.dual ? `tsqr(${raise(k / 2)})` : (r => `(${r}*${r})`)(k === 2 ? wrap(a, 21) : raise(k / 2)));
+        if(n.n === 1) return a;
+        //Repeated squaring. Save a compound base if it will be used again.
+        const repeats = !a.dual || !Number.isInteger(Math.log2(n.n));
+        const base = repeats && !n.a.id && !n.a.num ? save(a.text, a.dual) : a.text;
+        function raise(k){
+            if(k === 1) return base;
+            if(k % 2){
+                const rest = raise(k - 1);
+                return a.dual ? `tmul(${base}, ${rest})` : `(${base}*${rest})`;
+            }
+            const half = raise(k / 2);
+            if(a.dual) return `tsqr(${half})`;
+            const t = k === 2 ? half : save(half, false);
+            return `(${t}*${t})`;
+        }
         return {text: raise(n.n), dual: a.dual, power: 99};
     }
-    const a = write(n.a, kinds), b = write(n.b, kinds), dual = a.dual || b.dual;
+    const a = write(n.a, kinds, save), b = write(n.b, kinds, save), dual = a.dual || b.dual;
     const same = a.dual === b.dual;
     switch(n.op){
         case '+': case '-': {
             const A = same || a.dual ? a : {...a, text: lifted(a.text), power: 99};
             const B = same || b.dual ? b : {...b, text: lifted(b.text), power: 99};
-            return {text: `${wrap(A, 10)} ${n.op} ${wrap(B, n.op === '-' ? 11 : 10)}`, dual, power: 10};
+            return {text: `${wrap(A, 10)} ${n.op} ${wrap(B, 11)}`, dual, power: 10};
         }
         case '*':
+            if(a.dual && b.dual && a.text === b.text) return {text: `tsqr(${a.text})`, dual, power: 99};
             if(a.dual && b.dual) return {text: `tmul(${a.text}, ${b.text})`, dual, power: 99};
-            return {text: `${wrap(a, 20)}*${wrap(b, 20)}`, dual, power: 20};      //a float times anything
+            return {text: `${wrap(a, 20)}*${wrap(b, 21)}`, dual, power: 20};      //a float times anything
         case '/':
             if(a.dual && b.dual) return {text: `tdiv(${a.text}, ${b.text})`, dual, power: 99};
             if(b.dual)           return {text: `${wrap(a, 20)}*tinv(${b.text})`, dual, power: 20};
@@ -158,33 +198,40 @@ function write(n, kinds){
     }
 }
 
-//which names hold duals: the coordinates, and anything ever assigned one
-function kindsOf(f, refs){
-    const kinds = {};
+//Read each assignment using the previous bindings. GLSL fixes a variable's
+//type at declaration, so a change of type needs a fresh local name.
+function bodyLines(f, refs, result = 'return '){
+    const kinds = Object.create(null);
     for(const c of f.coords) kinds[c] = {dual: true};
-    for(const [name, text] of Object.entries(refs)) kinds[name] = {dual: false, text};
-    for(let changed = true; changed; ){
-        changed = false;
-        for(const s of f.lines){
-            if(s.ret) continue;
-            const was = kinds[s.name];
-            let dual;
-            try{ dual = write(s.e, kinds).dual; }catch(e){ if(was) continue; throw e; }
-            if(!was){ kinds[s.name] = {dual}; changed = true; }
-            else if(dual && !was.dual){ was.dual = true; changed = true; }
-        }
+    for(const [name, text] of Object.entries(refs)) kinds[name] = {dual: false, text: text.startsWith('-') ? `(${text})` : text};
+    const used = new Set([...Object.keys(kinds), ...Object.values(refs), ...f.lines.map(s => s.name)]);
+    let serial = 0;
+    const lines = [];
+    function fresh(){
+        let name;
+        do { name = `local${++serial}`; } while(used.has(name));
+        return name;
     }
-    return kinds;
-}
-
-function bodyLines(f, kinds){
-    return f.lines.map(s => {
-        const e = write(s.e, kinds);
-        const text = (kind) => (kind && !e.dual) ? lifted(e.text) : e.text;
-        if(s.ret) return `    return ${text(true)};`;
-        const dual = kinds[s.name].dual;
-        return `    ${s.declares ? (dual ? 'vec4 ' : 'float ') : ''}${s.name} = ${text(dual)};`;
-    });
+    function save(text, dual){
+        const name = fresh();
+        lines.push(`    ${dual ? 'vec4' : 'float'} ${name} = ${text};`);
+        return name;
+    }
+    for(const s of f.lines){
+        const e = write(s.e, kinds, save);
+        if(s.ret){
+            lines.push(`    ${result}${e.dual ? e.text : lifted(e.text)};`);
+            break;
+        }
+        const old = kinds[s.name];
+        if(s.declares && old) throw new Error(`${f.name}: duplicate declaration of '${s.name}'`);
+        if(!s.declares && !old) throw new Error(`${f.name}: '${s.name}' has not been declared`);
+        const name = old && old.dual !== e.dual ? fresh() : old?.text ?? s.name;
+        const type = e.dual ? 'vec4 ' : 'float ';
+        kinds[s.name] = {dual: e.dual, text: name};
+        lines.push(`    ${old?.dual === e.dual ? '' : type}${name} = ${e.text};`);
+    }
+    return lines;
 }
 
 //the three coordinates as duals, and the fourth for a projective formula:
@@ -204,9 +251,9 @@ function seeds(arity, view){
 export function emitFunctions({name, src, formula, refs = {}, view = null}){
     const all = parseFunctions(src);
     const f   = formula ? all.get(formula) : [...all.values()][0];
-    const kinds = kindsOf(f, Object.fromEntries(f.trailing.map(t => [t.name, t.name])));
+    const params = Object.fromEntries(f.trailing.map(t => [t.name, t.name]));
     const twin = `vec4 ${f.name}(${[...f.coords.map(c => `vec4 ${c}`), ...f.trailing.map(t => `float ${t.name}`)].join(', ')}){\n`
-               + bodyLines(f, kinds).join('\n') + `\n}`;
+               + bodyLines(f, params).join('\n') + `\n}`;
     const call = `${f.name}(${[...f.coords, ...f.trailing.map(t => refs[t.name])].join(', ')})`;
     const wrapper = `vec4 ${name}(vec3 p){\n${seeds(f.arity, view).join('\n')}\n    vec4 v = ${call};\n    return v.yzwx;\n}`;
     return {wrapper, twin};
@@ -215,7 +262,6 @@ export function emitFunctions({name, src, formula, refs = {}, view = null}){
 //one expression: written straight into the function `name`
 export function emitEquation({name, src, refs = {}, view = null}){
     const eq = parseEquation(src);
-    const kinds = kindsOf(eq, refs);
-    const v = bodyLines(eq, kinds)[0].replace('return ', 'vec4 v = ');
+    const v = bodyLines(eq, refs, 'vec4 v = ').join('\n');
     return `vec4 ${name}(vec3 p){\n${seeds(eq.arity, view).join('\n')}\n${v}\n    return v.yzwx;\n}`;
 }

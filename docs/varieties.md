@@ -91,7 +91,8 @@ float kummer(float x, float y, float z, float w, float muSqr){
   scene that sets none.
 - The body is straight-line: `float a = ...;`, `a = ...;`, and a `return`.
   It may use `+ - * /`, brackets, and `sqrt sin cos tan exp`. An equation
-  written as text in a scene may also use `^` with a whole number.
+  written as text in a scene may also use `^` with a nonnegative integer.
+  Write `(x^2)^3` or `x^8` instead of chaining powers as `x^2^3`.
 - There are no loops, no branches and no calls to other functions. A formula
   that needs one is written by hand (§5).
 
@@ -137,13 +138,16 @@ vec4 kummer(vec4 x, vec4 y, vec4 z, vec4 w, float muSqr){
     float s2 = sqrt(2.0);
     vec4 p = z - w + x*s2;
     ...
-    vec4 fmu = tmul(x, x) + tmul(y, y) + tmul(z, z) - tmul(muSqr*w, w);
-    return tmul(fmu, fmu) - tmul(tmul(tmul(lambda*p, q), r), s);
+    vec4 fmu = tsqr(x) + tsqr(y) + tsqr(z) - tmul(muSqr*w, w);
+    return tsqr(fmu) - tmul(tmul(tmul(lambda*p, q), r), s);
 }
 ```
 
-What does not depend on the point (`lambda`, `s2`) stays a float. Nothing is
-simplified or rearranged: what was written is what is computed.
+The coefficients `lambda` and `s2` stay floats. Each assignment takes its
+type from the expression on the right. If a variable changes from a float
+to a dual number or back, the translator introduces a fresh local.
+A product like `x*x` uses the square rule `tsqr(x)`. The grouping of
+`muSqr*w*w` stays as written.
 
 Each object that uses the formula gets a small function that starts the
 coordinates off and calls it. The affine view of a four-coordinate formula:

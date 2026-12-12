@@ -14,7 +14,8 @@
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {parseFunctions, emitFunctions} from '../../js/scenegen/equations.js';
+import assert from 'node:assert/strict';
+import {parseFunctions, emitFunctions, emitEquation} from '../../js/scenegen/equations.js';
 
 const root  = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dir   = path.join(root, 'glsl/shapes/varieties');
@@ -86,6 +87,42 @@ function original(src, name){
     return new Function(...params, body);
 }
 
+
+// Cases that the surface library doesn't exercise.
+const translate = body => emitFunctions({
+    name: 'data', src: `float test(float x, float y, float z){ ${body} }`,
+}).twin;
+const sample = {x: [2, 1, 0, 0], y: [3, 0, 1, 0], z: [4, 0, 0, 1]};
+const reassigned = translate(`
+    float a = 0.0;
+    float b = sqrt(a);
+    a = x;
+    a = a*y;
+    float local1 = a;
+    a = 0.0;
+    return local1 + sqrt(a) + b;
+`);
+assert.doesNotMatch(reassigned, /tsqrt/);
+assert.deepEqual(runTwin(reassigned, sample), [6, 3, 2, 0]);
+assert.match(translate('return (x+y)*(x+y);'), /tsqr\(x \+ y\)/);
+assert.match(translate('return -(-x);'), /return -\(-x\)/);
+assert.ok(translate('return x*(3.0/2.0);').includes('x*(3.0/2.0)'));
+
+const equation = (src, refs) => emitEquation({name: 'data', src, refs});
+assert.match(equation(' 2*(x+y)^1 '), /2\.0\*\(x \+ y\)/);
+assert.match(equation('-x^2'), /-tsqr\(x\)/);
+assert.match(equation('x^0'), /vec4 v = vec4\(1\.0, 0\.0, 0\.0, 0\.0\)/);
+assert.equal(equation('sin(x)^5').match(/tsin/g).length, 1);
+assert.equal(equation('a^1024', {a: 'radius'}).match(/\*/g).length, 10);
+for(const src of ['(x+y', 'sin(x', 'x y', 'x) + z', 'x > y', 'x^2^3', 'x^', 'x+']){
+    assert.throws(() => equation(src), Error, src);
+}
+assert.throws(() => parseFunctions('float f(float x,float y,float z){return x;} junk'), /expected/);
+assert.throws(() => translate('return helper(x);'), /helper/);
+assert.throws(() => translate('return x y;'), /unexpected/);
+assert.throws(() => translate('a = x; return a;'), /not been declared/);
+assert.throws(() => translate('float a = x;'), /return/);
+assert.throws(() => translate('return x; return y;'), /return/);
 
 let state = 12345;
 const rand = () => (state = (state*1664525 + 1013904223) >>> 0) / 2**32;

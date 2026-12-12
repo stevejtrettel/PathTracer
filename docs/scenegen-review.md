@@ -7,12 +7,9 @@ generated JavaScript scenes. Keep tracer upgrades for a future version.
 
 ## Where to resume
 
-Review [equations.js](../js/scenegen/equations.js) with Steve before editing.
-Trace how an equation becomes GLSL for its value and gradient. Try
-`2*(x+y)^1` and check whether simplifying the power loses the parentheses.
-Check what happens to malformed input and trailing tokens. Show small
-examples, discuss the mathematics and agree on the language before
-changing it. Commit at meaningful checkpoints.
+Review the operation names in [dualNumbers.glsl](../glsl/shapes/dualNumbers.glsl)
+alongside a generated formula. Discuss the convention before renaming
+anything. Commit at meaningful checkpoints.
 
 ## Decisions so far
 
@@ -25,6 +22,10 @@ changing it. Commit at meaningful checkpoints.
 - Procedural recipes and the stochastic `mixMaterial` helper live in the
   [example scene](../scenes/materialFields/src/materials.js). Reserve
   shared presets for a small collection of polished, reusable materials.
+- Keep both expression strings and self-contained float functions. A file
+  can hold several formulas, each using only built-in math and its own
+  locals. Prioritize correct, efficient dual arithmetic in the generated
+  GLSL. Preserve the grouping the author chose.
 
 ## Checks
 
