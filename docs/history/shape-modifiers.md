@@ -19,9 +19,9 @@ take one shape and return one shape can stack, and adds four new modifiers
 
 ## 1 · What exists today
 
-- [`js/scenegen/combinators.js`](../js/scenegen/combinators.js) — `displace`, `repLim`,
+- `js/scenegen/combinators.js` — `displace`, `repLim`,
   `carve`. Each returns `{__shape: true, kind: '<one string>', stem, entry, values, …params}`.
-- [`js/scenegen/plan.js`](../js/scenegen/plan.js) — `planObject` reads
+- `js/scenegen/plan.js` — `planObject` reads
   `node.shape.kind ?? 'plain'` and dispatches to one of four builders
   (`sdfPlain`, `sdfDisplaced`, `sdfRepLim`, `sdfCarve`) or `sdfTransformed`.
   **Each builder writes the complete `float sdf_<name>(vec3 p){…}` and its bound

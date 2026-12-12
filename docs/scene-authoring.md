@@ -5,6 +5,14 @@ classified) is in [scene-system.md](scene-system.md). How the generator turns
 a scene file into GLSL, and why it is built the way it is, is in
 [generator.md](generator.md).
 
+For a first JavaScript scene, copy an existing example and edit its
+`src/scene.js`. Section 1 below gives a complete example.
+
+```sh
+cp -R scenes/glassball scenes/myScene
+npm run dev myScene
+```
+
 ## Writing GLSL by hand
 
 Copy the [ring and floor](../scenes/handwritten/src/scene.glsl) together with
@@ -130,6 +138,16 @@ npm run gen -- --materials       the fields a material can set
 ```
 
 ---
+
+## Common authoring errors
+
+| Symptom | What to check |
+| --- | --- |
+| A control is missing | Pass the knob object to a shape or material, or interpolate it as `${amount}` inside a GLSL template. A bare GLSL name cannot register a knob. |
+| A material is missing | Use `material` for a single region. For a filled glass, use `materials` with one entry per region. Supply only one of these keys. |
+| A name collides | A filled object named `cup` can generate `cup_glass` and `cup_liquid`. Keep these names free. IDs use uppercase letters, so `Cup` and `cup` also collide. |
+| A nested object fails validation | List the inner solid first. Give `nestedIn` the enclosing solid's name. A two-sided sheet has no interior. |
+| A shader fails to compile | Run `npm run gen myScene` to see the emitted GLSL. Check the names and types in your custom fragments. |
 
 ## 2 · Objects
 

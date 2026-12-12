@@ -30,8 +30,9 @@ write are few: moving a point into an object's coordinates, the divisor and
 the bound of a displacement, and the dual-number form of an equation
 ([varieties.md](varieties.md)).
 
-**The output is code a person would be content to read.** Not the tightest
-code: where the two disagree, readability wins and the arithmetic is paid.
+**The output should be easy to follow.** Keep intermediate quantities
+named. In equations, reuse dual-number results so that evaluating a
+derivative does not repeat the work of computing the value.
 
 ---
 
@@ -89,7 +90,7 @@ const int N_OBJ;  float gSDF[N_OBJ];
 void     sdfAll(vec3 p);            // every region's distance into gSDF[]
 float    sdfOf(int id, vec3 p);     // one region's distance
 bool     isSheet(int id);
-Material materialOf(int id, vec3 p, inout Vector n, bool front);
+Material materialOf(int id, vec3 p, inout vec3 n, bool front);
 
 float    sdf_Scene(vec3 p);         // what a ray marches
 float    trace_Scene(Ray ray);      // what a ray intersects exactly
@@ -164,8 +165,9 @@ normal, so front and back need no special case. Wrapping it in `abs()` would
 put a crease exactly on the surface, and four taps across a crease return
 noise.
 
-What makes a ray stop on both sides is a second function, written only for a
-marched sheet:
+An unclipped sheet uses `abs(sdf_name(p))` for both marching and hit
+lookup. Only a clipped sheet needs a second function. For example, the
+Barth scene limits the sheet to a ball of radius 1.9.
 
 ```glsl
 float march_barth(vec3 p){
@@ -465,7 +467,7 @@ For each object, `writeObject`:
 2. writes `sdf_<name>`, by starting a function with `vec3 q = <local>;` and
    asking the shape for `dist`.
 3. decides whether it is intersected exactly (§2.5), and writes
-   `trace_<name>` or, for a marched sheet, `march_<name>`.
+   `trace_<name>` or, for a clipped sheet, `march_<name>`.
 4. writes `bound_<name>`: the `bound:` written in the scene, with `q` as
    `here`; else the shape's own, with `q` as `local`.
 5. returns that text and a few facts: its regions, whether it is marched,
@@ -478,7 +480,7 @@ Then the material function of each region is written. A body that names `q`,
 or something the shape says about the point (`faceData`), is given it:
 
 ```glsl
-Material material_room(vec3 p, inout Vector n){
+Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
@@ -490,6 +492,9 @@ material's value be a piece of text with an implied `q`.
 A material's `q` is the object's own point, not one moved by `.repeat()` or
 `.radial()`. What the shape says about a point (`cellData`) *is* asked at the
 moved point, so each copy answers for itself.
+
+When both faces of a sheet produce the same material code, the generator
+writes it once. Otherwise it uses `front` to select the face.
 
 Last come the lists and the scene functions of §2.
 

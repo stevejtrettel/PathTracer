@@ -21,8 +21,8 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   always-compiled vocabulary + on-demand catalogue (64 entries, including `mobiusBand`),
   per-scene `march:` constants with derived `HIT_TOLERANCE`. `dualNumbers.glsl` sits beside
   `variety.glsl` and is included only by variety scenes. (`docs/shape-library.md`)
-- **Methods on shapes.** `.repeat/.mirror/.radial/.placed`, `.round/.shell/.carve/
-  .accrete/.displace`, `.clip/.subtract/.union`, and `.modify()` for a change written
+- **Methods on shapes.** `.repeat/.mirror/.radial/.translate/.rotate/.scale`, `.round/.shell/.carve/
+  .accrete/.displace`, `.intersect/.subtract/.union`, and `.modify()` for a change written
   in the scene. The order written is the order they happen. (`docs/generator.md` §4)
 - **Materials defined only in JS.** GLSL holds the model (`Surface` + `Medium`
   structs, `interact/material.glsl`) and the math (noise and patterns,
@@ -60,6 +60,18 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 - **Varieties.** A shape from an equation: formulas are plain float GLSL, translated
   into code that gives value and gradient together, and every translation is run
   against its original by `gen.mjs --equations`. (`docs/varieties.md`)
+
+## Before publishing
+
+- Check redistribution rights for the `cubeGrid` port and provenance of
+  `public/assets/office.jpg`. The original standalone reference shaders
+  were removed from tracking. Earlier Git history still includes them.
+  Review what history will accompany a public release.
+- Review model-specific licenses in `glsl/shapes/vendor/` and include the
+  appropriate credits and terms with distributed builds. The browser
+  loads the full catalogue to generate a shader. Even the glassball build
+  contains vendor source and the cubeGrid shape. Consider generating GLSL
+  at build time to ship just the shapes a scene uses.
 
 ## To do
 

@@ -1,51 +1,46 @@
 # PathTracer
 
-A GPU path tracer for photorealistic mathematical rendering, written from scratch in GLSL,
-with a dependency-free raw-WebGL2 JavaScript harness. Images are produced by Monte Carlo
-integration over light paths, accumulated frame-by-frame in a full-screen shader.
+Explore mathematical surfaces, glass and curved light with a progressive
+WebGL2 path tracer. Each sample traces a random light path per pixel. Hold
+the camera still to watch the noise fade.
 
-## Where things are
+## Run your first scene
 
-- `scenes/` — the live scenes, written in JavaScript or GLSL.
-- `docs/scene-authoring.md` — how to write one. Start here.
-- `ROADMAP.md` — what is built, with the doc for each system, and what is
-  still open. The files in `docs/` say how each system works now; the plans
-  they were built from are kept in `docs/history/`.
+Use Node.js 24 (the version used in CI) and a browser with WebGL2 and
+floating-point render targets (`EXT_color_buffer_float`).
 
-## Running
-
-```
-npm install
-npm run dev                     # serve everything; / is a gallery of all scenes
-npm run dev <scene-name>        # same, but open that scene  (e.g. npm run dev glassball)
-npm run build <scene-name>      # build one scene into dist/<scene-name>/
+```sh
+npm ci
+npm run dev glassball
 ```
 
-Each scene is served at `/scenes/<name>/` and the root `/` is a live gallery
-linking to them all — adding or removing a folder under `scenes/` updates it
-automatically.
+This opens [a glass sphere in a room](scenes/glassball/src/scene.js).
+Drag to orbit and double-click the sphere to focus. Press **P** to pause
+and **X** to save a PNG. Run `npm run dev` to browse all scenes at the
+server's root URL.
 
-`npm run render-diff` renders every scene small (160×120, 32 samples per pixel) and compares it
-with the reference images in `render-tests/baselines/`: each scene comes back
-`identical`, `rounding`, or `CHANGED` (with a side-by-side in `render-tests/diff/`).
-The runner waits for the sky to load and limits the last batch so that
-`--frames N` always gives exactly N samples per pixel. The tracer is deterministic,
-so a change that shouldn't alter anything must come back
-identical. References are machine-specific; rebake deliberately with
-`npm run render-diff -- --bake` after looking.
+## Make it yours
 
-`npm run render-diff -- --energy` is the white-sky energy test (`render-tests/energy/`):
-most cases put objects that absorb nothing under a sky of brightness 1.
-The glowing slab gets half a unit from each face under a black sky. In both
-setups every pixel should average to 1, so no reference images are needed. (Open one case in the browser with `npm run dev` at
-`/render-tests/energy/?case=glass`.)
+```sh
+cp -R scenes/glassball scenes/myScene
+npm run dev myScene
+```
 
-**CI** (`.github/workflows/ci.yml`) runs on every push to `main`: the goldens, the
-equation check and the generator checks, the energy test, and `render-diff --smoke --software`, which compiles and renders
-every scene for two samples per pixel in headless Chrome on SwiftShader (the runner has no GPU)
-and fails on a shader error, a JS error or a blank canvas. It compares no pixels —
-the references only mean something on the machine that baked them. Run the same
-smoke test locally with `npm run render-diff -- --smoke --software` (about 2 min).
+Open `scenes/myScene/src/scene.js`. Change the ball's `ior` from `1.5` to
+`1.1` and watch how the room appears through the glass. Use **Save to Scene**
+to keep your camera and controls in `src/settings.js`.
+
+| Goal | Start here |
+| --- | --- |
+| Build a scene in JavaScript | [Scene authoring](docs/scene-authoring.md) |
+| Write GLSL directly | [Handwritten ring and floor](scenes/handwritten/src/scene.glsl) |
+| Define a surface by an equation | [Varieties and automatic differentiation](docs/varieties.md) |
+| Follow a light path through the shader | [Tracer walkthrough](glsl/tracer/readme.md) |
+| Understand generated code | [Generator guide](docs/generator.md) |
+| Check current limitations and plans | [Roadmap](ROADMAP.md) |
+
+To build a standalone scene, run `npm run build myScene`. Serve
+`dist/myScene/` as the site root or run `npm run preview myScene` locally.
 
 ## Architecture
 
@@ -150,9 +145,6 @@ In dev mode the UI's **Save to Scene** button writes the current camera/paramete
 straight back into the scene's `settings.js`; **Download Settings** downloads the
 same file, and **Copy Pose** puts just the camera pose on the clipboard.
 
-The easiest start: copy `scenes/glassball/` wholesale (one glass sphere in a room,
-26 lines) and rename it — it shows up on `/` right away.
-
 ## Controls
 
 - Keyboard flying: arrow keys translate; `'`/`/` move up/down; WASD + QE rotate.
@@ -191,6 +183,34 @@ memory at once, so the practical limit depends on the device.
 During development, an on-screen error box reports shader compilation errors
 and scene descriptions the generator rejects.
 
-## Notes
+## Verification
 
-- Environment textures live in `public/assets/`.
+```sh
+npm test
+npm run render-diff -- --smoke --software
+npm run render-diff -- --energy --software
+```
+
+The first command checks scene descriptions, formula values and gradients,
+and the generated shaders in [goldens](render-tests/goldens/). Run
+`npm run gen glassball` to inspect one shader.
+
+The two browser tests need Chrome or Chromium. Set `CHROME_BIN` to its
+executable if necessary. The smoke test renders every scene at two samples
+per pixel. The energy test compares small scenes with known radiance,
+including clear glass under a white sky and a glowing sheet under a black
+sky. Both run in [CI](.github/workflows/ci.yml).
+
+For a visual comparison, `npm run render-diff` renders at 160×120 and 32
+samples per pixel and writes differences to `render-tests/diff/`. The
+[references](render-tests/baselines/) are machine-specific. Inspect the
+differences before deliberately replacing them with
+`npm run render-diff -- --bake`.
+
+## Third-party material
+
+See [third-party notices](public/third-party-notices.txt) for math code and
+the HDR environment. The [vendor models](glsl/shapes/vendor/) have individual
+licenses, including noncommercial and share-alike terms. **The production
+JavaScript bundle includes the shape catalogue**, even when the scene uses
+only a sphere. Review the model headers before distributing a build.

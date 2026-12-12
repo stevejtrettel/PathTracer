@@ -215,7 +215,7 @@ The big one. `computations.glsl` dissolves:
 3. **One emitter change**: a catalogue entry under `primitives/` is already
    compiled, so the include loop must not inline it again (duplicate
    definitions = compile error). One boolean derived from the folder path,
-   in the include loop at [emitter.js:460](../js/scenegen/emitter.js#L460).
+   in the include loop at emitter.js:460.
 4. Call sites updated — 4 shape files (`bottle`, `bottleTorus`, `cocktailGlass`,
    `pint`, plus `box`/`room`/`cubeGrid` on `bBox`) and **exactly 3 scenes**:
    [proto](../../scenes/proto/src/scene.js#L38) (×3),
