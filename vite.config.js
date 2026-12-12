@@ -1,6 +1,6 @@
 import glsl from 'vite-plugin-glsl';
-import { defineConfig } from 'vite';
-import { writeFileSync } from 'node:fs';
+import { createServer, defineConfig } from 'vite';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
 
@@ -19,6 +19,26 @@ const sceneHtml = (name) => `<!doctype html>
 </html>
 `;
 
+// Load the scene with Vite so GLSL imports and import.meta.glob work just
+// as they do in dev. Only the resulting data crosses into the browser.
+async function compileScene(source, settingsFile){
+    const server = await createServer({
+        root: projectRoot, mode: 'production', configFile: false, plugins: [glsl()],
+        server: {middlewareMode: true, ws: false},
+        optimizeDeps: {noDiscovery: true},
+    });
+    try{
+        const {default: prepareScene} = await server.ssrLoadModule('/js/prepareScene.js');
+        const {default: description} = await server.ssrLoadModule(source);
+        const {default: settings} = await server.ssrLoadModule(settingsFile);
+        const {buildSky} = await server.ssrLoadModule('/js/shaderData/buildShaders.js');
+        const prepared = prepareScene(description, settings);
+        return {prepared, settings, image: buildSky(prepared.sky).src};
+    }finally{
+        await server.close();
+    }
+}
+
 // Serves every scene folder (scenes/<name>/src/scene.js or scene.glsl, plus settings.js) without
 // per-scene main.js or index.html boilerplate, and populates the root gallery
 // dynamically in dev. With SCENE=<name> set (npm run build <name>), turns
@@ -30,19 +50,35 @@ function scenesPlugin(){
             const m = id.match(/^\/@scene\/([A-Za-z0-9_-]+)$/);
             return m ? `\0scene:${m[1]}` : null;
         },
-        load(id){
+        async load(id){
             const m = id.match(/^\0scene:([A-Za-z0-9_-]+)$/);
             if(!m) return null;
             const name = m[1];
             const source = sceneSource(name);
             if(!source) throw new Error(`Unknown scene '${name}'`);
-            const abs = (...parts) => JSON.stringify(path.join(projectRoot, ...parts));
-            return [
-                `import createScene from ${abs('js/createScene.js')};`,
-                `import description from ${abs('scenes', name, 'src', source)};`,
-                `import settings from ${abs('scenes', name, 'src/settings.js')};`,
-                `createScene(description, settings);`,
-            ].join('\n');
+            const folder = `/scenes/${name}/src`;
+            const entry = "import createScene from '/js/createScene.js';";
+            if(!scene){
+                return `${entry}
+                    import prepareScene from '/js/prepareScene.js';
+                    import description from '${folder}/${source}';
+                    import settings from '${folder}/settings.js';
+                    createScene(prepareScene(description, settings), settings);`;
+            }
+
+            const {prepared, settings, image} = await compileScene(`${folder}/${source}`, `${folder}/settings.js`);
+            const include = fileName => this.emitFile({
+                type: 'asset', fileName, source: readFileSync(path.join(projectRoot, 'public', fileName)),
+            });
+            include('third-party-notices.txt');
+            if(image && !/^(?:[a-z]+:|\/\/)/i.test(image)){
+                const url = new URL(image, 'http://localhost/');
+                const file = decodeURIComponent(url.pathname.slice(1));
+                if(file.includes('\\') || file.split('/').includes('..')) throw new Error(`Invalid sky path: ${image}`);
+                include(file);
+                prepared.sky = '.' + url.pathname + url.search + url.hash;
+            }
+            return `${entry}\ncreateScene(${JSON.stringify(prepared)}, ${JSON.stringify(settings)});`;
         },
         transformIndexHtml: {
             order: 'pre',
@@ -127,8 +163,8 @@ function saveSettingsPlugin(){
 
 export default defineConfig({
     root:      projectRoot,
-    publicDir: path.join(projectRoot, 'public'),                    // shared assets, copied into every build
-    build:     scene ? { outDir: path.join(projectRoot, 'dist', scene), emptyOutDir: true } : {},
+    base:      scene ? './' : '/',
+    build:     scene ? { outDir: path.join(projectRoot, 'dist', scene), emptyOutDir: true, copyPublicDir: false } : {},
     server:    { fs: { allow: [projectRoot] } },
     optimizeDeps: { entries: ['index.html'] },
     plugins:   [glsl(), scenesPlugin(), saveSettingsPlugin()],

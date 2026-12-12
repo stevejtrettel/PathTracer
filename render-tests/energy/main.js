@@ -3,6 +3,7 @@
 //the average straight out of the accumulation buffer (window.__pt), so the
 //check sees true linear values — no tone map, no 8-bit rounding.
 import createScene from "../../js/createScene.js";
+import prepareScene from "../../js/prepareScene.js";
 import cases from "./cases.js";
 
 const name  = new URLSearchParams(location.search).get('case');
@@ -12,4 +13,4 @@ if(!build){
 }
 const {description, settings, noisy} = build();
 window.noisy = noisy;
-window.__pt = await createScene(description, settings);
+window.__pt = await createScene(prepareScene(description, settings), settings);

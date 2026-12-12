@@ -39,8 +39,14 @@ to keep your camera and controls in `src/settings.js`.
 | Understand generated code | [Generator guide](docs/generator.md) |
 | Check current limitations and plans | [Roadmap](ROADMAP.md) |
 
-To build a standalone scene, run `npm run build myScene`. Serve
-`dist/myScene/` as the site root or run `npm run preview myScene` locally.
+To publish an interactive scene, run `npm run build myScene`. Preview it
+with `npm run preview myScene` or serve the contents of `dist/myScene/`
+from any directory on a web server.
+
+Vite generates the scene GLSL once during the build. The output includes
+the tracer, controls, saved settings, third-party notices and the local
+sky image if the scene uses one. External sky URLs still need network
+access. The browser compiles the shader for its GPU when the page opens.
 
 ## Architecture
 
@@ -220,6 +226,6 @@ side by side. Run `--bake` again when you want to replace the references.
 
 See [third-party notices](public/third-party-notices.txt) for math code and
 the HDR environment. The [vendor models](glsl/shapes/vendor/) have individual
-licenses, including noncommercial and share-alike terms. **The production
-JavaScript bundle includes the shape catalogue**, even when the scene uses
-only a sphere. Review the model headers before distributing a build.
+licenses, including noncommercial and share-alike terms. Standalone builds
+include the shared shape vocabulary and any additional shape files the
+scene uses. Review those files and the sky image before distributing a build.

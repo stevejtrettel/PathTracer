@@ -81,7 +81,7 @@ scenes/<name>/
   src/settings.js       the saved view
 ```
 
-Vite supplies the page and calls `createScene(description, settings)`.
+Vite supplies the page and passes the prepared scene and settings to `createScene`.
 Here is a complete `src/settings.js` for a camera looking down the negative
 z axis. The nine entries of `facing` are written in row order.
 
@@ -128,8 +128,8 @@ export default scene({
 });
 ```
 
-The GLSL is generated when the page loads and is not saved anywhere. To read
-it:
+Development pages generate GLSL on load. Standalone builds include the
+generated GLSL. These commands let you inspect the scene and its libraries.
 
 ```
 npm run gen <scene>              print the scene's GLSL

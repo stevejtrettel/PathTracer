@@ -20,7 +20,7 @@ const srgbToLinear = (c) => {
 
 //only a description: PathTracer makes the actual texture later, once
 //there is a WebGL context
-function buildSky(sky){
+export function buildSky(sky){
     if(sky === undefined) sky = {type: 'solid', color: [0.05, 0.05, 0.07]};
     if(typeof sky === 'string') sky = {type: 'image', src: sky};
 

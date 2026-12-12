@@ -1,7 +1,8 @@
 # scenegen: the scene generator
 
 A generated scene is written as JS (`scenes/<name>/src/scene.js`) and turned into GLSL
-when the page loads. Run `npm run gen -- glassball --export myGlass` to
+when the page loads in development or when Vite builds a standalone scene.
+Run `npm run gen -- glassball --export myGlass` to
 save an editable copy. Scenes written directly in `src/scene.glsl` skip this step.
 
 - **How to write a scene:** [docs/scene-authoring.md](../../docs/scene-authoring.md)
@@ -11,7 +12,7 @@ save an editable copy. Scenes written directly in `src/scene.glsl` skip this ste
 ```
 scene.js  --(solid, surface, lib.*, knob, glsl, ...)-->  a description
 description  --emit()-->  GLSL, knobs, shader switches, target, sky, march
-createScene(description, settings) runs emit(), applies saved values and builds the shaders
+createScene(scene, settings) applies saved values and builds the shaders
 ```
 
 | file | job |

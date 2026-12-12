@@ -68,10 +68,8 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   were removed from tracking. Earlier Git history still includes them.
   Review what history will accompany a public release.
 - Review model-specific licenses in `glsl/shapes/vendor/` and include the
-  appropriate credits and terms with distributed builds. The browser
-  loads the full catalogue to generate a shader. Even the glassball build
-  contains vendor source and the cubeGrid shape. Consider generating GLSL
-  at build time to ship just the shapes a scene uses.
+  appropriate credits and terms for any models used in a standalone build.
+  Publishing the source repository also distributes the full catalogue.
 
 ## To do
 

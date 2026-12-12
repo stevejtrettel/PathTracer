@@ -14,10 +14,12 @@ replaced is in the other files of [history/](history/).
 
 ## 1 · What it is for
 
-A scene is a JS file, `scenes/<name>/src/scene.js`. When the page loads,
+A scene is a JS file, `scenes/<name>/src/scene.js`.
 `emit(description)` turns what that file exports into one string of
 GLSL, which `buildShaders` puts into the tracer at its `#pragma scene`
-line (`glsl/tracer/tracer.glsl`). Nothing generated is saved.
+line (`glsl/tracer/tracer.glsl`). In development this happens on
+page load. For a standalone build Vite runs the generator once and bundles
+the result. The browser still assembles and compiles the final shader.
 
 Two rules, both from the years the scenes were written by hand:
 
