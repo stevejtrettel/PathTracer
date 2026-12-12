@@ -196,15 +196,15 @@ float bound_veil(vec3 p){
 Material material_veil(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();  //gloss
-        m.surf.diffuse   = frontColor;
-        m.surf.roughness = 0.04;
-        m.surf.gloss     = veilGloss;
+        m.surface.diffuse   = frontColor;
+        m.surface.roughness = 0.04;
+        m.surface.gloss     = veilGloss;
         return m;
     }
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = backColor;
-    m.surf.roughness = 0.04;
-    m.surf.gloss     = veilGloss;
+    m.surface.diffuse   = backColor;
+    m.surface.roughness = 0.04;
+    m.surface.gloss     = veilGloss;
     return m;
 }
 
@@ -223,9 +223,9 @@ float trace_marble(Ray ray){
 
 Material material_marble(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = absorbFor(vec3(0.78, 0.86, 0.95), 2.5);
+    m.surface.transmit = 1.0;
+    m.medium.ior       = 1.5;
+    m.medium.absorb    = absorbFor(vec3(0.78, 0.86, 0.95), 2.5);
     return m;
 }
 
@@ -244,7 +244,7 @@ float trace_lamp(Ray ray){
 
 Material material_lamp(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
+    m.surface.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
 
@@ -268,26 +268,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 

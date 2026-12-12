@@ -10,7 +10,7 @@ void scatter(inout Path path, float survivalScale){
         return;
     }
 
-    Surface surf = path.hit.surf;
+    Surface surface = path.hit.surface;
     vec3 n = path.hit.normal;
 
     // Snell's law. Compute the transmitted angle once for both Fresnel
@@ -22,14 +22,14 @@ void scatter(inout Path path, float survivalScale){
 
     // Evaluate Fresnel on the side with the lower index.
     float cosine = ratio > 1. ? cosT : cosI;
-    float probSpecular = reflectChance(ratio, cosine, surf.gloss);
-    float probTransmit = (1. - probSpecular)*surf.transmit;
+    float probSpecular = reflectChance(ratio, cosine, surface.gloss);
+    float probTransmit = (1. - probSpecular)*surface.transmit;
 
     // Beyond the critical angle cosT is zero, so Fresnel gives 1.
     // Inside frosted glass the clear fraction reflects and the rest scatters.
     bool leaving = path.hit.frontID == path.hit.objectID;
-    if(sinT2 > 1. && leaving && surf.transmit > 0.){
-        probSpecular = surf.transmit;
+    if(sinT2 > 1. && leaving && surface.transmit > 0.){
+        probSpecular = surface.transmit;
         probTransmit = 0.;
     }
 
@@ -42,10 +42,10 @@ void scatter(inout Path path, float survivalScale){
 
     if(specular){
         // Reflections whiten toward grazing angles.
-        path.light *= mix(surf.specular, vec3(1.), pow(1. - cosI, 5.));
+        path.light *= mix(surface.specular, vec3(1.), pow(1. - cosI, 5.));
     }
     else{
-        path.light *= surf.diffuse;
+        path.light *= surface.diffuse;
     }
 
     roulette(path, survivalScale);
@@ -59,11 +59,11 @@ void scatter(inout Path path, float survivalScale){
     vec3 dir;
     if(specular){
         vec3 mirror = reflect(path.ray.dir, n);
-        dir = blurDirection(mirror, diffuseDir, surf.roughness);
+        dir = blurDirection(mirror, diffuseDir, surface.roughness);
     }
     else if(transmit){
         vec3 refracted = ratio*path.ray.dir + (ratio*cosI - cosT)*n;
-        dir = blurDirection(refracted, -diffuseDir, surf.roughness);
+        dir = blurDirection(refracted, -diffuseDir, surface.roughness);
     }
     else{
         DirectionSample bounce = sampleDiffuse(origin, n, diffuseDir);

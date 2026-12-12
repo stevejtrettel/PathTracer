@@ -413,7 +413,7 @@ material: gold({roughness: 0.3})
 Every named material is a function in `js/presets/materials.js`. Eight take
 the model's fields directly (`matte`, `gloss`, `metal`, `plastic`, `glass`,
 `subsurface`, `light`, `glow`); the rest fix most fields to chosen values.
-Underneath them all is `material({surf: {...}, interior: {...}})`, which sets
+Underneath them all is `material({surface: {...}, medium: {...}})`, which sets
 any field.
 
 A positive `meanFreePath` gives the average distance between scattering
@@ -436,15 +436,22 @@ values, to keep the previous mixing weights. The old `scatterAtSurface`
 field is gone. For an example of a thin milky layer, see how the beer
 scene shortens the mean free path near the top of the glass.
 
-A material is changed by a method, which returns a new one:
+Set surface properties directly on a preset. Both `glass` and `subsurface`
+take `roughness`, `gloss` and `transmit`. The optional `name` appears as a
+comment in the generated GLSL.
 
 ```js
-gold({roughness: 0.3}).withSurface({gloss: 0.9})
-subsurface({...}).withSurface({roughness: 0.45}).named('wax')
-glass({...}).withInterior({meanFreePath: 0.3})
+const clear = glass({ior: 1.5, absorb: [0.8, 0.3, 0.05], roughness: 0.01});
+const frosted = material({
+    name: 'frosted',
+    surface: {...clear.surface, roughness: 0.3},
+    medium: clear.medium,
+});
 ```
 
-`.named()` sets the comment beside the material in the generated GLSL.
+Presets return ordinary values. To migrate a scene, replace `.withSurface()`
+and `.withInterior()` with direct arguments or spread the fields as above.
+In handwritten GLSL the members are `m.surface` and `m.medium`.
 
 **A value need not be a constant.** It may be an expression of `q`, worked
 out afresh at every hit ([material-fields.md](material-fields.md)):
@@ -473,7 +480,7 @@ material: choose(
 ),
 ```
 
-`.withSurface()` on a `choose` changes every branch. `mixMaterial(a, b, t)`
+Set shared fields on the branches before calling `choose()`. `mixMaterial(a, b, t)`
 is the random version: material `b` with probability `t`. Looks built this
 way (marble, rust over any metal, dust on anything) are in
 `js/presets/materialFields.js`.
@@ -483,8 +490,8 @@ way (marble, rust over any metal, dust on anything) are in
 ```js
 material: glsl`
     Material m = defaultMaterial();
-    m.surf.diffuse   = someColour(q);
-    m.surf.roughness = 0.3;
+    m.surface.diffuse   = someColour(q);
+    m.surface.roughness = 0.3;
     return m;
 `,
 ```

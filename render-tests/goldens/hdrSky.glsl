@@ -24,10 +24,10 @@ float trace_chromeBall(Ray ray){
 
 Material material_chromeBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //chrome
-    m.surf.diffuse   = vec3(0.55, 0.556, 0.554);
-    m.surf.specular  = vec3(0.55, 0.556, 0.554);
-    m.surf.roughness = 0.0004;
-    m.surf.gloss     = 1.0;
+    m.surface.diffuse   = vec3(0.55, 0.556, 0.554);
+    m.surface.specular  = vec3(0.55, 0.556, 0.554);
+    m.surface.roughness = 0.0004;
+    m.surface.gloss     = 1.0;
     return m;
 }
 
@@ -46,9 +46,9 @@ float trace_glassBall(Ray ray){
 
 Material material_glassBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = 1.5;
-    m.interior.absorb = absorbFor(vec3(0.94, 0.97, 0.98), 2.0);
+    m.surface.transmit = 1.0;
+    m.medium.ior       = 1.5;
+    m.medium.absorb    = absorbFor(vec3(0.94, 0.97, 0.98), 2.0);
     return m;
 }
 
@@ -67,10 +67,10 @@ float trace_goldBall(Ray ray){
 
 Material material_goldBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gold
-    m.surf.diffuse   = vec3(1.0, 0.766, 0.336);
-    m.surf.specular  = vec3(1.0, 0.766, 0.336);
-    m.surf.roughness = 0.0625;
-    m.surf.gloss     = 1.0;
+    m.surface.diffuse   = vec3(1.0, 0.766, 0.336);
+    m.surface.specular  = vec3(1.0, 0.766, 0.336);
+    m.surface.roughness = 0.0625;
+    m.surface.gloss     = 1.0;
     return m;
 }
 
@@ -89,7 +89,7 @@ float trace_matteBall(Ray ray){
 
 Material material_matteBall(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.8);
+    m.surface.diffuse = vec3(0.8);
     return m;
 }
 
@@ -106,7 +106,7 @@ float trace_ground(Ray ray){
 
 Material material_ground(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.45);
+    m.surface.diffuse = vec3(0.45);
     return m;
 }
 

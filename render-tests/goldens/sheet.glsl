@@ -22,17 +22,17 @@ float trace_bubble(Ray ray){
 Material material_bubble(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();
-        m.surf.diffuse   = frontTint;
-        m.surf.roughness = 0.0016;
-        m.surf.gloss     = sheetGloss;
-        m.surf.transmit  = 1.0;
+        m.surface.diffuse   = frontTint;
+        m.surface.roughness = 0.0016;
+        m.surface.gloss     = sheetGloss;
+        m.surface.transmit  = 1.0;
         return m;
     }
     Material m = defaultMaterial();
-    m.surf.diffuse   = backTint;
-    m.surf.roughness = 0.0016;
-    m.surf.gloss     = sheetGloss;
-    m.surf.transmit  = 1.0;
+    m.surface.diffuse   = backTint;
+    m.surface.roughness = 0.0016;
+    m.surface.gloss     = sheetGloss;
+    m.surface.transmit  = 1.0;
     return m;
 }
 
@@ -51,9 +51,9 @@ float trace_ball(Ray ray){
 
 Material material_ball(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = ballIOR;
-    m.interior.absorb = absorbFor(vec3(0.8, 0.88, 0.92), 2.0);
+    m.surface.transmit = 1.0;
+    m.medium.ior       = ballIOR;
+    m.medium.absorb    = absorbFor(vec3(0.8, 0.88, 0.92), 2.0);
     return m;
 }
 

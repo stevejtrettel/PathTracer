@@ -98,9 +98,9 @@ float sdf_form(vec3 p){
 
 Material material_form(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = vec3(0.85, 0.62, 0.52);
-    m.surf.roughness = 0.09;
-    m.surf.gloss     = 0.15;
+    m.surface.diffuse   = vec3(0.85, 0.62, 0.52);
+    m.surface.roughness = 0.09;
+    m.surface.gloss     = 0.15;
     return m;
 }
 
@@ -119,7 +119,7 @@ float trace_light(Ray ray){
 
 Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 20.0*vec3(1.0, 0.85, 0.7);
+    m.surface.emit = 20.0*vec3(1.0, 0.85, 0.7);
     return m;
 }
 

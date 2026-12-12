@@ -21,11 +21,11 @@ What a reader needs to know before the plan below:
                   float roughness, gloss, transmit; };
   struct Medium { float ior; vec3 absorb, emit;
                   float meanFreePath, scatter; };
-  struct Material{ Surface surf; Medium interior; };
+  struct Material{ Surface surface; Medium medium; };
   ```
 
   That file holds the structs, their defaults and `absorbFor`, and nothing else.
-- **Materials are defined only in JS**, as bundles of values for those fields,
+- **Generated materials are defined in JS**, as bundles of values for those fields,
   and emitted as `defaultMaterial()` + assignments (generator.md §6). The GLSL
   constructors (`makeMatte` … `makeLight`, `withCoat`), the GLSL named looks
   (`presets.glsl`) and the GLSL material fields that §7 and §9 mention were

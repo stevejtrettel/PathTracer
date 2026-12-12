@@ -39,7 +39,8 @@ export default scene({
                 ior: 1.5,
                 meanFreePath: sssMeanFreePath,
                 scatter: sssScatter,
-            }).withSurface({roughness: 0.0016}),
+                roughness: 0.0016,
+            }),
         }),
     ],
 

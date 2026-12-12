@@ -134,21 +134,21 @@ Material material_city(vec3 p, inout vec3 n){
     vec4 cellData = cubeGridCellData(q, 1.0, towerHeight, districtSize, cellJitter, heightPower, citySeed);
     if(cellData.x > 1.0 - lampChance){
         Material m = defaultMaterial();  //light
-        m.surf.emit = (lampPower*(0.35 + cellData.y))*mix(barPalette(cellData), vec3(1.0), 0.15);
+        m.surface.emit = (lampPower*(0.35 + cellData.y))*mix(barPalette(cellData), vec3(1.0), 0.15);
         return m;
     }
     if(cellData.x < metalChance){
         Material m = defaultMaterial();  //metal
-        m.surf.diffuse   = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
-        m.surf.specular  = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
-        m.surf.roughness = barRough;
-        m.surf.gloss     = 1.0;
+        m.surface.diffuse   = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
+        m.surface.specular  = mix(barPalette(cellData), vec3(0.86, 0.88, 0.92), 0.35);
+        m.surface.roughness = barRough;
+        m.surface.gloss     = 1.0;
         return m;
     }
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = barPaint(cellData);
-    m.surf.roughness = barRough;
-    m.surf.gloss     = 0.06;
+    m.surface.diffuse   = barPaint(cellData);
+    m.surface.roughness = barRough;
+    m.surface.gloss     = 0.06;
     return m;
 }
 
@@ -167,7 +167,7 @@ float trace_light(Ray ray){
 
 Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 26.0*vec3(1.0, 0.88, 0.72);
+    m.surface.emit = 26.0*vec3(1.0, 0.88, 0.72);
     return m;
 }
 
@@ -184,9 +184,9 @@ float trace_ground(Ray ray){
 
 Material material_ground(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = vec3(0.055, 0.052, 0.06);
-    m.surf.roughness = 0.1225;
-    m.surf.gloss     = 0.04;
+    m.surface.diffuse   = vec3(0.055, 0.052, 0.06);
+    m.surface.roughness = 0.1225;
+    m.surface.gloss     = 0.04;
     return m;
 }
 

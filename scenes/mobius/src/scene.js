@@ -28,8 +28,8 @@ export default scene({
             at:    [-5.0, 1.5, -2.0],
             shape: lib.mobiusBand({radius: 1.0, width: 0.4, thickness: 0.04, twists: 1.0, offset: 0}),
             materials: {
-                band:   subsurface({absorb: mix3(brownAbsorb, redAbsorb, 22.5, 15.0), ior: 1.5, meanFreePath: sssMeanFreePath, scatter: sssScatter}).withSurface({roughness: 0.49}),
-                border: subsurface({absorb: mix3(brownAbsorb, redAbsorb, 10.0, 2.5),  ior: 1.5, meanFreePath: 0.05, scatter: 0.16}).withSurface({roughness: 0.09}),
+                band:   subsurface({absorb: mix3(brownAbsorb, redAbsorb, 22.5, 15.0), ior: 1.5, meanFreePath: sssMeanFreePath, scatter: sssScatter, roughness: 0.49}),
+                border: subsurface({absorb: mix3(brownAbsorb, redAbsorb, 10.0, 2.5),  ior: 1.5, meanFreePath: 0.05, scatter: 0.16, roughness: 0.09}),
             },
         }),
 
@@ -37,8 +37,8 @@ export default scene({
             at:    [-5.0, 1.5, -2.0],
             shape: lib.mobiusBand({radius: 1.0, width: 0.4, thickness: 0.04, twists: 1.0, offset: 1}),
             materials: {
-                band:   subsurface({absorb: [20.0, 12.0, 6.0], ior: 1.5, meanFreePath: sssMeanFreePath, scatter: sssScatter}).withSurface({roughness: 0.49}),
-                border: subsurface({absorb: [0.5, 0.3, 0.15],  ior: 1.5, meanFreePath: 0.1, scatter: 0.36}).withSurface({roughness: 0.09}),
+                band:   subsurface({absorb: [20.0, 12.0, 6.0], ior: 1.5, meanFreePath: sssMeanFreePath, scatter: sssScatter, roughness: 0.49}),
+                border: subsurface({absorb: [0.5, 0.3, 0.15],  ior: 1.5, meanFreePath: 0.1, scatter: 0.36, roughness: 0.09}),
             },
         }),
     ],

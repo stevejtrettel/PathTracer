@@ -198,15 +198,15 @@ float bound_barth(vec3 p){
 Material material_barth(vec3 p, inout vec3 n, bool front){
     if(front){
         Material m = defaultMaterial();  //gloss
-        m.surf.diffuse   = frontColor;
-        m.surf.roughness = 0.04;
-        m.surf.gloss     = sheetGloss;
+        m.surface.diffuse   = frontColor;
+        m.surface.roughness = 0.04;
+        m.surface.gloss     = sheetGloss;
         return m;
     }
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = backColor;
-    m.surf.roughness = 0.04;
-    m.surf.gloss     = sheetGloss;
+    m.surface.diffuse   = backColor;
+    m.surface.roughness = 0.04;
+    m.surface.gloss     = sheetGloss;
     return m;
 }
 
@@ -225,7 +225,7 @@ float trace_light(Ray ray){
 
 Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 100.0*vec3(0.9);
+    m.surface.emit = 100.0*vec3(0.9);
     return m;
 }
 
@@ -249,26 +249,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(14.25, 7.5, 15.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 

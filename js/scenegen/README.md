@@ -24,7 +24,7 @@ createScene(description, settings) runs emit(), applies saved values and builds 
 | `shapes.js` | a shape, and the methods that change one |
 | `variety.js` | a shape from an equation |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
-| `materials.js` | a material, and how it writes itself |
+| `materials.js` | materials and their GLSL assignments |
 | `emit.js` | `solid()`, `surface()`, `scene()`, and writing the scene's GLSL |
 
 Everything with a name (`matte`, `glass`, `room`, `sphereLight`) is in

@@ -31,8 +31,7 @@ function faceNormal(v){
 }
 
 const mirror  = metal({specular: [0.8, 0.8, 0.8], roughness: 0.0});
-const wallMat = (col) => gloss({diffuse: col, gloss: 0.5, roughness: 0.01})
-    .withSurface({emit: glsl`(0.1*${emission})*${col}`});
+const wallMat = (col) => gloss({diffuse: col, gloss: 0.5, roughness: 0.01, emit: glsl`(0.1*${emission})*${col}`});
 
 const skyWall = [0.15*171/255, 0.15*203/255, 0.15*240/255];
 

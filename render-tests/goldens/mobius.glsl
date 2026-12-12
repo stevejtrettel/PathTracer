@@ -162,23 +162,23 @@ float bound_mobius1(vec3 p){
 
 Material material_mobius1_band(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness        = 0.49;
-    m.surf.transmit         = 1.0;
-    m.interior.ior          = 1.5;
-    m.interior.absorb       = vec3(7.5, 24.970588, 22.235294);
-    m.interior.meanFreePath = sssMeanFreePath;
-    m.interior.scatter      = sssScatter;
+    m.surface.roughness   = 0.49;
+    m.surface.transmit    = 1.0;
+    m.medium.ior          = 1.5;
+    m.medium.absorb       = vec3(7.5, 24.970588, 22.235294);
+    m.medium.meanFreePath = sssMeanFreePath;
+    m.medium.scatter      = sssScatter;
     return m;
 }
 
 Material material_mobius1_border(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness        = 0.09;
-    m.surf.transmit         = 1.0;
-    m.interior.ior          = 1.5;
-    m.interior.absorb       = vec3(2.5, 6.9313725, 7.382353);
-    m.interior.meanFreePath = 0.05;
-    m.interior.scatter      = 0.16;
+    m.surface.roughness   = 0.09;
+    m.surface.transmit    = 1.0;
+    m.medium.ior          = 1.5;
+    m.medium.absorb       = vec3(2.5, 6.9313725, 7.382353);
+    m.medium.meanFreePath = 0.05;
+    m.medium.scatter      = 0.16;
     return m;
 }
 
@@ -210,23 +210,23 @@ float bound_mobius2(vec3 p){
 
 Material material_mobius2_band(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness        = 0.49;
-    m.surf.transmit         = 1.0;
-    m.interior.ior          = 1.5;
-    m.interior.absorb       = vec3(20.0, 12.0, 6.0);
-    m.interior.meanFreePath = sssMeanFreePath;
-    m.interior.scatter      = sssScatter;
+    m.surface.roughness   = 0.49;
+    m.surface.transmit    = 1.0;
+    m.medium.ior          = 1.5;
+    m.medium.absorb       = vec3(20.0, 12.0, 6.0);
+    m.medium.meanFreePath = sssMeanFreePath;
+    m.medium.scatter      = sssScatter;
     return m;
 }
 
 Material material_mobius2_border(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //subsurface
-    m.surf.roughness        = 0.09;
-    m.surf.transmit         = 1.0;
-    m.interior.ior          = 1.5;
-    m.interior.absorb       = vec3(0.5, 0.3, 0.15);
-    m.interior.meanFreePath = 0.1;
-    m.interior.scatter      = 0.36;
+    m.surface.roughness   = 0.09;
+    m.surface.transmit    = 1.0;
+    m.medium.ior          = 1.5;
+    m.medium.absorb       = vec3(0.5, 0.3, 0.15);
+    m.medium.meanFreePath = 0.1;
+    m.medium.scatter      = 0.36;
     return m;
 }
 
@@ -245,7 +245,7 @@ float trace_light(Ray ray){
 
 Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 100.0*vec3(0.9);
+    m.surface.emit = 100.0*vec3(0.9);
     return m;
 }
 
@@ -269,26 +269,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(14.25, 7.5, 15.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 

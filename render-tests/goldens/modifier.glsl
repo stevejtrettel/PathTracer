@@ -128,9 +128,9 @@ float bound_drilled(vec3 p){
 
 Material material_drilled(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = vec3(0.72, 0.34, 0.22);
-    m.surf.roughness = 0.09;
-    m.surf.gloss     = 0.06;
+    m.surface.diffuse   = vec3(0.72, 0.34, 0.22);
+    m.surface.roughness = 0.09;
+    m.surface.gloss     = 0.06;
     return m;
 }
 
@@ -153,9 +153,9 @@ float bound_halo(vec3 p){
 
 Material material_halo(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = vec3(0.32, 0.42, 0.58);
-    m.surf.roughness = 0.1225;
-    m.surf.gloss     = 0.08;
+    m.surface.diffuse   = vec3(0.32, 0.42, 0.58);
+    m.surface.roughness = 0.1225;
+    m.surface.gloss     = 0.08;
     return m;
 }
 
@@ -174,7 +174,7 @@ float trace_lamp(Ray ray){
 
 Material material_lamp(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = lampPower*vec3(1.0, 0.95, 0.88);
+    m.surface.emit = lampPower*vec3(1.0, 0.95, 0.88);
     return m;
 }
 
@@ -198,26 +198,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 

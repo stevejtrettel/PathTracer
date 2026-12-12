@@ -31,6 +31,6 @@ void applyMedium(inout Path path, float dist){
 // scatter cannot change what the surface itself sends toward us.
 void emitFromSurface(inout Path path){
     if(path.hit.objectID != ID_NONE){
-        path.pixel += path.light * path.hit.surf.emit;
+        path.pixel += path.light * path.hit.surface.emit;
     }
 }

@@ -33,9 +33,9 @@ function, so it is sampled fresh at every hit:
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
-    m.surf.roughness = 0.55;
-    m.surf.gloss     = 0.03;
+    m.surface.diffuse   = mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q));
+    m.surface.roughness = 0.55;
+    m.surface.gloss     = 0.03;
     return m;
 }
 ```
@@ -91,8 +91,8 @@ interior from this same function, so both follow the same conditions. A
 branch may not bend light: an `ior` that is an expression is refused there,
 since where light bends is decided for a whole region.
 
-`.withSurface({...})` and `.withInterior({...})` on a `choose` change every
-branch.
+To share properties across branches, pass the same values to the presets
+before calling `choose()`.
 
 ### Stochastic mixtures
 

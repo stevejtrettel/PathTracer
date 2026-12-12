@@ -128,7 +128,7 @@ float bound_sponge(vec3 p){
 
 Material material_sponge(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.78, 0.73, 0.65);
+    m.surface.diffuse = vec3(0.78, 0.73, 0.65);
     return m;
 }
 
@@ -147,7 +147,7 @@ float trace_key(Ray ray){
 
 Material material_key(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 145.0*vec3(0.9);
+    m.surface.emit = 145.0*vec3(0.9);
     return m;
 }
 
@@ -171,26 +171,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(14.0, 10.0, 24.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 

@@ -57,7 +57,7 @@ const one = (shape, mat, opts) => furnace(() => [solid('thing', {at: [0, 0, 0], 
 
 function whiteLamp(name, at, radius){
     return solid(name, {at, shape: lib.ball({radius}),
-                         material: material({surf: {emit: WHITE, diffuse: CLEAR}})});
+                         material: material({surface: {emit: WHITE, diffuse: CLEAR}})});
 }
 
 
@@ -67,8 +67,8 @@ function closeSurface(shape){
     const glow = Math.exp(1000 * 0.00025);
     return furnace(() => [solid('shell', {
         at: [0, 0, 6.99975], shape: shape(),
-        material: material({surf: {emit: [glow, glow, glow], diffuse: CLEAR},
-                            interior: {absorb: [1000, 1000, 1000]}}),
+        material: material({surface: {emit: [glow, glow, glow], diffuse: CLEAR},
+                            medium: {absorb: [1000, 1000, 1000]}}),
     })], {sky: CLEAR, ui: {fov: 1}});
 }
 
@@ -99,7 +99,7 @@ export default {
         bool linear = length(blurDirection(x, y, 0.25) - expected) < 0.00001;
 
         Material m = defaultMaterial();
-        m.surf.diffuse = vec3(matte && rim && glass && linear ? 1. : 0.);
+        m.surface.diffuse = vec3(matte && rim && glass && linear ? 1. : 0.);
         return m;
     `),
 
@@ -115,7 +115,7 @@ export default {
         roulette(dark, 1.0, 0.0);
 
         Material m = defaultMaterial();
-        m.surf.diffuse = test.keepGoing && !dark.keepGoing ? test.light : vec3(0.0);
+        m.surface.diffuse = test.keepGoing && !dark.keepGoing ? test.light : vec3(0.0);
         return m;
     `),
 
@@ -128,14 +128,14 @@ export default {
         bool longFlight = inScatteringMedium(test);
 
         Material m = defaultMaterial();
-        m.surf.diffuse = vec3(clear && longFlight ? 1. : 0.);
+        m.surface.diffuse = vec3(clear && longFlight ? 1. : 0.);
         return m;
     `),
 
     //Five units of absorbing air cancel the lamp's extra glow.
     //Leaving out meanFreePath must not introduce fog.
     absorbingAir: one(() => lib.ball({radius: 1}),
-                      () => material({surf: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR}}),
+                      () => material({surface: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR}}),
                       {ambient: {absorb: [0.2, 0.2, 0.2]}, sky: CLEAR, ui: {fov: 1}}),
 
     //Weak absorption should add up over many short steps.
@@ -151,7 +151,7 @@ export default {
         bool oneStep = length(whole.light - expected) < 0.00001;
         bool manySteps = length(pieces.light - expected) < 0.00001;
         Material m = defaultMaterial();
-        m.surf.diffuse = vec3(oneStep && manySteps ? 1. : 0.);
+        m.surface.diffuse = vec3(oneStep && manySteps ? 1. : 0.);
         return m;
     `),
 
@@ -171,7 +171,7 @@ export default {
         bool split = length(pieces.pixel - expected) < 0.0000002;
 
         test.hit.objectID = 0;
-        test.hit.surf.emit = vec3(0.0001);
+        test.hit.surface.emit = vec3(0.0001);
         emitFromSurface(test);
         bool surface = length(test.pixel - expected - test.light * 0.0001) < 0.0000002;
 
@@ -182,7 +182,7 @@ export default {
         bool unclaimed = test.pixel == before;
 
         Material m = defaultMaterial();
-        m.surf.diffuse = vec3(whole && split && surface && unclaimed ? 1. : 0.);
+        m.surface.diffuse = vec3(whole && split && surface && unclaimed ? 1. : 0.);
         return m;
     `),
 
@@ -194,11 +194,11 @@ export default {
     //needs) is read off the body, not written a second time
     handWritten:   one(ball, () => glsl`
         Material m = defaultMaterial();
-        m.surf.transmit = 1.0;
-        m.interior.ior  = 1.5;
+        m.surface.transmit = 1.0;
+        m.medium.ior  = 1.5;
         return m;
     `),
-    roughGlass:    one(ball, () => material({surf: {transmit: 1.0, roughness: 0.16}, interior: {ior: 1.5}})),
+    roughGlass:    one(ball, () => material({surface: {transmit: 1.0, roughness: 0.16}, medium: {ior: 1.5}})),
     frosted:       one(ball, () => glass({absorb: CLEAR, ior: 1.5, transmit: 0.5})),
     frostedCube:   one(() => lib.box({halfSize: [0.7, 0.7, 0.7]}), () => glass({absorb: CLEAR, ior: 1.5, transmit: 0.5})),
     spectralGlass: one(ball, () => glass({absorb: CLEAR, ior: 1.5}),
@@ -219,8 +219,8 @@ export default {
     ]),
     //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing
     glossSheet:    furnace(() => [surface('bubble', {at: [0, 0, 0], shape: ball(),
-        front: material({surf: {transmit: 1.0, gloss: 0.3}}),
-        back:  material({surf: {transmit: 1.0, gloss: 0.3}})})]),
+        front: material({surface: {transmit: 1.0, gloss: 0.3}}),
+        back:  material({surface: {transmit: 1.0, gloss: 0.3}})})]),
     luneburgLens:  one(() => lib.ball({radius: 1.0}),
                        () => glass({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`, absorb: glsl`vec3(0.0)`})),
 
@@ -229,25 +229,25 @@ export default {
     absorbingLens: furnace(() => [solid('lens', {
         at: [0, 0, 6], shape: lib.ball({radius: 0.25}),
         material: material({
-            surf: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR},
-            interior: {ior: glsl`1.25 - 4.0*dot(q, q)`, absorb: [4, 4, 4]},
+            surface: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR},
+            medium: {ior: glsl`1.25 - 4.0*dot(q, q)`, absorb: [4, 4, 4]},
         }),
     })], {sky: CLEAR}),
 
     //Both faces emit half a unit. A long push after entry skips the far face.
     thinSlab: one(() => lib.box({halfSize: [5, 5, 0.0045]}),
-                  () => material({surf: {transmit: 1, emit: [0.5, 0.5, 0.5]}}),
+                  () => material({surface: {transmit: 1, emit: [0.5, 0.5, 0.5]}}),
                   {sky: CLEAR}),
 
     //Both faces of this slab emit half a unit. The black sky adds nothing.
     //A walk that skips the exit surface only gives half the expected light.
     glowingSlab: one(() => lib.box({halfSize: [5, 5, 1]}),
-                     () => material({surf: {transmit: 1, emit: [0.5, 0.5, 0.5]},
-                                     interior: {meanFreePath: 0.2, scatter: 0}}), {sky: CLEAR}),
+                     () => material({surface: {transmit: 1, emit: [0.5, 0.5, 0.5]},
+                                     medium: {meanFreePath: 0.2, scatter: 0}}), {sky: CLEAR}),
 
     subsurface:    one(ball, () => subsurface({absorb: CLEAR, ior: 1.5, meanFreePath: 0.1, scatter: 1.0})),
-    roughSubsurface: one(ball, () => material({surf: {transmit: 1.0, roughness: 0.25},
-                                               interior: {ior: 1.5, meanFreePath: 0.05, scatter: 0.64}})),
+    roughSubsurface: one(ball, () => material({surface: {transmit: 1.0, roughness: 0.25},
+                                               medium: {ior: 1.5, meanFreePath: 0.05, scatter: 0.64}})),
     fog:           one(ball, () => matte({diffuse: WHITE}), {ambient: fog({meanFreePath: 4.0, scatter: 0.49})}),
 
     //---- thin lens with open aperture ------------------------------------
@@ -293,7 +293,7 @@ export default {
             bool below = abs(fallback - 1./(3.*PI)) < 1e-6;
 
             Material m = defaultMaterial();
-            m.surf.diffuse = vec3(valid && spread && overlap && below ? 1. : 0.);
+            m.surface.diffuse = vec3(valid && spread && overlap && below ? 1. : 0.);
             return m;
         `}),
         whiteLamp('nearLamp', [0, 0, 10], 0.001),

@@ -84,9 +84,9 @@ Material material_gasket(vec3 p, inout vec3 n){
     vec3 q = p;
     vec4 orbitTrapData = apollonianOrbitTrapData(q, morph);
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = trapColor(orbitTrapData);
-    m.surf.roughness = 0.01;
-    m.surf.gloss     = 0.15;
+    m.surface.diffuse   = trapColor(orbitTrapData);
+    m.surface.roughness = 0.01;
+    m.surface.gloss     = 0.15;
     return m;
 }
 
@@ -105,7 +105,7 @@ float trace_light(Ray ray){
 
 Material material_light(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 24.0*vec3(1.0, 0.9, 0.7);
+    m.surface.emit = 24.0*vec3(1.0, 0.9, 0.7);
     return m;
 }
 

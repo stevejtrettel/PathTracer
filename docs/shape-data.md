@@ -52,9 +52,9 @@ Material material_klein(vec3 p, inout Vector n){
     vec3 q = p - KLEIN_P;
     vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), …);  // supplied
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = trapColor(orbitTrapData);
-    m.surf.roughness = 0.1;
-    m.surf.gloss     = 0.15;
+    m.surface.diffuse   = trapColor(orbitTrapData);
+    m.surface.roughness = 0.1;
+    m.surface.gloss     = 0.15;
     return m;
 }
 ```

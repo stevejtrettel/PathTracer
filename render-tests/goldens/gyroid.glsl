@@ -186,9 +186,9 @@ float bound_gyroid(vec3 p){
 
 Material material_gyroid(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //glass
-    m.surf.transmit   = 1.0;
-    m.interior.ior    = ior;
-    m.interior.absorb = absorbFor(vec3(0.82, 0.94, 0.92), 1.5);
+    m.surface.transmit = 1.0;
+    m.medium.ior       = ior;
+    m.medium.absorb    = absorbFor(vec3(0.82, 0.94, 0.92), 1.5);
     return m;
 }
 
@@ -207,7 +207,7 @@ float trace_key(Ray ray){
 
 Material material_key(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 180.0*vec3(1.0, 0.96, 0.9);
+    m.surface.emit = 180.0*vec3(1.0, 0.96, 0.9);
     return m;
 }
 
@@ -231,26 +231,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(14.0, 6.5, 16.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 

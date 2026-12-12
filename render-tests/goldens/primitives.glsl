@@ -345,7 +345,7 @@ float bound_tetra(vec3 p){
 
 Material material_tetra(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -365,7 +365,7 @@ float bound_octa(vec3 p){
 
 Material material_octa(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -385,7 +385,7 @@ float bound_dodeca(vec3 p){
 
 Material material_dodeca(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -405,7 +405,7 @@ float bound_icosa(vec3 p){
 
 Material material_icosa(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -420,7 +420,7 @@ float sdf_cone(vec3 p){
 
 Material material_cone(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -435,7 +435,7 @@ float sdf_cyl(vec3 p){
 
 Material material_cyl(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -450,7 +450,7 @@ float sdf_torus(vec3 p){
 
 Material material_torus(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -465,7 +465,7 @@ float sdf_caps(vec3 p){
 
 Material material_caps(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -485,7 +485,7 @@ float bound_egg(vec3 p){
 
 Material material_egg(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -500,7 +500,7 @@ float sdf_frame(vec3 p){
 
 Material material_frame(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -520,7 +520,7 @@ float bound_hour(vec3 p){
 
 Material material_hour(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = vec3(0.74, 0.69, 0.61);
+    m.surface.diffuse = vec3(0.74, 0.69, 0.61);
     return m;
 }
 
@@ -539,7 +539,7 @@ float trace_key(Ray ray){
 
 Material material_key(vec3 p, inout vec3 n){
     Material m = defaultMaterial();  //light
-    m.surf.emit = 160.0*vec3(0.9);
+    m.surface.emit = 160.0*vec3(0.9);
     return m;
 }
 
@@ -563,26 +563,26 @@ Material material_room(vec3 p, inout vec3 n){
     int faceData = roomFaceData(q, vec3(16.0, 12.0, 34.0));
     if(faceData == ROOM_CEILING){
         Material m = defaultMaterial();  //light
-        m.surf.emit = roomLight*vec3(1.0);
+        m.surface.emit = roomLight*vec3(1.0);
         return m;
     }
     if(faceData == ROOM_FLOOR){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = floorColor;
+        m.surface.diffuse = floorColor;
         return m;
     }
     if(faceData == ROOM_LEFT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = warmColor;
+        m.surface.diffuse = warmColor;
         return m;
     }
     if(faceData == ROOM_RIGHT){
         Material m = defaultMaterial();  //matte
-        m.surf.diffuse = coolColor;
+        m.surface.diffuse = coolColor;
         return m;
     }
     Material m = defaultMaterial();  //matte
-    m.surf.diffuse = wallColor;
+    m.surface.diffuse = wallColor;
     return m;
 }
 
