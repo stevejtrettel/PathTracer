@@ -608,7 +608,8 @@ Open:
 npm run gen -- --checks       small scenes, each built to hit one thing
 npm run gen -- --equations    every formula's translation against its original
 npm run render-diff -- --geometry  sample generated geometry in WebGL
-npm run render-diff           every scene against its reference picture
+npm run render-diff -- --bake      save local images before a change
+npm run render-diff                compare scenes with local references
 npm run render-diff -- --energy    lossless objects under a white sky
 ```
 

@@ -198,11 +198,23 @@ per pixel. The energy test compares small scenes with known radiance,
 including clear glass under a white sky and a glowing sheet under a black
 sky. All three run in [CI](.github/workflows/ci.yml).
 
-For a visual comparison, `npm run render-diff` renders at 160×120 and 32
-samples per pixel and writes differences to `render-tests/diff/`. The
-[references](render-tests/baselines/) are machine-specific. Inspect the
-differences before deliberately replacing them with
-`npm run render-diff -- --bake`.
+### Local render comparisons
+
+Before changing the renderer, save images of the scenes you want to watch.
+After each change, compare against the same images.
+
+```sh
+npm run render-diff -- --bake glassball gyroid
+npm run render-diff -- glassball gyroid
+```
+
+Omit the scene names to bake the whole gallery or compare every scene with
+a local reference. Use the same browser, GPU, resolution and sample count
+for both runs. The defaults are 160×120 and 32 samples per pixel.
+
+Git ignores both `render-tests/baselines/` and `render-tests/diff/`.
+The latter shows the reference, current render and amplified difference
+side by side. Run `--bake` again when you want to replace the references.
 
 ## Third-party material
 

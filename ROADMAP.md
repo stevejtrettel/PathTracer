@@ -87,14 +87,9 @@ this list when something is set aside; take an entry out when it is finished.
 
 ## Open / owed
 
-- **Render verification.** `npm run render-diff` compares every scene against tracked
-  references in `render-tests/baselines/` (160×120, 32 samples per pixel by default, machine-specific).
-  Older references counted animation frames, so their sample counts can differ.
-  They are *regression* references, not approved looks: rebake whenever a look change
-  is intended (`npm run render-diff -- --bake`).
 - **SSS re-tune.** The July 2026 subsurface direction-normalization fix legitimately
   changed the look of ~21 `subSurface` scenes; `meanFreePath` wants a per-scene by-eye
-  re-tune (then rebake the render-diff references).
+  re-tune.
 - **Deferred hero-wavelength sampling.** Designed in `docs/spectral-deferred.md`
   (draw λ lazily at the first dispersing refraction), not implemented — spectral rays
   still pay chroma variance on non-dispersing paths.

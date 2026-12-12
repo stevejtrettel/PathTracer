@@ -1,7 +1,7 @@
-// Render comparison: renders every scene small and short, and compares the
-// result with a baked reference image in render-tests/baselines/.
+// Save local references before a change, then compare on the same machine.
+// Git ignores render-tests/baselines/ and render-tests/diff/.
 //
-//   node scripts/render-diff.mjs                  compare every scene
+//   node scripts/render-diff.mjs                  compare scenes with local references
 //   node scripts/render-diff.mjs glassball gem    compare just these
 //   node scripts/render-diff.mjs --bake [...]     (re)write the references from the current code
 //   node scripts/render-diff.mjs --smoke [...]    only check every scene RUNS (CI): no compare
@@ -93,6 +93,17 @@ const pickScenes = (all, kind) => {
   return wanted.length ? wanted : all;
 };
 let scenes = energy || geometry ? [] : pickScenes(listScenes(), 'Scene');
+const comparing = !bake && !smoke && !energy && !geometry;
+if (comparing) {
+  const hasReference = name => existsSync(path.join(baseDir, `${name}.png`));
+  const missing = wanted.filter(name => !hasReference(name));
+  scenes = scenes.filter(hasReference);
+  if (missing.length || !scenes.length) {
+    const names = missing.length ? ' ' + missing.join(' ') : '';
+    console.error(`Missing local references. Save them before editing with npm run render-diff -- --bake${names}`);
+    process.exit(1);
+  }
+}
 if (!existsSync(chrome)) { console.error(`Chrome not found at ${chrome} (set CHROME_BIN)`); process.exit(1); }
 
 
@@ -274,10 +285,8 @@ if (energy) {
 const cdp = await launchChrome();
 
 let failed = 0, changed = 0, unstable = 0, machine = null;
-if (!smoke && !energy && !geometry) {
-  mkdirSync(baseDir, { recursive: true });
-  if (!bake) rmSync(diffDir, { recursive: true, force: true });
-}
+if (bake) mkdirSync(baseDir, { recursive: true });
+if (comparing) rmSync(diffDir, { recursive: true, force: true });
 
 //render one scene in a fresh tab; resolves to the canvas as a PNG data URL,
 //rejects on a shader/JS error or a timeout
@@ -373,8 +382,6 @@ try {
       } else if (bake) {
         writeFileSync(ref, png(now));
         verdict = 'baked';
-      } else if (!existsSync(ref)) {
-        verdict = 'NEW'; detail = 'no reference yet (run with --bake)';
       } else {
         const r = await compare(dataUrl(ref), now);
         const bright = r.meanRef > 0 ? 100 * (r.meanNow - r.meanRef) / r.meanRef : 0;
@@ -436,7 +443,7 @@ if (energy) {
   console.log(`${scenes.length} energy cases: ${scenes.length - failed} ok, ${failed} failed`);
 } else if (smoke) {
   console.log(`${scenes.length} scenes: ${scenes.length - failed} ran, ${failed} failed`);
-} else if (!bake && !geometry) {
+} else if (comparing) {
   console.log(`\n${scenes.length} scenes: ${changed} changed, ${failed} failed` + (unstable ? `, ${unstable} unstable` : '') +
     (changed ? ` (side-by-sides in render-tests/diff/)` : ''));
 }

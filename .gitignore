@@ -4,7 +4,6 @@ dist/
 .DS_Store
 render-tests/*
 !render-tests/equations/
-!render-tests/baselines/
 !render-tests/scenegen/
 !render-tests/energy/
 
