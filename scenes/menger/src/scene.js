@@ -11,7 +11,7 @@
 // overestimated distance and the marcher could step through it.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte} from '../../../js/presets/index.js';
 
 
@@ -20,7 +20,7 @@ const spongeSize = knob('spongeSize', {label: 'Sponge Size', min: 0.6, max: 5.0,
 
 export default scene({
     objects: [
-        object('sponge', {
+        solid('sponge', {
             at:       [0.0, 3.2, 0.0],
             shape:    lib.menger({size: spongeSize}),
             material: matte({diffuse: [0.78, 0.73, 0.65]}),

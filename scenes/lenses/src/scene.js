@@ -7,7 +7,7 @@
 // across the floor stay sharp while nearer and farther balls soften.
 //=====================================================================
 
-import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss, matte} from '../../../js/presets/index.js';
 
 
@@ -16,16 +16,16 @@ const ROW_Z  = -6.0;
 const colors = [[0.75, 0.25, 0.2], [0.8, 0.55, 0.2], [0.75, 0.7, 0.25], [0.35, 0.65, 0.3],
                 [0.25, 0.55, 0.7], [0.35, 0.35, 0.75], [0.6, 0.3, 0.65]];
 const ROW_X  = [-7.2, -4.8, -2.4, 0.0, 2.4, 4.8, 7.2];
-const row = colors.map((c, i) => object(`ball${i}`, {
+const row = colors.map((c, i) => solid(`ball${i}`, {
     at:       [ROW_X[i], 0.7, ROW_Z],
-    shape:    lib.sphere({radius: 0.7}),
+    shape:    lib.ball({radius: 0.7}),
     material: gloss({diffuse: c, gloss: 0.04, roughness: 0.04}),
 }));
 
 //and a depth ladder down the middle: nearer and farther than the row
-const ladder = [[-1.2, 3.0], [1.2, -1.5], [-1.2, -11.0], [1.2, -16.0]].map(([x, z], i) => object(`deep${i}`, {
+const ladder = [[-1.2, 3.0], [1.2, -1.5], [-1.2, -11.0], [1.2, -16.0]].map(([x, z], i) => solid(`deep${i}`, {
     at:       [x, 0.5, z],
-    shape:    lib.sphere({radius: 0.5}),
+    shape:    lib.ball({radius: 0.5}),
     material: gloss({diffuse: [0.85, 0.85, 0.82], gloss: 0.04, roughness: 0.04}),
 }));
 
@@ -42,7 +42,7 @@ export default scene({
 
     environment: [
         //the checker floor: a thin slab on the room's floor, one-unit squares
-        object('floor', {
+        solid('floor', {
             at:       [0.0, -0.049, -6.0],
             shape:    lib.box({halfSize: [16.0, 0.05, 22.0]}),
             material: matte({diffuse: glsl`mod(floor(q.x) + floor(q.z), 2.0) < 1.0 ? vec3(0.7) : vec3(0.1)`}),

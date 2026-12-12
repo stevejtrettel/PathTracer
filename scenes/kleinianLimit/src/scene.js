@@ -13,7 +13,7 @@
 // engine did with the same numbers (it applied absorb as Beer extinction too).
 //=====================================================================
 
-import {scene, object, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, kleinianSeahorse} from '../../../js/presets/index.js';
 
 
@@ -30,7 +30,7 @@ const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0,    max: 1, step
 export default scene({
     objects: [
 
-        object('klein', {
+        solid('klein', {
             at:    [0.0, 0.0, -3.0],
             shape: kleinianSeahorse({kleinR, kleinI, iterations: detail, offset: [0.0, 0.0, 0.0]}),
             //Short flights give a milky blue interior under a polished surface.

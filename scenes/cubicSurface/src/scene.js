@@ -24,7 +24,7 @@
 // distance identical to the legacy scene and lets the ring share the evaluation.
 //=====================================================================
 
-import {scene, object, shapes, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, metal} from '../../../js/presets/index.js';
 
 import dataTypes    from './dataTypes.glsl?raw';
@@ -45,7 +45,7 @@ export default scene({
 
     objects: [
 
-        object('cubic', {
+        solid('cubic', {
             shape: cubicFigure({shellDepth, lineRadius, ringRadius}),
             materials: {
                 //the first region, so it owns the walls it shares with the lines

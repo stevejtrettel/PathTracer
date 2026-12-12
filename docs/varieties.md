@@ -33,15 +33,15 @@ Which of the three it is follows from how it is used, not from a setting:
 
 | written as | it is |
 |---|---|
-| the `shape:` of an `object` | the solid where the value is negative |
-| the `shape:` of a `sheet` | the surface itself, with a front and a back |
-| `.shell({...})`, in an `object` | a skin around the surface |
+| the `shape:` of a `solid` | the solid where the value is negative |
+| the `shape:` of a `surface` | the surface itself, with a front and a back |
+| `.shell({...})`, in a `solid` | a skin around the surface |
 
 In every case the object's own distance stays signed, and `abs()` appears
 only where the ray is marched ([generator.md](generator.md) §2.4). The sign
 is the face and the gradient is the normal.
 
-Thicken first and clip second: `variety(...).shell({...}).clip(sphere)`.
+Thicken first and clip second: `variety(...).shell({...}).intersect(ball)`.
 The other order would shell the clipping sphere too.
 
 ---

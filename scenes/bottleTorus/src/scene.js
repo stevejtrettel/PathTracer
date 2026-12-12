@@ -8,7 +8,7 @@
 // its complement through the glass, which is the legacy look.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
@@ -18,7 +18,7 @@ const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0, max: 1, step: 0
 export default scene({
     objects: [
 
-        object('donut', {
+        solid('donut', {
             at:    [0.0, 1.0, 0.0],
             shape: lib.bottleTorus({
                 outer: 2.0, inner: 1.2, height: 2.5,

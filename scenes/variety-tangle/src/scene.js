@@ -12,7 +12,7 @@
 // equation's constant term, live on a knob.
 //=====================================================================
 
-import {scene, object, lib, knob, absorbFor, variety, formulas} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, absorbFor, variety, formulas} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 import TANGLE from './tangle.glsl?raw';
@@ -29,10 +29,10 @@ const tangleScale = knob('tangleScale', {label: 'Scale', min: 0.6, max: 2.5, ste
 export default scene({
     objects: [
 
-        object('tangle', {
+        solid('tangle', {
             at:    [0.0, 1.9, -0.5],
             shape: variety(tangle, {scale: tangleScale, params: {c}})
-                .clip(lib.sphere({radius: 1.9}), {blend: 0.05}),
+                .intersect(lib.ball({radius: 1.9}), {blend: 0.05}),
             material: glass({absorb: absorbFor([0.72, 0.9, 0.8], 1.2), ior: 1.5}),
         }),
     ],

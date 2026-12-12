@@ -21,7 +21,7 @@
 //                 marcher a little more careful, and changes no geometry.
 //=====================================================================
 
-import {scene, object, shapes, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, metal} from '../../../js/presets/index.js';
 
 import dataTypes     from './dataTypes.glsl?raw';
@@ -41,7 +41,7 @@ export default scene({
 
     objects: [
 
-        object('diagram', {
+        solid('diagram', {
             shape: blowUpDiagram({checkerRadius, curveRadius}),
             materials: {
                 plate:    glass({absorb: [0.5, 0.3, 0.1], ior: 1.5}),

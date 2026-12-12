@@ -15,7 +15,7 @@
 // a file may hold several shapes, and any other function in it is a helper.
 // there are no companion JS files: the GLSL is the only description.
 //
-//   lib.sphere({radius: 1.2})             a shape from glsl/shapes/
+//   lib.ball({radius: 1.2})             a shape from glsl/shapes/
 //   shapes(source).filledBottle({...})    a shape from a file beside the scene
 //
 // two folders of glsl/shapes/ are not read here: ops/ (the operators, which
@@ -128,9 +128,11 @@ for(const [path, src] of Object.entries(RAW)){
     const source = readFile(file, src, everywhere.has(file));
     library.set(file.split('/').pop().replace(/\.glsl$/, ''), source);
     for(const shape of source.shapes){
-        const before = catalogue.get(shape.stem);
-        if(before) throw new Error(`scenegen: the shape '${shape.stem}' is in both ${before.source.file} and ${file}`);
-        catalogue.set(shape.stem, shape);
+        // Name the regions in JS. GLSL names the surfaces it intersects.
+        const name = shape.stem === 'sphere' ? 'ball' : shape.stem === 'plane' ? 'halfSpace' : shape.stem;
+        const before = catalogue.get(name);
+        if(before) throw new Error(`scenegen: the shape '${name}' is in both ${before.source.file} and ${file}`);
+        catalogue.set(name, shape);
     }
 }
 
@@ -160,14 +162,14 @@ function filesNamedIn(text){
 
 //shape -> a function of its named parameters, returning {entry, values}.
 //shapes.js turns that into a shape
-export function shapeBuilder(shape){
+export function shapeBuilder(shape, name = shape.stem){
     const names = shape.params.map(p => p.name);
     return (values = {}) => {
         for(const key of Object.keys(values)){
-            if(!names.includes(key)) throw new Error(`scenegen: ${shape.stem}: no parameter '${key}' (it takes: ${names.join(', ')})`);
+            if(!names.includes(key)) throw new Error(`scenegen: ${name}: no parameter '${key}' (it takes: ${names.join(', ')})`);
         }
-        for(const name of names){
-            if(values[name] === undefined) throw new Error(`scenegen: ${shape.stem}: missing parameter '${name}'`);
+        for(const param of names){
+            if(values[param] === undefined) throw new Error(`scenegen: ${name}: missing parameter '${param}'`);
         }
         return {entry: shape, values};
     };
@@ -188,8 +190,8 @@ export function shapes(src){
 
 //what the parser found, for `npm run gen -- --catalogue`
 export function catalogueInfo(){
-    return [...catalogue.values()].map(s =>
-        `${s.stem}(${s.params.map(p => p.name).join(', ')})`
+    return [...catalogue].map(([name, s]) =>
+        `${name}(${s.params.map(p => p.name).join(', ')})`
         + (s.regions ? ` -> ${s.regions.join(', ')}` : '')
         + (s.trace ? ' [trace]' : '') + (s.bound ? ' [bound]' : '')
     ).join('\n');

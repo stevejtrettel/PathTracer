@@ -123,8 +123,8 @@ The two scenes are independent. See [Writing a scene](docs/scene-authoring.md)
 for how the pieces fit together.
 
 **`src/scene.js`** — the scene itself: a description built from `js/scenegen`
-(`scene({objects, lights, environment, ...})`, `object()`, `sheet()`, `lib.*` shapes and
-the methods on them, such as `.repeat()`, `.carve()`, `.clip()`, `.union()`) and
+(`scene({objects, lights, environment, ...})`, `solid()`, `surface()`, `lib.*` shapes and
+the methods on them, such as `.repeat()`, `.carve()`, `.intersect()`, `.union()`) and
 `js/presets` (named materials, `room()`, `sphereLight()`). `lights` and `environment` are
 optional organizational groups (single entry or array) flattened into the scene; `objects`
 defines the subjects used for the default orbit pivot. Controls are declared where they

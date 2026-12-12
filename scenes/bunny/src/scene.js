@@ -9,7 +9,7 @@
 // and the guard has to keep scaling correctly with it — that is what this page tests.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte} from '../../../js/presets/index.js';
 
 
@@ -18,7 +18,7 @@ const bunnySize = knob('bunnySize', {label: 'Bunny Size', min: 0.5, max: 6.0, st
 
 export default scene({
     objects: [
-        object('bun', {
+        solid('bun', {
             at:       [0.0, 1.4, 0.0],
             shape:    lib.bunny({size: bunnySize}),
             material: matte({diffuse: [0.76, 0.72, 0.66]}),

@@ -8,7 +8,7 @@
 // absorb, verbatim from the original (the vec3 reads as its complement).
 //=====================================================================
 
-import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -17,7 +17,7 @@ const negroniDrink = glsl`3.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0 + 0.2
 
 
 //a bottle of something: its glass, and the liquid in it up to `fill` of the base's height
-const bottle = (name, {at, glassAbsorb, liquidAbsorb, ...dimensions}) => object(name, {
+const bottle = (name, {at, glassAbsorb, liquidAbsorb, ...dimensions}) => solid(name, {
     at,
     shape: lib.filledBottle(dimensions),
     materials: {
@@ -31,7 +31,7 @@ export default scene({
     objects: [
 
         //the mixed cocktail: a coupe glass, filled a third
-        object('negroni', {
+        solid('negroni', {
             at:    [-1.0, -0.15, -1.2],
             shape: lib.filledCocktailGlass({radius: 1.0, height: 1.0, thickness: 0.1, base: 0.3, level: 1/3}),
             materials: {

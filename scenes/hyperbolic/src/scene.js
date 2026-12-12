@@ -16,7 +16,7 @@
 // `coreRadius` hollows both solids out, so you can see the face spheres from inside.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte} from '../../../js/presets/index.js';
 
 
@@ -31,7 +31,7 @@ export default scene({
 
         //the right-angled dodecahedron: twelve face spheres, geometry fixed by
         //orthogonality (there is no size parameter — it is THE solid)
-        object('dodec', {
+        solid('dodec', {
             at:       [-3.0, 4.2, 0.0],
             scale:    [3.2, 3.2, 3.2],
             shape:    lib.hypDod({rCent: coreRadius}),
@@ -39,7 +39,7 @@ export default scene({
         }),
 
         //the Coxeter cube: six face spheres, and a real family in `dihedral`
-        object('coxcube', {
+        solid('coxcube', {
             at:       [3.0, 4.2, 0.0],
             scale:    [3.2, 3.2, 3.2],
             shape:    lib.hypCoxCube({dihedral: dihedral, rCent: coreRadius}),

@@ -6,7 +6,7 @@
 // generator never imports a preset.
 //-------------------------------------------------
 
-import {object, knob, glsl, lib, choose, take, REQUIRED} from '../scenegen/index.js';
+import {solid, knob, glsl, lib, choose, take, REQUIRED} from '../scenegen/index.js';
 import {light, matte} from './materials.js';
 
 
@@ -20,9 +20,9 @@ export function fog(spec){
 
 //a sphere that emits light, with no knobs
 export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, name = 'light'} = {}){
-    return object(name, {
+    return solid(name, {
         at,
-        shape: lib.sphere({radius}),
+        shape: lib.ball({radius}),
         material: light({emit: glsl`${power}*${color}`}),
     });
 }
@@ -53,7 +53,7 @@ export function room({center, half, knobs = {}} = {}){
     //there is no roughness knob: the walls are matte, so they have no
     //reflection for roughness to blur
 
-    return object('room', {
+    return solid('room', {
         at: center,
         shape: lib.room({halfSize: half}),
         comment: 'the room SOLID is everything outside the box, so its interior is open air and\n'

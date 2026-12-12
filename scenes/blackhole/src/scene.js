@@ -13,7 +13,7 @@
 // (docs/curved-light-scenegen.md). `q` is the object's own local frame.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {glass} from '../../../js/presets/index.js';
 
 
@@ -27,9 +27,9 @@ export default scene({
         //emitter makes it a curved medium: n = (1 + M/r)², M = the mass knob. Floor
         //r at the singularity (NaN guard). Radius 40 keeps the far wall inside the
         //marcher's arc budget and its index within ~1% of vacuum.
-        object('space', {
+        solid('space', {
             at:    [0.0, 0.0, 0.0],
-            shape: lib.sphere({radius: 40.0}),
+            shape: lib.ball({radius: 40.0}),
             material: glass({
                 ior:    glsl`pow(1.0 + ${mass}/max(length(q), 1e-4), 2.0)`,
                 absorb: glsl`vec3(0.0)`,

@@ -104,14 +104,14 @@ from the scene.
 The smallest real scene:
 
 ```js
-import {scene, object, lib} from '../../../js/scenegen/index.js';
+import {scene, solid, lib} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 export default scene({
     objects: [
-        object('ball', {
+        solid('ball', {
             at:       [-1.0, 1.1, -1.2],
-            shape:    lib.sphere({radius: 1.2}),
+            shape:    lib.ball({radius: 1.2}),
             material: glass({absorb: [0.03, 0.005, 0.02], ior: 1.5}),
         }),
     ],
@@ -137,9 +137,28 @@ A scene is a list of entries, **listed inner to outer**. The order decides
 which object a point belongs to where two overlap, and which one owns a wall
 two objects share (the earlier). There are two kinds:
 
-- `object(name, {...})`: one region of space. Its shape is a signed distance,
-  negative inside.
-- `sheet(name, {...})`: a surface with two faces and no inside (§11).
+A shape defines a region by a function f. A `solid` fills the region
+where f ≤ 0. A `surface` draws the zero set f = 0, with a material for each
+face and no interior (§11). For example, the boundary of a ball is a sphere,
+and the boundary of a half-space is a plane.
+
+```js
+const {ball, halfSpace} = lib;
+const B = ball({radius: 1});
+const H = halfSpace({normal: [0, 1, 0]});
+const halfBall = B.intersect(H);
+
+// Four alternative uses of the same geometry
+solid('block', {shape: halfBall, material: stone});
+surface('boundary', {shape: halfBall, front: red, back: blue});
+surface('hemisphere', {shape: B, clip: H, front: red, back: blue});
+surface('disk', {shape: H, clip: B, front: red, back: blue});
+```
+
+Both kinds of object accept a sharp `clip:` in local coordinates. A solid
+gains a cut face, so `solid('block', {shape: B, clip: H, material: stone})`
+also makes the half-ball. A surface ends at the cut. To blend an edge or
+continue building the shape after the cut, use `.intersect()` (§3).
 
 A name is one word. Names are checked: no two alike (capitals do not count),
 and not a word the generated GLSL uses for itself (`d`, `q`, `p`, ...) or a
@@ -148,11 +167,11 @@ GLSL keyword.
 Where an object sits is written on it:
 
 ```js
-object('body', {
+solid('body', {
     at:     [-1.0, 1.2, -1.2],                          // left out, it is the origin
     rotate: {axis: [0.25, 1.0, 0.15], angle: spin},     // degrees: a number or a knob
     scale:  [1.5, 0.65, 1.0],                           // or one number
-    shape:  lib.sphere({radius: 1.0}),
+    shape:  lib.ball({radius: 1.0}),
     material: ...,
 })
 ```
@@ -168,7 +187,7 @@ material all follow it.
 A shape comes from one of three places:
 
 ```js
-lib.sphere({radius: 1.2})          // a GLSL file in glsl/shapes/
+lib.ball({radius: 1.2})          // a GLSL file in glsl/shapes/
 shapes(source).tumbler()           // a GLSL file kept beside the scene (§4)
 variety('x^3 + y^3 + z^3 - 1')     // an equation (§10)
 ```
@@ -185,9 +204,9 @@ or a `rotate` or `scale`, makes it a marched shape.
 Everything done to a shape is a method on it, and each returns a new shape:
 
 ```js
-shape: lib.sphere({radius: 1.9})
+shape: lib.ball({radius: 1.9})
     .carve({erosion: 0.85, blend: bite})
-    .clip(lib.plane({normal: [0, 1, 0]}), {at: [0, 0.9, 0], blend: 0.05}),
+    .intersect(lib.halfSpace({normal: [0, 1, 0]}), {at: [0, 0.9, 0], blend: 0.05}),
 ```
 
 | | method | what it does |
@@ -202,14 +221,14 @@ shape: lib.sphere({radius: 1.9})
 | | `.accrete({...})` | the same noise grown on the surface. `gain` must stay below 1 |
 | | `.displace(field, amp)` | add `amp` times a height field (§8) |
 | | `.modify(expr, {grow})` | a change you write yourself (below) |
-| two shapes | `.clip(other, {at, blend})` | keep the part inside `other` |
+| two shapes | `.intersect(other, {at, blend})` | keep the part inside `other` |
 | | `.subtract(other, {at, blend})` | remove the part inside `other` |
 | | `.union(other, {blend})` | both as one, optionally blended together |
 
 `other` is any shape, with methods of its own if you like: a grid of holes is
-`box.subtract(lib.sphere({radius: 0.2}).repeat({spacing: 0.5, limit: [1, 1, 1]}))`.
+`box.subtract(lib.ball({radius: 0.2}).repeat({spacing: 0.5, limit: [1, 1, 1]}))`.
 `at` places it relative to the shape being cut. A plane's distance is
-negative behind its normal, so clipping to `lib.plane({normal: [0, 1, 0]})`
+negative behind its normal, so clipping to `lib.halfSpace({normal: [0, 1, 0]})`
 keeps what is below it.
 
 ### The order is the order things happen
@@ -220,12 +239,12 @@ lib.box({...}).radial(7).carve({...})     // repeat the box, then carve the whol
 ```
 
 Both are allowed and they are different pictures. The same holds for a cut:
-`.repeat(...).clip(sphere)` trims the whole grid to a ball, and
-`.clip(sphere).repeat(...)` repeats one trimmed piece.
+`.repeat(...).intersect(ball)` trims the whole grid to a ball, and
+`.intersect(ball).repeat(...)` repeats one trimmed piece.
 
 One order is refused. After `.displace()` the distance is only an
 underestimate, so `.round()`, `.shell()`, `.carve()`, `.accrete()` and
-`.modify()` may not follow it: do those first. `.clip()`, `.subtract()`,
+`.modify()` may not follow it: do those first. `.intersect()`, `.subtract()`,
 `.union()` and another `.displace()` may follow.
 
 ### Things worth knowing about particular methods
@@ -254,7 +273,7 @@ is about six thousandths at the default marching numbers (§11).
 far) and `q` (the point):
 
 ```js
-lib.sphere({radius: 1.0}).modify(glsl`smax(d, 0.45 - length(q.xz), ${bite})`)   // a smooth borehole
+lib.ball({radius: 1.0}).modify(glsl`smax(d, 0.45 - length(q.xz), ${bite})`)   // a smooth borehole
 lib.gem({size: 1.3}).modify(glsl`min(d, abs(d - ${gap}) - 0.04)`, {grow: 0.64}) // a skin floating off it
 ```
 
@@ -279,7 +298,7 @@ is one GLSL function with an `out float` for each region, and its object takes
 `materials:`, one for each:
 
 ```js
-object('cocktail', {
+solid('cocktail', {
     at:    [-1.0, 0.1, -1.2],
     shape: lib.filledCocktailGlass({radius: 1.0, height: 1.0, thickness: 0.1, base: 0.3, level: 1/3}),
     materials: {
@@ -315,7 +334,7 @@ float tumblerBound(vec3 p){ return cylinderSlab(p, 1.25, 1.45); }
 import tumblerSource from './tumbler.glsl?raw';
 const {tumbler} = shapes(tumblerSource);
 ...
-object('tumbler', {shape: tumbler(), materials: {cup: ..., drink: ...}}),
+solid('tumbler', {shape: tumbler(), materials: {cup: ..., drink: ...}}),
 ```
 
 The file may call anything in the library. The library files it needs are
@@ -508,7 +527,7 @@ const rockHeight = field(glsl`
     }
 `, {gradBound: glsl`2.01*${rockFreq}`, range: [-0.5, 0.5]});
 
-shape: lib.sphere({radius: 2.0}).displace(rockHeight, rockAmp),
+shape: lib.ball({radius: 2.0}).displace(rockHeight, rockAmp),
 ```
 
 A field is written into GLSL as `${rockHeight}(q)`.
@@ -539,7 +558,7 @@ Bounds are worked out for you:
 - `.carve()` and `.subtract()` keep the bound of the shape they cut
 - `.round()`, `.shell()`, `.accrete()` and `.displace()` push it out by as far
   as the surface can move
-- `.clip()` keeps the tighter of the shape's bound and the cutter's. This is
+- `.intersect()` keeps the tighter of the shape's bound and the cutter's. This is
   how a grid, a fractal or a variety, which has no bound of its own, gets one
 - `.union()` takes the nearer of the two
 - an object's `rotate` and `scale` are applied to its bound too
@@ -561,15 +580,15 @@ variety(formulas(source).tangle, {scale: tangleScale, params: {c}})  // from a f
 variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})                // written in place
 ```
 
-As an `object` it is the solid where the polynomial is negative. As a `sheet`
+As a `solid` it fills the region where the polynomial is negative. As a `surface`
 it is the surface itself. With `.shell({inward, outward})` it is a skin of
 that thickness. It goes on forever, so it must be clipped to something, or
 its object given a `bound:`:
 
 ```js
-sheet('barth', {
-    shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'})
-        .clip(lib.sphere({radius: 1.9}), {blend: 0.06}),
+surface('barth', {
+    shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'}),
+    clip: lib.ball({radius: 1.9}),
     front: ..., back: ...,
 })
 ```
@@ -582,9 +601,9 @@ sheet('barth', {
 without bending, and what is on either side is whatever the sheet sits in:
 
 ```js
-sheet('bubble', {
+surface('bubble', {
     at:    [1.6, 1.3, -1.2],
-    shape: lib.sphere({radius: 1.3}),
+    shape: lib.ball({radius: 1.3}),
     front: gloss({diffuse: frontTint, gloss: sheetGloss, roughness: 0.2}),     // the outside
     back:  gloss({diffuse: backTint,  gloss: sheetGloss, roughness: 0.2}),
 })
@@ -601,8 +620,8 @@ face of the skin.
 so, and is listed first:
 
 ```js
-object('core',  {nestedIn: 'shell', ...}),
-object('shell', {...}),
+solid('core',  {nestedIn: 'shell', ...}),
+solid('shell', {...}),
 ```
 
 It matters where light scatters inside the outer one, or a ray marches

@@ -13,7 +13,7 @@
 // The knobs are the presets' own arguments, so the page is an instrument.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte, gloss, gold, copper,
         marbleField, woodField, graniteField, lapisField, agateField,
         damascusField, rustField, patinaField, lavaField, smudgeField,
@@ -51,9 +51,9 @@ export default scene({
     objects: [
 
         //five to a row, top row first
-        ...looks.map(([name, material], i) => object(name, {
+        ...looks.map(([name, material], i) => solid(name, {
             at:    [-6.0 + 3.0*(i % 5), 7.2 - 3.0*Math.floor(i/5), 0.0],
-            shape: lib.sphere({radius: R}),
+            shape: lib.ball({radius: R}),
             material,
         })),
     ],

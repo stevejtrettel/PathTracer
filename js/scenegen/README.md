@@ -9,7 +9,7 @@ save an editable copy. Scenes written directly in `src/scene.glsl` skip this ste
 - **What a scene is to the tracer:** [docs/scene-system.md](../../docs/scene-system.md)
 
 ```
-scene.js  --(object, sheet, lib.*, knob, glsl, ...)-->  a description
+scene.js  --(solid, surface, lib.*, knob, glsl, ...)-->  a description
 description  --emit()-->  GLSL, knobs, shader switches, target, sky, march
 createScene(description, settings) runs emit(), applies saved values and builds the shaders
 ```
@@ -25,7 +25,7 @@ createScene(description, settings) runs emit(), applies saved values and builds 
 | `variety.js` | a shape from an equation |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | a material, and how it writes itself |
-| `emit.js` | `object()`, `sheet()`, `scene()`, and writing the scene's GLSL |
+| `emit.js` | `solid()`, `surface()`, `scene()`, and writing the scene's GLSL |
 
 Everything with a name (`matte`, `glass`, `room`, `sphereLight`) is in
 [`js/presets/`](../presets/), which imports from here and is never imported

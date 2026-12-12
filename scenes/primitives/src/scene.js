@@ -10,7 +10,7 @@
 // share one knob. Rows 2 and 3 are the rest, each with its own defining dial.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte} from '../../../js/presets/index.js';
 
 
@@ -25,7 +25,7 @@ const frameEdge  = knob('frameEdge',  {label: 'BoxFrame Strut',    min: 0.02, ma
 const hourFlare  = knob('hourFlare',  {label: 'Hourglass Flare',   min: 0.2, max: 1.3, step: 0.01, value: 0.8});
 
 const clay = matte({diffuse: [0.74, 0.69, 0.61]});
-const at   = (name, shape, x, y) => object(name, {at: [x, y, 0.0], shape, material: clay});
+const at   = (name, shape, x, y) => solid(name, {at: [x, y, 0.0], shape, material: clay});
 
 
 export default scene({

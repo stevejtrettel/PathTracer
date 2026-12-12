@@ -8,7 +8,7 @@
 // and shifts its cutouts by half a cell so the pair nest cleanly together.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
@@ -24,7 +24,7 @@ const skyWall = [0.15*171/255, 0.15*203/255, 0.15*240/255];
 
 export default scene({
     objects: [
-        object('mobius1', {
+        solid('mobius1', {
             at:    [-5.0, 1.5, -2.0],
             shape: lib.mobiusBand({radius: 1.0, width: 0.4, thickness: 0.04, twists: 1.0, offset: 0}),
             materials: {
@@ -33,7 +33,7 @@ export default scene({
             },
         }),
 
-        object('mobius2', {
+        solid('mobius2', {
             at:    [-5.0, 1.5, -2.0],
             shape: lib.mobiusBand({radius: 1.0, width: 0.4, thickness: 0.04, twists: 1.0, offset: 1}),
             materials: {

@@ -1,16 +1,16 @@
 //-------------------------------------------------
 // WRITING THE SCENE
 //
-// a scene.js builds a list of entries: object() and sheet(). emit() turns
+// a scene.js builds a list of entries: solid() and surface(). emit() turns
 // the list into the GLSL the tracer needs (glsl/tracer/trace/hit.glsl):
 //
 //   for each object, in order    its position, its sdf, its bound or its exact
 //                                trace, and its material
-//   then the lists               sdfAll, sdfOf, isSheet, materialOf
+//   then the lists               sdfAll, sdfOf, isSurface, materialOf
 //   then the scene               sdf_Scene (what a ray marches), trace_Scene
 //                                (what it intersects exactly), the lights
 //
-// a shape is only ever asked to write itself (dist, bound, stop: see
+// a shape is only ever asked to write itself (dist, bound: see
 // shapes.js), and so is a material (write, scatters, index, emits: see
 // materials.js). this file knows nothing of the library, the methods, or the
 // material model.
@@ -18,7 +18,7 @@
 
 import {indent, commentLines, bodyText, vec, isOrigin, localPoint, smallestScale, factor} from './glsl.js';
 import {materialOf, ambientMedium} from './materials.js';
-import {stopOf} from './shapes.js';
+import {Shape} from './shapes.js';
 import {collect} from './declare.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
@@ -30,39 +30,39 @@ import {fail, take, nameOK, REQUIRED} from './check.js';
 //one region of space. a shape with several regions (a glass and the liquid
 //in it) takes materials: {glass: ..., liquid: ...} in place of material:, and
 //its regions are named <object>_<region>
-export function object(name, spec){
-    nameOK('object', name);
-    const o = take(`object '${name}'`, spec, {
+export function solid(name, spec){
+    nameOK('solid', name);
+    const o = take(`solid '${name}'`, spec, {
         at: [0, 0, 0], rotate: null, scale: null,     //where it sits
-        shape: REQUIRED,
+        shape: REQUIRED, clip: null,
         material: null, materials: null,              //one of the two
         bound: null,                                  //a glsl`` expression of q, to use in place of the shape's own
         nestedIn: null,                               //the name of the object this one is inside
         comment: null,
     });
-    const where = `object '${name}'`;
+    const where = `solid '${name}'`;
     if(o.material !== null) o.material = materialOf(`${where}: material`, o.material);
     if(o.materials !== null){
         if(typeof o.materials !== 'object') fail(`${where}: materials is {region: material, ...}`);
         o.materials = Object.fromEntries(Object.entries(o.materials).map(([r, m]) => [r, materialOf(`${where}: materials.${r}`, m)]));
     }
-    return {__node: 'object', name, ...o};
+    return {__node: 'solid', name, ...o};
 }
 
 //a surface with two faces and no inside
-export function sheet(name, spec){
-    nameOK('sheet', name);
-    const o = take(`sheet '${name}'`, spec, {
+export function surface(name, spec){
+    nameOK('surface', name);
+    const o = take(`surface '${name}'`, spec, {
         at: [0, 0, 0], rotate: null, scale: null,
-        shape: REQUIRED, front: REQUIRED, back: REQUIRED,
+        shape: REQUIRED, clip: null, front: REQUIRED, back: REQUIRED,
         bound: null, comment: null,
     });
-    const front = materialOf(`sheet '${name}': front`, o.front), back = materialOf(`sheet '${name}': back`, o.back);
-    //a sheet has no inside: what is on either side of it is whatever it sits in
+    const front = materialOf(`surface '${name}': front`, o.front), back = materialOf(`surface '${name}': back`, o.back);
+    //a surface has no inside: what is on either side of it is whatever it sits in
     for(const [face, m] of [['front', front], ['back', back]]){
-        if(m.hasInterior) fail(`sheet '${name}': ${face} sets the inside of its material (ior, absorb, meanFreePath, ...), and a sheet has no inside. Give it a material of the surface only, or make this an object().`);
+        if(m.hasInterior) fail(`surface '${name}': ${face} sets the inside of its material (ior, absorb, meanFreePath, ...), and a surface has no inside. Give it a material with no interior, or make this a solid().`);
     }
-    return {__node: 'sheet', name, ...o, front, back};
+    return {__node: 'surface', name, ...o, front, back};
 }
 
 //the knobs and fields declared while the scene file ran are collected here
@@ -144,25 +144,29 @@ function distanceFunction(name, write, owner, local, back){
     return `float ${name}(vec3 p){\n${body.text(result)}\n}`;
 }
 
-function writeBound(node, owner, here, local, back){
+function writeBound(node, shape, owner, here, local, back){
     //An explicit bound uses the object's position alone. The shape's own
     //bound turns and scales with it.
     const name = `bound_${node.name}`;
     if(node.bound) return `float ${name}(vec3 p){\n    vec3 q = ${here};\n    return ${bodyText(node.bound)};\n}`;
-    if(node.shape.bound) return distanceFunction(name, node.shape.bound, owner, local, back);
+    if(shape.bound) return distanceFunction(name, shape.bound, owner, local, back);
     return null;
 }
 
 function writeObject(node, functions){
-    const {name} = node, isSheet = node.__node === 'sheet';
-    const defs = [], before = [], kept = new Map(), count = {};
+    const {name} = node, isSurface = node.__node === 'surface';
+    const defs = [], kept = new Map(), count = {};
     const {P, here, local, back} = placement(node, defs);
     const turned = local !== here;
-    const s = node.shape;
-    if(!s || !(s.dist || s.regions)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
-    if(s.endless && !node.bound) fail(`'${name}': a variety goes on forever. Clip it (.clip(shape)), or give the object a bound:`);
-    if(s.regions) return writeSeveral(node, s, {here, local, back}, defs);
-    if(!isSheet && !node.material){
+    const {shape, clip} = node;
+    if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
+    if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
+        fail(`'${name}': clip needs a shape with one region`);
+    }
+    // The intersection supplies the bound and dependencies for either kind of object.
+    const s = clip && !shape.regions ? shape.intersect(clip) : shape;
+    if(s.endless && !node.bound) fail(`'${name}': a variety goes on forever. Clip it with clip: or give the object a bound:`);
+    if(!isSurface && !s.regions && !node.material){
         fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
     }
 
@@ -181,7 +185,7 @@ function writeObject(node, functions){
             return `${stem}_${name}${suffix}`;
         },
         //GLSL to put in front of the sdf
-        define: (text) => before.push(text),
+        define: (text) => defs.push(text),
         //a GLSL function several objects may want, written once: ahead of
         //every object (shared), or in front of the first object that asks
         function: (f) => {
@@ -192,34 +196,46 @@ function writeObject(node, functions){
             }
             if(prev) return;
             functions.set(f.name, {...f, object: name});
-            if(!f.shared) before.push(f.text);
+            if(!f.shared) defs.push(f.text);
         },
     };
-    const sdf = distanceFunction(`sdf_${name}`, s.dist, owner, local, back);
-    defs.push(...before, (node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
+    if(s.regions) return writeSeveral(node, s, {here, local, back}, defs, owner);
+
+    // A solid gains a cut face. A surface keeps its original normal right to the rim.
+    const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, owner, local, back);
+    defs.push((node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
 
     //traced exactly only if it is a bare library shape with a Trace, unturned,
     //and not a region light bends inside (that one must be marched)
     const traced  = !!s.trace && !turned && !node.material?.index;
     if(traced && node.bound) fail(`'${name}': a bound: is only used when an object is marched, and this one is intersected exactly. Remove the bound:`);
-    const marched = isSheet && !traced;
-    if(marched) defs.push(distanceFunction(`march_${name}`, stopOf(s), owner, local, back));
+    const marched = isSurface && !traced;
+    if(marched){
+        // Stop on either face, only inside the clip. No cap across the cut.
+        function distance(b, p){
+            const d = b.let('float', shape.dist(b, p));
+            return clip ? `max(abs(${d}), ${clip.dist(b, p)})` : `abs(${d})`;
+        }
+        defs.push(distanceFunction(`march_${name}`, distance, owner, local, back));
+    }
 
-    const bound = !traced && writeBound(node, owner, here, local, back);
-    if(bound)  defs.push(bound);
+    const bound = !traced && writeBound(node, s, owner, here, local, back);
+    if(bound) defs.push(bound);
     if(traced) defs.push(`float trace_${name}(Ray ray){\n    return ${s.trace(P)};\n}`);
 
     const region = {
-        name, NAME: name.toUpperCase(), local, sheet: isSheet,
+        name, NAME: name.toUpperCase(), local, surface: isSurface,
         material: node.material, front: node.front, back: node.back,
         nestedIn: node.nestedIn ?? null,
         data: (s.data ?? []).map(d => ({name: d.name, type: d.type, call: d.call('q')})),
     };
     const call = marched ? `march_${name}(p)` : `sdf_${name}(p)`;
+    // regionAt reads negative entries as interiors, even for analytic hits.
+    const lookup = traced && isSurface ? `abs(${call})` : call;
     return {
         name, defs, regions: [region],
         uses:   s.uses,
-        sdfAll: `    gSDF[ID_${region.NAME}] = ${call};`,
+        sdfAll: `    gSDF[ID_${region.NAME}] = ${lookup};`,
         march:  traced ? null : {bound: !!bound, call},
         trace:  traced ? `trace_${name}(ray)` : null,
         //a traced sphere that emits is a light a diffuse bounce may aim at
@@ -229,20 +245,24 @@ function writeObject(node, functions){
 
 //an object whose shape gives several regions from one call: one function
 //fills them all, and each region also gets a function of its own for its normal
-function writeSeveral(node, s, {here, local, back}, defs){
+function writeSeveral(node, s, {here, local, back}, defs, owner){
     const {name} = node;
     const names = s.regions.map(r => `${name}_${r}`), list = names.join(', ');
     const given = Object.keys(node.materials ?? {});
-    if(node.__node === 'sheet') fail(`'${name}': a sheet cannot have a shape with several regions`);
+    if(node.__node === 'surface') fail(`'${name}': a surface cannot have a shape with several regions`);
     if(s.regions.some(r => !given.includes(r)) || given.some(r => !s.regions.includes(r))){
         fail(`'${name}': its shape has the regions ${s.regions.join(', ')}, so it needs materials: {${s.regions.join(', ')}}`
            + (given.length ? `, not {${given.join(', ')}}` : ''));
     }
     if(node.nestedIn) fail(`'${name}': nestedIn is not available for an object with several regions`);
 
-    const b = new Body({name});
+    const b = new Body(owner);
     const q = b.let('vec3', local);
-    const lines = [...b.lines, `    ${s.fill(b, q, names)}`, ...(back ? names.map(n => `    ${n} *= ${back};`) : [])];
+    const {clip} = node;
+    const cut = clip && b.let('float', clip.dist(b, q));
+    const lines = [...b.lines, `    ${s.fill(b, q, names)}`];
+    if(cut) for(const n of names) lines.push(`    ${n} = max(${n}, ${cut});`);
+    if(back) for(const n of names) lines.push(`    ${n} *= ${back};`);
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '')
         + `void sdf_${name}(vec3 p, ${names.map(n => `out float ${n}`).join(', ')}){\n${lines.join('\n')}\n}`);
     for(const n of names){
@@ -253,12 +273,12 @@ function writeSeveral(node, s, {here, local, back}, defs){
 }`);
     }
 
-    const bound = writeBound(node, {name}, here, local, back);
+    const bound = writeBound(node, s, owner, here, local, back);
     if(bound) defs.push(bound);
 
     return {
-        name, defs, uses: s.uses,
-        regions: names.map((n, i) => ({name: n, NAME: n.toUpperCase(), local, sheet: false, data: [],
+        name, defs, uses: clip ? [...s.uses, ...clip.uses] : s.uses,
+        regions: names.map((n, i) => ({name: n, NAME: n.toUpperCase(), local, surface: false, data: [],
                                        material: node.materials[s.regions[i]], nestedIn: null})),
         sdfAll:  `    sdf_${name}(p, ${names.map(n => `gSDF[ID_${n.toUpperCase()}]`).join(', ')});`,
         march:   {bound: !!bound, several: names},
@@ -281,7 +301,7 @@ function locals(text, r){
 }
 
 function writeMaterial(r){
-    if(r.sheet){
+    if(r.surface){
         const f = r.front.write(), k = r.back.write();
         return `Material material_${r.name}(vec3 p, inout vec3 n, bool front){\n`
              + `    if(front){\n${indent(locals(f, r) + f, 4)}\n    }\n${locals(k, r)}${k}\n}`;
@@ -338,18 +358,18 @@ function byId(regions, each, otherwise = null){
 }
 
 function writeLists(units, regions, walk, media, ambient){
-    const sheets = regions.filter(r => r.sheet).map(r => `id == ID_${r.NAME}`);
+    const surfaces = regions.filter(r => r.surface).map(r => `id == ID_${r.NAME}`);
     const lists = [
         `void sdfAll(vec3 p){\n${units.map(u => u.sdfAll).join('\n')}\n}`,
         `float sdfOf(int id, vec3 p){\n${byId(regions, r => `sdf_${r.name}(p)`)}\n}`,
-        `bool isSheet(int id){ return ${sheets.length ? sheets.join(' || ') : 'false'}; }`,
+        `bool isSheet(int id){ return ${surfaces.length ? surfaces.join(' || ') : 'false'}; }`,
         `Material materialOf(int id, vec3 p, inout vec3 n, bool front){\n`
-            + `${byId(regions, r => `material_${r.name}(p, n${r.sheet ? ', front' : ''})`)}\n}`,
+            + `${byId(regions, r => `material_${r.name}(p, n${r.surface ? ', front' : ''})`)}\n}`,
     ];
     if(walk){
         //inside a region: inside its surface, and outside everything nested in it
         function inside(r){
-            if(r.sheet) return 'false';
+            if(r.surface) return 'false';
             const tests = [`sdf_${r.name}(p) < 0.0`];
             for(const child of regions){
                 if(child.nestedIn === r.name) tests.push(`sdf_${child.name}(p) >= 0.0`);
@@ -430,7 +450,7 @@ function writeScene(units, regions){
 
 const asEntries = (where, x) => {
     const list = (x == null) ? [] : Array.isArray(x) ? x : [x];
-    if(list.some(o => !o || !o.__node)) fail(`scene: ${where} must be object(...) or sheet(...) entries`);
+    if(list.some(o => !o || !o.__node)) fail(`scene: ${where} must be solid(...) or surface(...) entries`);
     return list;
 };
 
@@ -438,14 +458,14 @@ export function emit(description){
     if(!description || !description.__scene) fail('emit() takes what a scene.js exports: scene({...})');
     const {objects: subjectList, lights: lightEntries, environment: envEntries, knobs, fields, ambient} = description;
     if(!Array.isArray(subjectList) || !subjectList.length || subjectList.some(o => !o || !o.__node)){
-        fail('scene: objects is a list of object(...) and sheet(...) entries, with at least one');
+        fail('scene: objects is a list of solid(...) and surface(...) entries, with at least one');
     }
     const objects = [...subjectList, ...asEntries('lights', lightEntries), ...asEntries('environment', envEntries)];
 
     const functions = new Map();
     const units   = objects.map(node => writeObject(node, functions));
     const regions = units.flatMap(u => u.regions);
-    const walk    = regions.some(r => !r.sheet && r.material.scatters);
+    const walk    = regions.some(r => !r.surface && r.material.scatters);
     checkScene(regions, objects, knobs, fields);
 
     const media = regions.filter(r => r.material?.index);

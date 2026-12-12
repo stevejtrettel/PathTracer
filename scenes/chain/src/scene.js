@@ -22,7 +22,7 @@
 // run across the whole column and no two flutes would match.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss, metal, matte, glass} from '../../../js/presets/index.js';
 
 
@@ -39,28 +39,28 @@ export default scene({
 
         //an eroded boulder CLIPPED flat on top: the cut plane rides the
         //placement frame, slicing through every bite at once
-        object('mesa', {
+        solid('mesa', {
             at:    [-4.0, 1.9, -1.5],
-            shape: lib.sphere({radius: 1.9})
+            shape: lib.ball({radius: 1.9})
                 .carve(eaten(0.0))
-                .clip(lib.plane({normal: [0.0, 1.0, 0.0]}), {at: [0.0, 0.9, 0.0], blend: 0.05}),
+                .intersect(lib.halfSpace({normal: [0.0, 1.0, 0.0]}), {at: [0.0, 0.9, 0.0], blend: 0.05}),
             material: gloss({diffuse: [0.52, 0.47, 0.4], gloss: 0.02, roughness: 0.3025}),
         }),
 
         //a bead lattice trimmed to a disc. The clip REPLACES the derived
         //bound: the unbounded 7x1x7 grid inherits the cutting sphere as its
         //acceleration volume — no authored bound: needed
-        object('beads', {
+        solid('beads', {
             at:    [3.6, 0.32, -2.6],
-            shape: lib.sphere({radius: 0.32})
+            shape: lib.ball({radius: 0.32})
                 .repeat({spacing: 1.0, limit: [3.0, 0.0, 3.0]})
-                .clip(lib.sphere({radius: 2.4})),
+                .intersect(lib.ball({radius: 2.4})),
             material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.04}),
         }),
 
         //one box, eroded, then repeated round the axis: all `segments` flutes
         //are the same eroded box
-        object('pillar', {
+        solid('pillar', {
             at:    [-0.6, 1.2, 0.6],
             shape: lib.box({halfSize: [0.35, 1.2, 0.35]})
                 .carve(eaten(17.0))
@@ -71,26 +71,26 @@ export default scene({
         //a gem clipped against an offset box, then hollowed to a skin —
         //shell's bound inflates by the thickness (the outer face lies
         //outside the base surface)
-        object('husk', {
+        solid('husk', {
             at:    [3.2, 1.5, 1.8],
             shape: lib.gem({size: 1.4})
-                .clip(lib.box({halfSize: [2.0, 2.0, 1.0]}), {at: [0.0, 0.0, 1.2]})
+                .intersect(lib.box({halfSize: [2.0, 2.0, 1.0]}), {at: [0.0, 0.0, 1.2]})
                 .shell(thickness),
             material: metal({specular: [0.92, 0.8, 0.52], roughness: 0.0625}),
         }),
 
         //the plain boolean: a sphere scooped out of a box's corner
-        object('dice', {
+        solid('dice', {
             at:    [-2.2, 1.0, 3.2],
             shape: lib.box({halfSize: [1.0, 1.0, 1.0]})
-                .subtract(lib.sphere({radius: 1.25}), {at: [0.7, 0.7, 0.7], blend: 0.08}),
+                .subtract(lib.ball({radius: 1.25}), {at: [0.7, 0.7, 0.7], blend: 0.08}),
             material: glass({absorb: [0.03, 0.005, 0.02], ior: 1.5}),
         }),
 
         //carve's mirror on a box: blobs grow ON the surface instead of being
         //eaten from it — and the bound inflates by the octaves' total reach,
         //where mesa's stays the uncarved base
-        object('reef', {
+        solid('reef', {
             at:    [0.9, 0.85, 3.6],
             shape: lib.box({halfSize: [0.85, 0.85, 0.85]}).accrete(eaten(41.0)),
             material: gloss({diffuse: [0.3, 0.5, 0.46], gloss: 0.04, roughness: 0.16}),

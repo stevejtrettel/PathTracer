@@ -181,8 +181,7 @@ vec4 data_barth(vec3 p){
 
 float sdf_barth(vec3 p){
     vec3 q = p - BARTH_P;
-    float d = varietyDistance(data_barth(varScale*q), varScale);
-    return smax(d, sphereDistance(q, 1.9), 0.06);
+    return varietyDistance(data_barth(varScale*q), varScale);
 }
 
 float march_barth(vec3 p){

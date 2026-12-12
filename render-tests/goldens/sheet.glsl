@@ -60,7 +60,7 @@ Material material_ball(vec3 p, inout vec3 n){
 //--- Object lookup -----------------------------------------------------
 
 void sdfAll(vec3 p){
-    gSDF[ID_BUBBLE] = sdf_bubble(p);
+    gSDF[ID_BUBBLE] = abs(sdf_bubble(p));
     gSDF[ID_BALL] = sdf_ball(p);
 }
 

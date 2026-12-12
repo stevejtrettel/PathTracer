@@ -9,7 +9,7 @@
 // the trace routing (displaced -> marched).
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, field} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob, field} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fbm2Height, gloss} from '../../../js/presets/index.js';
 
 
@@ -37,9 +37,9 @@ const rockTone = field(glsl`
 export default scene({
     objects: [
 
-        object('rock', {
+        solid('rock', {
             at:    [0.0, 2.3, 0.0],
-            shape: lib.sphere({radius: 2.0}).displace(rockHeight, rockAmp),
+            shape: lib.ball({radius: 2.0}).displace(rockHeight, rockAmp),
 
             //THE CORRELATION: rockTone reads the same height that moved this piece
             //of surface — valleys dark iron red and rough, peaks pale and worn

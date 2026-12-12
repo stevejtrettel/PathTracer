@@ -7,7 +7,7 @@
 // the three-fold over-under crossing that makes it a trefoil rather than a circle.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte} from '../../../js/presets/index.js';
 
 
@@ -16,7 +16,7 @@ const knotSize = knob('knotSize', {label: 'Knot Size', min: 2.0, max: 14.0, step
 
 export default scene({
     objects: [
-        object('knot', {
+        solid('knot', {
             at:       [0.0, 5.2, 0.0],
             shape:    lib.trefoil({size: knotSize}),
             material: matte({diffuse: [0.8, 0.72, 0.6]}),

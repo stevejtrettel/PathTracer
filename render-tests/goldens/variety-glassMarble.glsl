@@ -179,8 +179,7 @@ vec4 data_veil(vec3 p){
 
 float sdf_veil(vec3 p){
     vec3 q = p - VEIL_P;
-    float d = varietyDistance(data_veil(veilScale*q), veilScale);
-    return smax(d, sphereDistance(q, 1.15), 0.04);
+    return varietyDistance(data_veil(veilScale*q), veilScale);
 }
 
 float march_veil(vec3 p){

@@ -1,8 +1,8 @@
 //-------------------------------------------------
 // VARIETIES — a shape from an equation
 //
-// the surface is where a polynomial is zero. as an object it is the solid
-// where the polynomial is negative; as a sheet it is the surface itself.
+// the surface is where a polynomial is zero. as a solid it fills the region
+// where the polynomial is negative; as a surface it draws the zero set.
 //
 //     variety(varieties.kummer, {scale, view, params})     a formula from glsl/shapes/varieties/
 //     variety(formulas(source).tangle, {...})              a formula from a GLSL file kept
@@ -26,8 +26,8 @@
 // in place of a formula, glsl`...` gives the body of
 // vec4 data(vec3 p) directly: it returns vec4(gradient, value).
 //
-// a variety goes on forever, so it must be clipped (.clip(shape)), or its
-// object given a bound.
+// a variety needs a finite domain. Use clip:, intersect it with a bounded
+// shape, or give the object a bound.
 //-------------------------------------------------
 
 import {isGlsl, bodyText, indent, lit} from './glsl.js';

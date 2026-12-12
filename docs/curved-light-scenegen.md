@@ -13,9 +13,9 @@ contract (what a `scene.js` writes and what is generated from it).
 That's the whole authoring surface. No scene-level hooks, no flags:
 
 ```js
-object('lens', {
+solid('lens', {
     at:    [0, 3, 0],
-    shape: lib.sphere({radius: 3.0}),
+    shape: lib.ball({radius: 3.0}),
     material: glass({
         ior:    glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,   // ← a field of q, not a constant
         absorb: glsl`vec3(0.0)`,

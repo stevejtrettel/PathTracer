@@ -16,7 +16,7 @@
 // genuinely refracts (and can TIR). mass = 0 → n = 1 everywhere → invisible cube.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {glass} from '../../../js/presets/index.js';
 
 
@@ -28,7 +28,7 @@ export default scene({
 
         //the block. Interior IOR = (1 + M/r)², r = |q| in the cube's own frame
         //(cube centred on the hole). Field-valued ior ⇒ curved medium + dynamic wall.
-        object('cube', {
+        solid('cube', {
             at:    [0.0, 0.0, 0.0],
             shape: lib.box({halfSize: [1.8, 1.8, 1.8]}),
             material: glass({

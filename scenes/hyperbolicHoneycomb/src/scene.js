@@ -13,7 +13,7 @@
 // infinitely fine honeycomb instead.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -60,7 +60,7 @@ export default scene({
 
     objects: [
 
-        object('honey', {
+        solid('honey', {
             //local origin at the world origin, so local coords ARE the
             //half-space coordinates the honeycomb is defined in
             at:    [0.0, 0.0, 0.0],
