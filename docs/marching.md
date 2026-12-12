@@ -7,7 +7,7 @@ faster without a spatial hierarchy (BVH). Companion to
 > TL;DR — the marcher is over-relaxed sphere tracing with adaptive cone epsilon
 > (Keinert et al. 2014), in [raymarch.glsl](../glsl/tracer/trace/raymarch.glsl).
 > It replaced a fixed 0.9-under-relaxed march: same geometry, fewer steps. Its two
-> constants (`MARCH_RELAX`, `MARCH_CONE`) are tuned in the file, not knobs.
+> constants (`MARCH_RELAX`, `MARCH_CONE`) are set in `constants.glsl`, not knobs.
 
 ## The cost model
 
@@ -48,7 +48,7 @@ stop is clamped back to the plain full step. `dbgMarch` calls the same marcher.
 
 `raymarch()` is over-relaxed sphere tracing with adaptive cone epsilon — two
 orthogonal step-count improvements over a plain sphere trace, tuned by the two
-constants at the top of the file:
+constants in `glsl/tracer/constants.glsl`:
 
 ```glsl
 const float MARCH_RELAX = 1.2;    // over-relaxation ω
@@ -78,9 +78,10 @@ unbounding radius `r`, step by `ω·r`:
 
   > An over-step from a sphere of radius `r_prev` is valid only if the new
   > unbounding sphere reaches back far enough to **overlap** it, i.e.
-  > `step ≤ r_prev + radius`. If not (`overshot`), the step may have jumped a
-  > surface: retreat to the guaranteed-empty point `r_prev` past the previous
-  > sample and resume. No surface is ever skipped.
+  > `step < r_prev + radius`. A sheet can lie exactly where two spheres
+  > touch. Allow a relative margin of 1e-6 for rounding and back up to the
+  > previous sphere's edge if the overlap is too small. This argument depends
+  > on both radii being conservative distance estimates.
 
 - `ω < 1` — **under-relaxes**: the safe direction for DE fields that overestimate
   distance (varieties, fractals). At `ω = 0.9, MARCH_CONE = 0` the marcher

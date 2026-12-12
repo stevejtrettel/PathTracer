@@ -5,19 +5,22 @@ float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float m
     float t = 0.;
     float previousRadius = 0.;
     float stepLength = 0.;
-    float startSign = sdf_Scene(ray.pos) < 0. ? -1. : 1.;
+    float startSign = 1.;
     steps = 0;
     hit = false;
 
     for(int i = 0; i < maxMarchSteps; i++){
         steps = i + 1;
         float sd = sdf_Scene(ray.pos);
+        if(i == 0) startSign = sd < 0. ? -1. : 1.;
         float radius = abs(sd);
         float signedRadius = startSign * sd;  // positive on the starting side
 
         // If consecutive spheres don't overlap, the last step may have
         // skipped a surface. Back up to the edge of the previous sphere.
-        bool overshot = MARCH_RELAX > 1. && previousRadius + radius < stepLength;
+        // Tangent spheres can touch right on a sheet. Allow for roundoff.
+        bool overshot = stepLength > previousRadius &&
+                        previousRadius + radius <= stepLength * 1.000001;
         if(overshot){
             stepLength = previousRadius - stepLength;
         }

@@ -223,6 +223,15 @@ export default {
                          material: whitePlastic, nestedIn: 'shell'}),
         solid('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.5})}),
     ]),
+    // Every ray hits the sheet head-on. Rotate the sphere to force marching.
+    radialSheet: furnace(() => {
+        const lamp = material({surface: {emit: WHITE, diffuse: CLEAR}});
+        return [surface('lamp', {
+            at: [0, 0, 6], shape: lib.ball({radius: 6}),
+            rotate: {axis: [0, 1, 0], angle: 90}, front: lamp, back: lamp,
+        })];
+    }, {sky: CLEAR}),
+
     //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing
     glossSheet:    furnace(() => [surface('bubble', {at: [0, 0, 0], shape: ball(),
         front: material({surface: {transmit: 1.0, gloss: 0.3}}),
