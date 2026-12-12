@@ -18,7 +18,7 @@
 // it; it had been broken since the roomFace->roomFaceData migration.)
 //=====================================================================
 
-import {scene, surface, lib, knob, variety, varieties} from '../../../js/scenegen/index.js';
+import {scene, surface, lib, knob, varieties} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -35,7 +35,7 @@ export default scene({
 
         surface('barth', {
             at:    [0.0, 1.9, -1.2],
-            shape: variety(varieties.barthSextic, {view: 'affine'}).scale(varScale),
+            shape: varieties.barthSextic({view: 'affine'}).scale(varScale),
             clip:  lib.ball({radius: 1.9}),
             front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.04}),
             back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.04}),

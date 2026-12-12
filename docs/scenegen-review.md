@@ -7,12 +7,15 @@ generated JavaScript scenes. Keep tracer upgrades for a future version.
 
 ## Where to resume
 
-Review how library and scene-local formulas are called in
-[variety.js](../js/scenegen/variety.js). Keep `params` for their coefficients.
+The variety constructors and scaling are in place. Review the remaining
+scene generator code before repository housekeeping and documentation.
 Commit at meaningful checkpoints.
 
 ## Decisions so far
 
+- Call named formulas directly, e.g. `varieties.kummer()` or
+  `tangle({params: {c}})` from `formulas(source)`. Keep `variety()` for
+  inline equations and handwritten GLSL.
 - Shapes use named arguments and chained operations. A ball encloses a
   volume, a plane is a surface, and a half-space has an inside. Keep
   sharp clipping distinct from solid intersection.

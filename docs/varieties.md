@@ -48,10 +48,15 @@ The other order would shell the clipping sphere too.
 ## 2 · Where a formula comes from
 
 ```js
-variety(varieties.kummer, {view, params})       // a file in glsl/shapes/varieties/
-variety(formulas(source).tangle, {params})      // a file beside the scene, imported with ?raw
-variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})  // written in place
-variety(glsl`...`)                                     // not an equation at all (§5)
+import {varieties, formulas, variety} from '../../../js/scenegen/index.js';
+import source from './tangle.glsl?raw';
+
+const {tangle} = formulas(source);
+
+varieties.kummer({view: 'affine', params: {muSqr: 1.5}})
+tangle({params: {c}})
+variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
+variety(glsl`...`)
 ```
 
 Use `.scale(s)` as for any other shape. The generator evaluates the formula

@@ -609,9 +609,14 @@ A variety is the surface where a polynomial is zero
 ([varieties.md](varieties.md)):
 
 ```js
-variety(varieties.kummer, {view: 'affine'}).scale(kummerScale)     // from glsl/shapes/varieties/
-variety(formulas(source).tangle, {params: {c}}).scale(tangleScale)  // from a file beside the scene
-variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})                // written in place
+import {varieties, formulas, variety} from '../../../js/scenegen/index.js';
+import source from './tangle.glsl?raw';
+
+const {tangle} = formulas(source);
+
+varieties.kummer({view: 'affine'}).scale(kummerScale)
+tangle({params: {c}}).scale(tangleScale)
+variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
 ```
 
 As a `solid` it fills the region where the polynomial is negative. As a `surface`
@@ -621,7 +626,7 @@ Barth sextic inside a ball.
 
 ```js
 surface('barth', {
-    shape: variety(varieties.barthSextic, {view: 'affine'}).scale(varScale),
+    shape: varieties.barthSextic({view: 'affine'}).scale(varScale),
     clip: lib.ball({radius: 1.9}),
     front: ..., back: ...,
 })

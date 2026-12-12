@@ -4,7 +4,7 @@
 // into teal frosted subsurface glass in a sky-blue ceiling-lit room.
 //=====================================================================
 
-import {scene, solid, lib, variety, varieties, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, varieties, knob} from '../../../js/scenegen/index.js';
 import {room, subsurface} from '../../../js/presets/index.js';
 
 
@@ -18,7 +18,7 @@ export default scene({
     objects: [
         solid('steiner', {
             at:    [-2.0, 1.5, -2.0],
-            shape: variety(varieties.romanSurfaceVar)
+            shape: varieties.romanSurfaceVar()
                 .shell({inward: 0.0075, outward: 0.0})
                 .intersect(lib.ball({radius: 5.0}), {blend: 0.065}),
             material: subsurface({

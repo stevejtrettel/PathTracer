@@ -7,7 +7,7 @@
 // each cell inside the cube; `thickness` controls the glass wall gauge.
 //=====================================================================
 
-import {scene, solid, lib, variety, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -20,7 +20,7 @@ export default scene({
     objects: [
         solid('gyroid', {
             at:    [0.0, 1.75, 0.0],
-            shape: variety(varieties.gyroid)
+            shape: varieties.gyroid()
                 .scale(gyroidScale)
                 .shell({inward: thickness, outward: thickness})
                 .intersect(lib.box({halfSize: [1.5, 1.5, 1.5]}).round(0.08), {blend: 0.06}),

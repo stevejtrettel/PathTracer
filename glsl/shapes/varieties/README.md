@@ -19,7 +19,7 @@ against its original: [docs/varieties.md](../../../docs/varieties.md).
 - Parameters after the coordinates are set by a scene. Give the usual value
   with `//@default <formula>.<parameter> <value>`.
 
-Use from a scene: `variety(varieties.<name>, {view, params})`.
+Use from a scene: `varieties.<name>({view, params})`.
 `npm run gen -- --catalogue` lists everything here. Adding a formula is
 writing one function in the file of its family.
 

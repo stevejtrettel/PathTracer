@@ -4,10 +4,9 @@
 // the surface is where a polynomial is zero. as a solid it fills the region
 // where the polynomial is negative; as a surface it draws the zero set.
 //
-//     variety(varieties.kummer, {view, params})     a formula from glsl/shapes/varieties/
-//     variety(formulas(source).tangle, {...})              a formula from a GLSL file kept
-//                                                          beside the scene (imported with ?raw)
-//     variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})    one written in place
+//     varieties.kummer({view: 'affine', params: {muSqr: 1.5}})
+//     tangle({params: {c}})   // from const {tangle} = formulas(source)
+//     variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
 //
 // a formula is plain float GLSL: float name(float x, float y, float z, ...).
 // it is never compiled as it stands. equations.js translates it into GLSL
@@ -16,7 +15,7 @@
 //
 //   params    a value for each parameter of the formula after x, y, z: a number
 //             or a knob. a formula in a file may give defaults:
-//                 //@default kummer.mu 1.3
+//                 //@default kummer.muSqr 1.5
 //   view      a formula in x, y, z, w is homogeneous: a surface in projective
 //             space. 'stereo' (the default) shows all of it, drawn on the
 //             3-sphere and projected; 'affine' shows the part where w = 1.
@@ -50,15 +49,15 @@ function reading(where, read){
 //written: once for the scene, ahead of the objects (a library formula), or in
 //front of the first object that uses it (one of the scene's own)
 function read(src, from, shared){
-    const defaults = {};
+    const defaults = Object.create(null);
     for(const m of src.matchAll(/^\s*\/\/@default\s+(\w+)\.(\w+)\s+(-?[\d.eE+]+)\s*$/gm)){
         (defaults[m[1]] ??= {})[m[2]] = parseFloat(m[3]);
     }
     const functions = reading(from, () => parseFunctions(src));
-    const formulas = {};
+    const formulas = Object.create(null);
     for(const f of functions.values()){
         formulas[f.name] = {
-            __formula: true, name: f.name, arity: f.arity,
+            name: f.name, arity: f.arity,
             params: f.trailing.map(t => t.name),
             defaults: defaults[f.name] ?? {},
             src, from, shared,
@@ -70,27 +69,38 @@ function read(src, from, shared){
 //the formulas in glsl/shapes/varieties/
 const FILES = import.meta.glob('../../glsl/shapes/varieties/*.glsl', {query: '?raw', import: 'default', eager: true});
 
-export const varieties = {};
+const library = Object.create(null);
 for(const [path, src] of Object.entries(FILES)){
     for(const f of Object.values(read(src, path.replace(/^(\.\.\/)+/, ''), true))){
-        if(varieties[f.name]) fail(`the formula '${f.name}' is in both ${varieties[f.name].from} and ${f.from}`);
-        varieties[f.name] = f;
+        if(library[f.name]) fail(`the formula '${f.name}' is in both ${library[f.name].from} and ${f.from}`);
+        library[f.name] = f;
     }
 }
+
+//A formula's source and defaults stay private to its shape constructor.
+function constructors(definitions){
+    const shapes = Object.create(null);
+    for(const f of Object.values(definitions)){
+        shapes[f.name] = options => formulaShape(f, options);
+    }
+    return shapes;
+}
+
+export const varieties = constructors(library);
 
 //the formulas in a GLSL file kept beside a scene:
 //    const {tangle} = formulas(source);
 export function formulas(source){
     if(typeof source !== 'string') fail('formulas(source): needs the text of a GLSL file. Import the file with ?raw.');
-    return read(source, 'formulas(source)', false);
+    return constructors(read(source, 'formulas(source)', false));
 }
 
 //for `npm run gen -- --catalogue`
 export function varietiesInfo(){
-    const lines = ['formulas — variety(varieties.<name>, {view, params}):'];
-    for(const file of [...new Set(Object.values(varieties).map(f => f.from))].sort()){
+    const lines = ['formulas — varieties.<name>({view, params}):'];
+    for(const file of [...new Set(Object.values(library).map(f => f.from))].sort()){
         lines.push(`  ${file}`);
-        for(const f of Object.values(varieties).filter(f => f.from === file).sort((a, b) => a.name.localeCompare(b.name))){
+        for(const f of Object.values(library).filter(f => f.from === file).sort((a, b) => a.name.localeCompare(b.name))){
             const params = f.params.map(p => p + (p in f.defaults ? ` = ${f.defaults[p]}` : '')).join(', ');
             lines.push(`    ${f.name}${params ? `(${params})` : ''}${f.arity === 4 ? '   (x, y, z, w: stereo or affine)' : ''}`);
         }
@@ -111,34 +121,34 @@ function parameterRefs(where, formula, params){
     return refs;
 }
 
+function formulaShape(f, options){
+    const where = f.shared ? `varieties.${f.name}()` : `${f.name}()`;
+    const {view, params} = take(where, options, {view: null, params: {}});
+    const as = viewOf(where, f.arity, view);
+    const refs = parameterRefs(where, f, {...f.defaults, ...params});
+    return varietyShape(name => {
+        const {wrapper, twin} = reading(where, () => emitFunctions({name, src: f.src, formula: f.name, refs, view: as}));
+        return {text: wrapper, formula: {name: f.name, text: twin, from: f.from, shared: f.shared}};
+    });
+}
+
 export function variety(source, options){
     const {view, params} = take('variety()', options, {view: null, params: {}});
-
-    //how to write the function that gives vec4(gradient, value) at a point,
-    //under the name it is given. what can be checked is checked now
-    let writeData;
     if(isGlsl(source)){
         if(view !== null) fail(`variety(): view does not apply to a body written as glsl\`...\`: it does its own arithmetic`);
         const body = bodyText(source);
-        writeData = (name) => ({text: `//written in the scene: returns vec4(gradient, value)\nvec4 ${name}(vec3 p){\n${indent(body, 4)}\n}`});
+        return varietyShape(name => ({text: `//written in the scene: returns vec4(gradient, value)\nvec4 ${name}(vec3 p){\n${indent(body, 4)}\n}`}));
     }
-    else if(typeof source === 'string'){
-        const eq = reading('variety()', () => parseEquation(source));
-        const as = viewOf('the equation', eq.arity, view);
-        const refs = parameterRefs('variety()', eq, params);
-        writeData = (name) => ({text: reading('variety()', () => emitEquation({name, src: source, refs, view: as}))});
-    }
-    else if(source && source.__formula){
-        const f = source, where = `variety(${f.name})`, given = {...f.defaults, ...params};
-        const as = viewOf(f.name, f.arity, view);
-        const refs = parameterRefs(where, f, given);
-        writeData = (name) => {
-            const out = reading(where, () => emitFunctions({name, src: f.src, formula: f.name, refs, view: as}));
-            return {text: out.wrapper, formula: {name: f.name, text: out.twin, from: f.from, shared: f.shared}};
-        };
-    }
-    else fail(`variety(): needs a formula first — varieties.<name>, one from formulas(source), an equation as text, or a glsl\`...\` body`);
+    if(typeof source !== 'string') fail('variety(): expected an equation string or a GLSL body. Call named formulas directly, e.g. varieties.kummer().');
+    const eq = reading('variety()', () => parseEquation(source));
+    const as = viewOf('variety()', eq.arity, view);
+    const refs = parameterRefs('variety()', eq, params);
+    return varietyShape(name => ({
+        text: reading('variety()', () => emitEquation({name, src: source, refs, view: as})),
+    }));
+}
 
+function varietyShape(writeData){
     //written once for each object that uses it, in front of that object's sdf
     const key = {};
     const data = (owner) => owner.once(key, () => {
@@ -155,12 +165,12 @@ export function variety(source, options){
 }
 
 //a formula in x, y, z has only the affine view. one in x, y, z, w has both
-function viewOf(name, arity, view){
-    if(arity === 3){
-        if(view === 'stereo') fail(`variety(): the stereo view needs a formula in x, y, z, w, and ${name} is in x, y, z`);
-        if(view !== null && view !== 'affine') fail(`variety(): view is 'affine' or 'stereo', not ${JSON.stringify(view)}`);
-        return 'affine';
+function viewOf(where, arity, view){
+    if(view !== null && view !== 'stereo' && view !== 'affine'){
+        fail(`${where}: view is 'affine' or 'stereo', not ${JSON.stringify(view)}`);
     }
-    if(view !== null && view !== 'stereo' && view !== 'affine') fail(`variety(): view is 'affine' or 'stereo', not ${JSON.stringify(view)}`);
-    return view ?? 'stereo';
+    if(arity === 3 && view === 'stereo'){
+        fail(`${where}: the stereo view needs a formula in x, y, z, w`);
+    }
+    return view ?? (arity === 4 ? 'stereo' : 'affine');
 }

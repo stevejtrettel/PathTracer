@@ -19,7 +19,7 @@ const halfSpace = () => lib.halfSpace({normal: [0, 1, 0]});
 const graded = () => material({surface: {transmit: 1.0}, medium: {ior: glsl`1.0 + 0.4*exp(-dot(q, q))`}});
 
 //a formula kept beside a scene, by its body
-const blob = (body) => formulas(`float blobG(float x, float y, float z){ return ${body}; }`).blobG;
+const blob = (body) => formulas(`float blobG(float x, float y, float z){ return ${body}; }`).blobG();
 const ball2 = () => lib.ball({radius: 2});
 
 //the generated text is compared with every run of spaces as one, so a case
@@ -88,8 +88,14 @@ export default [
         /matte\(\): no key 'difuse' \(it takes: diffuse, name\)/),
     refuses('a misspelled field of the fog', () => scene({objects: [ball('a')], ambient: {mpf: 12}}),
         /ambient: no key 'mpf' \(it takes: ior, absorb, emit, meanFreePath, scatter\)/),
-    refuses('scale belongs on the shape', () => one(variety(varieties.kummer, {scale: 2}).intersect(ball2())),
-        /variety\(\): no key 'scale' \(it takes: view, params\)/),
+    refuses('a misspelled library coefficient', () => one(varieties.kummer({params: {mu: 2}})),
+        /varieties\.kummer\(\): the equation has no parameter 'mu'/),
+    refuses('a missing scene coefficient', () => {
+        const {level} = formulas('float level(float x, float y, float z, float h){ return y-h; }');
+        return one(level());
+    }, /level\(\): the equation needs a value for 'h'/),
+    refuses('scale belongs on the shape', () => one(varieties.kummer({scale: 2}).intersect(ball2())),
+        /varieties\.kummer\(\): no key 'scale' \(it takes: view, params\)/),
 
     //---- something missing ------------------------------------------------------
     refuses('no shape', () => scene({objects: [solid('a', {material: clay()})]}), /solid 'a': needs shape/),
@@ -144,8 +150,8 @@ export default [
         /surface 's': back sets the inside of its material .* a surface has no inside/),
     refuses('the stereo view of a formula in x, y, z', () => one(variety('x^2 + y^2 + z^2 - 1', {view: 'stereo'}).intersect(ball2())),
         /the stereo view needs a formula in x, y, z, w/),
-    refuses('a view that does not exist', () => one(variety(varieties.kummer, {view: 'afine'}).intersect(ball2())),
-        /variety\(\): view is 'affine' or 'stereo', not "afine"/),
+    refuses('a view that does not exist', () => one(varieties.kummer({view: 'afine'}).intersect(ball2())),
+        /varieties\.kummer\(\): view is 'affine' or 'stereo', not "afine"/),
 
     //---- names -----------------------------------------------------------------
     refuses('two objects with one name', () => scene({objects: [ball('a'), ball('a')]}), /'a' is the name of 2 objects/),
@@ -185,10 +191,10 @@ export default [
     writes('an unbounded surface needs no clip', () => scene({objects: [
         surface('level', {shape: variety('y'), front: clay(), back: clay()}),
     ]}), g => has(g, 'd = min(d, march_level(p));')),
-    accepts('a variety shelled without a clip', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02}))),
+    accepts('a variety shelled without a clip', () => one(varieties.kummer().shell({inward: 0.02, outward: 0.02}))),
     refuses('one formula name, two different bodies', () => scene({objects: [
-        solid('v1', {at: [-3, 0, 0], material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).intersect(ball2())}),
-        solid('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y - z*z - 1.0')).intersect(ball2())})]}),
+        solid('v1', {at: [-3, 0, 0], material: clay(), shape: blob('x*x + y*y + z*z - 1.0').intersect(ball2())}),
+        solid('v2', {at: [3, 0, 0],  material: clay(), shape: blob('x*x + y*y - z*z - 1.0').intersect(ball2())})]}),
         /'v2': two different GLSL functions are named 'blobG' .* for 'v1'\. Rename one\./),
 
     //---- materials ------------------------------------------------------------------
@@ -213,8 +219,8 @@ export default [
         lib.ball({radius: 1}).displace(fbm2Height('bumpsD', 4), 0.2).intersect(halfSpace()).subtract(lib.ball({radius: 0.3})).union(lib.box({halfSize: [1, 0.1, 1]})))),
     accepts('displace twice', () => one(lib.ball({radius: 1}).displace(fbm2Height('bumpsE', 4), 0.2).displace(fbm2Height('bumpsF', 9), 0.05))),
     accepts('round, then displace', () => one(lib.box({halfSize: [1, 1, 1]}).round(0.1).displace(fbm2Height('bumpsG', 4), 0.1))),
-    accepts('a variety with a bound and no clip', () => one(variety(varieties.kummer), {bound: glsl`length(q) - 2.0`})),
-    accepts('a variety shelled, then clipped', () => one(variety(varieties.kummer).shell({inward: 0.02, outward: 0.02}).intersect(lib.ball({radius: 2})))),
+    accepts('a variety with a bound and no clip', () => one(varieties.kummer(), {bound: glsl`length(q) - 2.0`})),
+    accepts('a variety shelled, then clipped', () => one(varieties.kummer().shell({inward: 0.02, outward: 0.02}).intersect(lib.ball({radius: 2})))),
     accepts('a nested object listed first', () => scene({objects: [ball('inner', {nestedIn: 'outer'}), ball('outer')]})),
     accepts('a knob named depth', () => one(lib.ball({radius: knob('depth', {value: 1})}))),
     accepts('an object with no position', () => scene({objects: [solid('a', {shape: lib.ball({radius: 1}), material: clay()})]})),
@@ -354,14 +360,15 @@ export default [
 
     //one formula used by two objects is written once
     writes('two objects, one formula', () => scene({objects: [
-            solid('v1', {at: [-3, 0, 0], material: clay(), shape: variety(varieties.kummer).intersect(lib.ball({radius: 2}))}),
-            solid('v2', {at: [3, 0, 0],  material: clay(), shape: variety(varieties.kummer, {view: 'affine'}).intersect(lib.ball({radius: 2}))})]}),
-        (g) => count(g, 'vec4 kummer(') === 1 ? null : `the formula is written ${count(g, 'vec4 kummer(')} times`),
+            solid('v1', {at: [-3, 0, 0], material: clay(), shape: varieties.kummer().intersect(lib.ball({radius: 2}))}),
+            solid('v2', {at: [3, 0, 0],  material: clay(), shape: varieties.kummer({view: 'affine', params: {muSqr: 1.25}}).intersect(lib.ball({radius: 2}))})]}),
+        (g) => count(g, 'vec4 kummer(') !== 1 ? 'expected one Kummer definition'
+             : has(g, 'kummer(x, y, z, w, 1.5)') ?? has(g, 'kummer(x, y, z, w, 1.25)')),
 
     //a formula kept beside the scene is written once too, in front of the first object that uses it
     writes('two objects, one formula of the scene', () => scene({objects: [
-            solid('v1', {at: [-3, 0, 0], material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).intersect(ball2())}),
-            solid('v2', {at: [3, 0, 0],  material: clay(), shape: variety(blob('x*x + y*y + z*z - 1.0')).scale(0.5).intersect(ball2())})]}),
+            solid('v1', {at: [-3, 0, 0], material: clay(), shape: blob('x*x + y*y + z*z - 1.0').intersect(ball2())}),
+            solid('v2', {at: [3, 0, 0],  material: clay(), shape: blob('x*x + y*y + z*z - 1.0').scale(0.5).intersect(ball2())})]}),
         (g) => count(g, 'vec4 blobG(') !== 1 ? `the formula is written ${count(g, 'vec4 blobG(')} times`
              : g.indexOf('vec4 blobG(') > g.indexOf('float sdf_v1(') ? 'the formula comes after the sdf that calls it'
              : has(g, 'vec3 q2 = q/0.5;') ?? has(g, 'varietyDistance(data_v2(q2))')),

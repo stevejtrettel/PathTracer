@@ -17,7 +17,7 @@
 // the only difference between the two objects is the view.
 //=====================================================================
 
-import {scene, solid, lib, knob, variety, varieties} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, varieties} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -33,7 +33,7 @@ export default scene({
 
         solid('chart', {
             at:    [-2.2, 1.9, -1.2],
-            shape: variety(varieties.kummer, {view: 'affine'})
+            shape: varieties.kummer({view: 'affine'})
                 .scale(kummerScale)
                 .shell({inward: shellIn, outward: shellOut})
                 .intersect(lib.ball({radius: 1.9}), {blend: 0.06}),
@@ -42,7 +42,7 @@ export default scene({
 
         solid('cover', {
             at:    [2.2, 1.9, -1.2],
-            shape: variety(varieties.kummer, {view: 'stereo'})
+            shape: varieties.kummer({view: 'stereo'})
                 .scale(kummerScale)
                 .shell({inward: shellIn, outward: shellOut})
                 .intersect(lib.ball({radius: 1.9}), {blend: 0.06}),
