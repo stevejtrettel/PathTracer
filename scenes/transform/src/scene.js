@@ -12,7 +12,7 @@
 // vec3 with its name as a comment).
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, metal, gloss} from '../../../js/presets/index.js';
 
 
@@ -33,19 +33,19 @@ const latticeHalf = limit.map(l => spacing*l + beadRadius);
 export default scene({
     objects: [
 
-        object('body', {
+        solid('body', {
             at:     [-1.0, 1.2, -1.2],
             scale:  bodyScale,
             rotate: {axis: [0.25, 1.0, 0.15], angle: spin},
-            shape:  lib.sphere({radius: bodyRadius}),
+            shape:  lib.ball({radius: bodyRadius}),
             //a sphere of the largest semi-axis encloses the body whatever the rotation
             bound: glsl`sphereDistance(q, ${{maxSemiAxis: bodyRadius*Math.max(...bodyScale)}})`,
             material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough}),
         }),
 
-        object('beads', {
+        solid('beads', {
             at:    [2.6, -0.68, 0.5],
-            shape: lib.sphere({radius: beadRadius}).repeat({spacing, limit}),
+            shape: lib.ball({radius: beadRadius}).repeat({spacing, limit}),
             //one box over the whole lattice: the outermost cell centre plus a bead radius
             bound: glsl`boxDistance(q, ${{latticeHalf}})`,
             material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.04}),

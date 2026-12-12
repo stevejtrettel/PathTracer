@@ -16,7 +16,7 @@
 // floor keeps it real, and the region's sdf, not a clamp, confines the curving.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -32,9 +32,9 @@ export default scene({
         //the lens: interior IOR = √(2 − (r/R)²), r = |q| in the lens's own frame.
         //R² = 9. Field-valued ior ⇒ this is the medium; the wall IOR is the field
         //at the rim (= 1), so the boundary is seamless.
-        object('lens', {
+        solid('lens', {
             at:    lensAt,
-            shape: lib.sphere({radius: lensR}),
+            shape: lib.ball({radius: lensR}),
             material: glass({
                 ior:    glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,
                 absorb: glsl`vec3(0.0)`,

@@ -9,14 +9,14 @@
 // verbatim from the original.
 //=====================================================================
 
-import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
 export default scene({
     objects: [
 
-        object('bottle', {
+        solid('bottle', {
             at:    [1.0, 0.48, 2.0],
             //filled to 60% of the base's height
             shape: lib.filledBottle({baseRadius: 1.25, baseHeight: 1.5, neckRadius: 0.3, neckHeight: 1.0,

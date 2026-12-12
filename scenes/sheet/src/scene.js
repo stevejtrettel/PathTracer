@@ -1,7 +1,7 @@
 //=====================================================================
 // SHEET — a hollow sheet next to a solid region, against the sky.
 //
-// The sheet() node: a two-sided surface with NO interior, contributing two
+// The surface() node: a two-sided surface with NO interior, contributing two
 // Surfaces (front/back) and nothing else. The bubble leaves the image sky
 // completely undistorted — just tinted, warm on the near face, cool through
 // the middle — while the control ball bends and darkens it. If the bubble
@@ -11,7 +11,7 @@
 // scene identity, not a setting).
 //=====================================================================
 
-import {scene, object, sheet, lib, knob, material, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, surface, lib, knob, material, absorbFor} from '../../../js/scenegen/index.js';
 import {glass} from '../../../js/presets/index.js';
 
 
@@ -32,18 +32,18 @@ export default scene({
 
     objects: [
 
-        sheet('bubble', {
+        surface('bubble', {
             at:    [1.6, 1.3, -1.2],
-            shape: lib.sphere({radius: 1.3}),
+            shape: lib.ball({radius: 1.3}),
             //FRONT is the side the sdf's gradient points toward — the outside
             front: sheetFace(frontTint),
             back:  sheetFace(backTint),
         }),
 
         //the control: a real region, with an interior that refracts and absorbs
-        object('ball', {
+        solid('ball', {
             at:    [-1.6, 1.3, -1.2],
-            shape: lib.sphere({radius: 1.3}),
+            shape: lib.ball({radius: 1.3}),
             material: glass({absorb: absorbFor([0.8, 0.88, 0.92], 2.0), ior: ballIOR}),
         }),
     ],

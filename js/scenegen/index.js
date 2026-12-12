@@ -3,7 +3,7 @@
 //
 // a scene is written as src/scene.js:
 //
-//     import {scene, object, lib, knob, glsl} from '../../../js/scenegen/index.js';
+//     import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 //     export default scene({objects: [...], lights: [...], environment: ...});
 //
 // `emit(description)` writes the GLSL and collects the scene controls and shader options.
@@ -18,13 +18,13 @@
 //   variety.js      a shape from an equation
 //   equations.js    an equation as GLSL that gives its value and gradient
 //   materials.js    a material, and how it writes itself
-//   emit.js         object(), sheet(), scene(), and writing the scene's GLSL
+//   emit.js         solid(), surface(), scene(), and writing the scene's GLSL
 //
 // what has a name (matte, glass, room, sphereLight, ...) is in js/presets/,
 // which imports from here and is never imported by it.
 //-------------------------------------------------
 
-export {scene, object, sheet, emit} from './emit.js';
+export {scene, solid, surface, emit} from './emit.js';
 
 export {lib, shapes} from './shapes.js';
 export {variety, varieties, formulas} from './variety.js';

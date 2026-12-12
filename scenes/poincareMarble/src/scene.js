@@ -23,7 +23,7 @@
 // face spheres from inside. The legacy fixed it at 0.4.
 //=====================================================================
 
-import {scene, object, lib, knob, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, absorbFor} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -42,7 +42,7 @@ export default scene({
     objects: [
 
         //the solid, INSIDE the glass — declared first, as nesting requires
-        object('core', {
+        solid('core', {
             at:       AT,
             scale:    SCALE,
             nestedIn: 'marble',
@@ -54,10 +54,10 @@ export default scene({
         }),
 
         //the ball that bounds the hyperbolic space
-        object('marble', {
+        solid('marble', {
             at:       AT,
             scale:    SCALE,
-            shape:    lib.sphere({radius: 1.0}),
+            shape:    lib.ball({radius: 1.0}),
             material: glass({absorb: [0.06, 0.01, 0.04], ior: 1.5}),
         }),
     ],

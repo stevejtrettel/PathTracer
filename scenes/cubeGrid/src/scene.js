@@ -13,7 +13,7 @@
 // bars are lamps and which are metal — one sdf evaluation, several looks.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob, choose} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal, light} from '../../../js/presets/index.js';
 
 
@@ -60,7 +60,7 @@ export default scene({
 
     objects: [
 
-        object('city', {
+        solid('city', {
             at:    [0.0, 0.0, 0.0],
             shape: lib.cubeGrid({
                 spacing, barHalf, bevel, tiles,
@@ -94,9 +94,9 @@ export default scene({
     ],
 
     //the plain the block stands on: analytic, so no ray ever marches at it
-    environment: object('ground', {
+    environment: solid('ground', {
         at:       [0.0, 0.0, 0.0],
-        shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
+        shape:    lib.halfSpace({normal: [0.0, 1.0, 0.0]}),
         material: gloss({diffuse: groundTint, gloss: 0.04, roughness: 0.1225}),
     }),
 

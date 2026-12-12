@@ -3,7 +3,7 @@
 //
 // a mistake is caught by whichever part is first to know about it:
 //
-//   when you call something     object(...), .clip(...), knob(...): a key or
+//   when you call something     solid(...), .intersect(...), knob(...): a key or
 //                               an option it does not have, a value missing.
 //                               each checks its own input, with take()
 //   a fact a shape carries      `exact` (false once displaced) and `endless`
@@ -34,7 +34,7 @@ export const REQUIRED = Symbol('required');
 //read the keys or options of something. `defaults` lists every one it takes,
 //each with its default, or REQUIRED. what comes back has them all
 //
-//    const {at, blend} = take('.clip()', options, {at: [0, 0, 0], blend: 0});
+//    const {at, blend} = take('.intersect()', options, {at: [0, 0, 0], blend: 0});
 export function take(where, given = {}, defaults){
     const takes = Object.keys(defaults);
     const kind  = where.startsWith('.') ? 'option' : 'key';

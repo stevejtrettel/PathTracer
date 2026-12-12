@@ -6,7 +6,7 @@
 // original still pose). Lit by a soft gradient sky and one warm key light.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -15,7 +15,7 @@ const breath = knob('breath', {label: 'Breathing Phase', min: 0.0, max: 1.0, ste
 
 export default scene({
     objects: [
-        object('form', {
+        solid('form', {
             at:       [0.0, 0.0, 0.0],
             shape:    lib.breathe({time: breath}),
             material: gloss({diffuse: [0.85, 0.62, 0.52], gloss: 0.15, roughness: 0.09}),

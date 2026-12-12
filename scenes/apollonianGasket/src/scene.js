@@ -10,7 +10,7 @@
 // packing rather than dissolving it into dust.
 //=====================================================================
 
-import {scene, object, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -22,7 +22,7 @@ export default scene({
 
     objects: [
 
-        object('gasket', {
+        solid('gasket', {
             at:       [0.0, 1.8, 0.0],
             shape:    lib.apollonianGasket({radius: 1.0, foldOffset}),
             //the legacy's glass: a green-cyan absorbing dielectric

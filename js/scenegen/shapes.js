@@ -1,7 +1,7 @@
 //-------------------------------------------------
 // SHAPES
 //
-// a shape comes from the library (lib.sphere({radius: 1.2})) or from an
+// a shape comes from the library (lib.ball({radius: 1.2})) or from an
 // equation (variety(...), in variety.js), and everything done to it is a method on it, read
 // left to right:
 //
@@ -18,7 +18,6 @@
 //     dist(b, p)     text of the signed distance at the point p
 //     bound(b, p)    text of something cheaper that never overestimates it,
 //                    or null when the shape has nothing cheaper than itself
-//     stop(b, p)     for a sheet: where a ray stops. left out, it is |dist|
 //     data           what a material may ask the shape (which face, which cell)
 //     trace(P)       text of an exact intersection: a bare library shape only
 //     uses           the files its GLSL calls
@@ -44,9 +43,6 @@ import {fail, take, REQUIRED} from './check.js';
 
 //a bound for anything that lies inside s: its own bound, or s itself
 const outer = (s) => s.bound ?? s.dist;
-
-//a sheet is marched to its surface from both sides, unless its shape says where to stop
-export const stopOf = (s) => s.stop ?? ((b, p) => `abs(${b.let('float', s.dist(b, p))})`);
 
 //the other shape a method is given
 function shapeOf(where, x){
@@ -82,7 +78,7 @@ export class Shape{
     // move the point
     //---------------------------------------------
     // the shape is asked at a new point. so is everything else about it:
-    // its bound, where a sheet stops, and its data.
+    // its bound and its data.
 
     #moved(where, inside, scale = null){
         this.single(where);
@@ -97,7 +93,6 @@ export class Shape{
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
-            stop:  this.stop && at(this.stop),
             data:  (this.data ?? []).map(d => ({...d, call: (q) => d.call(inside(q))})),
         });
     }
@@ -234,7 +229,7 @@ export class Shape{
     //---------------------------------------------
 
     //intersect with, or cut away, another shape placed at `at`
-    #cut(where, other, options, isClip){
+    #cut(where, other, options, intersect){
         const {at, blend} = take(where, options, {at: [0, 0, 0], blend: 0});
         const s = this.single(where), c = shapeOf(where, other);
         const hard = blend === 0, B = hard ? null : F(blend);
@@ -244,28 +239,26 @@ export class Shape{
         //below max(a, b), so a blended cut lies inside the sharp one
         const fits   = there(outer(c));
         function join(d, k){
-            if(isClip) return hard ? `max(${d}, ${k})` : `smax(${d}, ${k}, ${B})`;
+            if(intersect) return hard ? `max(${d}, ${k})` : `smax(${d}, ${k}, ${B})`;
             return hard ? `opSubtract(${d}, ${k})` : `opSmoothSubtract(${d}, ${k}, ${B})`;
         }
         return new Shape({
             exact: s.exact && c.exact,
             //what is clipped to fit inside the cutter ends where the cutter ends
-            endless: isClip ? c.endless : s.endless,
+            endless: intersect ? s.endless && c.endless : s.endless,
             uses:  [...s.uses, ...c.uses],
             dist:  (b, p) => { const d = b.let('float', s.dist(b, p)); return join(d, cutter(b, p)); },
             //what is left lies inside this shape. clipped, it lies inside the
             //cutter too, so both bounds hold: take the tighter, which is the larger
-            bound: !isClip ? outer(s)
+            bound: !intersect ? outer(s)
                  : s.bound ? (b, p) => `max(${b.let('float', s.bound(b, p))}, ${fits(b, p)})`
                            : fits,
-            //as a sheet: stop on the inner surface, and keep the cut edge sharp
-            stop:  isClip ? (b, p) => `max(${stopOf(s)(b, p)}, ${cutter(b, p)})` : null,
             data:  s.data,
         });
     }
 
     //keep the part inside `other`
-    clip(other, options){ return this.#cut('.clip()', other, options, true); }
+    intersect(other, options){ return this.#cut('.intersect()', other, options, true); }
 
     //remove the part inside `other`
     subtract(other, options){ return this.#cut('.subtract()', other, options, false); }
@@ -320,13 +313,13 @@ function fileShape({entry: e, values}){
     });
 }
 
-//lib.sphere({radius: 1.2}): a shape from glsl/shapes/
+//lib.ball({radius: 1.2}): a shape from glsl/shapes/
 export const lib = new Proxy({}, {
     get(_, name){
         if(typeof name !== 'string' || name === 'then' || name.startsWith('__')) return undefined;
         const shape = catalogue.get(name);
         if(!shape) throw new Error(`scenegen: no shape '${name}' in glsl/shapes/ (there are: ${[...catalogue.keys()].sort().join(', ')})`);
-        const build = shapeBuilder(shape);
+        const build = shapeBuilder(shape, name);
         return (values) => fileShape(build(values));
     },
 });

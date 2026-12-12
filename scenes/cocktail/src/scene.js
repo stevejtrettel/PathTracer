@@ -11,14 +11,14 @@
 // The drink's colour keeps its original mixing arithmetic, as an expression.
 //=====================================================================
 
-import {scene, object, lib, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
 export default scene({
     objects: [
 
-        object('cocktail', {
+        solid('cocktail', {
             at:    [-1.0, 0.1, -1.2],
             //the drink fills the glass to a third of its height
             shape: lib.filledCocktailGlass({radius: 1.0, height: 1.0, thickness: 0.1, base: 0.3, level: 1/3}),

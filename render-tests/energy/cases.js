@@ -28,13 +28,13 @@
 // self-hits) and the light lost inside frosted glass (Sep 2026).
 //-------------------------------------------------
 
-import {scene, object, sheet, lib, glsl, material} from '../../js/scenegen/index.js';
+import {scene, solid, surface, lib, glsl, material} from '../../js/scenegen/index.js';
 import {matte, glass, metal, gloss, plastic, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
 const CLEAR = [0.0, 0.0, 0.0];
 
-//a unit ball the tracer MARCHES: lib.sphere has a closed-form hit and would
+//a unit ball the tracer MARCHES: lib.ball has a closed-form hit and would
 //never exercise the marcher's landings
 const ball  = () => lib.ellipsoid({radii: [1.0, 1.0, 1.0]});
 
@@ -53,10 +53,10 @@ function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false} = {}){
 }
 
 //one object at the origin
-const one = (shape, mat, opts) => furnace(() => [object('thing', {at: [0, 0, 0], shape: shape(), material: mat()})], opts);
+const one = (shape, mat, opts) => furnace(() => [solid('thing', {at: [0, 0, 0], shape: shape(), material: mat()})], opts);
 
 function whiteLamp(name, at, radius){
-    return object(name, {at, shape: lib.sphere({radius}),
+    return solid(name, {at, shape: lib.ball({radius}),
                          material: material({surf: {emit: WHITE, diffuse: CLEAR}})});
 }
 
@@ -65,7 +65,7 @@ function whiteLamp(name, at, radius){
 //At near-normal incidence absorption should exactly cancel the extra glow.
 function closeSurface(shape){
     const glow = Math.exp(1000 * 0.00025);
-    return furnace(() => [object('shell', {
+    return furnace(() => [solid('shell', {
         at: [0, 0, 6.99975], shape: shape(),
         material: material({surf: {emit: [glow, glow, glow], diffuse: CLEAR},
                             interior: {absorb: [1000, 1000, 1000]}}),
@@ -74,14 +74,14 @@ function closeSurface(shape){
 
 export default {
 
-    closeAnalytic: closeSurface(() => lib.sphere({radius: 1})),
+    closeAnalytic: closeSurface(() => lib.ball({radius: 1})),
     closeMarched:  closeSurface(ball),
     //The last 0.05 before maxDist still belongs to the scene.
     distantLamp: furnace(() => [whiteLamp('lamp', [0, 0, 6], 99.95)], {sky: CLEAR}),
 
     //---- opaque surfaces ------------------------------------------------
     matte:         one(ball, () => matte({diffuse: WHITE})),
-    matteAnalytic: one(() => lib.sphere({radius: 1.0}), () => matte({diffuse: WHITE})),
+    matteAnalytic: one(() => lib.ball({radius: 1.0}), () => matte({diffuse: WHITE})),
     gloss:         one(ball, () => gloss({diffuse: WHITE, gloss: 0.3, roughness: 0.16})),
     plastic:       one(ball, () => plastic({diffuse: WHITE, roughness: 0.09, ior: 1.5})),
     roughMirror:   one(ball, () => metal({specular: WHITE, roughness: 0.25})),
@@ -134,7 +134,7 @@ export default {
 
     //Five units of absorbing air cancel the lamp's extra glow.
     //Leaving out meanFreePath must not introduce fog.
-    absorbingAir: one(() => lib.sphere({radius: 1}),
+    absorbingAir: one(() => lib.ball({radius: 1}),
                       () => material({surf: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR}}),
                       {ambient: {absorb: [0.2, 0.2, 0.2]}, sky: CLEAR, ui: {fov: 1}}),
 
@@ -188,7 +188,7 @@ export default {
 
     //---- glass: refraction, total internal reflection, frost ------------
     glass:         one(ball, () => glass({absorb: CLEAR, ior: 1.5})),
-    glassAnalytic: one(() => lib.sphere({radius: 1.0}), () => glass({absorb: CLEAR, ior: 1.5})),
+    glassAnalytic: one(() => lib.ball({radius: 1.0}), () => glass({absorb: CLEAR, ior: 1.5})),
     diamond:       one(ball, () => glass({absorb: CLEAR, ior: 2.4})),
     //a material function written by hand: its interior (the ior the exit
     //needs) is read off the body, not written a second time
@@ -206,28 +206,28 @@ export default {
 
     //---- regions: nesting, sheets, curved light, scattering --------------
     nestedGlass:   furnace(() => [
-        object('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.5, 0.5, 0.5]}),
+        solid('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.5, 0.5, 0.5]}),
                          material: glass({absorb: CLEAR, ior: 2.0}), nestedIn: 'shell'}),
-        object('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.4})}),
+        solid('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.4})}),
     ]),
     //a lacquer is a layer of glass: an opaque body (index-matched to the
     //layer, so only the outer face reflects) nested in a clear shell
     lacquered:     furnace(() => [
-        object('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.8, 0.8, 0.8]}),
+        solid('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.8, 0.8, 0.8]}),
                          material: plastic({diffuse: WHITE, roughness: 0.09, ior: 1.5}), nestedIn: 'shell'}),
-        object('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.5})}),
+        solid('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.5})}),
     ]),
     //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing
-    glossSheet:    furnace(() => [sheet('bubble', {at: [0, 0, 0], shape: ball(),
+    glossSheet:    furnace(() => [surface('bubble', {at: [0, 0, 0], shape: ball(),
         front: material({surf: {transmit: 1.0, gloss: 0.3}}),
         back:  material({surf: {transmit: 1.0, gloss: 0.3}})})]),
-    luneburgLens:  one(() => lib.sphere({radius: 1.0}),
+    luneburgLens:  one(() => lib.ball({radius: 1.0}),
                        () => glass({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`, absorb: glsl`vec3(0.0)`})),
 
     //From the center of a radial lens every ray travels one radius.
     //The surface glow cancels absorption over exactly 0.25 units.
-    absorbingLens: furnace(() => [object('lens', {
-        at: [0, 0, 6], shape: lib.sphere({radius: 0.25}),
+    absorbingLens: furnace(() => [solid('lens', {
+        at: [0, 0, 6], shape: lib.ball({radius: 0.25}),
         material: material({
             surf: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR},
             interior: {ior: glsl`1.25 - 4.0*dot(q, q)`, absorb: [4, 4, 4]},
@@ -260,13 +260,13 @@ export default {
     //ball: every direction still sees 1, so however diffuse bounces aim at the
     //lamp, their weights must average back to exactly 1
     aimedLight:    furnace(() => [
-        object('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
+        solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
         whiteLamp('lamp', [1.6, 1.1, 0.8], 0.5),
     ], {noisy: true}),
 
     //Two lights in the same direction and another on the far side of the ball.
     overlappingLights: furnace(() => [
-        object('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
+        solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
         whiteLamp('nearLamp', [1.6, 1.1, 0.8], 0.5),
         whiteLamp('farLamp', [3.2, 2.2, 1.6], 1.0),
         whiteLamp('backLamp', [-2, 0, -1], 0.4),
@@ -276,7 +276,7 @@ export default {
     //equal to 0.0001. Its cosine rounds to 1 in float32. Check the density
     //directly, with aiming disabled for the actual render of the test ball.
     tinyCones: furnace(() => [
-        object('thing', {at: [0, 0, 0], shape: ball(), material: glsl`
+        solid('thing', {at: [0, 0, 0], shape: ball(), material: glsl`
             vec3 origin = vec3(0.);
             vec3 up = vec3(0., 0., 1.);
             LightCone cone;

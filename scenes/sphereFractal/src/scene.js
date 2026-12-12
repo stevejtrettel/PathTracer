@@ -7,7 +7,7 @@
 // which of the three glowing walls each ray last came from.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, metal, gloss} from '../../../js/presets/index.js';
 
 
@@ -39,26 +39,26 @@ const skyWall = [0.15*171/255, 0.15*203/255, 0.15*240/255];
 
 export default scene({
     objects: [
-        ...[v1, v2, v3, v4].map((v, i) => object(`sphere${i + 1}`, {
+        ...[v1, v2, v3, v4].map((v, i) => solid(`sphere${i + 1}`, {
             at:       v,
-            shape:    lib.sphere({radius: rad}),
+            shape:    lib.ball({radius: rad}),
             material: mirror,
         })),
 
         //three glowing RGB walls behind the tetrahedron; the fourth face stays open for the camera
-        object('wallRed', {
+        solid('wallRed', {
             at:       scale3(v2, -1.25),
             rotate:   faceNormal(v2),
             shape:    lib.triangle({side: 4 * rad, thickness: 0.1}),
             material: wallMat([0.7, 0.2, 0.2]),
         }),
-        object('wallGreen', {
+        solid('wallGreen', {
             at:       scale3(v3, -1.25),
             rotate:   faceNormal(v3),
             shape:    lib.triangle({side: 4 * rad, thickness: 0.1}),
             material: wallMat([0.2, 0.7, 0.2]),
         }),
-        object('wallBlue', {
+        solid('wallBlue', {
             at:       scale3(v4, -1.25),
             rotate:   faceNormal(v4),
             shape:    lib.triangle({side: 4 * rad, thickness: 0.1}),

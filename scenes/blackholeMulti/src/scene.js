@@ -11,7 +11,7 @@
 // mass = 0 turns them all off (flat, undistorted sky) — a clean A/B baseline.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {glass} from '../../../js/presets/index.js';
 
 
@@ -23,9 +23,9 @@ export default scene({
 
         //n = (1 + Σ M/rᵢ)² over three holes in a triangle. q is the sphere's own
         //frame (centred at the origin, so q = world here).
-        object('space', {
+        solid('space', {
             at:    [0.0, 0.0, 0.0],
-            shape: lib.sphere({radius: 40.0}),
+            shape: lib.ball({radius: 40.0}),
             material: glass({
                 ior: glsl`pow(1.0
                     + ${mass}/max(length(q - vec3( 0.00,  2.50, 0.0)), 1e-4)

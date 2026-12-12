@@ -10,7 +10,7 @@
 // Turn the wall thin and the immersion's self-intersection becomes legible.
 //=====================================================================
 
-import {scene, object, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -20,7 +20,7 @@ const wallThick  = knob('wallThick',  {label: 'Wall Thickness', min: 0.01, max: 
 
 export default scene({
     objects: [
-        object('klein', {
+        solid('klein', {
             //the immersion's baked axis permutation leaves the form off its own
             //origin, so this offset centres it in frame (not a shape parameter)
             at:       [-1.4, 3.0, 0.0],

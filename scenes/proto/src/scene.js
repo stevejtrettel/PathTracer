@@ -7,7 +7,7 @@
 // and traced objects mixed in one scene.
 //=====================================================================
 
-import {scene, object, lib, shapes, glsl, knob, field, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, shapes, glsl, knob, field, absorbFor} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fbm2Height, glass, gloss} from '../../../js/presets/index.js';
 
 import tumblerSource from './tumbler.glsl?raw';
@@ -33,7 +33,7 @@ export default scene({
 
         //a glass and its drink: two regions from one call (tumbler.glsl). cup comes
         //first, so the glass owns the finish of the wall they share.
-        object('tumbler', {
+        solid('tumbler', {
             at:    [-2.9, 1.3, 0.0],
             shape: tumbler(),
             materials: {
@@ -42,9 +42,9 @@ export default scene({
             },
         }),
 
-        object('marble', {
+        solid('marble', {
             at:    [0.0, 1.3, 0.0],
-            shape: lib.sphere({radius: 1.3}),
+            shape: lib.ball({radius: 1.3}),
             //veined marble: ivory stone, rough slate veins, the polish fading on the veins.
             //Every value reads the same veining field, sampled fresh at every hit
             material: gloss({
@@ -54,9 +54,9 @@ export default scene({
             }),
         }),
 
-        object('rock', {
+        solid('rock', {
             at:    [2.9, 1.35, 0.0],
-            shape: lib.sphere({radius: 1.05}).displace(rockHeight, 0.18),
+            shape: lib.ball({radius: 1.05}).displace(rockHeight, 0.18),
             material: gloss({
                 diffuse:   glsl`mix(vec3(0.38, 0.35, 0.32), vec3(0.55, 0.52, 0.47), fbm(4.0*q))`,
                 gloss:     0.03,

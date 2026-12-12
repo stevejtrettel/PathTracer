@@ -9,7 +9,7 @@
 // dispersion strength (Render tab).
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -23,7 +23,7 @@ export default scene({
 
         //colourless, highly refractive; tilted so the camera sees crown and
         //pavilion facets at once, culet clearing the floor
-        object('stone', {
+        solid('stone', {
             at:       [0.0, 2.3, 0.0],
             rotate:   {axis: [0.0, 0.0, 1.0], angle: gemTilt},
             shape:    lib.gem({size: 2.0}),

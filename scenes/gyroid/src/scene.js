@@ -7,7 +7,7 @@
 // periods fit inside the cube; `thickness` controls the glass wall gauge.
 //=====================================================================
 
-import {scene, object, lib, variety, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, variety, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -18,11 +18,11 @@ const ior         = knob('ior',         {label: 'IOR',          min: 1.0,  max: 
 
 export default scene({
     objects: [
-        object('gyroid', {
+        solid('gyroid', {
             at:    [0.0, 1.75, 0.0],
             shape: variety(varieties.gyroid, {scale: gyroidScale})
                 .shell({inward: thickness, outward: thickness})
-                .clip(lib.box({halfSize: [1.5, 1.5, 1.5]}).round(0.08), {blend: 0.06}),
+                .intersect(lib.box({halfSize: [1.5, 1.5, 1.5]}).round(0.08), {blend: 0.06}),
             material: glass({absorb: absorbFor([0.82, 0.94, 0.92], 1.5), ior}),
         }),
     ],

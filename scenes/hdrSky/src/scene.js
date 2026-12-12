@@ -16,41 +16,41 @@
 // Intensity and Sky Rotation (Render tab) scale and turn the sky.
 //=====================================================================
 
-import {scene, object, lib, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, absorbFor} from '../../../js/scenegen/index.js';
 import {matte, glass, chrome, gold} from '../../../js/presets/index.js';
 
 
 export default scene({
     objects: [
 
-        object('chromeBall', {
+        solid('chromeBall', {
             at:       [-3.3, 1.0, 0.0],
-            shape:    lib.sphere({radius: 1.0}),
+            shape:    lib.ball({radius: 1.0}),
             material: chrome({roughness: 0.0004}),
         }),
 
-        object('glassBall', {
+        solid('glassBall', {
             at:       [-1.1, 1.0, 0.0],
-            shape:    lib.sphere({radius: 1.0}),
+            shape:    lib.ball({radius: 1.0}),
             material: glass({absorb: absorbFor([0.94, 0.97, 0.98], 2.0), ior: 1.5}),
         }),
 
-        object('goldBall', {
+        solid('goldBall', {
             at:       [1.1, 1.0, 0.0],
-            shape:    lib.sphere({radius: 1.0}),
+            shape:    lib.ball({radius: 1.0}),
             material: gold({roughness: 0.0625}),
         }),
 
-        object('matteBall', {
+        solid('matteBall', {
             at:       [3.3, 1.0, 0.0],
-            shape:    lib.sphere({radius: 1.0}),
+            shape:    lib.ball({radius: 1.0}),
             material: matte({diffuse: [0.8, 0.8, 0.8]}),
         }),
     ],
 
-    environment: object('ground', {
+    environment: solid('ground', {
         at:       [0.0, 0.0, 0.0],
-        shape:    lib.plane({normal: [0.0, 1.0, 0.0]}),
+        shape:    lib.halfSpace({normal: [0.0, 1.0, 0.0]}),
         material: matte({diffuse: [0.45, 0.45, 0.45]}),
     }),
 

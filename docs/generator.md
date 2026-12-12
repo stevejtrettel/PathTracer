@@ -176,12 +176,15 @@ float march_barth(vec3 p){
 }
 ```
 
-`abs` makes the ray stop on the surface and pass through the side where the
-distance is negative. A clip is a plain `max` outside the `abs`, with no
-blend, so no cap is drawn over the cut. Inside the blend's width at the rim
-the marched surface and the signed one differ by up to a quarter of the
-blend. `sdfAll` and `sdf_Scene` use `march_`; `sdfOf`, which the normal
-reads, uses `sdf_`.
+For a surface with defining function f and clip g, marching uses
+`max(abs(f), g)`. It vanishes exactly where f = 0 and g ≤ 0. The rim stays
+sharp and the normal comes from f alone. A solid instead uses `max(f, g)`,
+which includes the cut face.
+
+For surfaces, `sdfAll` uses the march distance or, for an analytic hit,
+the absolute value of the signed distance. This keeps `regionAt` from
+mistaking the back side for an interior. Normals always use the signed
+function through `sdfOf`.
 
 ### 2.5 What the generator knows ahead of time
 
@@ -242,10 +245,10 @@ reads, uses `sdf_`.
 | `variety.js` | a shape from an equation ([varieties.md](varieties.md)) |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | what a material is, its methods, `choose()` (§6) |
-| `emit.js` | `object`, `sheet`, `scene`, and writing the scene (§7) |
+| `emit.js` | `solid`, `surface`, `scene`, and writing the scene (§7) |
 
-`emit.js` asks each shape and material to write itself. It uses `stopOf`
-from `shapes.js` for sheets, and `materialOf` and `ambientMedium` from
+`emit.js` asks each shape and material to write itself. It uses
+`materialOf` and `ambientMedium` from
 `materials.js` to read materials and fog.
 
 Everything with a name (`matte`, `glass`, `room`, `sphereLight`) is in
@@ -268,7 +271,6 @@ A shape is an object that writes its own GLSL.
 |---|---|
 | `dist(b, p)` | the text of the signed distance at the point `p` |
 | `bound(b, p)` | the text of something cheaper that never overestimates it, or nothing |
-| `stop(b, p)` | for a sheet: where a ray stops. Left out, it is `abs(dist)` |
 | `data` | what a material may ask the shape (`faceData`, ...), each with `call(q)` |
 | `trace(P)` | the text of an exact intersection. Only a bare library shape has one |
 | `uses` | the library files its GLSL calls |
@@ -281,8 +283,7 @@ called on, and uses the answer.
 
 A method is a few lines. There are three kinds.
 
-**Move the point.** The shape is asked at a new point. So are its bound, its
-stop, and its data:
+**Move the point.** The shape is asked at a new point. So are its bound and its data:
 
 ```js
 repeat(options){
@@ -301,7 +302,7 @@ round(r){
 }
 ```
 
-**Two shapes.** `clip`, `subtract`, `union`: both are asked, and the two
+**Two shapes.** `intersect`, `subtract`, `union`: both are asked, and the two
 distances are joined.
 
 ### 4.1 The order is the nesting
@@ -331,11 +332,11 @@ Each method knows where the new surface can lie relative to the old.
 | `accrete` | pushed out by `(ACCRETE_REACH + blend/4)/(1 - gain)` | each octave reaches `gain` times as far as the one before; the sum is finite only for `gain < 1` |
 | `displace(field, amp)` | pushed out by `amp` times the larger end of the field's range | |
 | `modify(expr, {grow})` | pushed out by `grow`; unchanged without it | the author's promise |
-| `clip` | the larger of the shape's bound and the cutter's | the result lies inside both, so both hold; the larger is the tighter |
+| `intersect` | the larger of the shape's bound and the cutter's | the result lies inside both, so both hold; the larger is the tighter |
 | `union` | the smaller of the two, less a quarter of the blend | a smooth union bulges outward by at most `blend/4` |
 | `repeat`, `mirror`, `radial`, `placed` | the shape's bound, asked at the moved point | |
 
-A blended clip needs no allowance. `smax(a, b, k)` is never below
+A blended intersection needs no allowance. `smax(a, b, k)` is never below
 `max(a, b)`, so a blended cut lies inside the sharp one.
 
 A displaced distance is the one that is not a true distance. It is written
@@ -352,7 +353,7 @@ overestimates.
 | fact | set by | read by |
 |---|---|---|
 | `exact`: its distance is a true one | false after `.displace()` | `.round()`, `.shell()`, `.carve()`, `.accrete()`, `.modify()`, which refuse to follow |
-| `endless`: it goes on forever | a variety | `.clip()` clears it (the result ends where the cutter ends); `emit.js` refuses an endless shape with no `bound:` |
+| `endless`: it goes on forever | a variety | `.intersect()` clears it (the result ends where the cutter ends); `emit.js` refuses an endless shape with no `bound:` |
 
 ### 4.4 What a shape may ask of its object
 
@@ -360,7 +361,7 @@ A shape is written into one object's functions. `b.owner` is that object:
 
 - `name`
 - `once(key, make)`: do something once for this object, however many of its
-  functions ask (the sdf, the bound and the stop all call `dist`)
+  functions ask (the sdf, the bound and the march all call `dist`)
 - `fresh(stem)`: a function name no other function of the object has
   (`data_rock`, then `data_rock2`)
 - `define(text)`: GLSL to put in front of the object's sdf

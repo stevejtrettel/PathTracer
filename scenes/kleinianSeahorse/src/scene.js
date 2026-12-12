@@ -7,7 +7,7 @@
 // (red -> orange -> yellow -> muted sage).
 //=====================================================================
 
-import {scene, object, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, kleinianSeahorse, gloss} from '../../../js/presets/index.js';
 
 
@@ -27,7 +27,7 @@ export default scene({
     `],
 
     objects: [
-        object('klein', {
+        solid('klein', {
             at:       [0.0, 0.0, 0.0],
             shape:    kleinianSeahorse({kleinR: 1.89, kleinI: 0.1, iterations: detail, offset: [-0.86, 1.16, 1.76]}),
             material: gloss({diffuse: glsl`ksh_spectrum(clamp(orbitTrapData.y*2.0, 0.0, 1.0))`, gloss: 0.15, roughness: 0.01}),

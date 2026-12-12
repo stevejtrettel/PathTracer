@@ -8,7 +8,7 @@
 // coat in the material model.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, glass} from '../../../js/presets/index.js';
 
 
@@ -26,7 +26,7 @@ export default scene({
 
         //declared first: nested regions come before their containers.
         //the dense purple scattering glass (raw absorb, as bottleTorus)
-        object('donut', {
+        solid('donut', {
             at:       [0.0, 1.0, 0.0],
             shape:    bottle(0.08),
             nestedIn: 'lacquer',
@@ -36,7 +36,7 @@ export default scene({
         }),
 
         //the clear layer around it (the legacy values: ior 1.4, a faint sheen)
-        object('lacquer', {
+        solid('lacquer', {
             at:       [0.0, 1.0, 0.0],
             shape:    bottle(0.3),
             material: glass({absorb: [0.0, 0.0, 0.0], ior: 1.4}).withSurface({gloss: 0.05}),

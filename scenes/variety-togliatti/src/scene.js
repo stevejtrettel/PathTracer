@@ -4,7 +4,7 @@
 // dark three-light studio.
 //=====================================================================
 
-import {scene, object, lib, variety, varieties, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, variety, varieties, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
@@ -17,11 +17,11 @@ const darkWall = [0.02, 0.02, 0.02];
 
 export default scene({
     objects: [
-        object('togliatti', {
+        solid('togliatti', {
             at:    [-2.0, 1.8, 0.0],
             shape: variety(varieties.togliatti, {view: 'affine', scale: varScale})
                 .shell({inward: 0.03, outward: 0.0})
-                .clip(lib.sphere({radius: 1.8}), {blend: 0.075}),
+                .intersect(lib.ball({radius: 1.8}), {blend: 0.075}),
             material: subsurface({
                 absorb: [1.125, 0.1875, 0.75],
                 ior:    1.5,

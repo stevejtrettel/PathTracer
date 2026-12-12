@@ -14,7 +14,7 @@
 // above it the operator starts dividing, which is the marcher's speed.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 
@@ -35,9 +35,9 @@ export default scene({
     objects: [
 
         //a carved SPHERE: the asteroid case
-        object('rock', {
+        solid('rock', {
             at:    [-2.9, 2.0, 0.4],
-            shape: lib.sphere({radius: 1.9}).carve(eaten(0.0)),
+            shape: lib.ball({radius: 1.9}).carve(eaten(0.0)),
             //the crevices are where the material should darken; with no data
             //channel yet, the local point does the job by hand
             material: gloss({
@@ -49,7 +49,7 @@ export default scene({
 
         //a carved BOX: IQ's own case, and the one that shows the flat faces
         //surviving between the bites
-        object('block', {
+        solid('block', {
             at:    [1.4, 1.7, -0.6],
             shape: lib.box({halfSize: [1.6, 1.6, 1.6]}).carve(eaten(17.0)),
             material: gloss({
@@ -61,7 +61,7 @@ export default scene({
 
         //a carved BOTTLE: a shape with no business being erodible, eroded anyway
         //— and the silhouette that makes the point, since you can still read it
-        object('nugget', {
+        solid('nugget', {
             at:    [4.0, 0.0, 2.4],
             shape: lib.bottle({
                 baseRadius: 1.25, baseHeight: 1.5,

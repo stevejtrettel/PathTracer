@@ -18,7 +18,7 @@
 // it; it had been broken since the roomFace->roomFaceData migration.)
 //=====================================================================
 
-import {scene, sheet, lib, knob, variety, varieties} from '../../../js/scenegen/index.js';
+import {scene, surface, lib, knob, variety, varieties} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -33,10 +33,10 @@ const sheetGloss = knob('sheetGloss', {label: 'Sheen', min: 0, max: 1, step: 0.0
 export default scene({
     objects: [
 
-        sheet('barth', {
+        surface('barth', {
             at:    [0.0, 1.9, -1.2],
-            shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'})
-                .clip(lib.sphere({radius: 1.9}), {blend: 0.06}),
+            shape: variety(varieties.barthSextic, {scale: varScale, view: 'affine'}),
+            clip:  lib.ball({radius: 1.9}),
             front: gloss({diffuse: frontColor, gloss: sheetGloss, roughness: 0.04}),
             back:  gloss({diffuse: backColor,  gloss: sheetGloss, roughness: 0.04}),
         }),

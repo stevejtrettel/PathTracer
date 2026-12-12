@@ -14,7 +14,7 @@
 // is that it is already short to write.
 //=====================================================================
 
-import {scene, object, sheet, lib, knob, absorbFor, variety, varieties} from '../../../js/scenegen/index.js';
+import {scene, solid, surface, lib, knob, absorbFor, variety, varieties} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, gloss} from '../../../js/presets/index.js';
 
 
@@ -27,17 +27,17 @@ const veilGloss  = knob('veilGloss', {label: 'Veil Sheen', min: 0, max: 1, step:
 export default scene({
     objects: [
 
-        sheet('veil', {
+        surface('veil', {
             at:    [0.0, 1.5, 0.0],
-            shape: variety(varieties.enneper, {scale: veilScale})
-                .clip(lib.sphere({radius: 1.15}), {blend: 0.04}),
+            shape: variety(varieties.enneper, {scale: veilScale}),
+            clip:  lib.ball({radius: 1.15}),
             front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.04}),
             back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.04}),
         }),
 
-        object('marble', {
+        solid('marble', {
             at:    [0.0, 1.5, 0.0],
-            shape: lib.sphere({radius: 1.25}),
+            shape: lib.ball({radius: 1.25}),
             material: glass({absorb: absorbFor([0.78, 0.86, 0.95], 2.5), ior: 1.5}),
         }),
     ],

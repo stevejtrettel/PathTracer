@@ -8,7 +8,7 @@
 // keeps it read as polished glass, not frosted.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface} from '../../../js/presets/index.js';
 
 
@@ -19,7 +19,7 @@ const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0
 export default scene({
     objects: [
 
-        object('bottle', {
+        solid('bottle', {
             at:    [1.0, 0.48, 2.0],
             shape: lib.bottle({
                 baseRadius: 1.25, baseHeight: 1.5,

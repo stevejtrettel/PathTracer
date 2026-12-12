@@ -9,7 +9,7 @@
 // R/I with another material — the scenes are its parameter space, not shapes.
 //=====================================================================
 
-import {scene, object, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, kleinianStandardBox, gloss} from '../../../js/presets/index.js';
 
 
@@ -30,7 +30,7 @@ export default scene({
 
     objects: [
 
-        object('klein', {
+        solid('klein', {
             at:    [0.0, 0.0, 0.0],
             shape: kleinianStandardBox({kleinR, kleinI, iterations: detail, offset: [0.9, 0.8, 0.0]}),
             //orbitTrapData is the shape's own data, supplied because this names it

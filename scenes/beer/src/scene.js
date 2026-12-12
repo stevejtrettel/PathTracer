@@ -5,7 +5,7 @@
 // One field controls their spacing, how much they turn the light and
 // how rough the surface looks.
 
-import {scene, object, lib, glsl, field} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, field} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, subsurface} from '../../../js/presets/index.js';
 
 
@@ -24,7 +24,7 @@ const foam = field(glsl`
 export default scene({
     objects: [
 
-        object('beer', {
+        solid('beer', {
             at:    [-1.0, 1.3, -2.0],
             shape: lib.filledPint({height: 2.0, base: 0.75, flare: 1.5, thickness: 0.01, level}),
             materials: {

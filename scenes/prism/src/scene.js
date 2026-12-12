@@ -8,7 +8,7 @@
 // stronger bending AND stronger dispersion.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
@@ -20,7 +20,7 @@ export default scene({
     objects: [
 
         //near-colourless, highly refractive glass; the tilt aims the fan at the floor
-        object('prism', {
+        solid('prism', {
             at:       [0.0, 2.0, 0.0],
             rotate:   {axis: [0.0, 0.0, 1.0], angle: 12},
             shape:    lib.triangle({side: 4.0, thickness: 2.5}),

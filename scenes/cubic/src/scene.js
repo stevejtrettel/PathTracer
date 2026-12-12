@@ -29,7 +29,7 @@
 // rotation is now just `rotate:` on the surface's object.
 //=====================================================================
 
-import {scene, object, shapes, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, metal} from '../../../js/presets/index.js';
 
 import dataTypes   from './dataTypes.glsl?raw';
@@ -60,7 +60,7 @@ export default scene({
         //the surface, on the left, spinning: one turn over the knob's 0..1.
         //no normal fixup follows: normals are taken from the world sdf, so the
         //chain rule carries the rotation.
-        object('cubic', {
+        solid('cubic', {
             at:     [3.5, 0.0, 0.0],
             rotate: {axis: [0.0, 1.0, 0.0], angle: glsl`360.0*${rotation}`},
             shape:  cubicFigure(),
@@ -74,7 +74,7 @@ export default scene({
         }),
 
         //the blow-up diagram, on the right, flat
-        object('diagram', {
+        solid('diagram', {
             at:    [-1.0, -2.4, 0.0],
             shape: blowUpDiagram(),
             materials: {

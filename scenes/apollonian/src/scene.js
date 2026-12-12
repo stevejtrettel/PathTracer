@@ -8,7 +8,7 @@
 // the gasket live.
 //=====================================================================
 
-import {scene, object, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss} from '../../../js/presets/index.js';
 
 
@@ -29,7 +29,7 @@ export default scene({
 
     objects: [
 
-        object('gasket', {
+        solid('gasket', {
             at:    [0.0, 0.0, 0.0],
             shape: lib.apollonian({r2: morph}),
             //orbitTrapData is the shape's own data, supplied because this names it
