@@ -193,6 +193,8 @@ function shapeOwner(name, defs, functions){
     };
 }
 
+// Each object writes its own contributions to sdfAll, sdf_Scene and
+// trace_Scene. The scene only has to collect them in order.
 function writeObject(node, functions){
     const {name} = node, isSurface = node.__node === 'surface';
     const defs = [];
@@ -243,16 +245,22 @@ function writeObject(node, functions){
         data: (s.data ?? []).map(d => ({name: d.name, type: d.type, call: d.call('q')})),
     };
     // Only solids can have a negative entry in the region lookup.
-    const lookup = isSurface ? distance : signed;
+    const regionDistance = isSurface ? distance : signed;
+    const aimAtLight = traced && s.lightRadius && node.material?.emits;
     return {
-        name, defs, regions: [region],
-        uses:   s.uses,
-        sdfAll: `    gSDF[ID_${region.NAME}] = ${lookup};`,
-        march:  traced ? null : {bound: !!bound, call: distance},
-        trace:  traced ? `trace_${name}(ray)` : null,
-        //a traced sphere that emits is a light a diffuse bounce may aim at
-        light:  (traced && s.lightRadius && node.material?.emits) ? `c = ${P}; r = ${s.lightRadius};` : null,
+        name, defs, regions: [region], uses: s.uses, bounded: !!bound,
+        lookup: `    gSDF[ID_${region.NAME}] = ${regionDistance};`,
+        march: traced ? null : marchStep(name, bound, distance),
+        trace: traced ? `    d = min(d, trace_${name}(ray));` : null,
+        light: aimAtLight ? `c = ${P}; r = ${s.lightRadius};` : null,
     };
+}
+
+// Far from a bounded object we can step without evaluating its shape.
+function marchStep(name, bound, distance){
+    if(!bound) return `    d = min(d, ${distance});`;
+    return `    float b_${name} = bound_${name}(p);
+    d = min(d, (b_${name} > BOUND_MARGIN) ? b_${name} : ${distance});`;
 }
 
 //an object whose shape gives several regions from one call: one function
@@ -288,14 +296,34 @@ function writeSeveral(node, s, {here, local, back}, defs, owner){
     const bound = writeBound(node, s, owner, here, local, back);
     if(bound) defs.push(bound);
 
+    const regions = names.map((n, i) => ({
+        name: n, NAME: n.toUpperCase(), local, surface: false, data: [],
+        material: node.materials[s.regions[i]], nestedIn: null,
+    }));
+    const slots = regions.map(r => `gSDF[ID_${r.NAME}]`);
     return {
-        name, defs, uses: clip ? [...s.uses, ...clip.uses] : s.uses,
-        regions: names.map((n, i) => ({name: n, NAME: n.toUpperCase(), local, surface: false, data: [],
-                                       material: node.materials[s.regions[i]], nestedIn: null})),
-        sdfAll:  `    sdf_${name}(p, ${names.map(n => `gSDF[ID_${n.toUpperCase()}]`).join(', ')});`,
-        march:   {bound: !!bound, several: names},
-        trace: null, light: null,
+        name, defs, regions, uses: clip ? [...s.uses, ...clip.uses] : s.uses, bounded: !!bound,
+        lookup: `    sdf_${name}(p, ${slots.join(', ')});`,
+        march: marchSeveral(name, bound, names),
+        trace: null,
+        light: null,
     };
+}
+
+
+// One call computes all the distances. Step to the nearest boundary.
+function marchSeveral(name, bound, names){
+    const list = names.join(', ');
+    const nearest = names.map(n => `abs(${n})`).reduce((a, b) => `min(${a}, ${b})`);
+    const block = `{
+        float ${list};
+        sdf_${name}(p, ${list});
+        d = min(d, ${nearest});
+    }`;
+    if(!bound) return `    ${block}`;
+    return `    float b_${name} = bound_${name}(p);
+    if(b_${name} > BOUND_MARGIN){ d = min(d, b_${name}); }
+    else${block}`;
 }
 
 
@@ -331,7 +359,7 @@ function writeMaterial(r){
 //-------------------------------------------------
 
 //what can only be seen with the whole list in hand
-function checkScene(units, regions, knobs, fields){
+function checkScene(objects, regions, knobs, fields){
     // Each object owns its name and any region names it generates.
     // IDs and position constants use uppercase names.
     const seen = new Map();
@@ -343,11 +371,11 @@ function checkScene(units, regions, knobs, fields){
         if(prev) fail(`'${name}' is used by both '${prev.owner}' and '${owner}'. Rename one object to avoid a region name collision.`);
         seen.set(key, {name, owner});
     }
-    for(const unit of units){
-        if(unit.name === 'Scene') fail("'Scene' generates sdf_Scene, which the tracer uses for the whole scene. Rename the object.");
-        claim(unit.name, unit.name);
-        for(const r of unit.regions){
-            if(r.name !== unit.name) claim(r.name, unit.name);
+    for(const object of objects){
+        if(object.name === 'Scene') fail("'Scene' generates sdf_Scene, which the tracer uses for the whole scene. Rename the object.");
+        claim(object.name, object.name);
+        for(const r of object.regions){
+            if(r.name !== object.name) claim(r.name, object.name);
             if(r.NAME === 'NONE') fail(`'${r.name}' generates ID_NONE, which the tracer uses for empty space. Rename the object.`);
         }
     }
@@ -359,10 +387,10 @@ function checkScene(units, regions, knobs, fields){
         globals.add(`material_${r.name}`);
         globals.add(`sdf_${r.name}`);
     }
-    for(const u of units){
-        globals.add(`sdf_${u.name}`);
-        if(u.trace) globals.add(`trace_${u.name}`);
-        if(u.march?.bound) globals.add(`bound_${u.name}`);
+    for(const object of objects){
+        globals.add(`sdf_${object.name}`);
+        if(object.trace) globals.add(`trace_${object.name}`);
+        if(object.bounded) globals.add(`bound_${object.name}`);
     }
     for(const k of [...knobs, ...fields]){
         if(globals.has(k.name)) fail(`'${k.name}' is already defined by the tracer or generated scene. Rename the ${k.__knob ? 'knob' : 'field'}.`);
@@ -393,10 +421,10 @@ function byId(regions, each, otherwise = null){
     return rows.join('\n');
 }
 
-function writeLists(units, regions, walk, media, ambient){
+function writeLists(objects, regions, walk, media, ambient){
     const surfaces = regions.filter(r => r.surface).map(r => `id == ID_${r.NAME}`);
     const lists = [
-        `void sdfAll(vec3 p){\n${units.map(u => u.sdfAll).join('\n')}\n}`,
+        `void sdfAll(vec3 p){\n${objects.map(object => object.lookup).join('\n')}\n}`,
         `float sdfOf(int id, vec3 p){\n${byId(regions, r => `sdf_${r.name}(p)`)}\n}`,
         `bool isSheet(int id){ return ${surfaces.length ? surfaces.join(' || ') : 'false'}; }`,
         `Material materialOf(int id, vec3 p, inout vec3 n, bool front){\n`
@@ -422,31 +450,6 @@ function writeLists(units, regions, walk, media, ambient){
     return [banner('Object lookup'), ...lists].join('\n\n');
 }
 
-//The contribution of one object to sdf_Scene. Far from a bounded
-//object we can take a safe step without evaluating its shape.
-function marchStep({name, march}){
-    const lines = [];
-    const b = `b_${name}`;
-    if(march.bound) lines.push(`float ${b} = bound_${name}(p);`);
-
-    if(march.several){
-        //A single call fills all the distances. Keep the nearest one.
-        const list = march.several.join(', ');
-        const nearest = march.several.map(d => `abs(${d})`).reduce((a, b) => `min(${a}, ${b})`);
-        if(march.bound) lines.push(`if(${b} > BOUND_MARGIN){ d = min(d, ${b}); }`);
-        lines.push(march.bound ? 'else{' : '{');
-        lines.push(`    float ${list};`);
-        lines.push(`    sdf_${name}(p, ${list});`);
-        lines.push(`    d = min(d, ${nearest});`);
-        lines.push('}');
-    } else {
-        let distance = march.call;
-        if(march.bound) distance = `(${b} > BOUND_MARGIN) ? ${b} : ${distance}`;
-        lines.push(`d = min(d, ${distance});`);
-    }
-    return indent(lines.join('\n'), 4);
-}
-
 function nearestHit(signature, steps, empty){
     if(!steps.length) return `float ${signature}{\n    return maxDist;  //${empty}\n}`;
     return `float ${signature}{
@@ -456,12 +459,12 @@ ${steps.join('\n')}
 }`;
 }
 
-function writeScene(units){
+function writeScene(objects){
     const steps = [], traces = [], lights = [];
-    for(const u of units){
-        if(u.march) steps.push(marchStep(u));
-        if(u.trace) traces.push(`    d = min(d, ${u.trace});`);
-        if(u.light) lights.push(u.light);
+    for(const {march, trace, light} of objects){
+        if(march) steps.push(march);
+        if(trace) traces.push(trace);
+        if(light) lights.push(light);
     }
 
     const choices = [];
@@ -492,20 +495,20 @@ export function emit(description){
     if(!Array.isArray(subjectList) || !subjectList.length || subjectList.some(o => !o || !o.__node)){
         fail('scene: objects is a list of solid(...) and surface(...) entries, with at least one');
     }
-    const objects = [...subjectList, ...asEntries('lights', lightEntries), ...asEntries('environment', envEntries)];
+    const entries = [...subjectList, ...asEntries('lights', lightEntries), ...asEntries('environment', envEntries)];
 
     const functions = new Map();
-    const units   = objects.map(node => writeObject(node, functions));
-    const regions = units.flatMap(u => u.regions);
+    const objects = entries.map(entry => writeObject(entry, functions));
+    const regions = objects.flatMap(object => object.regions);
     const walk    = regions.some(r => !r.surface && r.material.scatters);
-    checkScene(units, regions, knobs, fields);
+    checkScene(objects, regions, knobs, fields);
 
     const media = regions.filter(r => r.material?.index);
     const out = [];
 
     //the library files the scene names. the ones every shader has already are left out
     const seen = new Set();
-    for(const e of units.flatMap(u => u.uses)){
+    for(const e of objects.flatMap(object => object.uses)){
         if(e.vocabulary || seen.has(e.file)) continue;
         seen.add(e.file);
         out.push(`//--- library: ${e.file} ---\n` + e.src.trimEnd());
@@ -521,10 +524,12 @@ export function emit(description){
     const shared = [...functions.values()].filter(f => f.shared);
     if(shared.length) out.push(shared.map(f => f.text).join('\n\n'));
 
-    for(const u of units) out.push([banner(u.name), ...u.defs, ...u.regions.map(writeMaterial)].join('\n\n'));
+    for(const object of objects){
+        out.push([banner(object.name), ...object.defs, ...object.regions.map(writeMaterial)].join('\n\n'));
+    }
 
-    out.push(writeLists(units, regions, walk, media, ambient));
-    out.push(writeScene(units));
+    out.push(writeLists(objects, regions, walk, media, ambient));
+    out.push(writeScene(objects));
 
     //The tracer only compiles the kinds of transport this scene needs.
     const defines = [];
