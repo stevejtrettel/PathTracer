@@ -582,8 +582,8 @@ variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})                // written 
 
 As a `solid` it fills the region where the polynomial is negative. As a `surface`
 it is the surface itself. With `.shell({inward, outward})` it is a skin of
-that thickness. It goes on forever, so it must be clipped to something, or
-its object given a `bound:`:
+that thickness. Clipping is optional. Here we draw only the part of the
+Barth sextic inside a ball.
 
 ```js
 surface('barth', {

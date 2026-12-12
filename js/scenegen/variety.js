@@ -26,8 +26,8 @@
 // in place of a formula, glsl`...` gives the body of
 // vec4 data(vec3 p) directly: it returns vec4(gradient, value).
 //
-// a variety needs a finite domain. Use clip:, intersect it with a bounded
-// shape, or give the object a bound.
+// Use clip: to show only part of a variety. The equation alone is enough
+// to draw it, whether its zero set is bounded or unbounded.
 //-------------------------------------------------
 
 import {isGlsl, bodyText, indent, lit} from './glsl.js';
@@ -158,7 +158,6 @@ export function variety(source, options){
     //asked at scale*p. dividing by the scale again keeps the distance in the object's units
     const one = scale === 1, S = lit('float', scale);
     return new Shape({
-        endless: true,
         uses: [libraryFile('dualNumbers'), libraryFile('variety')],
         dist: (b, p) => one ? `varietyDistance(${data(b.owner)}(${p}), 1.0)`
                             : `varietyDistance(${data(b.owner)}(${S}*${p}), ${S})`,

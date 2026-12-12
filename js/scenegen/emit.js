@@ -165,7 +165,6 @@ function writeObject(node, functions){
     }
     // The intersection supplies the bound and dependencies for either kind of object.
     const s = clip && !shape.regions ? shape.intersect(clip) : shape;
-    if(s.endless && !node.bound) fail(`'${name}': a variety goes on forever. Clip it with clip: or give the object a bound:`);
     if(!isSurface && !s.regions && !node.material){
         fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
     }

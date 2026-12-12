@@ -348,12 +348,11 @@ A bound is written in the object's own coordinates, after its `rotate` and
 scaled coordinates is multiplied by the smallest scale, which never
 overestimates.
 
-### 4.3 Two facts a shape carries
+### 4.3 After displacement
 
-| fact | set by | read by |
-|---|---|---|
-| `exact`: its distance is a true one | false after `.displace()` | `.round()`, `.shell()`, `.carve()`, `.accrete()`, `.modify()`, which refuse to follow |
-| `endless`: it goes on forever | a variety | `.intersect()` clears it (the result ends where the cutter ends); `emit.js` refuses an endless shape with no `bound:` |
+The `exact` flag becomes false after `.displace()`. At present `.round()`,
+`.shell()`, `.carve()`, `.accrete()` and `.modify()` check this flag and refuse
+to follow displacement.
 
 ### 4.4 What a shape may ask of its object
 
@@ -503,7 +502,7 @@ A mistake is caught by whichever part is first to know of it:
 | when | what | where |
 |---|---|---|
 | when something is called | a key or option it does not have, a value missing or of the wrong kind | the function called, through `take()` |
-| a fact a shape carries | `exact`, `endless` (§4.3) | the methods in `shapes.js`, and `emit.js` |
+| after displacement | `exact` (§4.3) | the methods in `shapes.js` |
 | when the scene is put together | two things with one name, a nested object in the wrong place | `checkScene()` in `emit.js` |
 
 `check.js` holds three helpers and imports nothing. `fail(message)` is the

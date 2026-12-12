@@ -23,8 +23,9 @@ Only the equation is written. Four things are worked out from it:
    never overestimates (`glsl/shapes/variety.glsl`,
    `glsl/shapes/dualNumbers.glsl`). The constants inside `DE` are tuned
    for marching and are not knobs.
-3. **Where it ends.** The zero set goes on forever, so it is clipped to a
-   shape, or its object given a `bound:`. An unbounded variety is refused.
+3. **Extent.** The equation may describe a bounded or unbounded surface.
+   Use `clip:` to restrict the part you draw. A `bound:` is optional and
+   must enclose the geometry you intend to render.
 4. **Its thickness.** The signed value is a solid: the side where it is
    negative. Left as a surface it is a sheet, infinitely thin with two faces.
    `.shell({inward, outward})` makes a skin of that thickness.
