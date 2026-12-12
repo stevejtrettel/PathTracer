@@ -8,7 +8,7 @@
 //   lit(type, value)     a value as the text that fills a slot of that type.
 //                        the one rule for what a value is: a number, an array,
 //                        a knob, a field, a glsl`` fragment, or a named value
-//   vec, localPoint      a position, and a point seen from a placed thing
+//   vec, rotatePoint, scalePoint    positions and changes of coordinates
 //   factor               brackets round an expression only where it needs them
 //   indent, dedent       laying text out
 //-------------------------------------------------
@@ -135,28 +135,37 @@ export function factor(text){
 
 //a position: all numbers make one vec3 literal; a knob or a fragment among
 //them is written in place; a whole position may also be one fragment
-export function vec(at){
+export function vec(at, where){
     if(isGlsl(at)) return `(${resolveGlsl(at)})`;
+    if(!Array.isArray(at) || at.length !== 3) fail(`${where}: at is [x, y, z], not ${JSON.stringify(at)}`);
     if(at.every(x => typeof x === 'number')) return fvec(3, at);
     return `vec3(${at.map(F).join(', ')})`;
 }
 
 export const isOrigin = (at) => Array.isArray(at) && at.every(x => x === 0);
 
-//a point p, seen from something placed at P (text, or null for the origin),
-//turned by `rotate` and sized by `scale`: undo the position, then the
-//rotation (v*M applies M's inverse), then the scale. scale is one number or
-//[sx, sy, sz]
-export function localPoint(p, P, {rotate = null, scale = null} = {}){
-    let q = P ? `${p} - ${P}` : p;
-    if(rotate) q = `${factor(q)}*rot3AxisAngle(normalize(${fvec(3, rotate.axis)}), ${F(rotate.angle)})`;
-    if(scale)  q = `${factor(q)}/${typeof scale === 'number' ? fnum(scale) : fvec(3, scale)}`;
-    return q;
+// Look up a shape in its own frame. Multiplying a row vector by a
+// rotation matrix applies the inverse rotation. Angles are in degrees.
+export function rotatePoint(p, axis, angle){
+    if(!Array.isArray(axis) || axis.length !== 3 || !axis.every(Number.isFinite) || isOrigin(axis)){
+        fail('rotation needs a nonzero axis [x, y, z]');
+    }
+    if(angle == null) fail('rotation needs an angle in degrees');
+    return `${factor(p)}*rot3AxisAngle(normalize(${fvec(3, axis)}), ${F(angle)})`;
 }
 
-//a distance measured in a scaled frame is a true one once multiplied by the
-//smallest scale: it never overestimates
-export const smallestScale = (scale) => fnum(typeof scale === 'number' ? scale : Math.min(...scale));
+export function scalePoint(p, scale){
+    return `${factor(p)}/${typeof scale === 'number' ? fnum(scale) : fvec(3, scale)}`;
+}
+
+// Multiply a local distance by the smallest scale for a conservative step.
+export function smallestScale(scale, where){
+    const axes = typeof scale === 'number' ? [scale, scale, scale] : scale;
+    if(!Array.isArray(axes) || axes.length !== 3 || !axes.every(x => Number.isFinite(x) && x > 0)){
+        fail(`${where}: a scale must be greater than 0, given as a number or [sx, sy, sz], not ${JSON.stringify(scale)}`);
+    }
+    return fnum(Math.min(...axes));
+}
 
 
 //-------------------------------------------------

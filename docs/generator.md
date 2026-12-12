@@ -298,14 +298,20 @@ The method can also supply a bound. Rounding leaves it out.
 ```js
 round(r){
     ...
-    return this.#changed('.round()', (b, p, d) => `${d} - ${F(r)}`);
+    return this.#changed('.round()', d => `${d} - ${F(r)}`);
 }
 ```
 
-**Two shapes.** `intersect`, `subtract`, `union`: both are asked, and the two
-distances are joined.
+**Two shapes.** `combine` asks both shapes for their distances at the same
+point. Each Boolean method chooses its GLSL operation, the bound to keep,
+and which shape data the material can use.
 
 ### 4.1 The order is the nesting
+
+A chain `.scale(s).rotate(axis, angle).translate(t)` builds the shape in
+that order. To evaluate it at p, first subtract t, then undo the rotation,
+then divide by s. The distance and bound get the same correction on the
+way back. Shape data uses the same local point.
 
 `box.carve().radial(7)` is: `radial` asks `carve`, which asks `box`. So the
 point is turned into one wedge, the box is evaluated there and carved there,
@@ -335,7 +341,7 @@ An absent bound simply means evaluating the field everywhere.
 | `displace` | Subtract the largest absolute displacement from the input field. |
 | `accrete` | Subtract `(ACCRETE_REACH + blend/4)/(1 - gain)` from the input field, using the geometric series for the octaves. |
 | `modify` | Keep the enclosure if the author promises containment. With `grow`, subtract that amount from the input field. |
-| `repeat`, `mirror`, `radial`, `placed` | Evaluate the bound at the transformed point. Scaling multiplies distances by the smallest scale. |
+| `repeat`, `mirror`, `radial`, `translate`, `rotate`, `scale` | Evaluate the bound at the transformed point. Scaling multiplies distances by the smallest scale. |
 
 ### 4.3 Why the field matters
 

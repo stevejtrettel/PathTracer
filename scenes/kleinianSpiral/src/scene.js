@@ -69,7 +69,7 @@ export default scene({
                 inversionCenter: glsl`vec3(${invCenter}, 0.0)`,
                 inversionRadius: invRadius,
                 fudge:           fudge,
-            }).intersect(lib.box({halfSize: [0.8, 0.7, 0.8]}), {at: [0.6, 0.8, -0.7]}),
+            }).intersect(lib.box({halfSize: [0.8, 0.7, 0.8]}).translate([0.6, 0.8, -0.7])),
             material: gloss({diffuse: [0.62, 0.58, 0.52], gloss: 0.15, roughness: 0.0625}),
         }),
     ],

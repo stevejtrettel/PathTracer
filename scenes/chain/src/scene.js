@@ -31,6 +31,10 @@ const bite      = knob('bite',      {label: 'Bite Softness',  min: 0.02, max: 0.
 const segments  = knob('segments',  {label: 'Pillar Folds', type: 'int', min: 2, max: 12, step: 1, value: 7});
 const thickness = knob('thickness', {label: 'Husk Thickness', min: 0.02, max: 0.2, step: 0.005, value: 0.06});
 
+const top = lib.halfSpace({normal: [0, 1, 0]}).translate([0, 0.9, 0]);
+const slab = lib.box({halfSize: [2, 2, 1]}).translate([0, 0, 1.2]);
+const scoop = lib.ball({radius: 1.25}).translate([0.7, 0.7, 0.7]);
+
 const eaten = (seed) => ({octaves: 6, erosion, gain: 0.5, blend: bite, seed});
 
 
@@ -43,7 +47,7 @@ export default scene({
             at:    [-4.0, 1.9, -1.5],
             shape: lib.ball({radius: 1.9})
                 .carve(eaten(0.0))
-                .intersect(lib.halfSpace({normal: [0.0, 1.0, 0.0]}), {at: [0.0, 0.9, 0.0], blend: 0.05}),
+                .intersect(top, {blend: 0.05}),
             material: gloss({diffuse: [0.52, 0.47, 0.4], gloss: 0.02, roughness: 0.3025}),
         }),
 
@@ -72,7 +76,7 @@ export default scene({
         solid('husk', {
             at:    [3.2, 1.5, 1.8],
             shape: lib.gem({size: 1.4})
-                .intersect(lib.box({halfSize: [2.0, 2.0, 1.0]}), {at: [0.0, 0.0, 1.2]})
+                .intersect(slab)
                 .shell(thickness),
             material: metal({specular: [0.92, 0.8, 0.52], roughness: 0.0625}),
         }),
@@ -81,7 +85,7 @@ export default scene({
         solid('dice', {
             at:    [-2.2, 1.0, 3.2],
             shape: lib.box({halfSize: [1.0, 1.0, 1.0]})
-                .subtract(lib.ball({radius: 1.25}), {at: [0.7, 0.7, 0.7], blend: 0.08}),
+                .subtract(scoop, {blend: 0.08}),
             material: glass({absorb: [0.03, 0.005, 0.02], ior: 1.5}),
         }),
 
