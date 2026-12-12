@@ -16,7 +16,6 @@
 
 import {bareCode, indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
 import {materialBody, ambientMedium} from './materials.js';
-import {Shape} from './shapes.js';
 import {fail} from './check.js';
 
 
@@ -137,16 +136,8 @@ function writeObject(node, helpers){
     const frame = placement(node, defs);
     const {center, local, translationOnly} = frame;
     const {shape, clip} = node;
-    if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
-    if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
-        fail(`'${name}': clip needs a shape with one region`);
-    }
     // The intersection supplies the bound and dependencies for either kind of object.
     const s = clip && !shape.regions ? shape.intersect(clip) : shape;
-    if(!isSurface && !s.regions && !node.material){
-        fail(`'${name}': needs a material:` + (node.materials ? ` (materials: is for a shape with several regions)` : ''));
-    }
-
     const dataFor = varietyWriter(name, defs, helpers);
     if(s.regions) return writeSeveral(node, s, frame, defs, dataFor);
 
@@ -205,14 +196,6 @@ function writeSeveral(node, s, frame, defs, dataFor){
     const {local, distanceScale} = frame;
     const {name} = node;
     const names = s.regions.map(r => `${name}_${r}`), list = names.join(', ');
-    const given = Object.keys(node.materials ?? {});
-    if(node.__node === 'surface') fail(`'${name}': a surface cannot have a shape with several regions`);
-    if(s.regions.some(r => !given.includes(r)) || given.some(r => !s.regions.includes(r))){
-        fail(`'${name}': its shape has the regions ${s.regions.join(', ')}, so it needs materials: {${s.regions.join(', ')}}`
-           + (given.length ? `, not {${given.join(', ')}}` : ''));
-    }
-    if(node.nestedIn) fail(`'${name}': nestedIn is not available for an object with several regions`);
-
     const b = new Body(dataFor);
     const q = b.let('vec3', local);
     const {clip} = node;

@@ -99,7 +99,7 @@ export default [
 
     //---- something missing ------------------------------------------------------
     refuses('no shape', () => scene({objects: [solid('a', {material: clay()})]}), /solid 'a': needs shape/),
-    refuses('no material', () => scene({objects: [solid('a', {shape: lib.ball({radius: 1})})]}), /'a': needs a material:/),
+    refuses('no material', () => solid('a', {shape: ball2()}), /'a': needs a material:/),
     refuses('a surface with no back', () => scene({objects: [surface('s', {shape: lib.ball({radius: 1}), front: clay()})]}),
         /surface 's': needs back/),
     refuses('repeat with no limit', () => one(lib.ball({radius: 0.3}).repeat({spacing: 1})), /\.repeat\(\): needs limit/),
@@ -195,7 +195,12 @@ export default [
         /'inner' is nestedIn 'outr', and there is no object of that name/),
 
     //---- shapes with several regions ---------------------------------------------
-    refuses('material: where materials: is needed', () => scene({objects: [solid('b', {shape: pint(), material: clay()})]}),
+    refuses('a surface with several regions', () => surface('cup', {shape: pint(), front: clay(), back: clay()}),
+        /a surface cannot have a shape with several regions/),
+    refuses('a nested solid with several regions', () =>
+        solid('cup', {shape: pint(), nestedIn: 'shell', materials: {glass: clay(), liquid: clay()}}),
+        /nestedIn is not available for an object with several regions/),
+    refuses('material: where materials: is needed', () => solid('b', {shape: pint(), material: clay()}),
         /'b': its shape has the regions glass, liquid, so it needs materials: \{glass, liquid\}/),
     refuses('a wrong region name', () => scene({objects: [solid('b', {shape: pint(), materials: {glass: clay(), drink: clay()}})]}),
         /needs materials: \{glass, liquid\}, not \{glass, drink\}/),
@@ -222,6 +227,19 @@ export default [
         /'v2': two different GLSL functions are named 'blobG' .* for 'v1'\. Rename one\./),
 
     //---- materials ------------------------------------------------------------------
+    refuses('scattering in a graded medium', () => ball('lens', {
+        material: material({medium: {...graded().medium, meanFreePath: 0.1}}),
+    }), /solid 'lens': material: scattering cannot be combined with a graded index/),
+    refuses('adjustable scattering in a graded medium', () => ball('lens', {
+        material: material({medium: {...graded().medium, meanFreePath: knob('flight', {value: 0})}}),
+    }), /scattering cannot be combined with a graded index/),
+    accepts('zero mean free path disables scattering in a graded medium', () => one(ball2(), {
+        material: material({medium: {...graded().medium, meanFreePath: 0}}),
+    })),
+    accepts('scattering and graded media in separate solids', () => scene({objects: [
+        ball('lens', {material: graded()}),
+        ball('cloud', {at: [4, 1, 0], material: material({medium: {meanFreePath: 0.1}})}),
+    ]})),
     refuses('a medium added to a choice', () => one(ball2(), {
         material: {...choose([glsl`q.y > 0.0`, clay()], clay()), medium: graded().medium},
     }), /choose\(\): no key 'medium'/),
@@ -288,7 +306,7 @@ export default [
     writes('a clip applies to every region of a solid', () => scene({objects: [
         solid('cup', {shape: pint(), clip: halfSpace(), materials: {glass: clay(), liquid: clay()}}),
     ]}), g => has(g, 'cup_glass = max(cup_glass, d);') ?? has(g, 'cup_liquid = max(cup_liquid, d);')),
-    refuses('a clip takes a single region', () => one(ball2(), {clip: pint()}), /clip needs a shape with one region/),
+    refuses('a clip takes a single region', () => ball('a', {clip: pint()}), /clip needs a shape with one region/),
     refuses('a clip takes a shape directly', () => one(ball2(), {clip: {shape: halfSpace(), blend: 0.1}}),
         /clip needs a shape with one region/),
 

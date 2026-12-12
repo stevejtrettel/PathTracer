@@ -1,10 +1,18 @@
 // Scene descriptions. The constructors check their arguments and collect
 // the knobs and fields the scene uses. emit.js turns the result into GLSL.
 
+import {Shape} from './shapes.js';
 import {materialOf} from './materials.js';
 import {collect} from './declare.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
+
+function checkShape(name, {shape, clip}){
+    if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
+    if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
+        fail(`'${name}': clip needs a shape with one region`);
+    }
+}
 
 //one region of space. a shape with several regions (a glass and the liquid
 //in it) takes materials: {glass: ..., liquid: ...} in place of material:, and
@@ -27,10 +35,22 @@ export function solid(name, spec){
         fail(`${where}: nestedIn needs the name of the enclosing solid, such as 'shell'.`);
     }
     if(o.nestedIn === name) fail(`${where}: a solid cannot be nested inside itself. Remove nestedIn or name another solid.`);
-    if(o.material !== null) o.material = materialOf(`${where}: material`, o.material);
-    if(o.materials !== null){
-        if(typeof o.materials !== 'object' || Array.isArray(o.materials)) fail(`${where}: materials is {region: material, ...}`);
+    checkShape(name, o);
+    const {regions} = o.shape;
+    if(regions){
+        if(o.materials !== null && (typeof o.materials !== 'object' || Array.isArray(o.materials))){
+            fail(`${where}: materials is {region: material, ...}`);
+        }
+        const given = Object.keys(o.materials ?? {});
+        if(given.length !== regions.length || regions.some(r => !given.includes(r))){
+            fail(`${where}: its shape has the regions ${regions.join(', ')}, so it needs materials: {${regions.join(', ')}}`
+               + (given.length ? `, not {${given.join(', ')}}` : ''));
+        }
+        if(o.nestedIn) fail(`${where}: nestedIn is not available for an object with several regions`);
         o.materials = Object.fromEntries(Object.entries(o.materials).map(([r, m]) => [r, materialOf(`${where}: materials.${r}`, m)]));
+    }else{
+        if(o.material === null) fail(`${where}: needs a material:` + (o.materials ? ' (materials: is for a shape with several regions)' : ''));
+        o.material = materialOf(`${where}: material`, o.material);
     }
     return {__node: 'solid', name, ...o};
 }
@@ -43,6 +63,8 @@ export function surface(name, spec){
         shape: REQUIRED, clip: null, front: REQUIRED, back: REQUIRED,
         bound: null, comment: null,
     });
+    checkShape(name, o);
+    if(o.shape.regions) fail(`surface '${name}': a surface cannot have a shape with several regions`);
     const front = materialOf(`surface '${name}': front`, o.front), back = materialOf(`surface '${name}': back`, o.back);
     //a surface has no inside: what is on either side of it is whatever it sits in
     for(const [face, m] of [['front', front], ['back', back]]){

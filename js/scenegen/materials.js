@@ -65,12 +65,18 @@ export function materialOf(where, value){
     if(value?.cases) return readChoice(value);
     if(value?.surface || value?.medium){
         const {surface, medium, name} = material(value);
+        const index = isGlsl(medium.ior) ? resolveGlsl(medium.ior) : null;
+        const flight = medium.meanFreePath;
+        const scatters = typeof flight === 'number' ? flight > 0 : flight !== undefined;
+        // The scattering walk follows straight rays, even in a graded medium.
+        if(index && scatters){
+            fail(`${where}: scattering cannot be combined with a graded index. Omit meanFreePath or use a constant ior.`);
+        }
         return {
             surface, medium, name,
             hasMedium: Object.keys(medium).length > 0,
-            scatters: medium.meanFreePath !== undefined,
+            scatters, index,
             emits: surface.emit !== undefined,
-            index: isGlsl(medium.ior) ? resolveGlsl(medium.ior) : null,
         };
     }
     fail(`${where}: expected a material — matte({...}), glass({...}), material({...}), choose(...) — or a glsl\`...\` body`
