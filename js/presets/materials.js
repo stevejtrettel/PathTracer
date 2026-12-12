@@ -18,66 +18,65 @@ import {material, take, REQUIRED} from '../scenegen/index.js';
 
 //======== the archetypes ====================================================
 
-//pure diffuse
+// Pure diffuse reflection.
 export function matte(spec){
-    const {diffuse} = take('matte()', spec, {diffuse: REQUIRED});
-    return material({surf: {diffuse}}).named('matte');
+    const {name, ...surface} = take('matte()', spec, {diffuse: REQUIRED, name: 'matte'});
+    return material({name, surface});
 }
 
-//diffuse under a shine that has no physical index: `gloss` is the reflectance
-//head-on, and it rises to 1 at grazing
+// A diffuse base with a minimum reflectance at normal incidence.
 export function gloss(spec){
-    const surf = take('gloss()', spec, {diffuse: REQUIRED, gloss: REQUIRED, roughness: REQUIRED});
-    return material({surf}).named('gloss');
-}
-
-//a metal: `specular` is its measured reflectance head-on, and is also given
-//to diffuse. `gloss` is 1 for a clean metal; below 1, the rest of the light
-//scatters diffusely in the metal's colour, as from a dirty metal.
-export function metal(spec){
-    const {specular, roughness, gloss} = take('metal()', spec, {specular: REQUIRED, roughness: REQUIRED, gloss: 1});
-    return material({surf: {diffuse: specular, specular, gloss, roughness}}).named('metal');
-}
-
-//shiny and opaque, physically: the index alone gives the reflection, by
-//Fresnel. Light never enters (no transmit), so this is a surface only. ior
-//has no default.
-export function plastic(spec){
-    const {diffuse, roughness, ior} = take('plastic()', spec, {diffuse: REQUIRED, roughness: REQUIRED, ior: REQUIRED});
-    return material({surf: {diffuse, roughness}, interior: {ior}}).named('plastic');
-}
-
-//glass: Fresnel reflection, the rest transmitted. `transmit` is 1 for clear
-//and lower for frosted. `absorb` is the absorption inside; absorbFor(tint,
-//depth) computes it from a colour.
-export function glass(spec){
-    const {absorb, ior, transmit} = take('glass()', spec, {absorb: REQUIRED, ior: REQUIRED, transmit: 1});
-    return material({surf: {transmit}, interior: {ior, absorb}}).named('glass');
-}
-
-//Glass with particles inside. meanFreePath is the average distance
-//between particles. scatter sets how far each one turns the ray.
-export function subsurface(spec){
-    const interior = take('subsurface()', spec, {
-        absorb: REQUIRED,
-        ior: REQUIRED,
-        meanFreePath: REQUIRED,
-        scatter: REQUIRED,
+    const {name, ...surface} = take('gloss()', spec, {
+        diffuse: REQUIRED, gloss: REQUIRED, roughness: REQUIRED,
+        emit: undefined, name: 'gloss',
     });
-    return material({surf: {transmit: 1}, interior}).named('subsurface');
+    return material({name, surface});
 }
 
-//a surface that emits. `emit` is radiance; to think in power and colour,
-//multiply them where you call this (sphereLight does).
+// A metal tints both reflections and any diffuse component.
+export function metal(spec){
+    const {name, specular, gloss, roughness} = take('metal()', spec, {
+        specular: REQUIRED, roughness: REQUIRED, gloss: 1, name: 'metal',
+    });
+    return material({name, surface: {diffuse: specular, specular, gloss, roughness}});
+}
+
+// Opaque plastic uses the medium's index for Fresnel reflection.
+export function plastic(spec){
+    const {name, ior, ...surface} = take('plastic()', spec, {
+        diffuse: REQUIRED, roughness: REQUIRED, ior: REQUIRED, name: 'plastic',
+    });
+    return material({name, surface, medium: {ior}});
+}
+
+// Glass transmits the light left after reflection. Absorption acts along the ray.
+export function glass(spec){
+    const {name, ior, absorb, ...surface} = take('glass()', spec, {
+        ior: REQUIRED, absorb: REQUIRED, transmit: 1,
+        roughness: undefined, gloss: undefined, name: 'glass',
+    });
+    return material({name, surface, medium: {ior, absorb}});
+}
+
+// A transmitting surface around a scattering medium.
+export function subsurface(spec){
+    const {name, roughness, gloss, transmit, ...medium} = take('subsurface()', spec, {
+        ior: REQUIRED, absorb: REQUIRED, meanFreePath: REQUIRED, scatter: REQUIRED,
+        transmit: 1, roughness: undefined, gloss: undefined, name: 'subsurface',
+    });
+    return material({name, surface: {transmit, roughness, gloss}, medium});
+}
+
+// Radiance emitted at the surface.
 export function light(spec){
-    const {emit} = take('light()', spec, {emit: REQUIRED});
-    return material({surf: {emit}}).named('light');
+    const {name, emit} = take('light()', spec, {emit: REQUIRED, name: 'light'});
+    return material({name, surface: {emit}});
 }
 
-//a glowing gas filling the shape: no surface to cross, and the volume emits
+// Radiance emitted per unit distance through the medium.
 export function glow(spec){
-    const {emit} = take('glow()', spec, {emit: REQUIRED});
-    return material({surf: {transmit: 1}, interior: {emit}}).named('glow');
+    const {name, emit} = take('glow()', spec, {emit: REQUIRED, name: 'glow'});
+    return material({name, surface: {transmit: 1}, medium: {emit}});
 }
 
 
@@ -94,8 +93,10 @@ const F0 = {
     iron:     [0.560, 0.570, 0.580],
     chrome:   [0.550, 0.556, 0.554],
 };
-const f0Metal = (name) => ({roughness}) =>
-    metal({specular: F0[name], roughness}).named(name);
+const f0Metal = (name) => (spec) => {
+    const {roughness, gloss} = take(`${name}()`, spec, {roughness: REQUIRED, gloss: 1});
+    return metal({name, specular: F0[name], roughness, gloss});
+};
 
 export const gold     = f0Metal('gold');
 export const copper   = f0Metal('copper');

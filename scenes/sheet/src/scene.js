@@ -23,7 +23,7 @@ const ballIOR    = knob('ballIOR',    {label: 'Ball IOR', min: 1, max: 2.4, step
 
 //one face of the sheet: transmit = 1 through an index-matched surface, so
 //light crosses unbent and just picks up the tint; the gloss floor adds a sheen
-const sheetFace = (tint) => material({surf: {
+const sheetFace = (tint) => material({surface: {
     diffuse: tint, transmit: 1.0, gloss: sheetGloss, roughness: 0.0016,
 }});
 

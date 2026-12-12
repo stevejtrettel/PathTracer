@@ -16,7 +16,7 @@ const one   = (shape, more = {}) => scene({objects: [solid('a', {at: [0, 1, 0], 
 const pint  = () => lib.filledPint({height: 2, base: 0.75, flare: 1.5, thickness: 0.01, level: 1});
 const halfSpace = () => lib.halfSpace({normal: [0, 1, 0]});
 //a region light bends inside: its index is an expression of the point
-const graded = () => material({surf: {transmit: 1.0}, interior: {ior: glsl`1.0 + 0.4*exp(-dot(q, q))`}});
+const graded = () => material({surface: {transmit: 1.0}, medium: {ior: glsl`1.0 + 0.4*exp(-dot(q, q))`}});
 
 //a formula kept beside a scene, by its body
 const blob = (body) => formulas(`float blobG(float x, float y, float z){ return ${body}; }`).blobG;
@@ -77,12 +77,12 @@ export default [
         /ball: no parameter 'raduis'/),
     refuses('a misspelled option on a knob', () => one(lib.ball({radius: knob('amp', {lable: 'Amp', value: 1})})),
         /knob 'amp': no key 'lable' \(it takes: type, label, min, max, step, value, group\)/),
-    refuses('a misspelled field of a material', () => scene({objects: [ball('a', {material: material({surf: {difuse: [1, 0, 0]}})})]}),
-        /material\(\) surf: no key 'difuse' \(it takes: diffuse, specular, emit, roughness, gloss, transmit\)/),
-    refuses('a misspelled field in withSurface', () => scene({objects: [ball('a', {material: clay().withSurface({roughnes: 0.2})})]}),
-        /\.withSurface\(\): no option 'roughnes'/),
+    refuses('a misspelled field of a material', () => scene({objects: [ball('a', {material: material({surface: {difuse: [1, 0, 0]}})})]}),
+        /material\(\) surface: no key 'difuse' \(it takes: diffuse, specular, emit, roughness, gloss, transmit\)/),
+    refuses('a misspelled glass parameter', () => one(ball2(), {material: glass({ior: 1.5, absorb: [0, 0, 0], roughnes: 0.2})}),
+        /glass\(\): no key 'roughnes'/),
     refuses('a misspelled argument of a named material', () => scene({objects: [ball('a', {material: matte({difuse: [1, 0, 0]})})]}),
-        /matte\(\): no key 'difuse' \(it takes: diffuse\)/),
+        /matte\(\): no key 'difuse' \(it takes: diffuse, name\)/),
     refuses('a misspelled field of the fog', () => scene({objects: [ball('a')], ambient: {mpf: 12}}),
         /ambient: no key 'mpf' \(it takes: ior, absorb, emit, meanFreePath, scatter\)/),
     refuses('a misspelled option on a variety', () => one(variety(varieties.kummer, {scael: 2}).intersect(ball2())),
@@ -187,11 +187,12 @@ export default [
         /'v2': two different GLSL functions are named 'blobG' .* for 'v1'\. Rename one\./),
 
     //---- materials ------------------------------------------------------------------
-    refuses('a change to a material written as GLSL', () => scene({objects: [ball('a', {
-            material: choose([glsl`q.y > 0.0`, glsl`return defaultMaterial();`], clay()).withSurface({roughness: 0.3})})]}),
-        /\.withSurface\(\): a material written as glsl`\.\.\.` has no fields to change/),
-    refuses('a name for a choice', () => scene({objects: [ball('a', {material: choose([glsl`q.y > 0.0`, clay()], clay()).named('two')})]}),
-        /\.named\(\): only a material made of fields takes a name/),
+    refuses('a medium added to a choice', () => one(ball2(), {
+        material: {...choose([glsl`q.y > 0.0`, clay()], clay()), medium: graded().medium},
+    }), /choose\(\): no key 'medium'/),
+    refuses('a graded index in a nested choice', () => one(ball2(), {
+        material: choose([glsl`q.y > 0.0`, clay()], choose([glsl`q.x > 0.0`, clay()], graded())),
+    }), /choose\(\): a branch cannot have an index/),
     refuses('a choice with a branch that bends light', () => scene({objects: [ball('a', {material: choose([glsl`q.y > 0.0`, graded()], clay())})]}),
         /choose\(\): a branch cannot have an index of refraction that varies from point to point/),
     refuses('fog with no fields', () => scene({objects: [ball('a')], ambient: {}}), /ambient: needs at least one field/),
@@ -354,18 +355,23 @@ export default [
     writes('a variety written as GLSL', () => one(variety(glsl`return vec4(2.0*p, dot(p, p) - 1.0);`).intersect(ball2())),
         (g) => has(g, 'vec4 data_a(vec3 p){\n    return vec4(2.0*p, dot(p, p) - 1.0);\n}')),
 
-    //a material is changed by a method, and a choice passes the change to every branch
-    writes('withSurface and withInterior', () => scene({objects: [ball('a', {
-            material: subsurface({absorb: [1, 1, 1], ior: 1.5, meanFreePath: 0.1, scatter: 0.5}).withSurface({roughness: 0.25}).withInterior({meanFreePath: 0.3}).named('mine')})]}),
-        (g) => has(g, 'Material m = defaultMaterial();  //mine') ?? has(g, 'm.surf.roughness = 0.25;') ?? has(g, 'm.interior.meanFreePath = 0.3;')
-            ?? (g.includes('m.interior.meanFreePath = 0.1;') ? 'the old meanFreePath is still written' : null)),
-    writes('withSurface on a choice', () => scene({objects: [ball('a', {
-            material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]})).withSurface({roughness: 0.25})})]}),
-        (g) => count(g, 'm.surf.roughness = 0.25;') === 2 ? null : `roughness is written ${count(g, 'm.surf.roughness = 0.25;')} times, not on both branches`),
+    writes('glass sets the surface and medium directly', () => one(ball2(), {
+        material: glass({ior: 1.5, absorb: [1, 1, 1], roughness: 0.25, gloss: 0.1}),
+    }), g => has(g, 'm.surface.roughness = 0.25;') ?? has(g, 'm.surface.gloss = 0.1;') ?? has(g, 'm.medium.ior = 1.5;')),
+    writes('a named scattering medium with a rough surface', () => one(ball2(), {
+        material: subsurface({name: 'wax', absorb: [1, 1, 1], ior: 1.5, meanFreePath: 0.3, scatter: 0.5, roughness: 0.25}),
+    }), g => has(g, 'Material m = defaultMaterial();  //wax')
+          ?? has(g, 'm.surface.roughness = 0.25;') ?? has(g, 'm.medium.meanFreePath = 0.3;')),
+    writes('reuse a medium with another surface', () => {
+        const clear = glass({ior: 1.4, absorb: [1, 1, 1]});
+        const frosted = material({medium: clear.medium, surface: {...clear.surface, roughness: 0.25}});
+        return one(ball2(), {material: choose([glsl`q.y > 0.0`, clear], frosted)});
+    }, g => count(g, 'm.surface.roughness = 0.25;') === 1 && count(g, 'm.medium.ior = 1.4;') === 2
+        ? null : 'expected one rough face and a shared index'),
 
     //the fields of a material are written with their = signs in one column
     writes('material fields lined up', () => scene({objects: [ball('a', {material: glass({absorb: [0, 0, 0], ior: 1.5})})]}),
-        (g) => g.includes('    m.surf.transmit   = 1.0;\n    m.interior.ior    = 1.5;\n    m.interior.absorb = vec3(0.0);') ? null : 'the = signs are not in one column'),
+        (g) => g.includes('    m.surface.transmit = 1.0;\n    m.medium.ior       = 1.5;\n    m.medium.absorb    = vec3(0.0);') ? null : 'the = signs are not in one column'),
 
     writes('fog', () => scene({objects: [ball('a')], ambient: fog({meanFreePath: 12})}),
         (g, s) => has(g, 'Medium ambientMedium(){\n    Medium m = defaultMedium();\n    m.meanFreePath = 12.0;\n    m.scatter = 0.49;\n    return m;\n}')
@@ -375,15 +381,15 @@ export default [
     //interior is compiled in, in case it scatters
     writes('a hand-written material', () => scene({objects: [ball('w', {material: glsl`
             Material m = defaultMaterial();
-            m.surf.transmit = 1.0;
-            m.interior.meanFreePath  = 0.1;
+            m.surface.transmit = 1.0;
+            m.medium.meanFreePath  = 0.1;
             return m;
         `})]}),
         (g, s) => has(g, 'bool insideOf(int id, vec3 p)') ?? (s.defines.includes('SCENE_SUBSURFACE') ? null : 'no SCENE_SUBSURFACE')),
 
     writes('a choice with a glass branch', () => scene({objects: [ball('a', {
             material: choose([glsl`q.y > 0.0`, glass({absorb: [0, 0, 0], ior: 1.5})], matte({diffuse: [0, 0, 1]}))})]}),
-        (g) => has(g, 'vec3 q = p - A_P;') ?? has(g, 'if(q.y > 0.0){') ?? has(g, 'm.interior.ior = 1.5;')),
+        (g) => has(g, 'vec3 q = p - A_P;') ?? has(g, 'if(q.y > 0.0){') ?? has(g, 'm.medium.ior = 1.5;')),
 
     //a surface's faces are materials like any other
     writes('surface faces: a choice and a hand-written body', () => scene({objects: [surface('film', {
@@ -391,7 +397,7 @@ export default [
             front: choose([glsl`q.y > 0.0`, matte({diffuse: [1, 0, 0]})], clay()),
             back:  glsl`
                 Material m = defaultMaterial();
-                m.surf.diffuse = vec3(0.5 + 0.5*sin(q.x));
+                m.surface.diffuse = vec3(0.5 + 0.5*sin(q.x));
                 return m;
             `})]}),
         (g) => has(g, 'Material material_film(vec3 p, inout vec3 n, bool front){') ?? has(g, 'bool isSheet(int id){ return id == ID_FILM; }')),

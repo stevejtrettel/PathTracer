@@ -31,15 +31,14 @@ export default scene({
             shape:    bottle(0.08),
             nestedIn: 'lacquer',
             material: subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
-                                  meanFreePath: glsl`0.02`, scatter: sssScatter})
-                          .withSurface({roughness: 0.0}),
+                                  meanFreePath: glsl`0.02`, scatter: sssScatter, roughness: 0.0}),
         }),
 
         //the clear layer around it (the legacy values: ior 1.4, a faint sheen)
         solid('lacquer', {
             at:       [0.0, 1.0, 0.0],
             shape:    bottle(0.3),
-            material: glass({absorb: [0.0, 0.0, 0.0], ior: 1.4}).withSurface({gloss: 0.05}),
+            material: glass({absorb: [0.0, 0.0, 0.0], ior: 1.4, gloss: 0.05}),
         }),
     ],
 

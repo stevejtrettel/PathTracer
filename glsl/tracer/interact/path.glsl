@@ -5,7 +5,7 @@ const int ID_NONE = -1;
 
 struct Hit{
     int objectID;   // ID_NONE if no surface claimed the landing
-    Surface surf;
+    Surface surface;
     vec3 normal;    // points back toward the incoming ray
 
     int frontID;    // reflection stays on this side

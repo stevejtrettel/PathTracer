@@ -10,14 +10,12 @@
 //   then the scene               sdf_Scene (what a ray marches), trace_Scene
 //                                (what it intersects exactly), the lights
 //
-// a shape is only ever asked to write itself (dist, bound: see
-// shapes.js), and so is a material (write, scatters, index, emits: see
-// materials.js). this file knows nothing of the library, the methods, or the
-// material model.
+// Shapes write their distance and bound. materials.js supplies the GLSL
+// for each material and tells us which kinds of transport it needs.
 //-------------------------------------------------
 
 import {indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
-import {materialOf, ambientMedium} from './materials.js';
+import {materialOf, materialBody, ambientMedium} from './materials.js';
 import {Shape} from './shapes.js';
 import {collect} from './declare.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
@@ -60,7 +58,7 @@ export function surface(name, spec){
     const front = materialOf(`surface '${name}': front`, o.front), back = materialOf(`surface '${name}': back`, o.back);
     //a surface has no inside: what is on either side of it is whatever it sits in
     for(const [face, m] of [['front', front], ['back', back]]){
-        if(m.hasInterior) fail(`surface '${name}': ${face} sets the inside of its material (ior, absorb, meanFreePath, ...), and a surface has no inside. Give it a material with no interior, or make this a solid().`);
+        if(m.hasMedium) fail(`surface '${name}': ${face} sets the inside of its material (ior, absorb, meanFreePath, ...), and a surface has no inside. Give it a material with no interior, or make this a solid().`);
     }
     return {__node: 'surface', name, ...o, front, back};
 }
@@ -292,7 +290,7 @@ function writeSeveral(node, s, {here, local, back}, defs, owner){
 // a region's material
 //-------------------------------------------------
 // each region gets one function: its Surface and the Medium inside it. the
-// material writes the body (materials.js); here it is given what it reads.
+// body comes from materials.js. Here we supply its local variables.
 
 //a body that names q (the local point) or what the shape says about it (faceData, ...) is given them
 function locals(text, r){
@@ -303,12 +301,12 @@ function locals(text, r){
 
 function writeMaterial(r){
     if(r.surface){
-        const f = r.front.write(), k = r.back.write();
+        const f = materialBody(r.front), k = materialBody(r.back);
         return `Material material_${r.name}(vec3 p, inout vec3 n, bool front){\n`
              + `    if(front){\n${indent(locals(f, r) + f, 4)}\n    }\n${locals(k, r)}${k}\n}`;
     }
     //where light bends, the index is a function of its own, and the material calls it
-    const body = r.material.write(r.material.index ? `indexField_${r.name}(${r.local})` : null);
+    const body = materialBody(r.material, r.material.index ? `indexField_${r.name}(${r.local})` : null);
     return `Material material_${r.name}(vec3 p, inout vec3 n){\n${locals(body, r)}${body}\n}`;
 }
 

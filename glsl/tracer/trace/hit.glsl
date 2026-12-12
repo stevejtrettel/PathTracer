@@ -24,7 +24,7 @@ Medium mediumOf(int id, vec3 p){
 #endif
     }
     vec3 n = vec3(0.);
-    return materialOf(id, p, n, true).interior;
+    return materialOf(id, p, n, true).medium;
 }
 
 int regionAt(vec3 p){
@@ -69,7 +69,7 @@ void readSurface(inout Path path, vec3 p){
     bool leaving = dot(path.ray.dir, n) > 0.;
     Material material = materialOf(id, p, n, !leaving);
 
-    path.hit.surf = material.surf;
+    path.hit.surface = material.surface;
     path.hit.normal = leaving ? -n : n;
 
     // A sheet has no interior. The surrounding medium touches both faces.
@@ -82,7 +82,7 @@ void readSurface(inout Path path, vec3 p){
     }
     else if(leaving){
         path.hit.frontID = id;
-        path.hit.front = material.interior;
+        path.hit.front = material.medium;
         path.hit.backID = other;
         path.hit.back = around;
     }
@@ -90,7 +90,7 @@ void readSurface(inout Path path, vec3 p){
         path.hit.frontID = other;
         path.hit.front = around;
         path.hit.backID = id;
-        path.hit.back = material.interior;
+        path.hit.back = material.medium;
     }
 }
 

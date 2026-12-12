@@ -30,8 +30,7 @@ export default scene({
             //green is the strongest channel, so green is absorbed most and the
             //glass reads magenta — faithful to the legacy scene, not "green"
             material: subsurface({absorb: glsl`1.5*vec3(0.25, 0.65, 0.4)`, ior: 1.5,
-                                  meanFreePath: sssMeanFreePath, scatter: sssScatter})
-                          .withSurface({roughness: 0.0}),
+                                  meanFreePath: sssMeanFreePath, scatter: sssScatter, roughness: 0.0}),
         }),
     ],
 

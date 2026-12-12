@@ -56,7 +56,7 @@ vec3 debugPass(int mode, Path path, out float firstHit){
         vec3 n = path.hit.normal;
         if(mode == 2){ return 0.5 + 0.5*n; }                           // normals: xyz -> rgb
 
-        vec3 lit = path.hit.surf.diffuse * (0.25 + 0.35*(0.5 + 0.5*n.y)
+        vec3 lit = path.hit.surface.diffuse * (0.25 + 0.35*(0.5 + 0.5*n.y)
                                           + 0.55*clamp(0.5 + 0.5*dot(n, -primaryRay.dir), 0., 1.));
         if(mode == 1){ return lit; }                                   // lit preview
 

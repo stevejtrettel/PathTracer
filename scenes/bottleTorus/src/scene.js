@@ -25,8 +25,7 @@ export default scene({
                 base: 0.3, flare: 6.0, smoothing: 2.75, thickness: 0.08,
             }),
             material: subsurface({absorb: glsl`0.3*vec3(0.3, 0.05, 0.2)`, ior: 1.6,
-                                  meanFreePath: glsl`0.02`, scatter: sssScatter})
-                          .withSurface({roughness: 0.0}),
+                                  meanFreePath: glsl`0.02`, scatter: sssScatter, roughness: 0.0}),
         }),
     ],
 

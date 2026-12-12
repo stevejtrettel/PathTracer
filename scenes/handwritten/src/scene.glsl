@@ -15,9 +15,9 @@ float sdf_ring(vec3 p){
 
 Material material_ring(vec3 p, inout vec3 n){
     Material m = defaultMaterial();
-    m.surf.diffuse = ringColor;
-    m.surf.gloss = 0.18;
-    m.surf.roughness = 0.08;
+    m.surface.diffuse = ringColor;
+    m.surface.gloss = 0.18;
+    m.surface.roughness = 0.08;
     return m;
 }
 
@@ -36,7 +36,7 @@ float trace_floor(Ray ray){
 
 Material material_floor(vec3 p, inout vec3 n){
     Material m = defaultMaterial();
-    m.surf.diffuse = vec3(0.55, 0.50, 0.44);
+    m.surface.diffuse = vec3(0.55, 0.50, 0.44);
     return m;
 }
 

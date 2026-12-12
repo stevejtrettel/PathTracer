@@ -25,8 +25,8 @@ struct Medium{
 };
 
 struct Material{
-    Surface surf;
-    Medium  interior;
+    Surface surface;
+    Medium  medium;
 };
 
 // the defaults, in the order of the fields above.

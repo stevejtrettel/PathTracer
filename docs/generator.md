@@ -69,9 +69,9 @@ float bound_rock(vec3 p){
 Material material_rock(vec3 p, inout Vector n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
-    m.surf.diffuse   = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
-    m.surf.roughness = mix(0.70, 0.32, rockTone(q));
-    m.surf.gloss     = 0.02;
+    m.surface.diffuse   = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
+    m.surface.roughness = mix(0.70, 0.32, rockTone(q));
+    m.surface.gloss     = 0.02;
     return m;
 }
 ```
@@ -247,9 +247,8 @@ function through `sdfOf`.
 | `materials.js` | what a material is, its methods, `choose()` (§6) |
 | `emit.js` | `solid`, `surface`, `scene`, and writing the scene (§7) |
 
-`emit.js` asks each shape and material to write itself. It uses
-`materialOf` and `ambientMedium` from
-`materials.js` to read materials and fog.
+`emit.js` asks each shape for its distance and bound. It calls
+`materials.js` to write the materials and fog.
 
 Everything with a name (`matte`, `glass`, `room`, `sphereLight`) is in
 `js/presets/`. A preset imports from `js/scenegen/`; nothing in
@@ -420,33 +419,21 @@ looks up library functions called by name.
 
 ## 6 · A material
 
-A material writes itself too. `emit.js` asks one five things:
+The fields of a JavaScript material match the two GLSL members
+`m.surface` and `m.medium`. A preset such as `glass` fills in a few fields.
+The optional `name` becomes a comment. At an object, `materialOf` reads
+this description and `materialBody` writes the assignments in struct order,
+starting from `defaultMaterial()`.
 
-| | |
-|---|---|
-| `write(index)` | the body of its GLSL function: it makes a `Material` and returns it |
-| `scatters` | might light scatter inside it? Then the walk through an interior is compiled in |
-| `index` | its index of refraction, when that is an expression. Light then bends inside |
-| `emits` | its surface gives off light |
-| `hasInterior` | it sets a field of the medium inside. A sheet's face may not |
-
-Three things answer them:
-
-- **values for the model's fields** (`material({...})` and everything named).
-  `scatters` is "it sets `meanFreePath`", `index` is "its `ior` is a `` glsl`...` ``
-  expression", and so on. Each is read off *which* fields are set.
-- **a `choose()`**, which writes an `if` for each condition with that
-  branch's body inside. It scatters if any branch does.
-- **a body written in the scene**, which is pasted as it is. It cannot be
-  read, so it is assumed it might scatter, and it is never a light or a
-  region that bends light.
-
-The reason materials are values and shapes are code: shapes are truly
-different programs, many hand-written files. A material is a point in the
-space of one fixed model. So the GLSL holds only the model (the structs,
-their defaults, `absorbFor`), and a named material is a JS function that
-returns values. Its arguments are the model's own field names (`transmit`,
-not "clarity"), so a scene and its GLSL use the same words.
+- Setting `medium.meanFreePath` enables the scattering code.
+- Setting `surface.emit` on an analytically traced ball makes it a candidate
+  for light aiming.
+- A surface with two faces accepts only materials with an empty medium.
+- A `choose()` writes an if for each branch. Any branch can require
+  scattering. A spatial index belongs to a whole region, so a branch
+  cannot specify one.
+- A handwritten GLSL body goes straight into the function. The generator
+  allows for scattering because it cannot read which fields the body sets.
 
 Every object's material function is written out in full, even when two
 objects have the same material. Nothing is shared: each object's block is
