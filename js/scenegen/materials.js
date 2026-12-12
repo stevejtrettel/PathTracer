@@ -3,6 +3,7 @@
 // entire GLSL function body. All three end up in material_<name>.
 
 import model from '../../glsl/tracer/interact/material.glsl?raw';
+import {dependencies, inputs} from './declare.js';
 import {lit, isGlsl, resolveGlsl, bodyText, indent, glsl} from './glsl.js';
 import {fail, take} from './check.js';
 
@@ -59,7 +60,7 @@ export function choose(...args){
 export function materialOf(where, value){
     if(isGlsl(value) || typeof value === 'string'){
         // Handwritten GLSL might set meanFreePath.
-        return {body: indent(bodyText(value), 4), scatters: true};
+        return {[inputs]: dependencies(value), body: indent(bodyText(value), 4), scatters: true};
     }
     if(value?.cases) return readChoice(value);
     if(value?.surface || value?.medium){
@@ -88,7 +89,7 @@ function readChoice(choice){
         const body = materialBody(branch);
         blocks.push(condition ? `    if(${resolveGlsl(condition)}){\n${indent(body, 4)}\n    }` : body);
     }
-    return {body: blocks.join('\n'), scatters, hasMedium};
+    return {[inputs]: dependencies(choice), body: blocks.join('\n'), scatters, hasMedium};
 }
 
 

@@ -126,7 +126,7 @@ function formulaShape(f, options){
     const {view, params} = take(where, options, {view: null, params: {}});
     const as = viewOf(where, f.arity, view);
     const refs = parameterRefs(where, f, {...f.defaults, ...params});
-    return varietyShape(name => {
+    return varietyShape(params, name => {
         const {wrapper, twin} = reading(where, () => emitFunctions({name, src: f.src, formula: f.name, refs, view: as}));
         return {text: wrapper, formula: {name: f.name, text: twin, from: f.from, shared: f.shared}};
     });
@@ -137,18 +137,18 @@ export function variety(source, options){
     if(isGlsl(source)){
         if(view !== null) fail(`variety(): view does not apply to a body written as glsl\`...\`: it does its own arithmetic`);
         const body = bodyText(source);
-        return varietyShape(name => ({text: `//written in the scene: returns vec4(gradient, value)\nvec4 ${name}(vec3 p){\n${indent(body, 4)}\n}`}));
+        return varietyShape(source, name => ({text: `//written in the scene: returns vec4(gradient, value)\nvec4 ${name}(vec3 p){\n${indent(body, 4)}\n}`}));
     }
     if(typeof source !== 'string') fail('variety(): expected an equation string or a GLSL body. Call named formulas directly, e.g. varieties.kummer().');
     const eq = reading('variety()', () => parseEquation(source));
     const as = viewOf('variety()', eq.arity, view);
     const refs = parameterRefs('variety()', eq, params);
-    return varietyShape(name => ({
+    return varietyShape(params, name => ({
         text: reading('variety()', () => emitEquation({name, src: source, refs, view: as})),
     }));
 }
 
-function varietyShape(writeData){
+function varietyShape(args, writeData){
     //written once for each object that uses it, in front of that object's sdf
     const key = {};
     const data = (owner) => owner.once(key, () => {
@@ -159,6 +159,7 @@ function varietyShape(writeData){
         return name;
     });
     return new Shape({
+        args,
         uses: [libraryFile('dualNumbers'), libraryFile('variety')],
         dist: (b, p) => `varietyDistance(${data(b.owner)}(${p}))`,
     });

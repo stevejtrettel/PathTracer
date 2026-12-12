@@ -507,7 +507,7 @@ A mistake is caught by whichever part is first to know of it:
 | when | what | where |
 |---|---|---|
 | when something is called | a key or option it does not have, a value missing or of the wrong kind | the function called, through `take()` |
-| when the scene is put together | two things with one name, a nested object in the wrong place | `checkScene()` in `emit.js` |
+| when the scene is put together | two things with one name, a nested object in the wrong place | `collect()` in `declare.js` and `checkScene()` in `emit.js` |
 
 `check.js` holds three helpers and imports nothing. `fail(message)` is the
 one way a mistake is reported. `take(where, given, defaults)` refuses an
@@ -572,9 +572,12 @@ Settled with the owner. Do not reopen one without saying what it was for.
 13. **A scene's library files are found from the names its GLSL uses.**
     There is nothing to declare. *Rejected earlier:* a `//@uses` comment,
     which restates what the call already says and can go stale.
-14. **Knobs and fields are kept in a list** that `knob()` and `field()` add
-    to and `scene()` empties. Collecting them by walking the scene was
-    considered: values sit inside functions and cannot be walked.
+14. **Each scene collects the knobs and fields it uses.** A shape keeps
+    references to the declarations in its arguments, even when it turns
+    the arguments into GLSL strings. Fields and material bodies do the
+    same. `scene()` follows these references and template interpolations,
+    orders declarations by creation time and checks for duplicate names.
+    A shared shape brings its controls into every scene that uses it.
 15. **Nesting is declared** (`nestedIn:`), never worked out.
 16. **Bounds never appear in `sdfAll`** (§2.2), and **a sheet's sdf stays
     signed** (§2.4).

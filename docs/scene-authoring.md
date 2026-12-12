@@ -385,9 +385,21 @@ that holds whichever way the object is turned, such as a sphere about its
 centre. `p` is the world point.
 
 `${...}` puts a JS value into the text: a number, an array, a knob, a field,
-or another `` glsl`...` `` piece. A knob may also be written by its bare name,
-since it is a uniform. To keep a computed constant readable in the generated
-code, give it its name: `${{latticeHalf}}` writes `/*latticeHalf*/vec3(...)`.
+or another `` glsl`...` `` piece. In a JavaScript scene, interpolate the
+knob or field so the generator can include its declaration.
+
+```js
+const ripple = glsl`${amplitude} * sin(q.x)`;
+```
+
+Writing just `amplitude` inside the template gives the generator plain
+text. It cannot discover the knob from that text. For an imported GLSL
+function, pass the knob as a function argument through the shape or
+formula constructor. Handwritten GLSL scenes still declare their uniforms
+in settings and use their names directly.
+
+To keep a computed constant readable in the generated code, give it its
+name. `${{latticeHalf}}` writes `/*latticeHalf*/vec3(...)`.
 
 ```js
 const latticeHalf = limit.map(l => spacing*l + beadRadius);
@@ -535,11 +547,14 @@ put related knobs in a collapsible section of the Scene tab. The default
 group (`'scene'`) stays visible. The studio's Room section starts folded
 when the scene has other controls.
 
-A knob is declared in `scene.js` and nowhere else. The value saved from the
-panel is in `settings.js`, as `values: {rockAmp: 0.31, ...}`. Save to Scene
-writes every knob's current value, moved or not. So once a scene has been
-saved, `settings.js` is what renders, and the starting value in `scene.js` is
-used only for a knob with no saved value: one added since the last save.
+Declare a knob in the scene or in a reusable preset. Each scene collects
+the controls it uses in declaration order. Two objects can share a knob.
+Remove the last object that uses it and the control disappears.
+
+The panel saves the value in `settings.js` as `values: {rockAmp: 0.31, ...}`.
+**Save to Scene** writes every control's current value. When the scene
+loads, each knob starts at its saved value if it has one. New knobs use
+the starting value from their declaration.
 
 A saved value left behind by a renamed knob, or of the wrong kind for its
 knob, is ignored with a warning in the console, and the next save drops it.

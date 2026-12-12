@@ -14,17 +14,17 @@
 //       range): that cannot be read off its code. it is written into GLSL as
 //       ${rockHeight}(q)
 //
-// both are declared where they are used, anywhere in a scene file or in a
-// preset it calls, so they are kept in a list here until scene() collects
-// them. the same declaration made twice is one (a scene file is run again each
-// time it is edited); two different ones under one name are refused.
+// A scene collects the declarations its objects use. Keep the original
+// declaration order for the panel and for fields that call other fields.
 //-------------------------------------------------
 
 import {knobDefaults, GLSL_TYPE} from '../shaderData/knobs.js';
 import {bodyText} from './glsl.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
-const declared = [];
+export const inputs = Symbol('scenegen inputs');
+const order = Symbol('declaration order');
+let nextOrder = 0;
 
 //the kinds of control the panel has (js/gui/widgets.js)
 const KNOB_TYPES = Object.keys(GLSL_TYPE);
@@ -36,7 +36,7 @@ export function knob(name, options){
     if(!KNOB_TYPES.includes(o.type)) fail(`knob '${name}': type is one of ${KNOB_TYPES.join(', ')}, not ${JSON.stringify(o.type)}`);
     //an array is copied: one [r, g, b] may be given to several knobs, and their values must stay apart
     const k = {__knob: true, name, ...o, value: Array.isArray(o.value) ? [...o.value] : o.value};
-    declared.push(k);
+    k[order] = nextOrder++;
     return k;
 }
 
@@ -49,17 +49,34 @@ export function field(source, options){
     if(!name) fail(`field(): cannot find 'float <name>(vec3 q)' in what it was given. Write the function that way, or give {name}.`);
     nameOK('field', name);
     const f = {__field: true, name, body, gradBound: o.gradBound, range: o.range};
-    declared.push(f);
+    f[order] = nextOrder++;
+    f[inputs] = dependencies([source, o.gradBound]);
     return f;
 }
 
 
-//everything declared since the last call, each name once. called by scene().
-//the list is emptied first, so a refusal here leaves nothing behind for the
-//next scene
-export function collect(){
+// Some constructors turn their arguments into strings or close over them.
+// Save the declarations before those references disappear.
+export function dependencies(value){
+    const seen = new Set(), found = [];
+    function visit(x){
+        if(!x || typeof x !== 'object' || seen.has(x)) return;
+        seen.add(x);
+        if(x.__knob || x.__field) found.push(x);
+        if(x.__knob) return;
+        if(x[inputs]) x[inputs].forEach(visit);
+        else if(x.__glsl) x.values.forEach(visit);
+        else Object.values(x).forEach(visit);
+    }
+    visit(value);
+    return found;
+}
+
+// Two presets may supply the same declaration. Only conflicting uses of a
+// name within this scene are errors.
+export function collect(scene){
     const byName = new Map();
-    for(const x of declared.splice(0)){
+    for(const x of dependencies(scene).sort((a, b) => a[order] - b[order])){
         const kind = x.__knob ? 'knob' : 'field', prev = byName.get(x.name);
         if(!prev){ byName.set(x.name, x); continue; }
         if(!!prev.__knob !== !!x.__knob) fail(`'${x.name}' is both a knob and a field. Rename one.`);
@@ -68,11 +85,4 @@ export function collect(){
     }
     const all = [...byName.values()];
     return {knobs: all.filter(x => x.__knob), fields: all.filter(x => x.__field)};
-}
-
-//forget everything declared. a scene file that failed before it reached
-//scene() left its declarations here, and scripts/gen.mjs runs every scene in
-//one process
-export function clear(){
-    declared.length = 0;
 }

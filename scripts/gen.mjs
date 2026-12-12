@@ -82,14 +82,7 @@ const server = await createServer({
     optimizeDeps: {noDiscovery: true},
 });
 
-//every scene evaluates in this one process: start each from empty knob/field
-//registries, so a scene that threw cannot leak its declarations into the next
-async function clearRegistries(){
-    (await server.ssrLoadModule('/js/scenegen/declare.js')).clear();
-}
-
 async function emitScene(name){
-    await clearRegistries();
     const description = (await server.ssrLoadModule(`/scenes/${name}/src/scene.js`)).default;
     const {emit}      = await server.ssrLoadModule('/js/scenegen/index.js');
     return emit(description);
@@ -137,7 +130,6 @@ try{
         const cases  = (await server.ssrLoadModule('/render-tests/scenegen/checks.mjs')).default;
         let failed = 0;
         for(const c of cases){
-            await clearRegistries();
             //a case may bring its own settings (saved knob values); what the loader
             //warns about is collected and handed to the check, not printed
             let out = null, error = null;

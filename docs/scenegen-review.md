@@ -7,12 +7,15 @@ generated JavaScript scenes. Keep tracer upgrades for a future version.
 
 ## Where to resume
 
-The variety constructors and scaling are in place. Review the remaining
-scene generator code before repository housekeeping and documentation.
+Review [emit.js](../js/scenegen/emit.js) and the generator's error messages
+before repository housekeeping and documentation.
 Commit at meaningful checkpoints.
 
 ## Decisions so far
 
+- Collect knobs and fields from the objects and GLSL fragments each scene
+  uses. Interpolate them in JavaScript templates so the scene can find them.
+  Keep controls in declaration order.
 - Call named formulas directly, e.g. `varieties.kummer()` or
   `tangle({params: {c}})` from `formulas(source)`. Keep `variety()` for
   inline equations and handwritten GLSL.

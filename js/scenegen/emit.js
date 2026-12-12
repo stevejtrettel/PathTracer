@@ -63,17 +63,16 @@ export function surface(name, spec){
     return {__node: 'surface', name, ...o, front, back};
 }
 
-//the knobs and fields declared while the scene file ran are collected here
 export function scene(spec){
-    const {knobs, fields} = collect();     //first, so a refused scene leaves none behind
-    return {__scene: true, knobs, fields, ...take('scene', spec, {
+    const description = take('scene', spec, {
         objects: REQUIRED,
         lights: [],                           //optional: one entry or a list of entries
         environment: [],                      //optional: one entry or a list (room, floor, backdrop, ...)
         sky: undefined, march: undefined,     //passed on to the harness as they are
         glsl: [],                             //the scene's own helper GLSL
         ambient: null,                        //fog: the medium of the open air
-    })};
+    });
+    return {__scene: true, ...description, ...collect(description)};
 }
 
 

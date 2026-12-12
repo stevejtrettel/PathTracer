@@ -21,6 +21,7 @@
 //     data           what a material may ask the shape (which face, which cell)
 //     trace(P)       text of an exact intersection: a bare library shape only
 //     uses           the files its GLSL calls
+//     args           constructor inputs to scan for knobs and fields
 //
 // a shape with several regions has `regions` (their names) and, in place of
 // dist, fill(b, p, into): one statement filling a variable for each.
@@ -30,6 +31,7 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
+import {dependencies, inputs} from './declare.js';
 import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
@@ -68,7 +70,10 @@ function fbmArgs(where, options){
 
 
 export class Shape{
-    constructor(parts){ Object.assign(this, parts); }
+    constructor({args, ...parts}){
+        this[inputs] = dependencies(args);
+        Object.assign(this, parts);
+    }
 
     //a shape with several regions (glass and liquid from one call) is placed
     //by its object and takes no methods: there is no one distance to change
@@ -83,7 +88,7 @@ export class Shape{
     // the shape is asked at a new point. so is everything else about it:
     // its bound and its data.
 
-    #moved(where, inside, back = null){
+    #moved(where, args, inside, back = null){
         this.single(where);
         const at = (fn) => (b, p) => {
             const q = b.let('vec3', inside(p));
@@ -92,6 +97,7 @@ export class Shape{
             return back ? `${b.let('float', d)}*${back}` : d;
         };
         return new Shape({
+            args: [this, args],
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
@@ -102,13 +108,13 @@ export class Shape{
     //a grid of copies, `spacing` apart, `limit` cells out from the middle each way
     repeat(options){
         const {spacing, limit} = take('.repeat()', options, {spacing: REQUIRED, limit: REQUIRED});
-        return this.#moved('.repeat()', p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
+        return this.#moved('.repeat()', options, p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
     }
 
     //reflect across coordinate planes: 'x', 'xz', 'xyz', ...
     mirror(axes){
         if(!['x', 'y', 'z', 'xy', 'xz', 'yz', 'xyz'].includes(axes)) fail(`.mirror(): needs the axes to reflect across — 'x', 'xz', 'xyz', ... — not ${JSON.stringify(axes)}`);
-        return this.#moved('.mirror()', p => `opSym${axes.toUpperCase()}(${p})`);
+        return this.#moved('.mirror()', axes, p => `opSym${axes.toUpperCase()}(${p})`);
     }
 
     //n copies round an axis
@@ -125,21 +131,21 @@ export class Shape{
             fail(`.radial(): the number of copies is a whole number, 2 or more, not ${JSON.stringify(n)}`);
         }
         if(!['x', 'y', 'z'].includes(axis)) fail(`.radial(): axis is 'x', 'y' or 'z', not ${JSON.stringify(axis)}`);
-        return this.#moved('.radial()', p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
+        return this.#moved('.radial()', n, p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
     }
 
     translate(at){
         const shift = vec(at, '.translate()');
-        return this.#moved('.translate()', p => `${p} - ${shift}`);
+        return this.#moved('.translate()', at, p => `${p} - ${shift}`);
     }
 
     rotate(axis, angle){
-        return this.#moved('.rotate()', p => rotatePoint(p, axis, angle));
+        return this.#moved('.rotate()', angle, p => rotatePoint(p, axis, angle));
     }
 
     scale(amount){
         const back = smallestScale(amount, '.scale()');
-        return this.#moved('.scale()', p => scalePoint(p, amount), back);
+        return this.#moved('.scale()', amount, p => scalePoint(p, amount), back);
     }
 
 
@@ -149,9 +155,10 @@ export class Shape{
 
     //write(d, p) is the new distance, given the old one in the variable d.
     //Supply a bound only when we know a cheaper way to enclose the result.
-    #changed(where, write, bound = null){
+    #changed(where, args, write, bound = null){
         const s = this.single(where);
         return new Shape({
+            args: [s, args],
             uses:  s.uses,
             dist:  (b, p) => write(b.let('float', s.dist(b, p)), p),
             bound,
@@ -162,23 +169,23 @@ export class Shape{
     //take the level set d = r. For a signed distance this rounds convex edges.
     round(r){
         if(r === undefined) fail(`.round(): needs how far, e.g. .round(0.1)`);
-        return this.#changed('.round()', d => `${d} - ${F(r)}`);
+        return this.#changed('.round()', r, d => `${d} - ${F(r)}`);
     }
 
     //keep a skin around the surface: a thickness on both sides, or {inward, outward}
     shell(t){
         if(t === undefined) fail(`.shell(): needs a thickness, e.g. .shell(0.05), or {inward, outward}`);
-        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', d => `abs(${d}) - ${F(t)}`);
+        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', t, d => `abs(${d}) - ${F(t)}`);
         const {inward, outward} = take('.shell()', t, {inward: 0, outward: 0});
         const I = F(inward), O = F(outward);
-        return this.#changed('.shell()', d => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
+        return this.#changed('.shell()', t, d => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
     }
 
     //erode with an fbm of sphere lattices: {octaves, erosion, gain, blend, seed}.
     //it only removes, so the bound is unchanged
     carve(options){
         const a = fbmArgs('.carve()', options);
-        return this.#changed('.carve()', (d, p) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`, outer(this));
+        return this.#changed('.carve()', options, (d, p) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`, outer(this));
     }
 
     //the same lattice grown on the surface. its reach, summed over the octaves,
@@ -191,7 +198,7 @@ export class Shape{
             fail(`.accrete(): gain must stay at or above 0 and below 1` + (gain.__knob ? `, so the knob '${gain.name}' needs its min and max inside that` : `, not ${JSON.stringify(gain)}`)
                + `. At 1 the growth, and the bound, have no end.`);
         }
-        return this.#changed('.accrete()', (d, p) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
+        return this.#changed('.accrete()', options, (d, p) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
                              offset(this, `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`));
     }
 
@@ -205,7 +212,7 @@ export class Shape{
         }
         const size  = (amp && amp.__knob) ? (amp.min < 0 ? `abs(${F(amp)})` : F(amp)) : F(Math.abs(amp));
         const reach = Math.max(Math.abs(field.range[0]), Math.abs(field.range[1]));
-        return this.#changed('.displace()', (d, p) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
+        return this.#changed('.displace()', [field, amp], (d, p) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
                              offset(this, `${fnum(reach)}*${size}`));
     }
 
@@ -220,7 +227,7 @@ export class Shape{
         if(text.includes(';') || /(^|[^=!<>+\-*/])=(?!=)/.test(text)){
             fail('.modify(): needs one expression that gives the new distance, such as glsl`smax(d, 0.4 - length(q.xz), 0.1)`. It has a ; or an = in it, which makes it a statement.');
         }
-        return this.#changed('.modify()', (d, p) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
+        return this.#changed('.modify()', [expr, grow], (d, p) => text.replace(/\bd\b/g, d).replace(/\bq\b/g, p),
                              grow === null ? outer(this) : offset(this, F(grow)));
     }
 
@@ -234,6 +241,7 @@ export class Shape{
         const {blend} = take('.intersect()', options, {blend: 0});
         const a = this.single('.intersect()'), b = shapeOf('.intersect()', other);
         return new Shape({
+            args: [a, b, blend],
             uses:  [...a.uses, ...b.uses],
             dist:  combine(a.dist, b.dist, blend === 0 ? 'max' : 'smax', blend),
             bound: a.bound ? combine(a.bound, outer(b), 'max') : outer(b),
@@ -246,6 +254,7 @@ export class Shape{
         const {blend} = take('.subtract()', options, {blend: 0});
         const a = this.single('.subtract()'), b = shapeOf('.subtract()', other);
         return new Shape({
+            args: [a, b, blend],
             uses:  [...a.uses, ...b.uses],
             dist:  combine(a.dist, b.dist, blend === 0 ? 'opSubtract' : 'opSmoothSubtract', blend),
             bound: outer(a),
@@ -258,6 +267,7 @@ export class Shape{
         const {blend} = take('.union()', options, {blend: 0});
         const a = this.single('.union()'), b = shapeOf('.union()', other);
         return new Shape({
+            args: [a, b, blend],
             uses:  [...a.uses, ...b.uses],
             dist:  combine(a.dist, b.dist, blend === 0 ? 'min' : 'opSmoothUnion', blend),
             bound: blend === 0 && (a.bound || b.bound) ? combine(outer(a), outer(b), 'min') : null,
@@ -294,12 +304,12 @@ function makeShape(def){
 
         const bound = def.bound ? (b, p) => call(`${stem}Bound`, p, def.bound) : null;
         if(regions) return new Shape({
-            uses, bound, regions,
+            args: values, uses, bound, regions,
             fill: (b, p, into) => call(`${stem}Distance`, p, names, into) + ';',
         });
 
         return new Shape({
-            uses, bound,
+            args: values, uses, bound,
             dist: (b, p) => call(`${stem}Distance`, p, names),
             data: def.dataOutputs.map(d => ({
                 name: d.inject, type: d.type, call: q => call(d.fn, q, d.params),

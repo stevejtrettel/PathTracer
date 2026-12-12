@@ -322,10 +322,63 @@ export default [
     writes('an expression in a cutter position', () => one(lib.ball({radius: 1}).intersect(halfSpace().translate([0, glsl`0.5*sin(1.0)`, 0]))),
         (g) => has(g, 'q - vec3(0.0, 0.5*sin(1.0), 0.0)')),
 
-    writes('default steps for float and integer knobs', () => {
-        knob('amount', {value: 0.5});
-        knob('copies', {type: 'int', value: 3, max: 10});
+    // Declarations travel with the value that uses them, even across scene() calls.
+    writes('a shared shape keeps its inputs in the second scene', () => {
+        const radius = knob('sharedRadius', {value: 0.8});
+        const size = knob('sharedSize', {min: 0.1, max: 3, value: 1});
+        const shape = lib.ball({radius}).scale(size);
+        one(shape);
+        return one(shape);
+    }, (g, s) => s.knobs.map(k => k.name).join() === 'sharedRadius,sharedSize' ? null : 'lost shared controls'),
+
+    writes('a failed construction cannot affect the next scene', () => {
+        const radius = knob('retryRadius', {value: 0.2});
+        try{ lib.ball({radius}).scale(0); }
+        catch{ /* Correct the input and start again. */ }
+        return one(lib.ball({radius: knob('retryRadius', {value: 0.7})}));
+    }, (g, s) => s.knobs.length === 1 && s.knobs[0].value === 0.7 ? null : 'stale declaration'),
+
+    writes('a reused equation and modifier keep their knobs', () => {
+        const a = knob('coefficient', {value: 0.25});
+        const offset = knob('levelOffset', {value: 0.1});
+        const level = variety('x+y+z-a', {params: {a}}).modify(glsl`d + ${offset}`);
+        one(level);
+        return one(level);
+    }, (g, s) => s.knobs.map(k => k.name).join() === 'coefficient,levelOffset' ? null : 'lost equation or modifier control'),
+
+    writes('unused declarations and abandoned objects stay out', () => {
+        ball('other', {shape: lib.ball({radius: knob('unusedRadius', {value: 0.4})})});
+        field(glsl`float unusedHeight(vec3 q){ return q.x; }`);
         return one(ball2());
+    }, (g, s) => s.knobs.length || g.includes('unusedHeight') ? 'unused declaration leaked' : null),
+
+    writes('a choice brings its fields and their controls in declaration order', () => {
+        const strength = knob('strength', {value: 0.4});
+        const cutoff = knob('cutoff', {value: 0.5});
+        const wave = field(glsl`float wave(vec3 q){ return ${strength}*sin(q.x); }`);
+        const height = field(glsl`float height(vec3 q){ return ${wave}(q) + q.y; }`);
+        const paint = choose([glsl`${height}(q) > ${cutoff}`, clay()], clay());
+        one(ball2(), {material: paint});
+        return one(ball2(), {material: paint});
+    }, (g, s) => s.knobs.map(k => k.name).join() !== 'strength,cutoff' ? 'wrong knob order'
+        : count(g, 'float wave(') !== 1 || count(g, 'float height(') !== 1 ? 'missing or repeated field'
+        : g.indexOf('float wave(') > g.indexOf('float height(') ? 'field written before its dependency' : null),
+
+    writes('matching declarations in separate objects share one control', () => {
+        const sphere = name => ball(name, {shape: lib.ball({radius: knob('commonRadius', {value: 0.7})})});
+        return scene({objects: [sphere('left'), sphere('right')]});
+    }, (g, s) => s.knobs.length === 1 ? null : 'expected one radius control'),
+
+    refuses('conflicting controls in a single scene', () => {
+        const a = lib.ball({radius: knob('sameName', {value: 0.2})});
+        const b = lib.ball({radius: knob('sameName', {value: 0.8})});
+        return one(a.union(b));
+    }, /knob 'sameName' is declared twice, with a different value/),
+
+    writes('default steps for float and integer knobs', () => {
+        const amount = knob('amount', {value: 0.5});
+        const copies = knob('copies', {type: 'int', min: 2, value: 3, max: 10});
+        return one(lib.ball({radius: amount}).radial(copies));
     }, (g, s) => {
         const [amount, copies] = s.knobs;
         if(amount.step !== 0.01 || copies.step !== 1) return 'wrong step for a knob without an explicit step';
