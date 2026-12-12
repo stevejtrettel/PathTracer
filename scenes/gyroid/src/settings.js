@@ -17,7 +17,7 @@ export default {
 
     values: {
         gyroidScale: 0.3125,
-        thickness: 0.06,
+        thickness: 0.032,
         ior: 1.5,
         roomLight: 0.4,
     },
