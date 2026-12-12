@@ -1,0 +1,45 @@
+# Scene generator review
+
+The goal is to publish this intentionally naive path tracer in a form a
+reader can understand from scratch. Favor simple mathematics, explicit
+formulas and readable code. Preserve both handwritten GLSL scenes and
+generated JavaScript scenes. Keep tracer upgrades for a future version.
+
+## Where to resume
+
+Review [equations.js](../js/scenegen/equations.js) with Steve before editing.
+Trace how an equation becomes GLSL for its value and gradient. Try
+`2*(x+y)^1` and check whether simplifying the power loses the parentheses.
+Check what happens to malformed input and trailing tokens. Show small
+examples, discuss the mathematics and agree on the language before
+changing it. Commit at meaningful checkpoints.
+
+## Decisions so far
+
+- Shapes use named arguments and chained operations. A ball encloses a
+  volume, a plane is a surface, and a half-space has an inside. Keep
+  sharp clipping distinct from solid intersection.
+- JavaScript materials fill the GLSL surface and medium fields directly.
+  Use `glass` for uniform indices and `gradedIndex` for a function of
+  local position. Metal reflectances live in the `metals` table.
+- Procedural recipes and the stochastic `mixMaterial` helper live in the
+  [example scene](../scenes/materialFields/src/materials.js). Reserve
+  shared presets for a small collection of polished, reusable materials.
+
+## Checks
+
+Install dependencies with `npm ci` if needed. Run these from the repository root.
+
+```sh
+node scripts/gen.mjs --checks
+node scripts/gen.mjs --equations
+node scripts/gen.mjs --goldens
+```
+
+Inspect any generated GLSL differences before updating goldens. The saved
+render references predate the cleanup. Leave them alone during this review.
+Where Chrome is available, use `npm run render-diff -- --smoke` and
+`npm run render-diff -- --energy`.
+
+After the generator review, continue with repository housekeeping,
+documentation and finally a curated collection of rendered scenes.
