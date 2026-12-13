@@ -1,18 +1,18 @@
 import {colorField} from '../scenegen/declare.js';
 import {choose, glsl, lit, take, fail, REQUIRED} from '../scenegen/index.js';
 import {gloss as coating, metal, metals} from './materials.js';
-import lapisSource from '../../glsl/materials/lapis.glsl?raw';
-import marbleSource from '../../glsl/materials/marble.glsl?raw';
-import concreteSource from '../../glsl/materials/concrete.glsl?raw';
-import agateSource from '../../glsl/materials/agate.glsl?raw';
-import graniteSource from '../../glsl/materials/granite.glsl?raw';
-import slateSource from '../../glsl/materials/slate.glsl?raw';
-import walnutSource from '../../glsl/materials/walnut.glsl?raw';
-import mapleSource from '../../glsl/materials/maple.glsl?raw';
-import oakSource from '../../glsl/materials/oak.glsl?raw';
-import burlSource from '../../glsl/materials/burl.glsl?raw';
-import celadonSource from '../../glsl/materials/celadon.glsl?raw';
-import stonewareSource from '../../glsl/materials/stoneware.glsl?raw';
+import lapisSource from '../../glsl/library/materials/lapis.glsl?raw';
+import marbleSource from '../../glsl/library/materials/marble.glsl?raw';
+import concreteSource from '../../glsl/library/materials/concrete.glsl?raw';
+import agateSource from '../../glsl/library/materials/agate.glsl?raw';
+import graniteSource from '../../glsl/library/materials/granite.glsl?raw';
+import slateSource from '../../glsl/library/materials/slate.glsl?raw';
+import walnutSource from '../../glsl/library/materials/walnut.glsl?raw';
+import mapleSource from '../../glsl/library/materials/maple.glsl?raw';
+import oakSource from '../../glsl/library/materials/oak.glsl?raw';
+import burlSource from '../../glsl/library/materials/burl.glsl?raw';
+import celadonSource from '../../glsl/library/materials/celadon.glsl?raw';
+import stonewareSource from '../../glsl/library/materials/stoneware.glsl?raw';
 
 // A recipe is one local RGB field. Keep the optical finish independent of
 // the pattern so the same slice of a material can be honed or polished.

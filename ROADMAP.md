@@ -17,12 +17,12 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   is a method on it, bounds are derived for turned and scaled objects, and two shapes
   can be blended into one. (`docs/scene-authoring.md`, `docs/generator.md`; the record
   of the rebuild is `docs/history/scene-system-plan.md`)
-- **Shape library.** `glsl/objects/` deleted; `glsl/shapes/` is a two-layer library —
+- **Shape library.** `glsl/objects/` deleted; `glsl/library/shapes/` is a two-layer library —
   always-compiled vocabulary + on-demand catalogue (64 entries, including `mobiusBand`),
   per-scene `march:` constants with derived `HIT_TOLERANCE`. `dualNumbers.glsl` sits beside
   `variety.glsl` and is included only by variety scenes. (`docs/shape-library.md`)
 - **Methods on shapes.** `.repeat/.mirror/.radial/.translate/.rotate/.scale`, `.round/.shell/.carve/
-  .accrete/.displace`, `.intersect/.subtract/.union`, and `.modify()` for a change written
+  .hammer/.flute/.weather/.crack/.engrave/.displace`, `.intersect/.subtract/.union`, and `.modify()` for a change written
   in the scene. The order written is the order they happen. (`docs/generator.md` §4)
 - **Materials defined only in JS.** GLSL holds the model (`Surface` + `Medium`
   structs, `interact/material.glsl`) and the math (noise and patterns,
@@ -30,7 +30,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   field assignments. Values may be expressions of the local point; `choose()` picks a
   material by a condition. Named materials in `js/presets/materials.js` (8 presets and
   a table of metal reflectances). The procedural examples live in
-  `glsl/materials/`. The GLSL constructors, `presets.glsl`, thin
+  `glsl/library/materials/`. The GLSL constructors, `presets.glsl`, thin
   film, coat lobe, and `transmitTint` were removed in December 2026.
   (`docs/material-system.md`, `docs/material-fields.md`, `docs/generator.md` §6)
 - **Camera & unified controls.** Single thin-lens camera (`CAMERA_OFFSET` baked into
@@ -67,7 +67,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   `public/assets/office.jpg`. The original standalone reference shaders
   were removed from tracking. Earlier Git history still includes them.
   Review what history will accompany a public release.
-- Review model-specific licenses in `glsl/shapes/vendor/` and include the
+- Review model-specific licenses in `glsl/library/shapes/vendor/` and include the
   appropriate credits and terms for any models used in a standalone build.
   Publishing the source repository also distributes the full catalogue.
 
@@ -92,7 +92,7 @@ this list when something is set aside; take an entry out when it is finished.
   (draw λ lazily at the first dispersing refraction), not implemented — spectral rays
   still pay chroma variance on non-dispersing paths.
 - **Operators with no method.** `opRep` (endless repeat), `opElongate`, `opTwist`,
-  `opRevolution`, `opExtrusion`, `opSmoothIntersect` exist in `glsl/shapes/ops/` and
+  `opRevolution`, `opExtrusion`, `opSmoothIntersect` exist in `glsl/library/shapes/ops/` and
   no method on a shape uses them: kept on purpose, to be given one when wanted
   (`docs/generator.md` §4.5 says why twist is not simple). No number for the cell
   comes out of `opRep/opRepLim`, so the copies of a `.repeat()` are necessarily

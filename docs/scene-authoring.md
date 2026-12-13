@@ -63,7 +63,7 @@ medium uses `ambientMedium` (`SCENE_AMBIENT_MEDIUM`).
 Two rules run through the generator:
 
 - **The generator knows no mathematics.** It writes calls into hand-written
-  GLSL (`glsl/shapes/`, `glsl/tracer/`) and applies a few fixed formulas to
+  GLSL (`glsl/library/`, `glsl/tracer/`) and applies a few fixed formulas to
   what a scene declares. Anything that knows particular numbers (the gradient
   of a noise, the standard room) is a preset you import.
 - **A name in your GLSL is one you can see.** GLSL written in a scene may use
@@ -219,7 +219,7 @@ There are four ways to make a shape.
 
 ```js
 profile.circle({radius: 0.2}).revolve(1)  // a turned profile
-lib.ball({radius: 1.2})            // a GLSL file in glsl/shapes/
+lib.ball({radius: 1.2})            // a GLSL file in glsl/library/shapes/
 shapes(source).tumbler()           // a GLSL file kept beside the scene (§4)
 variety('x^3 + y^3 + z^3 - 1')     // an equation (§10)
 ```
@@ -358,8 +358,12 @@ const mesa = lib.ball({radius: 1.9})
 | | `.scale(s)` | scale about the origin by a positive number, a float knob with positive minimum, or three positive factors |
 | change the distance | `.round(r)` | take the level set d = r |
 | | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
-| | `.carve({octaves, erosion, gain, blend, seed})` | erode with a noise made of spheres |
-| | `.accrete({...})` | the same noise grown on the surface. `gain` must stay below 1 |
+| | `.engrave(cutter, {width, depth})` | cut a V along the zero set of a shape or scalar field |
+| | `.crack({scale, width, depth, seed, through})` | cut cellular seams or separate the pieces |
+| | `.weather({scale, depth, layers, direction, seed})` | wear away soft layers throughout a solid |
+| | `.hammer({scale, depth, seed})` | shallow overlapping strikes with fine ridges |
+| | `.flute({direction, spacing, depth})` | evenly spaced parallel grooves |
+| | `.carve({scale, depth, octaves, erosion, gain, blend, seed})` | erode with a noise made of spheres |
 | | `.displace(field, amp)` | add `amp` times a height field (§8) |
 | | `.modify(expr, {grow})` | a change you write yourself (below) |
 | two shapes | `.intersect(other, {blend})` | keep the part inside `other` |
@@ -425,15 +429,148 @@ material. Keep the shape centred and inside its cell (a sphere is always
 safe). A shape that pokes out of its cell makes the distance too large near
 the cell walls, and rays step through.
 
+**Surface modifiers.** The [workshop](../scenes/modifierWorkshop/src/scene.js)
+shows the same dish untouched, shallowly carved, deeply carved and finely carved. Run
+`npm run dev modifierWorkshop` to try the controls. The generator includes
+each file from [glsl/library/modifiers](../glsl/library/modifiers) once when used.
+
+```js
+const stone = lib.ball({radius: 1}).carve({scale: 0.12, depth: 0.02, octaves: 2})
+```
+
+The [bronze dishes and trefoils](../scenes/modifierStudy/src/scene.js)
+compare three cuts on a flat rim and a curved tube. Try these on any solid.
+
+```js
+const blank = lib.ball({radius: 1})
+const hammered = blank.hammer({scale: 0.12, depth: 0.014, seed: 3})
+const ribbed = blank.flute({direction: [3, 1, 0], spacing: 0.085, depth: 0.014})
+```
+
+[Hammer](../glsl/library/modifiers/hammer.glsl) sets the spacing of the strikes
+with `scale`. Decreasing it while holding depth fixed makes steeper facets.
+[Flute](../glsl/library/modifiers/flute.glsl) measures `spacing` along the given
+direction, across the grooves. Both take a maximum depth in units of the
+input distance field. On a true SDF those are local lengths. On a conservative
+estimate, start shallower. The trefoil scales its field by 0.28, so the
+study scales the cuts by the same factor.
+
+In [carve.glsl](../glsl/library/modifiers/carve.glsl), `depth` limits the total
+cut in units of the original distance field. A cut of size x becomes
+`depth*x/(depth+x)`, so shallow marks retain their shape and larger
+ones approach the limit smoothly. Zero leaves the shape unchanged.
+Omit the limit for full cavities, which can pierce thin walls.
+
+For `.carve()`, `scale` sets the first lattice spacing (default 1).
+Every subsequent octave halves the spacing. Change `seed` to shift
+the pattern. Set `erosion` from 0 to 1 to vary the largest sphere
+radius from zero to 70% of the spacing. Both `blend` and `gain` must
+be nonnegative. Zero blend cuts sharp edges. Zero gain leaves just the
+first octave.
+
+The closest sphere can have its centre outside the cell. The distance
+to the nearest lattice point bounds the search. Add the maximum radius
+to that distance and any centre beyond this reach is too far to win.
+The shader tightens the search further using the blend width.
+
+To adapt a recipe locally, copy its GLSL
+into the scene's helper block and use `.modify()` with the function call.
+Rename copied functions and constants if the original file is also used.
+
+**Engraving.** A second shape marks a line wherever its surface crosses the
+first. The [engraving study](../scenes/engravingStudy/src/scene.js) uses
+planes, cylinders and a hand-written rosette.
+
+```js
+const ball = lib.ball({radius: 0.6})
+const plane = lib.halfSpace({normal: [0, 0, 1]}).translate([0, 0, 0.12])
+const latitude = ball.engrave(plane, {width: 0.025, depth: 0.012})
+```
+
+The [V profile](../glsl/library/modifiers/engrave.glsl) measures full width in
+the cutter field and depth in the original shape field. These give local
+lengths for perpendicular signed distances. At grazing angles the mark
+widens. Successive cuts can deepen an intersection. For one continuous
+design, combine the lines with the minimum of their absolute distances
+and engrave once.
+
+A scalar `field` needs a positive `gradBound`. The generator divides
+the value by that bound before cutting. The following circles repeat
+every 0.1 units. Distance to the nearest circle changes at most as
+fast as the point moves.
+
+```js
+const circles = field(glsl`
+    float circles(vec3 q){
+        float r = length(q.xy);
+        return abs(r - 0.1*round(r/0.1));
+    }
+`, {gradBound: 1})
+const bands = ball.engrave(circles, {width: 0.012, depth: 0.006})
+```
+
+**Fractures.** The [fracture study](../scenes/fractureStudy/src/scene.js)
+compares an untouched surface, shallow cuts, gilded cuts and through cuts.
+[crack.glsl](../glsl/library/modifiers/crack.glsl) places one site near each
+lattice point and bends the grid. The closest two distances agree along
+a seam. Their difference gives a variable gap, so width is approximate.
+
+```js
+const seams = {scale: 0.35, width: 0.012, seed: 0.73}
+const scored = ball.crack({...seams, depth: 0.026})
+const split = ball.crack({...seams, through: true})
+```
+
+`scale` sets the cell spacing. A through cut opens the whole seam and
+takes no depth. Fragments remain one SDF with one placement. The gold
+in both studies is a material on the walls of the cut. The geometry stays
+recessed.
+
+**Weathering.** The [study](../scenes/stoneWear/src/scene.js) applies the
+same [weather field](../glsl/library/modifiers/weather.glsl) to drilled marble, a
+sphere and a torus. Apply it after drilling to wear the bore as well.
+Drill last to leave a clean cut.
+
+```js
+const stone = lib.ball({radius: 0.6})
+const worn = stone.weather({scale: 0.25, depth: 0.04, layers: 0})
+const tilted = stone.weather({direction: [2, -1, 1], seed: 3})
+```
+
+- `scale` sets the largest noise cell in local units (default 0.25).
+- `depth` limits the inward cut in input field units (default 0.042).
+  Zero restores the original field. Use less for thin walls and for
+  shapes with a scaled distance estimate.
+- `layers` runs from 0 for even wear to 1 for pronounced beds (default).
+  The normal `direction` defaults to local z. Its length is ignored.
+- `seed` shifts the pattern (default 0). The shape and its material
+  can use different patterns. Weathering only changes the geometry.
+
+**A custom cut.** The [rope rings](../scenes/ropeRings/src/scene.js) use
+two angles specific to a torus. Their [GLSL](../scenes/ropeRings/src/rope.glsl)
+lives beside the scene. To try a variation, edit the groove profile there.
+
+```js
+import rope from './rope.glsl?raw'
+
+const shape = lib.torus({ringRadius: 0.49, tubeRadius: 0.195})
+    .modify(glsl`ropeCut(q, d, 0.49, 9, 24, 0.034)`)
+// Include glsl: [rope] in scene({...}).
+```
+
+The cut only removes material, so the torus still encloses the result.
+The helper divides by a bound on the new slope to keep march steps safe.
+Revisit that bound if you change the profile. For outward growth, also
+pass `{grow: ...}` as the second argument to `.modify()`.
+
 **`.carve()` against `.displace()`.** Displacing adds a height field to the
 distance. The sum is not a distance any more, so every march step is divided
 down by how steep the field can be, and the bound is pushed out by how tall it
-is. That is affordable only for gentle bumps. Carving removes a noise that is
-itself built from distances, and the smooth maximum of distances is still one.
-So carved detail costs nothing extra to march, and because carving only
-removes, the uncarved shape is already a correct bound. `gain` is the dial: at
-0.5 or below nothing is paid; above it the operator divides by the steepest
-octave.
+is. That is affordable only for gentle bumps. Carving uses a smooth maximum that preserves
+the larger slope bound. The original shape still encloses the result.
+At `gain` of 0.5 or below the marcher can keep its full step and skip
+finer octaves once their spheres cannot reach the cut. Above 0.5 the
+operator divides by the steepest octave's slope bound.
 
 **`.shell()`** thinner than the tracer can resolve shows as holes. The limit
 is about six thousandths at the default marching numbers (§11).
@@ -456,8 +593,9 @@ You promise two things, and nothing can check either:
 2. The new region lies where the input field `d` is at most `grow`.
    Omit `grow` when the result stays inside the original shape.
 
-Anything longer than a line belongs in `glsl/shapes/ops/` as a function the
-expression calls.
+For longer expressions, put a helper function beside the scene and pass it
+in `glsl`, as in the [rope rings](../scenes/ropeRings/src/scene.js). Shared
+surface treatments live in [modifiers](../glsl/library/modifiers/).
 
 ---
 
@@ -560,22 +698,45 @@ bound: glsl`boxDistance(q, ${{latticeHalf}})`,
 
 ## 6 · Materials
 
-There is one material model: a `Surface` and the `Medium` inside it
-(`glsl/tracer/interact/material.glsl`; the physics is in
-[material-system.md](material-system.md)). A material is a set of values for
-its fields, and the field names in a scene are the model's own:
+Import these presets from `js/presets/index.js`. Use any one of the following
+expressions as the `material` of a solid.
 
 ```js
-material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5})
-material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, meanFreePath: waxMeanFreePath, scatter: waxScatter})
-material: metal({specular: [0.92, 0.8, 0.52], roughness: bodyRough})
-material: metal({specular: metals.gold, roughness: 0.3})
+matte({diffuse: [0.5, 0.3, 0.12]})
+gloss({diffuse: [0.08, 0.3, 0.45]})
+metal({specular: metals.gold})
+glass()
+glass({tint: [0.3, 0.8, 0.6], depth: 2})
+subsurface({tint: [0.95, 0.8, 0.6], meanFreePath: 0.08})
 ```
 
-The eight presets in `js/presets/materials.js` are `matte`, `gloss`, `metal`,
-`glass`, `gradedIndex`, `subsurface`, `light` and `glow`. The `metals` table
-gives linear RGB reflectance at normal incidence for eight metals.
-For other combinations, set any field with `material({surface: {...}, medium: {...}})`.
+| Preset | Defaults |
+|---|---|
+| `matte()` | Neutral gray, linear RGB 0.5 in each channel |
+| `gloss()` | Same gray, `gloss: 0.06`, `roughness: 0.22` |
+| `metal()` | Silver, `gloss: 1`, `roughness: 0.12` |
+| `glass()` | Clear, `ior: 1.5` |
+| `subsurface()` | White scattering body, `ior: 1.4`, `meanFreePath: 0.1`, `scatter: 1` |
+
+The `metals` table gives linear RGB reflectance at normal incidence for
+`gold`, `copper`, `brass`, `bronze`, `silver`, `aluminum`, `iron` and `chrome`.
+
+For glass and subsurface bodies, **tint is the fraction of light left after
+traveling a distance of `depth`**. It is linear RGB in [0, 1]. Depth defaults
+to one scene unit. At twice the distance, each channel retains the square of
+its tint. For scattering, use the total distance traveled through the body,
+which can be longer than its thickness. See the [subsurface example](../scenes/subsurface/src/scene.js)
+for live tint, depth and scattering controls.
+
+The shorthand uses `absorbFor(tint, depth)`. For direct control, pass
+`absorb` alone, as in `glass({ior: 1.52, absorb: [0.03, 0.005, 0.02]})`.
+A depth slider must stay positive. Custom GLSL expressions must keep
+their own values in range.
+
+The remaining presets are `gradedIndex({ior})`, `light({emit})` and
+`glow({emit})`. For other combinations, set any field with
+`material({surface: {...}, medium: {...}})`. See the
+[material model](material-system.md) for the physics.
 
 Use `glass` for a uniform index (a number or knob) and `gradedIndex` for
 an index that varies with local position `q`. The latter defaults to zero
@@ -761,10 +922,10 @@ Bounds are worked out for you:
 
 - a library shape's own `<name>Bound` is used, at the moved point after
   `.repeat()`, `.mirror()`, `.radial()`, `.translate()`, `.rotate()`, `.invert()` or `.scale()`
-- `.carve()` and `.subtract()` keep the bound of the shape they cut
+- `.engrave()`, `.crack()`, `.hammer()`, `.flute()`, `.weather()`, `.carve()` and `.subtract()` keep the bound of the shape they cut
 - `.round()`, `.shell()` and blended unions drop inherited bounds. The marcher
   can always evaluate the shape directly
-- `.accrete()` and `.displace()` derive a bound from the field they act on
+- `.displace()` derives a bound from the field they act on
 - `.intersect()` and `clip:` can supply a fresh enclosure, such as a ball
   around a shelled variety
 - a hard `.union()` takes the nearer of the two bounds
@@ -943,12 +1104,14 @@ compiler, whose error shows in the same box.
 
 | you add | you write | anything else? |
 |---|---|---|
-| a shape | a function `<name>Distance(vec3 p, ...)` in a file under `glsl/shapes/` ([shape-library.md](shape-library.md)) | no: `lib.<name>` exists |
+| a shape | a function `<name>Distance(vec3 p, ...)` in a file under `glsl/library/shapes/` ([shape-library.md](shape-library.md)) | no: `lib.<name>` exists |
 | a shape for one scene | the same, in the scene's `src/` folder | `shapes(source)` in the scene (§4) |
-| a formula for a variety | a plain float function in `glsl/shapes/varieties/`, or beside the scene | no ([varieties.md](varieties.md)) |
-| a named material, or a look that varies | nothing in GLSL: it is values | a function alongside the scene |
+| a formula for a variety | a plain float function in `glsl/library/shapes/varieties/`, or beside the scene | no ([varieties.md](varieties.md)) |
+| a constant material | a function in the scene or in `js/presets/materials.js` | no |
+| a procedural material | a color function beside the scene or in `glsl/library/materials/` | use `procedural()` or add a [preset](material-fields.md) |
+| a reusable surface modifier | a function in `glsl/library/modifiers/` with its slope and extent bounds | register its source in `js/scenegen/shapes.js` ([generator.md](generator.md) §4.5) |
 | a new field of the material model | the field in the `Surface` or `Medium` struct, and what the tracer does with it | nothing in the generator: the fields are read from the structs |
 | a noise or pattern function | the function in `glsl/tracer/math/noise.glsl` | to displace with it, a preset in `js/presets/fields.js` giving `{gradBound, range}` |
-| an operator | a function in `glsl/shapes/ops/` | no: `.modify()` and shape files can call it |
+| an operator | a function in `glsl/library/shapes/ops/` | no: `.modify()` and shape files can call it |
 | a method on shapes | the operator, as above, with its effect on the bound worked out in its comment | a few lines in the `Shape` class of `js/scenegen/shapes.js` ([generator.md](generator.md) §4.5) |
 | a pattern several scenes share | a preset in `js/presets/` | no |

@@ -26,7 +26,7 @@ a material that reads `<name>Data` is given it.**
 
 ## What the author writes
 
-Shape file (`glsl/shapes/`):
+Shape file (`glsl/library/shapes/`):
 ```glsl
 float <stem>Distance(vec3 p, int iterations, …){ … }         // required, as always
 //                                                            no annotation needed:
@@ -86,7 +86,7 @@ material: choose(
 
 ## The room is the model case
 
-`glsl/shapes/environments/room.glsl` has `roomFaceData`, and the `room()`
+`glsl/library/shapes/environments/room.glsl` has `roomFaceData`, and the `room()`
 preset's material reads `faceData` to pick a wall. Before this existed the
 room's material called a function of the shape by hand and passed the room's
 size to it a second time, which is the one thing that could drift.

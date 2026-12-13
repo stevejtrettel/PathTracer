@@ -116,11 +116,11 @@ tracer away.
 
 ---
 
-## The library (`glsl/shapes/`, math only)
+## The shape library (`glsl/library/shapes/`, math only)
 
 Plain functions of a point and some floats — no structs, no `Frame`, no
 `Material`. Two layers: the always-compiled vocabulary (primitives and the
-`op*` operators, `glsl/shapes/_vocabulary.glsl`) and the catalogue (models,
+`op*` operators, `glsl/library/shapes/_vocabulary.glsl`) and the catalogue (models,
 fractals, tilings, vendor shapes), included only when a scene names
 it. [shape-library.md](shape-library.md) is the authority. The old struct-based
 `glsl/objects/` library is gone; what was not ported lives in `legacy/`.

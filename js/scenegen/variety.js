@@ -10,7 +10,7 @@
 // a formula is plain float GLSL: float name(float x, float y, float z, ...).
 // it is never compiled as it stands. equations.js translates it into GLSL
 // that gives the value and the gradient together, and the distance to the
-// surface is estimated from those two (glsl/shapes/variety.glsl).
+// surface is estimated from those two (glsl/library/shapes/variety.glsl).
 //
 //   params    a value for each parameter of the formula after x, y, z: a number
 //             or a knob. a formula in a file may give defaults:
@@ -65,8 +65,8 @@ function read(src, from, shared){
     return formulas;
 }
 
-//the formulas in glsl/shapes/varieties/
-const FILES = import.meta.glob('../../glsl/shapes/varieties/*.glsl', {query: '?raw', import: 'default', eager: true});
+//the formulas in glsl/library/shapes/varieties/
+const FILES = import.meta.glob('../../glsl/library/shapes/varieties/*.glsl', {query: '?raw', import: 'default', eager: true});
 
 const library = Object.create(null);
 for(const [path, src] of Object.entries(FILES)){

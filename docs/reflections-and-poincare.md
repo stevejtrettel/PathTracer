@@ -33,7 +33,7 @@ const finish = choose(
 
 ### Moving the seed
 
-The [shader](../glsl/shapes/models/reflectionPolyhedron.glsl) reflects the
+The [shader](../glsl/library/shapes/models/reflectionPolyhedron.glsl) reflects the
 query into a triangular chamber. The seed is one vertex. Its reflection
 across each mirror it misses gives a neighbour. In the chamber only the
 first half of each such edge is visible. The three chamber rays give the
@@ -99,11 +99,11 @@ choose faces or geodesic edges. A finite vertex ball requires a finite
 inradius. To decorate ideal vertices use horoballs as in the octahedron
 example. The Euclidean cutoff defaults to 0.98.
 
-The [shared chamber](../glsl/shapes/ops/polyhedra.glsl) identifies the
+The [shared chamber](../glsl/library/shapes/ops/polyhedra.glsl) identifies the
 nearest vertex, edge and face. In the Klein ball, the face is a plane at
 distance tanh(inradius) from the origin. Divide this by the dot product
 of the vertex direction and the face normal to find the vertex radius.
-The ideal limit occurs when this radius reaches one. The [shader](../glsl/shapes/models/hypPolyhedron.glsl)
+The ideal limit occurs when this radius reaches one. The [shader](../glsl/library/shapes/models/hypPolyhedron.glsl)
 converts finite vertices back to Poincaré coordinates and measures the
 segment between two neighbours. For ideal vertices it uses their directions.
 
@@ -114,7 +114,7 @@ The older cube control also supports corners beyond the ideal limit.
 
 ### Ready-made shapes
 
-Use [these primitives](../glsl/shapes/models/poincare.glsl) directly from
+Use [these primitives](../glsl/library/shapes/models/poincare.glsl) directly from
 `lib`. The points a and b lie inside the ball. The directions u and v
 name ideal points and are normalized by the JS-facing shapes.
 
@@ -138,7 +138,7 @@ translation in the distance function.
 
 ### Building a shape in GLSL
 
-[The shared functions](../glsl/shapes/ops/poincare.glsl) are available in
+[The shared functions](../glsl/library/shapes/ops/poincare.glsl) are available in
 any shape or scene. Combine distances in the hyperbolic metric, then
 convert once at the original point. For example, two perpendicular
 planes meet along a diameter. Translating it bends it into a circular arc.
@@ -175,13 +175,13 @@ conservative signed estimate whenever d is one in the hyperbolic metric.
 | `hypHorosphereDistance(p,u,depth)` | Negative inside the horoball at unit direction u. Positive depth shrinks it |
 | `hypToEuclidean(p,d)` | Signed march step in ball coordinates |
 
-See [idealOctahedron.glsl](../glsl/shapes/models/idealOctahedron.glsl)
-for a single decorated cell and [hypDod.glsl](../glsl/shapes/models/hypDod.glsl)
+See [idealOctahedron.glsl](../glsl/library/shapes/models/idealOctahedron.glsl)
+for a single decorated cell and [hypDod.glsl](../glsl/library/shapes/models/hypDod.glsl)
 for repeated mirror reflections in the right-angled dodecahedral honeycomb.
 
 ## Repeating shapes in hyperbolic space
 
-The [JS builder](../js/scenegen/honeycomb.js) and [Coxeter shader](../glsl/shapes/tilings/coxeter.glsl)
+The [JS builder](../js/scenegen/honeycomb.js) and [Coxeter shader](../glsl/library/shapes/tilings/coxeter.glsl)
 share one construction between two views. Import `honeycomb` from
 `js/scenegen/index.js`. The three integers in [p,q,r] describe cells
 with p-sided faces, q faces at each vertex of a cell, and r cells
@@ -383,7 +383,7 @@ tracer's resolution.
 
 ## The hyperbolic plane
 
-[planeTiling.glsl](../glsl/shapes/tilings/planeTiling.glsl) is independent
+[planeTiling.glsl](../glsl/library/shapes/tilings/planeTiling.glsl) is independent
 of the H³ honeycombs. Its [JS preset](../js/presets/tilings.js) makes a
 solid in the local xy plane. Rotate, scale or combine it like a primitive.
 
@@ -425,7 +425,7 @@ order. Both vectors are in hyperbolic units.
 
 ### Drawing directly in H²
 
-The [plane library](../glsl/shapes/ops/hyperbolicPlane.glsl) is available
+The [plane library](../glsl/library/shapes/ops/hyperbolicPlane.glsl) is available
 in scene GLSL. For a regular {7,4} tiling, fold into one triangle and
 measure two distances there.
 
@@ -452,7 +452,7 @@ To draw your own mirror through distinct points P and Q, use
 `vec3 n = h2Line(P,Q);`. Then `h2Reflect(p,n)` reflects p across it.
 For two distinct mirrors meeting inside the disk, `h2Intersection(a,b)`
 returns their intersection. All distances are hyperbolic. See
-[planeStep](../glsl/shapes/tilings/planeTiling.glsl) for converting a
+[planeStep](../glsl/library/shapes/tilings/planeTiling.glsl) for converting a
 clearance to a safe Euclidean ray step.
 
 ### Drawing a motif inside one triangle

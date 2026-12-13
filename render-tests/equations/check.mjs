@@ -7,7 +7,7 @@
 //   homogeneity      a formula in x, y, z, w is projective, so F(t*p) must be
 //                    t^d * F(p) for one whole number d
 //
-// It covers every file in glsl/shapes/varieties/ and the formula sources kept
+// It covers every file in glsl/library/shapes/varieties/ and the formula sources kept
 // beside scenes. A parameter with no //@default is given a random value.
 //
 //   node render-tests/equations/check.mjs        (or: npm run gen -- --equations)
@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import {parseFunctions, emitFunctions, emitEquation} from '../../js/scenegen/equations.js';
 
 const root  = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const dir   = path.join(root, 'glsl/shapes/varieties');
+const dir   = path.join(root, 'glsl/library/shapes/varieties');
 const files = [...readdirSync(dir).filter(f => f.endsWith('.glsl')).map(f => path.join(dir, f)),
                path.join(root, 'scenes/variety-tangle/src/tangle.glsl')];
 

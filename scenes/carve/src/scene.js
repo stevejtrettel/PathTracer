@@ -1,18 +1,6 @@
-//=====================================================================
-// CARVE — erosion as an operator: the SAME carve, over three different bases.
-//
-// .carve() is the structural opposite of .displace(). Displacement ADDS a height
-// field, which is not a distance field, so scenes/rock pays a Lipschitz divisor
-// at every march step and has to inflate its bound. This SUBTRACTS a distance
-// field — an fbm of sphere lattices, smooth-maxed out of the solid (IQ's
-// fbmSDF) — and stays a distance field, so the detail marches at full speed and
-// the UNCARVED base is still a valid bound.
-//
-// The demo is the generality: one wrapper, a sphere / a box / a gem, each eaten
-// by the same erosion. `gain` is live because it is the honest dial — at 0.5 and
-// below every octave is 1-Lipschitz and the field is a true distance function;
-// above it the operator starts dividing, which is the marcher's speed.
-//=====================================================================
+// A sphere, a box and a gem cut by the same lattice at different seeds.
+// Each octave halves the spacing. At gain 0.5 the field amplitude
+// halves as well. Above 0.5 the steeper field needs shorter steps.
 
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss, metal, colorRamp} from '../../../js/presets/index.js';

@@ -127,7 +127,7 @@ parameter range. When c = 0 the radius is exactly 4 raised to 1/2ⁿ.
 Use a local clip to limit the height. Materials can read c as
 `parameterData`.
 
-The [distance estimator](../glsl/shapes/fractals/dynamics.glsl) propagates
+The [distance estimator](../glsl/library/shapes/fractals/dynamics.glsl) propagates
 a disk enclosing the images of nearby points. For a candidate ball of
 radius r, the initial error is r. At each iteration a bound e becomes
 (2|z| + e)e + |slope|r, by expanding the perturbed square. Scaling r and

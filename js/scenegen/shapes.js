@@ -31,11 +31,24 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
+import engraveSource from '../../glsl/library/modifiers/engrave.glsl?raw';
+import crackSource from '../../glsl/library/modifiers/crack.glsl?raw';
+import carveSource from '../../glsl/library/modifiers/carve.glsl?raw';
+import hammerSource from '../../glsl/library/modifiers/hammer.glsl?raw';
+import weatherSource from '../../glsl/library/modifiers/weather.glsl?raw';
+import fluteSource from '../../glsl/library/modifiers/flute.glsl?raw';
 import {dependencies, inputs} from './declare.js';
 import {bareCode, fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
+
+const engraving = {file: 'glsl/library/modifiers/engrave.glsl', src: engraveSource};
+const cracking = {file: 'glsl/library/modifiers/crack.glsl', src: crackSource};
+const carving = {file: 'glsl/library/modifiers/carve.glsl', src: carveSource};
+const hammering = {file: 'glsl/library/modifiers/hammer.glsl', src: hammerSource};
+const weathering = {file: 'glsl/library/modifiers/weather.glsl', src: weatherSource};
+const fluting = {file: 'glsl/library/modifiers/flute.glsl', src: fluteSource};
 
 //a bound for anything that lies inside s: its own bound, or s itself
 const outer = (s) => s.bound ?? s.dist;
@@ -62,12 +75,25 @@ export function combine(left, right, operation, blend = 0){
     };
 }
 
-//the arguments of the two fbm operators, in the order their GLSL takes them
-function fbmArgs(where, options){
-    const o = take(where, options, {octaves: 6, erosion: 1.0, gain: 0.5, blend: 0.15, seed: 0.0});
-    return [lit('int', o.octaves), F(o.erosion), F(o.gain), F(o.blend), F(o.seed)];
+//Check the full travel of a control, including its starting value.
+function inRange(x, valid){
+    return (x?.__knob ? [x.min, x.value, x.max] : [x]).every(v => Number.isFinite(v) && valid(v));
 }
 
+function unitDirection(where, direction){
+    if(!Array.isArray(direction) || direction.length !== 3 || !direction.every(Number.isFinite)){
+        fail(where + ': direction needs three numbers forming a nonzero vector');
+    }
+    const length = Math.hypot(...direction);
+    if(!length || !Number.isFinite(length)) fail(where + ': direction must have finite, nonzero length');
+    return lit('vec3', direction.map(x => x/length));
+}
+
+function grooveSize(where, width, depth){
+    if(!inRange(width, x => x >= 0)) fail(where + ': width must be nonnegative');
+    if(!inRange(depth, x => x >= 0)) fail(where + ': depth must be nonnegative');
+    return `${F(width)}, ${F(depth)}`;
+}
 
 export class Shape{
     constructor({args, ...parts}){
@@ -161,12 +187,12 @@ export class Shape{
 
     //write(d, p) is the new distance, given the old one in the variable d.
     //Supply a bound only when we know a cheaper way to enclose the result.
-    #changed(where, args, write, bound = null){
+    #changed(where, args, write, bound = null, ...modifiers){
         const s = this.single(where);
         return new Shape({
             args: [s, args],
-            uses:  s.uses,
-            dist:  (b, p) => write(b.let('float', s.dist(b, p)), p),
+            uses:  modifiers.length ? [...s.uses, ...modifiers] : s.uses,
+            dist:  (b, p) => write(b.let('float', s.dist(b, p)), p, b),
             bound,
             data:  s.data,
         });
@@ -187,25 +213,90 @@ export class Shape{
         return this.#changed('.shell()', t, d => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
     }
 
-    //erode with an fbm of sphere lattices: {octaves, erosion, gain, blend, seed}.
-    //it only removes, so the bound is unchanged
+    // Subtract a lattice of spheres. A depth limit keeps a solid core.
     carve(options){
-        const a = fbmArgs('.carve()', options);
-        return this.#changed('.carve()', options, (d, p) => `opCarveFbm(${p}, ${d}, ${a.join(', ')})`, outer(this));
+        const o = take('.carve()', options, {
+            octaves: 6, erosion: 1, gain: 0.5, blend: 0.15, seed: 0, scale: 1, depth: null,
+        });
+        if(!inRange(o.scale, x => x > 0)) fail('.carve(): scale must be positive');
+        if(!inRange(o.erosion, x => x >= 0 && x <= 1)) fail('.carve(): erosion must be between 0 and 1');
+        if(!inRange(o.gain, x => x >= 0)) fail('.carve(): gain must be nonnegative');
+        if(!inRange(o.blend, x => x >= 0)) fail('.carve(): blend must be nonnegative');
+        if(o.depth !== null && !inRange(o.depth, x => x >= 0)) fail('.carve(): depth must be nonnegative');
+        const args = [lit('int', o.octaves), F(o.erosion), F(o.gain), F(o.blend),
+                      F(o.seed), F(o.scale), F(o.depth ?? -1)];
+        return this.#changed('.carve()', options, (d, p) =>
+            `opCarveFbm(${p}, ${d}, ${args.join(', ')})`, outer(this), carving);
     }
 
-    //the same lattice grown on the surface. its reach, summed over the octaves,
-    //pushes the bound out: each octave reaches `gain` times as far as the one
-    //before, so the sum is finite only while gain stays below 1
-    accrete(options){
-        const a = fbmArgs('.accrete()', options);
-        const gain = options?.gain ?? 0.5;
-        if(gain.__knob ? (gain.min < 0 || gain.max >= 1) : !(gain >= 0 && gain < 1)){
-            fail(`.accrete(): gain must stay at or above 0 and below 1` + (gain.__knob ? `, so the knob '${gain.name}' needs its min and max inside that` : `, not ${JSON.stringify(gain)}`)
-               + `. At 1 the growth, and the bound, have no end.`);
+    // Trace the zero set of another shape or a bounded scalar field.
+    engrave(cutter, options){
+        const where = '.engrave()';
+        const {width, depth} = take(where, options, {width:0.025, depth:0.012});
+        const size = grooveSize(where, width, depth);
+        let cut, uses = [];
+        if(cutter?.__field){
+            const bound = cutter.gradBound;
+            if(cutter.type !== 'float' || !(bound?.__glsl || inRange(bound, x => x > 0))){
+                fail(where + ': a scalar field needs a positive gradBound');
+            }
+            cut = (b,p) => `${cutter.name}(${p})/(${F(bound)})`;
+        } else {
+            const shape = shapeOf(where, cutter);
+            cut = shape.dist;
+            uses = shape.uses;
         }
-        return this.#changed('.accrete()', options, (d, p) => `opAccreteFbm(${p}, ${d}, ${a.join(', ')})`,
-                             offset(this, `(ACCRETE_REACH + 0.25*${a[3]})/(1.0 - ${a[2]})`));
+        return this.#changed(where, [cutter, options], (d,p,b) =>
+            `opEngrave(${d}, ${cut(b,p)}, ${size})`, outer(this), engraving, ...uses);
+    }
+
+    // Use the same V profile on Voronoi seams, or split the solid through.
+    crack(options){
+        const where = '.crack()';
+        const {scale, width, depth, seed, through} = take(where, options, {
+            scale:0.32, width:0.009, depth:0.025, seed:0, through:false,
+        });
+        if(!inRange(scale, x => x > 0)) fail(where + ': scale must be positive');
+        if(typeof through !== 'boolean') fail(where + ': through must be true or false');
+        if(through && options.depth !== undefined) fail(where + ': choose depth or through');
+        const size = grooveSize(where, width, depth);
+        return this.#changed(where, options, (d,p) => {
+            const edge = `crackEdge(${p}, ${F(scale)}, ${F(seed)})`;
+            return through ? `opSplit(${d}, ${edge}, ${F(width)})`
+                           : `opEngrave(${d}, ${edge}, ${size})`;
+        }, outer(this), cracking, ...(through ? [] : [engraving]));
+    }
+
+    // Closely spaced paraboloid strikes. Depth is the maximum cut.
+    hammer(options){
+        const {scale, depth, seed} = take('.hammer()', options, {scale: 0.1, depth: 0.01, seed: 0});
+        if(!inRange(scale, x => x > 0)) fail('.hammer(): scale must be positive');
+        if(!inRange(depth, x => x >= 0)) fail('.hammer(): depth must be nonnegative');
+        return this.#changed('.hammer()', options, (d, p) =>
+            `opHammer(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(seed)})`, outer(this), hammering);
+    }
+
+    // Parallel cuts measured along a unit vector across the grooves.
+    flute(options){
+        const {direction, spacing, depth} = take('.flute()', options, {direction: [1,0,0], spacing: 0.1, depth: 0.015});
+        if(!inRange(spacing, x => x > 0)) fail('.flute(): spacing must be positive');
+        if(!inRange(depth, x => x >= 0)) fail('.flute(): depth must be nonnegative');
+        const axis = unitDirection('.flute()', direction);
+        return this.#changed('.flute()', options, (d, p) =>
+            `opFlute(${p}, ${d}, ${axis}, ${F(spacing)}, ${F(depth)})`, outer(this), fluting);
+    }
+
+    // Weather the whole solid, including exposed cut faces.
+    weather(options){
+        const {scale, depth, layers, direction, seed} = take('.weather()', options, {
+            scale: 0.25, depth: 0.042, layers: 1, direction: [0,0,1], seed: 0,
+        });
+        if(!inRange(scale, x => x > 0)) fail('.weather(): scale must be positive');
+        if(!inRange(depth, x => x >= 0)) fail('.weather(): depth must be nonnegative');
+        if(!inRange(layers, x => x >= 0 && x <= 1)) fail('.weather(): layers must be between 0 and 1');
+        const axis = unitDirection('.weather()', direction);
+        return this.#changed('.weather()', options, (d, p) =>
+            `opWeather(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(layers)}, ${axis}, ${F(seed)})`, outer(this), weathering);
     }
 
     //add amp times a height field (declare.js). the sum is not a distance any

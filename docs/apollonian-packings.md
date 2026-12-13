@@ -157,7 +157,7 @@ loose pieces use the same [stone and brass materials](../scenes/apollonianEnamel
 
 ## One replacement
 
-The [shader](../glsl/shapes/fractals/tangentPacking.glsl) stores a sphere
+The [shader](../glsl/library/shapes/fractals/tangentPacking.glsl) stores a sphere
 with centre c and radius r as `vec4(c/r,1/r)`. The last coordinate is
 its bend. The enclosing sphere has negative bend. If the circumradius
 of the seed centres is k times the small radius, tangency with the unit
@@ -213,7 +213,7 @@ area. Raise the replacement count to watch smaller holes appear.
 [Apollonian](../scenes/apollonian/src/scene.js) and
 [Apollonian Gold](../scenes/apollonianGold/src/scene.js) colour the
 same orbit trap in different ways. [The glass gasket](../scenes/apollonianGasket/src/gasket.glsl)
-uses the same [cube fold and sphere inversion](../glsl/shapes/fractals/apollonian.glsl)
+uses the same [cube fold and sphere inversion](../glsl/library/shapes/fractals/apollonian.glsl)
 with a shifted fold and a unit-ball clip. These distance estimators
 work on a point's orbit. Use the Descartes constructor when you need
 individual circle centres, radii or bends.
@@ -228,7 +228,7 @@ $$
 
 Wrapping translates each cell, so it preserves lengths inside the cell.
 The derivative of inversion reflects across the plane perpendicular to
-$q$ and scales by $r^2/|q|^2$. That is why [opInvert](../glsl/shapes/ops/inversion.glsl)
+$q$ and scales by $r^2/|q|^2$. That is why [opInvert](../glsl/library/shapes/ops/inversion.glsl)
 multiplies the point and the running magnification by the same number.
 
 After ten steps we measure the L1 distance to the nearest coordinate

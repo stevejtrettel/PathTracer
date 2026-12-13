@@ -18,7 +18,7 @@ name, so moving it between files leaves the scene code unchanged.
 | [periodic.glsl](periodic.glsl) | Fourier approximations to triply periodic minimal surfaces |
 | [misc.glsl](misc.glsl) | The three Sauermann formulas, Calyx, Daisy, Thistle and Herz |
 
-For Aₙ, Dₙ and the exceptional E types, the [ADE preset](../../../docs/varieties.md#real-ade-singularities)
+For Aₙ, Dₙ and the exceptional E types, the [ADE preset](../../../../docs/varieties.md#real-ade-singularities)
 generates the equation from its rank and real signs.
 
 ## Writing a formula
@@ -34,7 +34,7 @@ These files are never compiled as they stand. For the formulas a scene uses,
 the generator writes a translation that gives the value and the gradient
 together. How a formula is written, what it may contain, the two views of a
 formula in four coordinates, and the test that checks every translation
-against its original: [docs/varieties.md](../../../docs/varieties.md).
+against its original: [docs/varieties.md](../../../../docs/varieties.md).
 
 - A formula in `x, y, z` is drawn where it is.
 - A formula in `x, y, z, w` is homogeneous. It is drawn as the stereo double

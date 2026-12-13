@@ -14,7 +14,7 @@
 //           core's own wall
 //=====================================================================
 
-import {scene, solid, lib, knob, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, subsurface} from '../../../js/presets/index.js';
 
 
@@ -38,25 +38,25 @@ export default scene({
             at:       [2.0, 1.3, -1.2],
             shape:    lib.ball({radius: 0.8}),
             nestedIn: 'shell',
-            material: subsurface({absorb: absorbFor(coreTint, coreDepth), ior: 1.4, meanFreePath: coreMeanFreePath, scatter: 1.0}),
+            material: subsurface({tint: coreTint, depth: coreDepth, meanFreePath: coreMeanFreePath}),
         }),
 
         solid('shell', {
             at:       [2.0, 1.3, -1.2],
             shape:    lib.ball({radius: 1.3}),
-            material: glass({absorb: absorbFor([0.9, 0.93, 0.96], 3.0), ior: 1.5}),
+            material: glass({tint: [0.9, 0.93, 0.96], depth: 3}),
         }),
 
         solid('wax', {
             at:       [-1.0, 1.3, -1.2],
             shape:    lib.ball({radius: 1.3}),
-            material: subsurface({absorb: absorbFor(waxTint, waxDepth), ior: 1.45, meanFreePath: waxMeanFreePath, scatter: waxScatter}),
+            material: subsurface({tint: waxTint, depth: waxDepth, ior: 1.45, meanFreePath: waxMeanFreePath, scatter: waxScatter}),
         }),
 
         solid('glass', {
             at:       [-4.0, 1.3, -1.2],
             shape:    lib.ball({radius: 1.3}),
-            material: glass({absorb: absorbFor([0.85, 0.92, 0.9], 2.0), ior: 1.5}),
+            material: glass({tint: [0.85, 0.92, 0.9], depth: 2}),
         }),
     ],
 

@@ -21,7 +21,7 @@ createScene(scene, settings) applies saved values and builds the shaders
 | `check.js` | catching a mistake in a scene file |
 | `glsl.js` | a value as GLSL text, and the `` glsl`...` `` tag |
 | `declare.js` | `knob()` and `field()` |
-| `catalogue.js` | reading the shape files in `glsl/shapes/` |
+| `catalogue.js` | reading the shape files in `glsl/library/shapes/` |
 | `shapes.js` | a shape, and the methods that change one |
 | `profiles.js` | 2D profiles, revolution and extrusion |
 | `variety.js` | a shape from an equation |

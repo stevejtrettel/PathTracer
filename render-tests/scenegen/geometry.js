@@ -1,6 +1,7 @@
 // Evaluate the tracer's scene functions directly. One float pixel holds
 // four measurements, with no camera, random samples or tone mapping.
 import {procedural, proceduralMetal, slate} from '../../js/presets/procedural.js';
+import {glass, subsurface} from '../../js/presets/materials.js';
 import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
@@ -38,6 +39,129 @@ void main(){
     const clay = material({surface: {diffuse: [0.5, 0.5, 0.5]}});
     const object = (name, shape, options) => solid(name, {shape, material: clay, ...options});
     const one = shape => scene({objects: [object('a', shape)]});
+
+    // A translated plane and the same zero set in a scaled field.
+    // Test both lips, the tip, and the unchanged face beyond the groove.
+    const slab = lib.halfSpace({normal:[0,0,1]});
+    const blade = lib.halfSpace({normal:[1,0,0]}).translate([0.5,0,0]);
+    const stripe = field('float stripe(vec3 q){return 3.0*(q.x-0.5);}', {gradBound:3});
+    const groove = {width:0.2, depth:0.04};
+    check('engraving profile', scene({objects:[
+        object('byShape', slab.engrave(blade,groove)),
+        object('byField', slab.engrave(stripe,groove)),
+    ]}), `
+        fragColor = vec4(sdfOf(ID_BYSHAPE, vec3(0.4,0,0)), sdfOf(ID_BYFIELD, vec3(0.6,0,0)),
+                         sdfOf(ID_BYSHAPE, vec3(0.5,0,-0.04)), sdfOf(ID_BYFIELD, vec3(0.9,0,0)));
+    `, [0,0,0,0]);
+    check('fracture through the core', scene({objects:[
+        object('splitRock', sphere.crack({through:true, width:0.04})),
+        object('incised', sphere.crack({depth:0.03, width:0.04})),
+        object('uncut', sphere.crack({through:true, width:0})),
+    ]}), `
+        float widest = -1.0;
+        float core = -1.0;
+        for(int i=0; i<=64; ++i){
+            vec3 p = vec3(float(i)/64.0-0.5, 0, 0);
+            widest = max(widest, sdfOf(ID_SPLITROCK,p));
+            core = max(core, sdfOf(ID_INCISED,p));
+        }
+        fragColor = vec4(widest>0.0 ? 1.0:0.0, core<0.0 ? 1.0:0.0,
+                         sdfOf(ID_UNCUT,vec3(0)), opEngrave(-0.7,0.0,0.2,0.0));
+    `, [1,1,-1,-0.7]);
+
+    // Sample both sides of the original surface. The weather field
+    // stays within the cut band, even for an oblique layer normal.
+    check('weather depth, direction and disabled cut', scene({objects:[
+        object('worn', sphere.weather({direction:[2,-1,1], depth:0.05})),
+        object('parallel', sphere.weather({direction:[4,-2,2], depth:0.05})),
+        object('off', sphere.weather({depth:0})),
+    ]}), `
+        vec4 error = vec4(0);
+        float removed = 0.0;
+        for(int i=0; i<=32; ++i){
+            vec3 p = vec3(0.6,0.0,0.72 + 0.005*float(i));
+            float d = length(p)-1.0;
+            float w = sdfOf(ID_WORN,p);
+            error = max(error, vec4(abs(w-sdfOf(ID_PARALLEL,p)), abs(d-sdfOf(ID_OFF,p)),
+                                    d-w, w-(d+0.05)));
+            if(i == 16) removed = w;
+        }
+        fragColor = removed > 0.0 ? error : vec4(1);
+    `, [0,0,0,0]);
+
+    // Across y the cut is deepest at half a period. The crest stays
+    // fixed along x, and scaling the direction does not change the pitch.
+    check('parallel flutes', one(lib.halfSpace({normal:[0,0,1]}).flute({
+        direction:[0,3,0], spacing:1, depth:0.1,
+    })), `
+        fragColor = vec4(sdfOf(ID_A, vec3(0.5,0,0)), sdfOf(ID_A, vec3(0,0.5,-0.1)),
+                         sdfOf(ID_A, vec3(0,1,0)), sdfOf(ID_A, vec3(0,0.25,-0.05)));
+    `, [0,0,0,0]);
+
+    check('hammer depth and zero setting', one(sphere.hammer({depth:0})), `
+        // Use a runtime zero. Constant-folded sin() and the GPU's
+        // implementation can yield different jitter for the same site.
+        vec3 origin = vec3(floor(gl_FragCoord.x));
+        vec3 site = 0.4*(fieldCellPoint(origin) - 0.5);
+        fragColor = vec4(sdfOf(ID_A, vec3(0)), hammerStrike(site),
+                         opHammer(site, -0.1, 1.0, 0.1, 0.0), opHammer(site, 0.0, 1.0, 0.1, 0.0));
+    `, [-1,0.64,0,0.08]);
+
+    // Near face centres the closest sphere can belong to the next
+    // cell. Compare both sides against all 64 sites in [-1,2]^3.
+    // Any other site is at least 2 away and has radius <= 0.7.
+    check('carve across cell faces', one(sphere.carve()), `
+        vec4 error = vec4(0);
+        for(int i=0; i<256; ++i){
+            vec3 base = vec3((i%16)-8, (i/16)-8, (i%7)-3);
+            vec3 p = base + vec3(0.0,0.5,0.5);
+            float ref = 1.0;
+            for(int j=0; j<64; ++j){
+                vec3 site = base + vec3(j%4, (j/4)%4, j/16) - 1.0;
+                float r = fieldHash(site);
+                ref = min(ref, length(p-site) - r*r*0.7);
+            }
+            float a = opCarveCell(p, 0.7, 1.0);
+            float b = opCarveCell(p-vec3(0.0001,0,0), 0.7, 1.0);
+            float c = opCarveCell(p, 0.7, 0.43);
+            float d = opCarveFbm(p, -1.0, 1, 1.0, 0.5, 0.0, 0.0, 1.0, -1.0);
+            error = max(error, vec4(abs(a-ref), abs(a-b)-0.0001,
+                                    abs(c-min(ref,0.43)), abs(d+ref)));
+        }
+        fragColor = error;
+    `, [0,0,0,0]);
+
+    // Stopping after a missed octave is safe only when later slope
+    // bounds cannot grow. Zero gain must leave the first cut intact.
+    check('carve octave limits', one(sphere.carve()), `
+        vec3 p = vec3(0.5);
+        float first = opCarveFbm(p,-0.8,1,0.5,0.0,0.1,0.0,1.0,-1.0);
+        fragColor = vec4(opCarveFbm(p,-0.8,6,0.5,0.0,0.1,0.0,1.0,-1.0)-first,
+                         opCarveFbm(p,2.0,3,1.0,0.75,0.1,0.0,1.0,-1.0),
+                         opCarveFbm(p,2.0,3,1.0,0.5,0.1,0.0,1.0,-1.0),
+                         opCarveFbm(p,-0.8,6,0.0,0.5,0.1,0.0,1.0,-1.0));
+    `, [0,2/2.25,2,-0.8]);
+
+    // Scaling the lattice alone is equivalent to shrinking the original
+    // solid first and restoring its size after applying the modifier.
+    check('modifier scale', scene({objects: [
+        object('cut', sphere.carve({scale:2})),
+        object('cutRef', sphere.scale(0.5).carve().scale(2)),
+        object('shallow', sphere.carve({scale:2, depth:0.05})),
+        object('disabled', sphere.carve({depth:0})),
+    ]}), `
+        vec4 error = vec4(0);
+        for(int i=0; i<16; i++){
+            vec3 p = vec3(float(i)*0.08,0.4,-0.1);
+            float original = length(p) - 1.0;
+            float full = sdfOf(ID_CUT,p);
+            float shallow = sdfOf(ID_SHALLOW,p);
+            error = max(error, vec4(abs(full-sdfOf(ID_CUTREF,p)),
+                                    abs(original-sdfOf(ID_DISABLED,p)),
+                                    shallow - min(full,original+0.05), original-shallow));
+        }
+        fragColor = error;
+    `, [0,0,0,0]);
 
     // The centre moves from (3,0,0) to (0,3,0). The radius is two.
     const size = knob('size', {min: 0.1, max: 3, value: 2});
@@ -81,6 +205,21 @@ void main(){
         fragColor = vec4(indexFieldOf(ID_LENS, vec3(1,2,0)), indexFieldOf(ID_LENS, vec3(1,2.5,0)),
                          indexFieldOf(ID_LENS, vec3(1,1.5,0)), indexFieldOf(ID_LENS, vec3(1.5,2,0)));
     `, [1.5, 1.55, 1.45, 1.5]);
+
+    // Verify the fraction of light remaining after the reference distance.
+    const tint = [0.25,0.5,1];
+    const depth = knob('tintDepth', {type:'int', min:1, max:3, value:2});
+    check('tint, depth and default scattering', scene({objects: [
+        object('clear', sphere, {material:glass()}),
+        object('green', sphere, {at:[3,0,0], material:glass({tint,depth})}),
+        object('wax', sphere, {at:[6,0,0], material:subsurface({tint})}),
+    ]}), `
+        Medium clearBody = mediumOf(ID_CLEAR, vec3(0));
+        Medium greenBody = mediumOf(ID_GREEN, vec3(3,0,0));
+        Medium waxBody = mediumOf(ID_WAX, vec3(6,0,0));
+        fragColor = vec4(length(clearBody.absorb), exp(-greenBody.absorb.r*2.),
+                         exp(-waxBody.absorb.g), waxBody.meanFreePath);
+    `, [0,0.25,0.5,0.1]);
 
     const dye = procedural(glsl`vec3 dyeColor(vec3 q, float gain, vec3 pigment){ return gain*q*pigment; }`, {
         gain: 0.5, pigment: [1,1,0.5], scale: 2, offset: [1,0,0], tint: [1,0.5,1], roughness: 0.25,

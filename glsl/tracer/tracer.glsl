@@ -34,7 +34,7 @@
 #include interact/scatter.glsl
 
 // --- the shapes every scene gets (the rest come with the scene) ----------
-#include ../shapes/_vocabulary.glsl
+#include ../library/shapes/_vocabulary.glsl
 
 #pragma scene
 

@@ -1,5 +1,5 @@
 // Noise for material fields and shape displacement.
-// See glsl/materials/ for examples.
+// See glsl/library/materials/ for examples.
 
 float fieldHash(vec3 p){
     return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453);

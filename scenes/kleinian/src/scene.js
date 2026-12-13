@@ -1,7 +1,7 @@
 //=====================================================================
 // KLEINIAN — the Kleinian-group explorer.
 //
-// The FIRST scene on the one `kleinian` estimator (glsl/shapes/kleinian.glsl),
+// The FIRST scene on the one `kleinian` estimator (glsl/library/shapes/fractals/kleinian.glsl),
 // in its STANDARD BOX: the (R, I) generators are live knobs, so sweeping them
 // morphs the limit set through that box's parameter space. Colour comes from
 // the shape's `orbitTrapData` (injected — docs/shape-data.md) through a cosine

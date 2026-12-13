@@ -1,7 +1,7 @@
 //-------------------------------------------------
 // THE CATALOGUE — shape definitions read from GLSL
 //
-// a shape file is plain GLSL, in glsl/shapes/ or beside a scene. this reads
+// a shape file is plain GLSL, in glsl/library/shapes/ or beside a scene. this reads
 // what a file offers off its function names (docs/shape-library.md):
 //
 //   float <name>Distance(vec3 p, ...)                a shape; p is in its own coordinates
@@ -15,23 +15,23 @@
 // a file may hold several shapes, and any other function in it is a helper.
 // there are no companion JS files: the GLSL is the only description.
 //
-//   lib.ball({radius: 1.2})             a shape from glsl/shapes/
+//   lib.ball({radius: 1.2})             a shape from glsl/library/shapes/
 //   shapes(source).filledBottle({...})    a shape from a file beside the scene
 //
-// two folders of glsl/shapes/ are not read here: ops/ (the operators, which
+// two folders of glsl/library/shapes/ are not read here: ops/ (the operators, which
 // every shader has already) and varieties/ (the equations: variety.js).
 //-------------------------------------------------
 
 // Keep the glob positive so Vite notices new files during development.
 // Filter out the vocabulary, operators and equations below.
-const RAW = import.meta.glob('../../glsl/shapes/**/*.glsl',
+const RAW = import.meta.glob('../../glsl/library/shapes/**/*.glsl',
                              {query: '?raw', import: 'default', eager: true});
 
 //the files every shader has already are the ones _vocabulary.glsl includes.
 //a scene must not paste one of those in a second time
-const vocabulary = RAW['../../glsl/shapes/_vocabulary.glsl'];
+const vocabulary = RAW['../../glsl/library/shapes/_vocabulary.glsl'];
 const everywhere = new Set([...vocabulary.matchAll(/^\s*#include\s+\.\/(\S+)/gm)]
-    .map(m => `glsl/shapes/${m[1]}`));
+    .map(m => `glsl/library/shapes/${m[1]}`));
 
 
 //-------------------------------------------------
@@ -123,7 +123,7 @@ export const catalogue = new Map();   //shape name -> shape
 
 for(const [path, src] of Object.entries(RAW)){
     const file = path.replace(/^(\.\.\/)+/, '');
-    if(/^glsl\/shapes\/(?:_[^/]*$|ops\/|varieties\/)/.test(file)) continue;
+    if(/^glsl\/library\/shapes\/(?:_[^/]*$|ops\/|varieties\/)/.test(file)) continue;
     const source = readFile(file, src, everywhere.has(file));
     library.set(file.split('/').pop().replace(/\.glsl$/, ''), source);
     for(const shape of source.shapes){

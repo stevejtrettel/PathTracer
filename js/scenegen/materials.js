@@ -148,5 +148,9 @@ export function materialInfo(){
         '  material({surface: {...}, medium: {...}, name})',
         '  choose([condition, material], ..., material)',
         '  absorbFor(tint, depth)',
+        '',
+        '  glass({tint, depth}) or subsurface({tint, depth, meanFreePath})',
+        '  tint is linear RGB remaining after depth units (default 1).',
+        '  Omit both for zero absorption or supply absorb directly.',
     ].join('\n');
 }

@@ -1,5 +1,5 @@
 // Same glaze and light. Left is opaque, right scatters inside the wall.
-import {scene, solid, shapes, lib, knob, glsl, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, subsurface, sphereLight, matte} from '../../../js/presets/index.js';
 import source from './bowl.glsl?raw';
 
@@ -17,7 +17,7 @@ export default scene({
     objects: [false,true].map((scattering,i) => solid(scattering ? 'translucent' : 'opaque', {
         at:[(i-0.5)*2.4,1.085,0], shape,
         material: scattering
-            ? subsurface({...glaze, ior:1.4, absorb:absorbFor(tint,0.14), meanFreePath, scatter:1})
+            ? subsurface({...glaze, tint, depth:0.14, meanFreePath})
             : gloss({...glaze, diffuse:tint}),
     })),
     lights:[

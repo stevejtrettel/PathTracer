@@ -1,7 +1,7 @@
 The Vector3 and Matrix3 implementations in js/math come from three.js.
 https://github.com/mrdoob/three.js
 
-The sphere lattice in glsl/shapes/ops/carve.glsl draws on Inigo Quilez's
+The sphere lattice in glsl/library/modifiers/carve.glsl draws on Inigo Quilez's
 sphere fBm shader and article at https://iquilezles.org/articles/fbmsdf/.
 
 MIT License
@@ -30,5 +30,5 @@ SOFTWARE.
 Monkstown Castle HDR environment
 Poly Haven, CC0, https://polyhaven.com/a/monkstown_castle
 
-Individual models under glsl/shapes/vendor have their own licenses.
+Individual models under glsl/library/shapes/vendor have their own licenses.
 See the attribution and license in each model's source file.

@@ -412,7 +412,7 @@ Porting one legacy object is the same, plus: delete the `struct`, delete
 with the struct fields becoming parameters, `bound(vec3 p, Type)` →
 `<stem>Bound`, prefix the private helpers, and write the header comment
 explaining the math (the ports so far are the standard —
-[gem.glsl](../../glsl/shapes/models/gem.glsl), [cubeGrid.glsl](../../glsl/shapes/tilings/cubeGrid.glsl)).
+[gem.glsl](../../glsl/library/shapes/models/gem.glsl), [cubeGrid.glsl](../../glsl/library/shapes/tilings/cubeGrid.glsl)).
 
 Demos come later, as their own pass: every shape earns a scene so it is
 render-tested rather than orphaned. (`menger`, `trefoil` and `hypDod` — once

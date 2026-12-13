@@ -17,7 +17,7 @@ Only the equation is written. Four things are worked out from it:
 
 1. **The gradient.** The generator writes GLSL that computes the value and
    the gradient together, in one evaluation (§4).
-2. **The distance.** In `glsl/shapes/variety.glsl`, `varietyDistance` passes
+2. **The distance.** In `glsl/library/shapes/variety.glsl`, `varietyDistance` passes
    the value and gradient length to `estimateVarietyDistance`.
    The first-order estimate is the value divided by the gradient length.
    The marcher takes a smaller step to reduce the risk of overshooting.
@@ -47,7 +47,7 @@ The other order would shell the clipping sphere too.
 
 ## 2 · Where a formula comes from
 
-Browse the [library by mathematical family](../glsl/shapes/varieties/README.md)
+Browse the [library by mathematical family](../glsl/library/shapes/varieties/README.md)
 or run `npm run gen -- --catalogue` for names and parameter defaults.
 
 ```js
@@ -146,7 +146,7 @@ march error can change the values appreciably.
 
 When a material or filter asks for geometry, the generator emits a
 second version of the equation with second-order derivatives
-([curvature.glsl](../glsl/shapes/curvature.glsl)). In an orthonormal
+([curvature.glsl](../glsl/library/shapes/curvature.glsl)). In an orthonormal
 tangent basis U the matrix is Uᵀ Hess(F) U / |∇F|. Its determinant,
 half trace and eigenvalues give K, H and the principal curvatures.
 This works with parsed equations and formulas, including stereographic
@@ -207,7 +207,7 @@ sign of x, joined at their endpoints. This accounts for one loop versus three.
 
 Here a point `(x,y,z)` records three controls. The surface marks where
 roots coincide or a map has a critical value. The four formulas in
-[discriminants.glsl](../glsl/shapes/varieties/discriminants.glsl) use
+[discriminants.glsl](../glsl/library/shapes/varieties/discriminants.glsl) use
 rescaled coordinates to keep the coefficients small.
 
 | Scene and formula | Condition |
@@ -234,7 +234,7 @@ keep the real branches while excluding the extraneous points.
 
 ### Character varieties
 
-The [trace cubics](../glsl/shapes/varieties/character.glsl) follow
+The [trace cubics](../glsl/library/shapes/varieties/character.glsl) follow
 [Goldman, §§1.5.2–3](https://math.umd.edu/~wmg/mcgdynamics.pdf#page=11).
 The scenes draw the real points of the equations. The gold rims in the two
 clipped views mark the viewing sphere.
@@ -274,7 +274,7 @@ that earlier zero set with fixed d, use the corrected formula at `level: d*d`.
 
 ### Dupin cyclides
 
-[Two implicit equations](../glsl/shapes/varieties/cyclides.glsl) describe
+[Two implicit equations](../glsl/library/shapes/varieties/cyclides.glsl) describe
 cyclides. Use the first to set the proportions directly.
 
 ```js
@@ -310,7 +310,7 @@ the unbounded surface in view.
 
 ### Minimal surfaces and periodic approximations
 
-The [classical equations](../glsl/shapes/varieties/minimal.glsl) give minimal
+The [classical equations](../glsl/library/shapes/varieties/minimal.glsl) give minimal
 surfaces at level zero. Keep a finite clip around the examples with
 exponential growth. Large scaled coordinates can overflow GPU floats.
 
@@ -322,7 +322,7 @@ exponential growth. Large scaled coordinates can overflow GPU floats.
 - `enneper` is the existing algebraic equation. The implicit gradient can
   vanish at self-intersections, so take care with thickening.
 
-The [periodic fields](../glsl/shapes/varieties/periodic.glsl) are short
+The [periodic fields](../glsl/library/shapes/varieties/periodic.glsl) are short
 Fourier approximations. Even at level zero their mean curvature generally
 varies. Each repeats after 2πs along each local axis. The examples show,
 from left to right, [Schwarz P, Schwarz D and gyroid](../scenes/periodicSurfaces/src/scene.js)
@@ -392,7 +392,7 @@ body. That is why four coordinates give both views.
 `js/scenegen/equations.js` writes the same function over dual numbers. A dual
 number is a `vec4`: the value, then its three partial derivatives. Every
 quantity that depends on the point becomes one, and the arithmetic on them is
-in `glsl/shapes/dualNumbers.glsl` (`dMul`, `dSqr`, `dDiv`, `dInv`,
+in `glsl/library/shapes/dualNumbers.glsl` (`dMul`, `dSqr`, `dDiv`, `dInv`,
 `dSqrt`, `dSin`, `dCos`, `dTan`, `dExp`, `dSinh`, `dCosh`):
 
 ```glsl
@@ -504,4 +504,4 @@ random points:
   these two; a variety with one face, such as a Möbius band.
 
 The mathematics of the surfaces themselves, with the published forms and
-their sources, is in `glsl/shapes/varieties/algVariety-reference.md`.
+their sources, is in `glsl/library/shapes/varieties/algVariety-reference.md`.

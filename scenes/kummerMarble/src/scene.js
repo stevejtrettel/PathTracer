@@ -1,7 +1,7 @@
 import {scene, surface, solid, lib, varieties} from '../../../js/scenegen/index.js';
 import {metal, metals, glass, matte, sphereLight} from '../../../js/presets/index.js';
 
-const gold = metal({specular: metals.gold, roughness: 0.12});
+const gold = metal({specular: metals.gold});
 
 export default scene({
     objects: [

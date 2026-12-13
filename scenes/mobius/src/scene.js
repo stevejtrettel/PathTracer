@@ -2,7 +2,7 @@
 // MOBIUS — two interlocked perforated Möbius strips in subsurface wax
 // and translucent glass rims.
 //
-// Uses the multi-region `mobiusBand` shape (glsl/shapes/models/mobiusBand.glsl):
+// Uses the multi-region `mobiusBand` shape (glsl/library/shapes/models/mobiusBand.glsl):
 // `band` and `border` come out of a single SDF evaluation with independent
 // materials. Setting `offset: 1` turns the second strip 90° in cross-section
 // and shifts its cutouts by half a cell so the pair nest cleanly together.

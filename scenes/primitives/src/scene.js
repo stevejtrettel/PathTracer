@@ -1,5 +1,5 @@
 //=====================================================================
-// PRIMITIVES — the exact closed forms of glsl/shapes/primitives/, in one frame.
+// PRIMITIVES — the exact closed forms of glsl/library/shapes/primitives/, in one frame.
 //
 // A reference page, not art: the point is to compare them side by side, which is
 // the one question a lineup answers better than a close-up ("is the dodecahedron

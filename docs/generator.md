@@ -24,8 +24,9 @@ the result. The browser still assembles and compiles the final shader.
 Two rules, both from the years the scenes were written by hand:
 
 **The generator writes glue, never mathematics.** Every formula is in a
-hand-written `.glsl` file: `glsl/shapes/` for shapes, `glsl/shapes/ops/` for
-operators, `glsl/tracer/` for the material model and the noise. If the
+hand-written `.glsl` file. The [library](../glsl/library/) holds shapes,
+surface modifiers and procedural materials. The tracer provides the
+material model and shared noise functions. If the
 generator wants to write more than a call and a little arithmetic around it,
 the library is missing a function. The fixed pieces of arithmetic it does
 write are few: moving a point into an object's coordinates, the divisor and
@@ -339,12 +340,11 @@ An absent bound simply means evaluating the field everywhere.
 
 | Method | Bound |
 |---|---|
-| `carve`, `subtract` | Keep the old enclosure because these operations only remove material. |
+| `carve`, `hammer`, `flute`, `weather`, `crack`, `engrave`, `subtract` | Keep the old enclosure because these operations only remove material. |
 | `intersect` | Use the cutter, or the maximum of both bounds when the first shape has one. Even a blended intersection lies inside both inputs. |
 | Hard `union` | Take the minimum of both enclosures if at least one saves work. |
 | `round`, `shell`, smooth `union` | Drop the inherited bounds. The new zero set can extend beyond them. |
 | `displace` | Subtract the largest absolute displacement from the input field. |
-| `accrete` | Subtract `(ACCRETE_REACH + blend/4)/(1 - gain)` from the input field, using the geometric series for the octaves. |
 | `modify` | Keep the enclosure if the author promises containment. With `grow`, subtract that amount from the input field. |
 | `repeat`, `mirror`, `radial`, `translate`, `rotate`, `scale` | Evaluate the bound at the transformed point. Scaling multiplies distances by the smallest scale. |
 
@@ -387,11 +387,13 @@ Only `variety.js` uses the last three.
 
 ### 4.5 Adding a method
 
-1. Write the operator in `glsl/shapes/ops/`, and work out in its comment
-   where the new surface can lie relative to the old. That cannot be read
-   from code.
-2. Add the method to the `Shape` class: read its options with `take()`, then
-   `#moved` or `#changed`, supplying a bound when justified.
+1. Write a surface modifier in `glsl/library/modifiers/`. Document its slope
+   bound and how far the surface can move. Reserve `glsl/library/shapes/ops/`
+   for the shared vocabulary compiled into every shader.
+2. Add the method to the `Shape` class. Read its options with `take()` and
+   call `#moved` or `#changed`, supplying a bound when justified. For a
+   modifier, pass its `{file, src}` entry after the bound in `#changed`.
+   See `.hammer()` in [shapes.js](../js/scenegen/shapes.js) for an example.
 3. Use it in a scene (`scenes/chain` is the sampler) and check the distance at
    known points in `render-tests/scenegen/geometry.js`.
 
@@ -419,7 +421,7 @@ Calling `lib.ball({radius: 1.2})` checks the arguments and returns a shape
 whose `dist` writes `ballDistance(q, 1.2)`. Its `trace` calls `ballTrace`.
 
 The generator includes each source file once, skipping files already in
-`glsl/shapes/_vocabulary.glsl`. For a file kept beside a scene, it also
+`glsl/library/shapes/_vocabulary.glsl`. For a file kept beside a scene, it also
 looks up library functions called by name.
 
 **An equation** (`variety.js`): [varieties.md](varieties.md).

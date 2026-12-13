@@ -2,7 +2,7 @@
 // Algebraic varieties
 //
 // A variety is written as an equation, in plain float GLSL (the formulas are
-// in glsl/shapes/varieties/). The rest is derived:
+// in glsl/library/shapes/varieties/). The rest is derived:
 //
 //   1. the gradient    the generator writes code that computes the value and
 //                      the gradient together, for each equation a scene uses

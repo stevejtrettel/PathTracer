@@ -41,14 +41,14 @@ Each link opens the entire color function. The values are the defaults.
 
 | Recipe | Controls |
 |---|---|
-| [Marble](../glsl/materials/marble.glsl) | `width: 0.035` sets seam width as a fraction of a layer. `folding: 0.55` bends the layers. |
-| [Concrete](../glsl/materials/concrete.glsl) | `pores: 0.2` sets the size of air marks. `aggregate: 0.32` controls chip contrast. Zero either one to isolate the other. |
-| [Agate](../glsl/materials/agate.glsl) | `bands: 12` controls band density along the growth direction. `distortion: 0.32` bends the cavity. |
-| [Granite](../glsl/materials/granite.glsl) | `grains: 14` sets crystal density along each axis. Raise the `mica: 0.25` threshold for more dark inclusions. |
-| [Walnut](../glsl/materials/walnut.glsl) | `ringsPerUnit: 11` and `figure: 0.75` control ring spacing and the arch of the grain. |
-| [Maple](../glsl/materials/maple.glsl) | `ringsPerUnit: 16` and `figure: 0.7` control fine rings and curly cross-grain stripes. |
-| [oak](../glsl/materials/oak.glsl) | `ringsPerUnit: 9` spaces the porous growth bands. `rays: 0.8` brings out radial flecks that cross them. |
-| [Slate](../glsl/materials/slate.glsl) | `layers: 18` sets the number of sheets per unit of depth. `contrast: 1` controls the visibility of the grain and broken edges. Zero gives a uniform slab. |
+| [Marble](../glsl/library/materials/marble.glsl) | `width: 0.035` sets seam width as a fraction of a layer. `folding: 0.55` bends the layers. |
+| [Concrete](../glsl/library/materials/concrete.glsl) | `pores: 0.2` sets the size of air marks. `aggregate: 0.32` controls chip contrast. Zero either one to isolate the other. |
+| [Agate](../glsl/library/materials/agate.glsl) | `bands: 12` controls band density along the growth direction. `distortion: 0.32` bends the cavity. |
+| [Granite](../glsl/library/materials/granite.glsl) | `grains: 14` sets crystal density along each axis. Raise the `mica: 0.25` threshold for more dark inclusions. |
+| [Walnut](../glsl/library/materials/walnut.glsl) | `ringsPerUnit: 11` and `figure: 0.75` control ring spacing and the arch of the grain. |
+| [Maple](../glsl/library/materials/maple.glsl) | `ringsPerUnit: 16` and `figure: 0.7` control fine rings and curly cross-grain stripes. |
+| [oak](../glsl/library/materials/oak.glsl) | `ringsPerUnit: 9` spaces the porous growth bands. `rays: 0.8` brings out radial flecks that cross them. |
+| [Slate](../glsl/library/materials/slate.glsl) | `layers: 18` sets the number of sheets per unit of depth. `contrast: 1` controls the visibility of the grain and broken edges. Zero gives a uniform slab. |
 
 All eight evaluate `color((point - offset) / scale, …) * tint` in linear RGB.
 The default `point` is the local hit `q`. Use world coordinates `p` for a continuous pattern across separate objects.
@@ -57,7 +57,7 @@ A larger positive `scale` enlarges every feature together.
 Use a three-component `offset` to choose a cut and `tint` to multiply the color.
 Adjust `gloss` for reflection strength and `roughness` for blur.
 These are opaque surface finishes. Concrete pinholes are a color effect.
-The [agate recipe](../glsl/materials/agate.glsl) separates the cavity coordinate
+The [agate recipe](../glsl/library/materials/agate.glsl) separates the cavity coordinate
 `agateRadius(q, distortion)` from the pigment. Two offset growth fronts give
 the bands a crease. Varying the deposition rate with depth changes their widths.
 The same coordinate can be evaluated anywhere in the solid, though the tracer
@@ -70,11 +70,11 @@ Try **Slice depth** to move the cut through the material. The three woods sit ab
 
 | Recipe | Controls and defaults |
 |---|---|
-| [oak](../glsl/materials/oak.glsl) | `ringsPerUnit: 9` spaces the porous growth bands. `rays: 0.8` brings out radial flecks that cross them. |
-| [Walnut](../glsl/materials/walnut.glsl) | `ringsPerUnit: 11` and `figure: 0.75` control ring spacing and the arch of the grain. |
-| [burl](../glsl/materials/burl.glsl) | `ringsPerUnit: 12` sets the layer density. `figure: 0.85` pulls layers into knots around scattered buds. |
-| [celadon](../glsl/materials/celadon.glsl) | `cells: 5.5` controls the density of the fracture network. `crackle: 0.72` darkens both sizes of cracks. |
-| [stoneware](../glsl/materials/stoneware.glsl) | `grains: 16` controls spacing. `iron: 0.26` sets the size of the spots and their honey-colored halos. |
+| [oak](../glsl/library/materials/oak.glsl) | `ringsPerUnit: 9` spaces the porous growth bands. `rays: 0.8` brings out radial flecks that cross them. |
+| [Walnut](../glsl/library/materials/walnut.glsl) | `ringsPerUnit: 11` and `figure: 0.75` control ring spacing and the arch of the grain. |
+| [burl](../glsl/library/materials/burl.glsl) | `ringsPerUnit: 12` sets the layer density. `figure: 0.85` pulls layers into knots around scattered buds. |
+| [celadon](../glsl/library/materials/celadon.glsl) | `cells: 5.5` controls the density of the fracture network. `crackle: 0.72` darkens both sizes of cracks. |
+| [stoneware](../glsl/library/materials/stoneware.glsl) | `grains: 16` controls spacing. `iron: 0.26` sets the size of the spots and their honey-colored halos. |
 
 For a scene-local decoration, run `npm run dev porcelainStudy`. Its
 [cobalt brushwork](../scenes/porcelainStudy/src/porcelain.glsl) repeats curved
@@ -93,7 +93,7 @@ The scene defines both finishes locally.
 
 ### Make a scene's own recipe
 
-Copy [marble.glsl](../glsl/materials/marble.glsl) beside your scene as
+Copy [marble.glsl](../glsl/library/materials/marble.glsl) beside your scene as
 `myStone.glsl`. Rename `marbleColor` to `myStoneColor` so you can display both
 versions together. Try changing the final ink color to a deep red.
 
@@ -297,7 +297,7 @@ import {lapis} from '../../../js/presets/index.js';
 const stone = lapis({calcite: 0.055, flecks: 1.35, roughness: 0.12});
 ```
 
-[lapis.glsl](../glsl/materials/lapis.glsl) uses a single folded coordinate for the stone, veins and metal.
+[lapis.glsl](../glsl/library/materials/lapis.glsl) uses a single folded coordinate for the stone, veins and metal.
 The blue changes slowly along each layer and rapidly across it. `calcite` sets the width
 of broken white veins and `flecks` scales the pyrite grains concentrated near
 them. Set either to zero to see the other in isolation.

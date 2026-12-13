@@ -12,9 +12,7 @@
 //                                        every flute the same
 //   husk    gem .intersect .shell        a clipped gem, hollowed to a skin
 //   dice    box .subtract(ball)          a corner scooped away
-//   reef    box .accrete                 carve's mirror: the same lattice
-//                                        GROWN on the block (same knobs as
-//                                        mesa's erosion — one dial, two duals)
+//   reef    box .round .flute            diagonal grooves on a rounded block
 //
 // Order matters. The beads are repeated and then clipped, so one sphere
 // trims the whole lattice; clipped first, each bead would be trimmed alone.
@@ -89,12 +87,10 @@ export default scene({
             material: glass({absorb: [0.03, 0.005, 0.02], ior: 1.5}),
         }),
 
-        //carve's mirror on a box: blobs grow ON the surface instead of being
-        //eaten from it — and the bound inflates by the octaves' total reach,
-        //where mesa's stays the uncarved base
         solid('reef', {
-            at:    [0.9, 0.85, 3.6],
-            shape: lib.box({halfSize: [0.85, 0.85, 0.85]}).accrete(eaten(41.0)),
+            at:    [0.9, 0.91, 3.6],
+            shape: lib.box({halfSize: [0.85, 0.85, 0.85]}).round(0.06)
+                .flute({direction: [1, 2, 1], spacing: 0.19, depth: 0.035}),
             material: gloss({diffuse: [0.3, 0.5, 0.46], gloss: 0.04, roughness: 0.16}),
         }),
     ],

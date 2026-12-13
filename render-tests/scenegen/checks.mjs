@@ -1,9 +1,9 @@
 // Scene construction, dependencies and the options passed to the renderer.
 import './library.mjs';
 import assert from 'node:assert/strict';
-import {scene, solid, surface, emit, lib, shapes, knob, glsl, field, material, choose,
+import {scene, solid, surface, emit, lib, shapes, knob, glsl, field, material, absorbFor, choose,
         variety, varieties, formulas} from '../../js/scenegen/index.js';
-import {matte, glass, gradedIndex, fog} from '../../js/presets/index.js';
+import {matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
 import {sceneKnobs} from '../../js/shaderData/knobs.js';
 
 const clay = matte({diffuse: [0.7, 0.7, 0.7]});
@@ -28,8 +28,51 @@ assert.throws(() => controls(sphere.rotate([0, 0, 0], 45)), /nonzero axis/);
 assert.throws(() => sphere.scale(0), /greater than 0/);
 assert.throws(() => sphere.scale(knob('size', {min: 0, value: 1})), /positive minimum/);
 assert.throws(() => generate(ball('a', {scale: [-1, 1, 1]})), /greater than 0/);
-assert.throws(() => sphere.accrete({gain: knob('gain', {min: 0, max: 1, value: 0.5})}), /gain.*below 1/);
+assert.throws(() => sphere.carve({erosion:1.1}), /erosion/);
+assert.throws(() => sphere.carve({erosion:knob('e', {min:-1, max:1, value:0.8})}), /erosion/);
+assert.throws(() => sphere.carve({gain:-0.1}), /gain/);
+assert.throws(() => sphere.carve({blend:-0.1}), /blend/);
+assert.throws(() => sphere.carve({depth:-1}), /depth/);
+assert.throws(() => sphere.carve({depth:knob('depth', {min:-1, max:1, value:0.1})}), /depth/);
+assert.throws(() => sphere.carve({scale: 0}), /scale/);
+assert.doesNotMatch(generate(ball('a')).glsl, /glsl\/library\/modifiers/);
+assert.throws(() => sphere.hammer({scale:0}), /scale/);
+assert.throws(() => sphere.hammer({depth:-1}), /depth/);
+assert.throws(() => sphere.flute({spacing:knob('pitch', {min:0, max:1, value:0.1})}), /spacing/);
+assert.throws(() => sphere.flute({direction:[0,0,0]}), /direction/);
+assert.throws(() => sphere.flute({direction:[1,0]}), /direction/);
+assert.throws(() => sphere.weather({direction:[0,0,0]}), /direction/);
+assert.throws(() => sphere.weather({scale:0}), /scale/);
+assert.throws(() => sphere.weather({depth:-0.2}), /depth/);
+assert.throws(() => sphere.weather({layers:knob('beds', {min:0, max:1.1, value:0.5})}), /layers/);
+const wearDepth = knob('wearDepth', {min:0, max:0.1, value:0.04});
+const worn = generate(ball('a', {shape:sphere.weather({depth:wearDepth})}),
+                      ball('b', {shape:sphere.weather({direction:[1,2,3]})}));
+assert.equal(worn.glsl.match(/float opWeather\(/g).length, 1);
+assert.match(worn.glsl, /opWeather\([^;]*wearDepth/);
+const worked = generate(ball('a', {shape:sphere.hammer().flute()}), ball('b', {shape:sphere.flute().hammer()})).glsl;
+assert.equal(worked.match(/float opHammer\(/g).length, 1);
+assert.equal(worked.match(/float opFlute\(/g).length, 1);
+assert.doesNotMatch(worked, /opCarveFbm|opWeather/);
+const lattice = generate(ball('a', {shape: sphere.carve().carve({depth:0.01})})).glsl;
+assert.equal(lattice.match(/float opCarveCell\(/g).length, 1);
+assert.doesNotMatch(lattice, /opHammer|opFlute/);
 const wobble = field(glsl`float wobble(vec3 q){ return sin(q.x); }`);
+assert.throws(() => sphere.engrave(wobble), /gradBound/);
+assert.throws(() => sphere.engrave(sphere, {width:-1}), /width/);
+assert.throws(() => sphere.crack({through:true, depth:0.1}), /choose depth/);
+assert.throws(() => sphere.crack({scale:0}), /scale/);
+assert.throws(() => sphere.crack({through:1}), /true or false/);
+assert.throws(() => sphere.crack({depth:knob('gouge', {min:-1, max:1, value:0.2})}), /depth/);
+const crackSize = knob('crackSize', {min:0.1, max:1, value:0.3});
+const split = generate(ball('a', {shape:sphere.crack({through:true, scale:crackSize})}));
+assert.doesNotMatch(split.glsl, /opEngrave/);
+assert.deepEqual(split.knobs.map(k => k.name), ['crackSize']);
+const incised = generate(ball('a', {shape:sphere.crack().engrave(sphere.translate([1,0,0]))}),
+                         ball('b', {shape:sphere.crack({through:true})})).glsl;
+assert.equal(incised.match(/float opEngrave\(/g).length, 1);
+assert.equal(incised.match(/float crackEdge\(/g).length, 1);
+assert.doesNotMatch(worked, /opEngrave|crackEdge/);
 assert.throws(() => sphere.displace(wobble, 0.2), /how steep and how tall/);
 assert.throws(() => sphere.modify(glsl`d = d - 0.1;`), /one expression/);
 
@@ -71,6 +114,27 @@ assert.equal([...shared.glsl.matchAll(/\bvec4\s+blobG\s*\([^)]*\)\s*\{/g)].lengt
 assert.throws(() => varieties.kummer({params: {mu: 2}}), /no parameter 'mu'/);
 assert.throws(() => controls(variety('x-r')), /needs a value for 'r'/);
 assert.throws(() => controls(variety('x+y', {view: 'stereo'})), /needs a formula in x, y, z, w/);
+
+// Short forms generate the same material as the explicit optical parameters.
+const makeBall = material => generate(ball('a', {material}));
+assert.deepEqual(matte(), matte({diffuse:[0.5,0.5,0.5]}));
+assert.deepEqual(gloss(), gloss({diffuse:[0.5,0.5,0.5], gloss:0.06, roughness:0.22}));
+assert.deepEqual(metal(), metal({specular:metals.silver, roughness:0.12}));
+assert.deepEqual(metal({specular:metals.gold}), metal({specular:metals.gold, roughness:0.12}));
+assert.equal(glass().medium.ior, 1.5);
+assert.ok(!makeBall(glass()).defines.includes('SCENE_SUBSURFACE'));
+assert.ok(makeBall(subsurface()).defines.includes('SCENE_SUBSURFACE'));
+const color = knob('glassTint', {type:'color', value:[0.25,0.5,1]});
+const depth = knob('glassDepth', {min:0.1, max:3, value:2});
+for(const finish of [glass, subsurface]){
+    assert.deepEqual(makeBall(finish({tint:color, depth})), makeBall(finish({absorb:absorbFor(color,depth)})));
+    assert.deepEqual(makeBall(finish({tint:color})), makeBall(finish({absorb:absorbFor(color,1)})));
+    assert.throws(() => finish({tint:color, absorb:[0,0,0]}), /tint or absorb/);
+    assert.throws(() => finish({depth:2}), /depth needs a tint/);
+    assert.throws(() => finish({tint:[1,2,3]}), /between 0 and 1/);
+    assert.throws(() => finish({tint:color, depth:0}), /depth must be positive/);
+    assert.throws(() => finish({tint:color, depth:knob('badDepth', {min:0, value:1})}), /depth must be positive/);
+}
 
 // The tracer needs different code for straight rays, curved rays and scattering.
 const ior = glsl`1.5 - 0.1*dot(q, q)`;

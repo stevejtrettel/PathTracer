@@ -32,7 +32,6 @@
 #include ./ops/smooth.glsl
 #include ./ops/fold.glsl
 #include ./ops/inversion.glsl
-#include ./ops/carve.glsl
 #include ./ops/curve.glsl
 #include ./ops/complex.glsl
 #include ./ops/poincare.glsl

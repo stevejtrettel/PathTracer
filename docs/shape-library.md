@@ -1,6 +1,6 @@
 # The shape library
 
-`glsl/shapes/` is the library scenes draw their shapes from. This file says
+`glsl/library/shapes/` is the library scenes draw their shapes from. This file says
 how it is organised, how a shape file is written, and what is worth knowing
 about particular files. Using a shape in a scene:
 [scene-authoring.md](scene-authoring.md) §3. How the generator reads these
@@ -17,7 +17,7 @@ of 2026. The plan for that move, stage by stage, is
 The library splits on a line that is already there in the code, but was never
 named:
 
-- **Vocabulary** — 2D profiles, the operators (`opSmoothUnion`, `opRepLim`, `opCarveFbm`) and
+- **Vocabulary** — 2D profiles, the operators (`opSmoothUnion`, `opRepLim`) and
   the handful of primitives used *all the time*: `box`, `cylinder`, `cone`,
   `torus` (called by the library's own content files, so they must always be
   available), plus `ball` and `halfSpace` (in nearly every scene).
@@ -33,7 +33,7 @@ compiles it. So `primitives/` legitimately holds both.
 
 **Content uses vocabulary. Content never uses content.** That is not an
 aspiration — it is a measured fact about the library as it stands. A scan of
-every file in `glsl/shapes/` for references to names defined in any *other*
+every file in `glsl/library/shapes/` for references to names defined in any *other*
 file there returns **zero cross-file dependencies**. Every edge points out of
 the library into the always-compiled layer.
 
@@ -70,7 +70,7 @@ nothing, because library files still never call each other.
 ## 2 · The tree
 
 ```
-glsl/shapes/
+glsl/library/shapes/
   _vocabulary.glsl        the definition of what is always compiled: its
                           #include list is what the tracer compiles and what
                           the generator reads to know what not to paste in
@@ -88,7 +88,6 @@ glsl/shapes/
                   smooth.glsl   opSmoothUnion / Intersect / Subtract, opSubtract, opOnion, opRound, opExtrusion
                   fold.glsl     opSym* opRep opRepLim opRadial* opElongate opTwist opRevolution opBend opTwistedExtrusion
                   inversion.glsl opInvert opInvertDistance
-                  carve.glsl    opCarveFbm opAccreteFbm
                   curve.glsl    opCurveTube
                   complex.glsl  cMul, cConj, cPow, cArg
                   poincare.glsl hyperbolic geometry in the unit ball
@@ -132,7 +131,7 @@ for the chamber construction, parts, and hyperbolic operators.
 
 ### Using a 2D profile
 
-[profiles.glsl](../glsl/shapes/profiles.glsl) works in the plane of a
+[profiles.glsl](../glsl/library/shapes/profiles.glsl) works in the plane of a
 cross-section. For example, spin a thick circular arc around the y axis
 to make a bowl. The arc opens toward +x in its own plane, so we point
 that axis down the bowl and use radial distance for the other coordinate.
@@ -252,19 +251,19 @@ currently have no dedicated scenes.
 original credits and licence. All five take a uniform `size` and can share a
 scene. The spelling `lib.serpinski` follows the source collection.
 
-- [`chain`](../glsl/shapes/vendor/chain.glsl) stretches a torus with
+- [`chain`](../glsl/library/shapes/vendor/chain.glsl) stretches a torus with
   `opElongate` to make one link. The links sit in two rings of ten, staggered
   by 18°. At each sample, round the angle to the nearest sector in each ring
   and test just those two links. Neighbours roll by 81° relative to one
   another. The scene named `chain` demonstrates chaining shape operations.
-- [`cables`](../glsl/shapes/vendor/cables.glsl) draws fifty disks in a
+- [`cables`](../glsl/library/shapes/vendor/cables.glsl) draws fifty disks in a
   cross-section. At angle `a` around the y axis, evaluate that fixed profile
   at `rot2(3.0*a) * opRevolution(p, 3.0)`. The bundle twists three times per
   lap. A local warp and a small sphere produce the bulge.
 - The Möbius band uses a strip. The [square trefoil](../scenes/trefoil/src/trefoil.glsl)
   uses two opposite squares that trade places after one lap.
 
-**[Torus knots and cables](../glsl/shapes/models/torusKnot.glsl)** start
+**[Torus knots and cables](../glsl/library/shapes/models/torusKnot.glsl)** start
 with two circles in the 3-sphere. Wind around both at constant speeds and
 project stereographically. The curve crosses the torus meridians at the
 same angle on the inner and outer bends.
@@ -301,7 +300,7 @@ allow for `bundleRadius + wireRadius` and keep
 The distance is approximate. The march steps are tuned to these examples,
 so check tight bends when increasing the radii or winding counts.
 
-**[`lib.hopfFiber`](../glsl/shapes/models/hopfFiber.glsl)** takes a unit
+**[`lib.hopfFiber`](../glsl/library/shapes/models/hopfFiber.glsl)** takes a unit
 vector `point` on S² and an angular `radius` in S³. Inverse stereographic
 projection lifts the sample to S³. Half the angle from its Hopf image to
 `point` is the spherical distance to the fiber. Subtract the radius there,
@@ -319,7 +318,7 @@ distance between the lifts of p and q is d, then
 Newton basins and the implicit `juliaStack` shape. Its `parameterData`
 gives the complex parameter at the hit height.
 
-**[Milnor open books](../glsl/shapes/models/milnor.glsl)** use a single
+**[Milnor open books](../glsl/library/shapes/models/milnor.glsl)** use a single
 complex polynomial for the binding, pages and their colours. Import
 [`milnor`](../js/presets/milnor.js) from the presets.
 
@@ -336,7 +335,7 @@ First page to 0.5 and Page extent to 1. Drag First page to turn the book.
 Page extent cuts off the part with larger |F|. A ball also cuts the view at
 radius 3.25 because phase zero runs through the projection pole.
 
-The [complex helpers](../glsl/shapes/ops/complex.glsl) take
+The [complex helpers](../glsl/library/shapes/ops/complex.glsl) take
 `vec2(real, imaginary)`. Use ordinary addition, real scaling and
 `length(z)`. Vector multiplication is componentwise, so write `cMul(z,w)`
 for the product. `cConj(z)` conjugates, `cPow(z,m)` takes a nonnegative
@@ -395,10 +394,10 @@ surface, its lines, the ring).
 
 ## 7 · History that used to be in the code comments
 
-Moved here in December 2026, when the comments in `glsl/shapes/` were cut down
+Moved here in December 2026, when the comments in `glsl/library/shapes/` were cut down
 to what the code does. By file:
 
-- **`ops/carve.glsl`.** The carving field is fixed to the sphere lattice. An
+- **`glsl/library/modifiers/carve.glsl`.** The carving field is fixed to the sphere lattice. An
   idea not built: let `carve()` take a distance field from the caller (`by:`),
   declared with a Lipschitz constant. Wait for a second carving field.
 - **`variety.glsl`.** `varietyShell` once read `abs(dist + inner) - inner -

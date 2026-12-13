@@ -4,7 +4,7 @@
 // A port of Inigo Quilez's audio "equalizer city" to a STILL:
 // the four bouncing audio bands are gone, and the skyline comes instead from the
 // shape's height field — a smooth district `swell` mixed with per-cell jitter,
-// shaped so a few towers rise over many low blocks (glsl/shapes/cubeGrid.glsl).
+// shaped so a few towers rise over many low blocks (glsl/library/shapes/tilings/cubeGrid.glsl).
 //
 // DATA-COLOURED: `cellData` is (id, height fraction, height up the bar, swell),
 // injected by the emitter with the lattice's own consts baked in
