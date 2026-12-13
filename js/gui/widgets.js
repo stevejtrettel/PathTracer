@@ -172,6 +172,10 @@ function xyPad({label, min, max, value}, onChange){
 }
 
 function control(knob, onChange){
+    if(knob.choices){
+        const options = knob.choices.map((text, i) => [text, knob.min+i]);
+        return select(knob.label, options, knob.value, onChange, knob.value);
+    }
     switch(knob.type){
         case 'bool':  return toggle(knob, onChange);
         case 'color': return colorPicker(knob, onChange);
@@ -190,8 +194,8 @@ function numberField(label, value, onChange, min = 0){
 }
 
 //Options are [label, value] pairs. The value can even be null (fill window).
-function select(label, options, value, onChange){
-    const row = knobRow({label}, onChange);
+function select(label, options, value, onChange, resetValue){
+    const row = knobRow({label, value: resetValue}, onChange);
     const menu = el('select', 'knob-select');
     menu.setAttribute('aria-label', label);
     for(const [text] of options) menu.append(el('option', null, text));

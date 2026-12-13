@@ -86,7 +86,7 @@ Run `npm run dev curvature` for a Dupin cyclide or `npm run dev curvatureLattice
 for a periodic level set. Teal marks negative Gaussian curvature, coral
 marks positive curvature and gold traces a narrow band around K = 0.
 Switch off one sign to expose the other. The band width is measured in
-units of K, so its width on the surface varies. The color switches leave
+units of K, so its width on the surface varies. The Color field menu and contour count leave
 the gold band and the sign filters tied to K.
 
 ```js
@@ -114,8 +114,28 @@ keep: glsl`geometryData.regular && abs(geometryData.H) < 0.1`
 | `curvature.gaussian` | `geometryData.K` | Product of the two principal curvatures |
 | `curvature.mean` | `geometryData.H` | Half their sum |
 | `curvature.kMin`, `curvature.kMax` | `geometryData.kMin`, `geometryData.kMax` | Ordered principal curvatures |
+| `curvature.curvedness` | `geometryData.curvedness` | RMS of the principal curvatures |
+| `curvature.shapeIndex` | `geometryData.shapeIndex` | Signed shape in [−1, 1], independent of uniform scale |
+| `curvature.dirMin`, `curvature.dirMax` | `geometryData.dirMin`, `geometryData.dirMax` | Principal axes in local coordinates |
+| `curvature.hasDirections` | | Whether the axes are numerically distinct |
 | `curvature.normal` | `geometryData.normal` | Unit gradient, the Gauss map |
 | `curvature.regular` | `geometryData.regular` | Nonzero gradient and usable numerical result |
+
+Write d = (kMax − kMin)/2. The shape index is 2 atan2(H,d)/π.
+An outward sphere reads +1, a cylinder +½ and a balanced saddle 0.
+A plane also returns 0 by convention. Use curvedness to distinguish it.
+Negating the equation reverses the index and swaps the two axes.
+The axes are unoriented. Use absolute or squared dot products to avoid
+sign seams. Both directions return zero when d ≤ 0.00001 times curvedness,
+including at umbilics. These are local directions, not integrated curves.
+
+Try `npm run dev principalGallery`. The outer rings measure absolute
+alignment with a movable pole. The middle ring shows shape index.
+In `porcelainQuartic`, `diverging(curvature.shapeIndex, {negative, zero, positive})`
+blends three RGB colours. The optional positive `extent` sets where the
+two outer colours saturate (default 1). The gold contours use the same
+field. In the two curvature studies, **Contours per unit** applies to
+the four scalar modes before colour contrast. Zero turns contours off.
 
 The normal points toward increasing F on both faces. We use dN, so
 F = x² + y² + z² − R² gives H = 1/R and K = 1/R². Negating F reverses

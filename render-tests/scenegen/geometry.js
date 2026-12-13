@@ -23,7 +23,8 @@ void main(){
 }`;
         const pass = new ComputeShader(tracer, gl, {x: 1, y: 1}, 1);
         if(!gl.getProgramParameter(pass.program, gl.LINK_STATUS)){
-            throw new Error(name + ': ' + gl.getProgramInfoLog(pass.program));
+            const logs = gl.getAttachedShaders(pass.program).map(s => gl.getShaderInfoLog(s));
+            throw new Error(name + ': ' + logs.join(' ') + gl.getProgramInfoLog(pass.program));
         }
         pass.render();
         const values = pass.readPixel(0, 0);
@@ -176,6 +177,32 @@ void main(){
         vec3 p = vec3(2,0,0), n = vec3(1,0,0);
         fragColor = vec4(materialOf(ID_WAIST, p, n, true).surface.diffuse, sdf_Scene(p));
     `, [-0.25, 0, 0.5, 0]);
+
+    // Sign-independent tests of the principal frame, including a rotated saddle.
+    const measure = material({surface: {diffuse: glsl`vec3(geometryData.shapeIndex,
+        geometryData.curvedness, abs(geometryData.dirMax.x))`}});
+    for(const [name, eq, point, expected] of [
+        ['sphere', 'x^2+y^2+z^2-4', '2,0,0', [1,0.5,0]],
+        ['plane', 'z', '0,0,0', [0,0,0]],
+        ['cylinder', 'x^2+y^2-1', '0,1,0', [0.5,Math.SQRT1_2,1]],
+        ['saddle', 'z-x*y', '0,0,0', [0,1,Math.SQRT1_2]],
+    ]){
+        check('principal frame ' + name, scene({objects: [solid('test', {
+            shape: variety(eq), material: measure,
+        })]}), `
+            vec3 n = vec3(0,0,1);
+            fragColor = vec4(materialOf(ID_TEST, vec3(${point}), n, true).surface.diffuse, 1.);
+        `, [...expected,1]);
+    }
+
+    // Two camera rays just before the old five-replacement search skipped
+    // a white and a blue sphere. The alternate word must respect the cut.
+    check('Soddy branch change', one(lib.soddy({steps: 5, cut: 0.4, tilt: 12})), `
+        vec3 p = vec3(-0.725870855,-0.105923816,0.634970522);
+        vec3 q = vec3(-0.688537472,0.266378835,0.617330685);
+        fragColor = vec4(sdfOf(ID_A,p), sdfOf(ID_A,q),
+            soddyBallData(p,5,0.4,12.).y, soddyBallData(q,5,0.4,12.).y);
+    `, [0.42*0.027958, 0.42*0.022455, 0.075486, 0.059096]);
 
     check('profile radius knob', one(profile.circle({radius: size}).extrude(0.5)), `
         fragColor = vec4(sdfOf(ID_A, vec3(0)), sdfOf(ID_A, vec3(2,0,0)),

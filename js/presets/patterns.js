@@ -96,8 +96,24 @@ export const curvature = {
     mean: glsl`geometryData.H`,
     kMin: glsl`geometryData.kMin`,
     kMax: glsl`geometryData.kMax`,
+    curvedness: glsl`geometryData.curvedness`,
+    shapeIndex: glsl`geometryData.shapeIndex`,
+    dirMin: glsl`geometryData.dirMin`,
+    dirMax: glsl`geometryData.dirMax`,
+    hasDirections: glsl`(dot(geometryData.dirMax,geometryData.dirMax) > 0.5)`,
     normal: glsl`geometryData.normal`,
     regular: glsl`geometryData.regular`,
     negative: glsl`(geometryData.regular && geometryData.K < 0.0)`,
     positive: glsl`(geometryData.regular && geometryData.K > 0.0)`,
 };
+
+// Two smooth ramps meet at the neutral colour. The endpoints are the
+// colours at -extent and +extent. Outliers saturate without extrapolation.
+export function diverging(value, options){
+    const {negative, zero, positive, extent} = take('diverging()', options, {
+        negative: [0.012,0.13,0.37], zero: [0.89,0.83,0.65], positive: [0.68,0.063,0.02], extent: 1,
+    });
+    if(typeof extent === 'number' && extent <= 0) fail('diverging(): extent must be positive');
+    const t = glsl`( (${scalar(value)}) / max(1.e-20, ${scalar(extent)}) )`;
+    return glsl`mix(${rgb(zero)}, (${t} < 0.0 ? ${rgb(negative)} : ${rgb(positive)}), smoothstep(0.,1.,abs(${t})))`;
+}

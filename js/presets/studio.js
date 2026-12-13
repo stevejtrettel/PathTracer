@@ -107,3 +107,34 @@ export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
         ],
     };
 }
+
+// Open display with low circular plinths. The top of each is y = 0.
+// Return the objects separately so authors can add their own exhibits.
+export function gallery({positions = [0], size = 1, color = [0.048,0.044,0.04]} = {}){
+    const power = (name, label, value) => knob(name, {
+        group: 'Gallery lighting', label, min: 0, max: 18, step: 0.1, value,
+    });
+    const key = power('galleryKey', 'Warm key', 5);
+    const rim = power('galleryRim', 'Edge light', 8);
+    const fill = power('galleryFill', 'Cool fill', 2);
+    const stone = gloss({diffuse: color, gloss: 0.055, roughness: 0.29});
+    const objects = positions.map((x, i) => solid('plinth'+i, {
+        at: [x,-0.19*size,0],
+        shape: lib.cylinder({radius: 1.12*size, height: 0.17*size, rounded: 0.02*size}),
+        material: stone,
+    }));
+    const at = (x,y,z) => [size*x,size*y,size*z];
+    return {
+        objects,
+        environment: solid('floor', {
+            at: at(0,-0.38,0), shape: lib.halfSpace({normal: [0,1,0]}),
+            material: matte({diffuse: [0.025,0.034,0.05]}),
+        }),
+        lights: [
+            sphereLight({name: 'key', at: at(-4,6,4), radius: 2.6*size, power: key, color: [1,0.87,0.7]}),
+            sphereLight({name: 'rim', at: at(1,5,-4), radius: 1.75*size, power: rim, color: [1,0.91,0.81]}),
+            sphereLight({name: 'fill', at: at(5,3,3), radius: 2*size, power: fill, color: [0.58,0.78,1]}),
+        ],
+        sky: {type: 'gradient', top: [0.34,0.42,0.55], bottom: [0.018,0.024,0.036]},
+    };
+}

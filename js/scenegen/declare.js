@@ -32,7 +32,16 @@ const KNOB_TYPES = Object.keys(GLSL_TYPE);
 
 export function knob(name, options){
     nameOK('knob', name);
-    const o = take(`knob '${name}'`, options, knobDefaults(name, options?.type, REQUIRED));
+    const o = take(`knob '${name}'`, options, {...knobDefaults(name, options?.type, REQUIRED), choices: undefined});
+    if(o.choices !== undefined){
+        if(o.type !== 'int' || !Array.isArray(o.choices) || !o.choices.length ||
+            !o.choices.every(x => typeof x === 'string' && x.trim()) ||
+            !Number.isInteger(o.min) || o.max !== o.min + o.choices.length - 1 ||
+            o.step !== 1 || o.value < o.min || o.value > o.max){
+            fail(`knob '${name}': choices need one label per integer from min to max and a value in range`);
+        }
+        o.choices = [...o.choices];
+    }
     if(!KNOB_TYPES.includes(o.type)) fail(`knob '${name}': type is one of ${KNOB_TYPES.join(', ')}, not ${JSON.stringify(o.type)}`);
     const v = o.value;
     const size = o.type === 'color' ? 3 : 2;

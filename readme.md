@@ -19,6 +19,21 @@ Drag to orbit and double-click the sphere to focus. Press **P** to pause
 and **X** to save a PNG. Run `npm run dev` to browse all scenes at the
 server's root URL.
 
+## Browse the gallery
+
+The two featured renders ship with the source. To add local thumbnails
+and a contact sheet (`contact.jpg`), run the
+following command with Chrome installed. Set `CHROME_BIN` to the executable
+if needed. Refresh the gallery after rendering.
+
+```sh
+npm run render-diff -- --thumbnails --size 216x162 --frames 96
+```
+
+Append scene names to refresh just those images. The sheet includes
+all available scene previews in `render-tests/thumbnails/`. These files
+stay local and separate from the comparison references.
+
 ## Make it yours
 
 ```sh

@@ -40,6 +40,10 @@ struct SurfaceGeometry {
     float H;
     float kMin;
     float kMax;
+    float curvedness;
+    float shapeIndex;
+    vec3 dirMin;
+    vec3 dirMax;
 };
 
 // Restrict d(normal) to an orthonormal tangent basis. An outward sphere
@@ -48,7 +52,7 @@ SurfaceGeometry implicitGeometry(mat4 j, float scale){
     vec3 g = j[3].xyz;
     float size = length(g);
     if(!(size > 0.) || isinf(size))
-        return SurfaceGeometry(false,vec3(0.),0.,0.,0.,0.);
+        return SurfaceGeometry(false,vec3(0.),0.,0.,0.,0.,0.,0.,vec3(0.),vec3(0.));
     vec3 n = g/size;
     vec3 u = normalize(cross(n, abs(n.z) < 0.9 ? vec3(0,0,1) : vec3(1,0,0)));
     vec3 v = cross(n,u);
@@ -57,6 +61,17 @@ SurfaceGeometry implicitGeometry(mat4 j, float scale){
     float H = 0.5*(a+c), K = a*c-b*b;
     float delta = length(vec2(0.5*(a-c),b));
     if(isnan(K) || isinf(K) || isnan(delta) || isinf(delta))
-        return SurfaceGeometry(false,vec3(0.),0.,0.,0.,0.);
-    return SurfaceGeometry(true,n,K,H,H-delta,H+delta);
+        return SurfaceGeometry(false,vec3(0.),0.,0.,0.,0.,0.,0.,vec3(0.),vec3(0.));
+    float C = length(vec2(H,delta));
+    if(isnan(C) || isinf(C))
+        return SurfaceGeometry(false,vec3(0.),0.,0.,0.,0.,0.,0.,vec3(0.),vec3(0.));
+    // atan(y,x) is undefined at the origin. A plane gets neutral pigment.
+    float indexValue = C > 0. ? 2.0/PI * atan(H,delta) : 0.;
+    // Take the longer column of A - kMin I. Both vanish at an umbilic.
+    vec3 major = vec3(0.);
+    if(delta > 1.e-5*C){
+        float d = 0.5*(a-c);
+        major = normalize(a >= c ? (delta+d)*u + b*v : b*u + (delta-d)*v);
+    }
+    return SurfaceGeometry(true,n,K,H,H-delta,H+delta,C,indexValue,cross(n,major),major);
 }

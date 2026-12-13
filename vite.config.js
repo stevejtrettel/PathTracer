@@ -1,6 +1,6 @@
 import glsl from 'vite-plugin-glsl';
 import { createServer, defineConfig } from 'vite';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
 
@@ -85,7 +85,12 @@ function scenesPlugin(){
             handler(html){
                 if(scene) return sceneHtml(scene);
                 const items = listScenes()
-                    .map((n) => `      <li><a href="./scenes/${n}/">${n}</a></li>`)
+                    .map(n => {
+                        const file = `render-tests/thumbnails/${n}.png`;
+                        const image = existsSync(path.join(projectRoot, file))
+                            ? `<img src="/${file}" loading="lazy" alt="">` : '';
+                        return `      <li><a href="./scenes/${n}/">${image}${n}</a></li>`;
+                    })
                     .join('\n');
                 return html.replace('<!-- SCENES -->', items);
             },

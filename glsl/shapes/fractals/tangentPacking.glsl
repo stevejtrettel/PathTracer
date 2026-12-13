@@ -16,7 +16,7 @@ float packingPower(vec3 p, vec4 ball){
 
 // Replace the ball of largest power. Return its slot, or -1 when
 // the query already lies in the fundamental region.
-int packingStep(inout vec4 balls[5], int count, vec3 query){
+int packingStep(inout vec4 balls[5], int count, vec3 query, out vec4 old){
     int farthest = 0;
     float largest = -1e10;
     vec4 sum = vec4(0);
@@ -28,7 +28,7 @@ int packingStep(inout vec4 balls[5], int count, vec3 query){
             farthest = i;
         }
     }
-    vec4 old = balls[farthest];
+    old = balls[farthest];
     vec4 next = (count == 5 ? 1.0 : 2.0)*(sum-old) - old;
     if(next.w <= 0.0 || packingPower(query,next) >= largest) return -1;
     balls[farthest] = next;
@@ -65,7 +65,8 @@ bool descartesNext(inout vec4 balls[5], int i, vec3 p, mat4 seed, float bendScal
     }
 
     int slot = i;
-    if(i >= 4) slot = packingStep(balls,4,q);
+    vec4 old;
+    if(i >= 4) slot = packingStep(balls,4,q,old);
     if(slot < 0) return false;
 
     vec4 b = balls[slot];
@@ -113,6 +114,12 @@ float descartesDistance(vec3 p, mat4 seed, int steps, float bendScale, int pearl
 
 // In space the four tetrahedral seeds sit inside the unit sphere.
 // Only balls whose centres lie below the plane enter the distance.
+void soddyCandidate(vec3 p, vec4 plane, vec4 b, int slot, inout vec3 best){
+    if(b.w <= 0. || dot(plane.xyz,b.xyz) > plane.w*b.w) return;
+    float gap = (length(b.w*p-b.xyz)-1.0)/b.w;
+    if(gap < best.x) best = vec3(gap,1.0/b.w,float(slot));
+}
+
 vec3 soddySearch(vec3 p, int steps, vec4 plane){
     float k = sqrt(1.5);
     vec4 balls[5];
@@ -122,15 +129,22 @@ vec3 soddySearch(vec3 p, int steps, vec4 plane){
     balls[3] = packingSeed(normalize(vec3(-1, 1,-1)),k);
     balls[4] = packingSeed(normalize(vec3( 1,-1,-1)),k);
     vec3 best = vec3(10,1,0);
-    for(int i=1; i<5+steps; i++){
-        int slot = i;
-        if(i >= 5) slot = packingStep(balls,5,p);
+    for(int i=1; i<5; i++) soddyCandidate(p,plane,balls[i],i,best);
+    int previous = -1;
+    vec4 old = vec4(0);
+    for(int i=0; i<steps && best.x >= 0.; i++){
+        vec4 replaced;
+        int slot = packingStep(balls,5,p,replaced);
         if(slot < 0) break;
         vec4 b = balls[slot];
-        if(dot(plane.xyz,b.xyz) > plane.w*b.w) continue;
-        float gap = (length(b.w*p-b.xyz)-1.0)/b.w;
-        if(gap < best.x) best = vec3(gap,1.0/b.w,float(slot));
-        if(best.x < 0.0) break;
+        soddyCandidate(p,plane,b,slot,best);
+        // The two largest powers can trade places just outside a sphere.
+        // For a pair i,j the last ball is 2*sum - 3*old_i - 2*old_j.
+        // Test j,i as well, without spending another generation.
+        if(previous >= 0 && previous != slot)
+            soddyCandidate(p,plane,b + old - replaced,previous,best);
+        previous = slot;
+        old = replaced;
     }
     return best;
 }

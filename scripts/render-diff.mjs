@@ -3,6 +3,7 @@
 //
 //   node scripts/render-diff.mjs                  compare scenes with local references
 //   node scripts/render-diff.mjs glassball gem    compare just these
+//   node scripts/render-diff.mjs --thumbnails [...]  render gallery previews separately from test references
 //   node scripts/render-diff.mjs --bake [...]     (re)write the references from the current code
 //   node scripts/render-diff.mjs --smoke [...]    only check every scene RUNS (CI): no compare
 //   node scripts/render-diff.mjs --geometry       sample generated geometry in WebGL
@@ -47,6 +48,7 @@
 // No dependencies: it drives your installed Chrome (CHROME_BIN overrides the
 // path) over the DevTools protocol with Node's built-in WebSocket, and serves
 // the scenes with the project's own vite config.
+import {contactSheet} from './contact-sheet.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,9 +66,12 @@ const chrome =
 
 //---- arguments -----------------------------------------------------------
 const args = process.argv.slice(2);
+const thumbnails = args.includes('--thumbnails');
+const galleryDir = path.join(root, 'render-tests', 'thumbnails');
 let bake = false, smoke = false, energy = false, geometry = false, software = false, frames = null, W = null, H = null;
 const wanted = [];
 for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--thumbnails') continue;
   if (args[i] === '--bake') bake = true;
   else if (args[i] === '--smoke') smoke = true;
   else if (args[i] === '--geometry') geometry = true;
@@ -79,8 +84,8 @@ for (let i = 0; i < args.length; i++) {
 frames ??= smoke ? 2 : energy ? 64 : 32;
 W ??= energy ? 128 : 160;
 H ??= energy ? 128 : 120;
-if (!(frames > 0) || !(W > 0) || !(H > 0) || (geometry && wanted.length) || [bake, smoke, energy, geometry].filter(Boolean).length > 1) {
-  console.error('usage: node scripts/render-diff.mjs [--bake | --smoke | --energy | --geometry] [--software] [--frames N] [--size WxH] [scene...]');
+if (!(frames > 0) || !(W > 0) || !(H > 0) || (geometry && wanted.length) || [thumbnails, bake, smoke, energy, geometry].filter(Boolean).length > 1) {
+  console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --energy | --geometry] [--software] [--frames N] [--size WxH] [scene...]');
   process.exit(1);
 }
 
@@ -93,7 +98,7 @@ const pickScenes = (all, kind) => {
   return wanted.length ? wanted : all;
 };
 let scenes = energy || geometry ? [] : pickScenes(listScenes(), 'Scene');
-const comparing = !bake && !smoke && !energy && !geometry;
+const comparing = !thumbnails && !bake && !smoke && !energy && !geometry;
 if (comparing) {
   const hasReference = name => existsSync(path.join(baseDir, `${name}.png`));
   const missing = wanted.filter(name => !hasReference(name));
@@ -285,6 +290,7 @@ if (energy) {
 const cdp = await launchChrome();
 
 let failed = 0, changed = 0, unstable = 0, machine = null;
+if (thumbnails) mkdirSync(galleryDir, { recursive: true });
 if (bake) mkdirSync(baseDir, { recursive: true });
 if (comparing) rmSync(diffDir, { recursive: true, force: true });
 
@@ -379,6 +385,9 @@ try {
         const m = await evaluate(cdp, cmpSession, `(${maxChannel.toString()})(${JSON.stringify(now)})`);
         if (m > 0) verdict = 'ok';
         else { verdict = 'BLANK'; detail = 'the canvas is all black'; failed++; }
+      } else if (thumbnails) {
+        writeFileSync(path.join(galleryDir, scene + '.png'), png(now));
+        verdict = 'saved';
       } else if (bake) {
         writeFileSync(ref, png(now));
         verdict = 'baked';
@@ -424,7 +433,17 @@ try {
     console.log(`${verdict.padEnd(9)} ${secs}s  ${scene.padEnd(24)} ${detail}`);
   }
 
-  if (smoke || energy) {
+  if (thumbnails && !failed) {
+    const entries = listScenes().flatMap(name => {
+      const file = path.join(galleryDir, name + '.png');
+      return existsSync(file) ? [[name, dataUrl(file)]] : [];
+    });
+    const sheet = await evaluate(cdp, cmpSession,
+      `(${contactSheet.toString()})(${JSON.stringify(entries)},8,216)`);
+    writeFileSync(path.join(galleryDir, 'contact.jpg'), png(sheet));
+    console.log(`${entries.length} previews in render-tests/thumbnails/contact.jpg`);
+  }
+  if (smoke || energy || thumbnails) {
     if (machine) console.log(`\n(rendered with ${machine})`);
   } else if (bake && machine) {
     writeFileSync(machineFile, `${machine}\n${W}x${H}, ${frames} samples per pixel\n`);

@@ -98,6 +98,63 @@ a nearby tall column can be closer than the circle under the query.
 Keep each profile within its disk footprint. Very tall, narrow features
 may need a smaller march step.
 
+## Cut stone on a brass tray
+
+Run `npm run dev apollonianEnamel` for the packing with bends
+`[-6, 11, 14, 15]`. Turn **Replacements** down to zero. The three
+starting disks have bends 11, 14 and 15. **GCD with 6** assigns them
+malachite, jasper and travertine. Increase the depth to see where
+brass appears.
+
+| Material | GCD of bend and 6 | Bend modulo 5 | Prime brass |
+| --- | --- | --- | --- |
+| Malachite | 1 | 0 | Composite |
+| Jasper | 2 | 1 | |
+| Travertine | 3 | 2 | |
+| Brass | 6 | 3 | Prime |
+| Lapis | | 4 | |
+
+The [tray shader](../scenes/apollonianEnamel/src/tray.glsl) computes
+the material from the original integer bend before cutting each piece.
+The enclosing circle has radius 1 in the scene, so the uncut radius is
+6 divided by the bend. **Gap** takes half the requested spacing off
+each radius, capped at 19% to preserve small disks. Pieces smaller
+than 0.003 in radius after cutting are omitted. Each piece has a brass
+base. Switch **Table** between slate and walnut.
+
+### Relief and the limit set
+
+Run `npm run dev apollonianRidge` for a low view into the gaps. At uncut
+radius r the top of a piece stands at
+
+    h(r) = stock + lift / (1 + (r/0.065)²)
+
+above its base. **Tile thickness** sets stock. **Small tile lift** sets
+the maximum extra height. Set it to zero to make all the tops flush.
+At the default lift of 0.035, a packing 200 mm across would have a
+limiting rise of 3.5 mm. As the disks shrink, their tops accumulate
+above the residual set. Finite depth and the minimum cut radius leave
+individual columns visible.
+
+### Two puzzles
+
+Run `npm run dev apollonianPuzzle`. The left tray uses the original
+quadruple with raspberry, cornflower, apricot and brass for GCDs
+1, 2, 3 and 6. **Left generations** starts at ten. On the right the rim
+and three seed disks represent `[-2, 3, 6, 7]`. The 4 + 12 + 36 pieces
+from its first three generations lie on the table. Under **GCD with 6**,
+the second palette uses amber, rose, sodalite and brass for 1, 2, 3
+and 6 respectively. Both puzzles share the same bend rule.
+
+[pieces.js](../scenes/apollonianPuzzle/src/pieces.js) starts from
+`descartesSeed`, skips immediate reversals and places the loose pieces
+largest first. Each keeps its centre in the finished tray as well as its
+new position. [scene.js](../scenes/apollonianPuzzle/src/scene.js) writes
+those positions into two constant arrays for [loose.glsl](../scenes/apollonianPuzzle/src/loose.glsl).
+The shader treats all loose pieces as one SDF. At a hit it translates
+the grain back to the original disk’s coordinates. Both trays and the
+loose pieces use the same [stone and brass materials](../scenes/apollonianEnamel/src/inlay.js).
+
 ## One replacement
 
 The [shader](../glsl/shapes/fractals/tangentPacking.glsl) stores a sphere
@@ -121,7 +178,11 @@ the balls by normalized power (|p − c|² − r²)/(2r). Replace the largest
 while the replacement decreases its power. This follows a single path
 into the gap containing p. **Replacements** caps the length of that path
 from 0 to 60. The defining balls use the exact tangency rule up to float
-roundoff. The nearest gap along this path is a distance estimate for
+roundoff. In three dimensions we also test the ball reached by reversing the last
+two replacements at each step. The power ranking can switch just outside
+a ball. Missing the adjacent candidate can send a ray through its front
+face. The extra candidate uses the same depth and centre cut. This local
+search still gives a distance estimate for
 ray marching. Very small contacts can disappear at the pixel scale or
 the march tolerance.
 

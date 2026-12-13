@@ -1,7 +1,7 @@
 // Shape-library regressions. Keep the API assertions independent of scene snapshots.
 import assert from 'node:assert/strict';
 import {emit, scene, solid, surface, lib, profile, honeycomb, knob, glsl, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
-import {ade, juliaCutout, mandelbrotCutout, juliaStack, mandelbrot, curvature, milnor, checker, grid, isoline, isolines, colorRamp, cosinePalette, pointCloudDistance} from '../../js/presets/index.js';
+import {ade, juliaCutout, mandelbrotCutout, juliaStack, mandelbrot, diverging, curvature, milnor, checker, grid, isoline, isolines, colorRamp, cosinePalette, pointCloudDistance} from '../../js/presets/index.js';
 import {procedural, lapis, marble, apollonianPacking, descartesSeed, hyperbolicTiling, polyhedron, wythoff, hyperbolicPolyhedron, matte} from '../../js/presets/index.js';
 
 const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
@@ -44,6 +44,13 @@ const cases = [
         rings: knob('layers', {type:'int', min:1, max:8, value:3}),
     })}), g => has(g,'float(layers)')),
 
+    refuses('bad palette extent', () => diverging(curvature.mean, {extent: 0}), /extent must be positive/),
+    refuses('missing menu label', () => knob('menu', {type:'int', choices:['A'], value:0}), /one label per integer/),
+    accepts('labeled integer', () => one(varieties.schwarzP(), {
+        material: matte({diffuse: diverging(curvature.shapeIndex, {
+            extent: knob('contrast', {type:'int', min:1, max:2, value:1, choices:['High','Low']}),
+        })}),
+    })),
     refuses('flat Mandelbrot cutout', () => mandelbrotCutout({halfDepth: 0}), /halfDepth must be positive/),
     refuses('Julia cutout missing c', () => juliaCutout(), /needs c/),
     writes('Julia cutout shares its half depth with its bound', () => one(juliaCutout({c: [0,1], halfDepth: 0.1})),

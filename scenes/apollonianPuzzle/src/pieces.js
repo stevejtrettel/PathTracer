@@ -1,0 +1,44 @@
+// Reflect one slot of the Descartes quadruple at a time. The seed stores
+// (bend*centre, bend) in units where the enclosing radius is one.
+export function missingPieces(seed, depth){
+    const pieces = [];
+    function visit(row, last, remaining){
+        if(!remaining) return;
+        for(let i=0; i<4; i++){
+            if(i === last) continue; // two identical reflections cancel
+            const next = row[i].map((x,j) =>
+                2*row.reduce((sum,b) => sum+b[j],0) - 3*x);
+            const [x,y,,k] = next;
+            pieces.push({home: [x/k,y/k], radius: 1/k});
+            const child = row.slice();
+            child[i] = next;
+            visit(child,i,remaining-1);
+        }
+    }
+    visit(seed,-1,depth);
+    return pieces.sort((a,b) => b.radius-a.radius);
+}
+
+// Place the largest pieces first, in loose groups on either side of the
+// diagonal between the trays. Reserve the uncut radii so the gap can change.
+export function scatter(pieces, trays){
+    let seed = 173;
+    function random(){
+        seed = (1664525*seed + 1013904223) >>> 0;
+        return seed/4294967296;
+    }
+    const occupied = trays.map(([x,y]) => ({x,y,radius: 1.055}));
+    const groups = [[-0.65,-1.0], [0.20,0.96], [-1.6,-1.06], [-0.20,-0.64], [1.15,1.13]];
+    return pieces.map(({home,radius},i) => {
+        const [cx,cy] = groups[i%groups.length];
+        for(let attempt=0; attempt<1000; attempt++){
+            const x = cx + (random()+random()-1)*0.86;
+            const y = cy + (random()+random()-1)*0.58;
+            if(Math.abs(x)+radius > 2.19 || Math.abs(y)+radius > 1.48) continue;
+            if(occupied.some(p => Math.hypot(x-p.x,y-p.y) < radius+p.radius+0.014)) continue;
+            occupied.push({x,y,radius});
+            return {x,y,radius,home};
+        }
+        throw new Error('No room for loose tile '+i);
+    });
+}

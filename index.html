@@ -2,20 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>PathTracer — scenes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PathTracer · Scene gallery</title>
   <style>
-    body { margin: 0; padding: 2rem; background: #111; color: #eaeaea;
-           font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
-    h1 { font-weight: 600; }
-    ul.scenes { columns: 4; list-style: none; padding: 0; max-width: 900px; }
-    ul.scenes a { color: #6ea8fe; text-decoration: none; }
-    ul.scenes a:hover { text-decoration: underline; }
+    * {box-sizing:border-box}
+    body {margin:0 auto; padding:clamp(16px,4vw,56px); max-width:1440px;
+          background:#101318; color:#f1eee5; font:15px/1.5 system-ui,sans-serif}
+    h1,h2,p {margin:0}
+    h1 {font:normal clamp(36px,5vw,64px) Georgia,serif; letter-spacing:-.04em}
+    h2 {font-size:19px; font-weight:500}
+    header,.toolbar {display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap}
+    header {margin-bottom:28px}
+    header span,small {color:#c6af80; letter-spacing:.14em; text-transform:uppercase; font-size:11px}
+    a {color:inherit; text-decoration:none; display:block}
+    a:hover,a:focus-visible {color:#8cdbce}
+    .exhibits {display:grid; grid-template-columns:2.1fr 1fr; gap:20px}
+    img {width:100%; display:block; object-fit:contain; background:#090c12}
+    .exhibits img {aspect-ratio:2.35; margin-bottom:14px}
+    .exhibits a:last-child img {aspect-ratio:1.12}
+    strong {display:block; font:normal 26px Georgia,serif; margin:4px 0}
+    p {color:#afb7c4; max-width:68ch}
+    .toolbar {border-top:1px solid #37393d; padding-top:24px; margin:36px 0 22px}
+    input {font:inherit; padding:8px 12px; color:inherit; background:#191d25; border:1px solid #414753; border-radius:5px; max-width:100%}
+    ul {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr)); gap:20px 14px; list-style:none; padding:0}
+    li {overflow-wrap:anywhere}
+    li img {aspect-ratio:4/3; margin-bottom:6px}
+    @media(max-width:680px){.exhibits {grid-template-columns:1fr} ul {grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
-  <h1>PathTracer scenes</h1>
-  <ul class="scenes">
+  <header><h1>PathTracer</h1><span>Studies in curvature</span></header>
+  <section class="exhibits" aria-label="Featured scenes">
+    <a href="./scenes/principalGallery/">
+      <img src="/docs/gallery/principalGallery.png" alt="Three jade cyclides with gold inlay">
+      <small>01 / Principal directions</small>
+      <strong>Three readings of a cyclide</strong>
+      <p>Tilt the pole to move the gold lines on the outer rings. The center ring follows shape index and stays fixed.</p>
+    </a>
+    <a href="./scenes/porcelainQuartic/">
+      <img src="/docs/gallery/porcelainQuartic.png" alt="Cobalt and ivory quartic with gold contours">
+      <small>02 / Shape index</small>
+      <strong>Porcelain quartic</strong>
+      <p>Change the piercing to open six windows through the glaze.</p>
+    </a>
+  </section>
+  <div class="toolbar">
+    <h2>Scene library <span id="count"></span></h2>
+    <input type="search" aria-label="Filter scenes" placeholder="Find a scene">
+  </div>
+  <ul>
 <!-- SCENES -->
   </ul>
+  <p id="empty" hidden>No matching scenes.</p>
+  <script type="module">
+    const search = document.querySelector('input');
+    const items = [...document.querySelectorAll('li')];
+    function filter(){
+      const term = search.value.trim().toLowerCase();
+      let matches = 0;
+      for(const item of items){
+        item.hidden = !item.textContent.toLowerCase().includes(term);
+        if(!item.hidden) matches++;
+      }
+      document.querySelector('#empty').hidden = matches !== 0;
+      document.querySelector('#count').textContent = '· ' + matches;
+    }
+    search.addEventListener('input', filter);
+    window.addEventListener('pageshow', filter);
+    filter();
+  </script>
 </body>
 </html>

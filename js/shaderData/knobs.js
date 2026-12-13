@@ -66,6 +66,7 @@ function knobUniforms(knobs){
 export function sceneKnobs(knobs, saved = {}){
     const fits = (k, v) => {
         const numbers = (n) => Array.isArray(v) && v.length === n && v.every(x => typeof x === 'number');
+        if(k.choices) return Number.isInteger(v) && v >= k.min && v <= k.max;
         if(k.type === 'bool') return typeof v === 'boolean';
         if(k.type === 'color') return numbers(3);
         if(k.type === 'vec2') return numbers(2);

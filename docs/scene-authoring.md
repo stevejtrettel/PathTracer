@@ -684,6 +684,12 @@ cannot read a hand-written one, which has three consequences:
 
 ## 7 · Knobs
 
+For a menu, give an integer knob a `choices` array with a label for every
+integer from min to max and step 1. For example,
+`knob('paintMode', {type: 'int', choices: ['Gaussian', 'Mean'], value: 0})`
+sends 0 or 1 to GLSL. The labels only affect the panel.
+
+
 A knob is a control in the panel, declared where it is used and written
 wherever a number goes:
 
@@ -870,6 +876,14 @@ in its current medium ([marching.md](marching.md)).
 ---
 
 ## 12 · Presets
+
+For an open display, call `gallery({positions: [-3,0,3], size: 1.3})`.
+Positions are x coordinates in scene units. Place exhibits on y = 0 at
+z = 0. Each plinth has radius 1.12 times size. Use
+`scene({...stage, objects: [...stage.objects, ...exhibits]})` where
+`stage` is the returned preset. It includes a floor, sky, and adjustable
+key, rim and fill lights. See [Principal gallery](../scenes/principalGallery/src/scene.js).
+
 
 A preset is a plain JS function that returns entries, shapes, fields or
 materials, written once and imported anywhere. They are in `js/presets/`, one
