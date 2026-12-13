@@ -5,7 +5,7 @@ name, so moving it between files leaves the scene code unchanged.
 
 | File | What to look for |
 | --- | --- |
-| [cubics.glsl](cubics.glsl) | Clebsch, Cayley and other cubic surfaces |
+| [cubics.glsl](cubics.glsl) | Clebsch diagonal cubic and Cayley nodal cubic |
 | [quartics.glsl](quartics.glsl) | Kummer, Riemann two-branch, Vis-à-vis and Iris |
 | [nodal.glsl](nodal.glsl) | Highly nodal surfaces of degrees 5–12 by Togliatti, Barth, Labs, Endrass, Escudero and Sarti |
 | [singularities.glsl](singularities.glsl) | Whitney umbrella, Kolibri, Dingdong and Eistüte |
@@ -16,7 +16,6 @@ name, so moving it between files leaves the scene code unchanged.
 | [cyclides.glsl](cyclides.glsl) | Dupin cyclides in normal form and by inversion of a displaced torus |
 | [minimal.glsl](minimal.glsl) | Catenoid, helicoid, Scherk's two surfaces and Enneper |
 | [periodic.glsl](periodic.glsl) | Fourier approximations to triply periodic minimal surfaces |
-| [misc.glsl](misc.glsl) | The three Sauermann formulas, Calyx, Daisy, Thistle and Herz |
 
 For Aₙ, Dₙ and the exceptional E types, the [ADE preset](../../../../docs/varieties.md#real-ade-singularities)
 generates the equation from its rank and real signs.

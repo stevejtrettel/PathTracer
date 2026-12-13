@@ -146,7 +146,7 @@ march error can change the values appreciably.
 
 When a material or filter asks for geometry, the generator emits a
 second version of the equation with second-order derivatives
-([curvature.glsl](../glsl/library/shapes/curvature.glsl)). In an orthonormal
+([curvature.glsl](../glsl/library/math/curvature.glsl)). In an orthonormal
 tangent basis U the matrix is Uᵀ Hess(F) U / |∇F|. Its determinant,
 half trace and eigenvalues give K, H and the principal curvatures.
 This works with parsed equations and formulas, including stereographic
@@ -392,7 +392,7 @@ body. That is why four coordinates give both views.
 `js/scenegen/equations.js` writes the same function over dual numbers. A dual
 number is a `vec4`: the value, then its three partial derivatives. Every
 quantity that depends on the point becomes one, and the arithmetic on them is
-in `glsl/library/shapes/dualNumbers.glsl` (`dMul`, `dSqr`, `dDiv`, `dInv`,
+in `glsl/library/math/dualNumbers.glsl` (`dMul`, `dSqr`, `dDiv`, `dInv`,
 `dSqrt`, `dSin`, `dCos`, `dTan`, `dExp`, `dSinh`, `dCosh`):
 
 ```glsl

@@ -118,11 +118,10 @@ tracer away.
 
 ## The shape library (`glsl/library/shapes/`, math only)
 
-Plain functions of a point and some floats — no structs, no `Frame`, no
-`Material`. Two layers: the always-compiled vocabulary (primitives and the
-`op*` operators, `glsl/library/shapes/_vocabulary.glsl`) and the catalogue (models,
-fractals, tilings, vendor shapes), included only when a scene names
-it. [shape-library.md](shape-library.md) is the authority. The old struct-based
+The tracer includes [the shared library](../glsl/library/library.glsl)
+before inserting the scene. Both handwritten and generated GLSL can call
+its functions directly. The equation compiler generates evaluators for the
+formulas a scene uses. [shape-library.md](shape-library.md) is the authority. The old struct-based
 `glsl/objects/` library is gone; what was not ported lives in `legacy/`.
 
 Varieties are the one other kind: written as an equation in plain float
@@ -140,7 +139,7 @@ case is `scenes/variety-barth`.
 | scene | pins down |
 |---|---|
 | `glassball` | the floor: everything analytic, nothing marches |
-| `cocktail` | one shape → two regions; a shared wall; one bound for both; a library file pasted in |
+| `cocktail` | one shape → two regions; a shared wall; one bound for both |
 | `proto` | many objects; marched + analytic mixed; material as a field of position |
 | `rock` | displacement in the sdf; one height field driving geometry AND colour; Lipschitz divisor; bound inflation |
 | `subsurface` | the medium walk; nested regions; non-air/non-air interface; `SCENE_SUBSURFACE` |

@@ -106,7 +106,7 @@ function writeFormula(f, object, defs, formulas){
     if(!f.shared) defs.push(f.text);
 }
 
-function varietyWriter(object, defs, {formulas, inputs}, uses){
+function varietyWriter(object, defs, {formulas, inputs}){
     // A variety may occur in the distance, the bound and the clipped sheet.
     const names = new Map();
     let next = 1;
@@ -120,8 +120,7 @@ function varietyWriter(object, defs, {formulas, inputs}, uses){
             next++;
         } while(inputs.has(name));
 
-        const {text, formula, uses: extra} = write(name);
-        if(extra) uses.push(...extra);
+        const {text, formula} = write(name);
         if(formula) writeFormula(formula, object, defs, formulas);
         defs.push(text);
         names.set(write, name);
@@ -137,10 +136,9 @@ function writeObject(node, helpers){
     const frame = placement(node, defs);
     const {center, local, translationOnly} = frame;
     const {shape, clip} = node;
-    // The intersection supplies the bound and dependencies for either kind of object.
+    // The intersection supplies the bound for either kind of object.
     const s = clip && !shape.regions ? shape.intersect(clip) : shape;
-    const uses = [...s.uses];
-    const dataFor = varietyWriter(name, defs, helpers, uses);
+    const dataFor = varietyWriter(name, defs, helpers);
     if(s.regions) return writeSeveral(node, s, frame, defs, dataFor);
 
     // A solid gains a cut face. A surface keeps its original normal right to the rim.
@@ -193,7 +191,7 @@ float filtered_${name}(vec3 p){
     const regionDistance = isSurface ? distance : signed;
     const aimAtLight = traced && s.lightRadius && node.material?.emits;
     return {
-        name, defs, regions: [region], uses, bounded: !!bound,
+        name, defs, regions: [region], bounded: !!bound,
         lookup: `    gSDF[ID_${region.NAME}] = ${regionDistance};`,
         march: traced ? null : marchStep(name, bound, distance),
         trace: traced ? `    d = min(d, trace_${name}(ray));` : null,
@@ -240,7 +238,7 @@ function writeSeveral(node, s, frame, defs, dataFor){
     }));
     const slots = regions.map(r => `gSDF[ID_${r.NAME}]`);
     return {
-        name, defs, regions, uses: clip ? [...s.uses, ...clip.uses] : s.uses, bounded: !!bound,
+        name, defs, regions, bounded: !!bound,
         lookup: `    sdf_${name}(p, ${slots.join(', ')});`,
         march: marchSeveral(name, bound, names),
         trace: null,
@@ -457,18 +455,11 @@ export function emit(description){
     const walk    = regions.some(r => !r.surface && r.material.scatters);
     checkScene(objects, regions, knobs, fields);
 
-    // Material inputs can request additional evaluators and library files.
+    // Material inputs can request additional evaluators.
     for(const obj of objects) obj.materials = obj.regions.map(writeMaterial);
     const media = regions.filter(r => r.material?.index);
-    const out = [];
+    const out = [...description.sources];
 
-    //the library files the scene names. the ones every shader has already are left out
-    const seen = new Set();
-    for(const e of objects.flatMap(object => object.uses)){
-        if(e.vocabulary || seen.has(e.file)) continue;
-        seen.add(e.file);
-        out.push(`//--- library: ${e.file} ---\n` + e.src.trimEnd());
-    }
     // Scene helpers may call fields, and fields may call scene helpers.
     if(description.glsl.length && fields.length){
         out.push(fields.map(f => {

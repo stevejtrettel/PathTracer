@@ -91,7 +91,7 @@ export class Profile{
     // x is radial distance from the y axis, y is height.
     revolve(radius = 0){
         const r = F(radius);
-        return new Shape({args: [this, radius], uses: [], dist: (b, p) => {
+        return new Shape({args: [this, radius], dist: (b, p) => {
             const q = b.let('vec2', `opRevolution(${p}, ${r})`);
             return this.dist(b, q);
         }});
@@ -105,7 +105,7 @@ export class Profile{
         if(lo <= 0 || hi > 360) fail('.bend(): angle must be positive and at most 360 degrees');
         const ring = this.revolve(radius);
         const a = F(angle);
-        return new Shape({args: [this, options], uses: [], dist: (b, p) =>
+        return new Shape({args: [this, options], dist: (b, p) =>
             `opBend(${ring.dist(b, p)}, ${p}, radians(${a}))`});
     }
 
@@ -116,7 +116,7 @@ export class Profile{
             fail('.twist(): halfDepth must be positive');
         }
         const h = F(halfDepth), a = F(angle);
-        return new Shape({args: [this, options], uses: [], dist: (b, p) => {
+        return new Shape({args: [this, options], dist: (b, p) => {
             const k = b.let('float', `radians(${a})/(2.0*${factor(h)})`);
             const q = b.let('vec2', `rot2(${k}*${p}.z)*${p}.xy`);
             const d = this.dist(b, q);
@@ -127,7 +127,7 @@ export class Profile{
     extrude(halfDepth, options){
         const {rounding} = take('.extrude()', options, {rounding: 0});
         const h = F(halfDepth), r = F(rounding);
-        return new Shape({args: [this, halfDepth, options], uses: [], dist: (b, p) => {
+        return new Shape({args: [this, halfDepth, options], dist: (b, p) => {
             const d = this.dist(b, b.let('vec2', `${p}.xy`));
             return `opExtrusion(${d}, ${p}.z, ${h}, ${r})`;
         }});

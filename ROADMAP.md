@@ -17,10 +17,9 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   is a method on it, bounds are derived for turned and scaled objects, and two shapes
   can be blended into one. (`docs/scene-authoring.md`, `docs/generator.md`; the record
   of the rebuild is `docs/history/scene-system-plan.md`)
-- **Shape library.** `glsl/objects/` deleted; `glsl/library/shapes/` is a two-layer library —
-  always-compiled vocabulary + on-demand catalogue (64 entries, including `mobiusBand`),
-  per-scene `march:` constants with derived `HIT_TOLERANCE`. `dualNumbers.glsl` sits beside
-  `variety.glsl` and is included only by variety scenes. (`docs/shape-library.md`)
+- **Shape library.** Every scene gets the shared functions in `glsl/library/library.glsl`.
+  The generator translates each selected equation using the dual number and
+  curvature helpers in `glsl/library/math/`. See `docs/shape-library.md`.
 - **Methods on shapes.** `.repeat/.mirror/.radial/.translate/.rotate/.scale`, `.round/.shell/.carve/
   .hammer/.flute/.weather/.crack/.engrave/.displace`, `.intersect/.subtract/.union`, and `.modify()` for a change written
   in the scene. The order written is the order they happen. (`docs/generator.md` §4)
@@ -63,13 +62,12 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 
 ## Before publishing
 
-- Check redistribution rights for the `cubeGrid` port and provenance of
+- Check the provenance of
   `public/assets/office.jpg`. The original standalone reference shaders
   were removed from tracking. Earlier Git history still includes them.
   Review what history will accompany a public release.
-- Review model-specific licenses in `glsl/library/shapes/vendor/` and include the
-  appropriate credits and terms for any models used in a standalone build.
-  Publishing the source repository also distributes the full catalogue.
+- Review source credits for the full shared library before distribution.
+  Every standalone build includes all shared models.
 
 ## To do
 

@@ -80,7 +80,7 @@ Material material_rock(vec3 p, inout vec3 n){
 }
 ```
 
-Ahead of the objects come the library files the scene names, the scene's own
+Ahead of the objects come the scene’s local shape files, its
 `glsl:` functions, its fields, and any function several objects share.
 
 ### 2.1 What the tracer asks for
@@ -279,7 +279,6 @@ A shape is an object that writes its own GLSL.
 | `bound(b, p)` | the text of something cheaper that never overestimates it, or nothing |
 | `data` | what a material may ask the shape (`faceData`, ...), each with `call(q)` |
 | `trace(P)` | the text of an exact intersection. Only a bare library shape has one |
-| `uses` | the library files its GLSL calls |
 | `regions`, `fill(b, p, into)` | for a shape with several regions, in place of `dist` |
 
 `p` is the *name* of a `vec3` variable, and `b` is the function being
@@ -388,11 +387,10 @@ Only `variety.js` uses the last three.
 ### 4.5 Adding a method
 
 1. Write a surface modifier in `glsl/library/modifiers/`. Document its slope
-   bound and how far the surface can move. Reserve `glsl/library/shapes/ops/`
-   for the shared vocabulary compiled into every shader.
+   bound and how far the surface can move. Include its file in
+   [library.glsl](../glsl/library/library.glsl).
 2. Add the method to the `Shape` class. Read its options with `take()` and
-   call `#moved` or `#changed`, supplying a bound when justified. For a
-   modifier, pass its `{file, src}` entry after the bound in `#changed`.
+   call `#moved` or `#changed`, supplying a bound when justified.
    See `.hammer()` in [shapes.js](../js/scenegen/shapes.js) for an example.
 3. Use it in a scene (`scenes/chain` is the sampler) and check the distance at
    known points in `render-tests/scenegen/geometry.js`.
@@ -420,9 +418,9 @@ For example, `ballDistance(vec3 p, float radius)` gives us `lib.ball`.
 Calling `lib.ball({radius: 1.2})` checks the arguments and returns a shape
 whose `dist` writes `ballDistance(q, 1.2)`. Its `trace` calls `ballTrace`.
 
-The generator includes each source file once, skipping files already in
-`glsl/library/shapes/_vocabulary.glsl`. For a file kept beside a scene, it also
-looks up library functions called by name.
+The tracer includes [library.glsl](../glsl/library/library.glsl) before
+the scene. The generator collects local shape sources alongside knobs and
+fields, writing each source once even if several objects use it.
 
 **An equation** (`variety.js`): [varieties.md](varieties.md).
 
@@ -581,9 +579,8 @@ Settled with the owner. Do not reopen one without saying what it was for.
     first: 19 of 221 material functions across the scenes repeat another,
     about 115 lines in all. The repeats are harmless, and no sharing rule is
     simpler than any sharing rule.
-13. **A scene's library files are found from the names its GLSL uses.**
-    There is nothing to declare. *Rejected earlier:* a `//@uses` comment,
-    which restates what the call already says and can go stale.
+13. **Every scene gets the same GLSL library.** Its include order defines
+    which functions can call each other. A local shape can call any of them.
 14. **Each scene collects the knobs and fields it uses.** A shape keeps
     references to the declarations in its arguments, even when it turns
     the arguments into GLSL strings. Fields and material bodies do the

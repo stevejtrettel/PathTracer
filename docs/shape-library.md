@@ -12,110 +12,73 @@ of 2026. The plan for that move, stage by stage, is
 
 ---
 
-## 1 · Two layers, one rule
+## 1 · One shared library
 
-The library splits on a line that is already there in the code, but was never
-named:
+[The include list](../glsl/library/library.glsl) puts math, shapes, modifiers
+and material functions ahead of every scene. The GLSL compiler can eliminate
+unused functions. Handwritten GLSL and generated scenes see the same names.
 
-- **Vocabulary** — 2D profiles, the operators (`opSmoothUnion`, `opRepLim`) and
-  the handful of primitives used *all the time*: `box`, `cylinder`, `cone`,
-  `torus` (called by the library's own content files, so they must always be
-  available), plus `ball` and `halfSpace` (in nearly every scene).
-- **Content** — a named thing you put in a scene: a gem, a Kleinian limit set, a
-  hyperbolic honeycomb, a variety. **And the occasional primitives**: the
-  platonic solids, `boxFrame`, `capsule`, `ellipsoid`, `doubleCone`, `triangle`.
-  A dodecahedron is a primitive by taxonomy, but nothing is built from one and
-  few scenes want one, so every shader should not pay for it.
+A shape can use any function defined earlier in the list. To add a shared
+file, put its `#include` after its dependencies and before its callers.
+Run `npm test` to catch missing and duplicate entries. The catalogue reads
+the shape signatures to build `lib` for JavaScript.
 
-Those are **two different axes**, and conflating them was an early mistake here.
-The FOLDER says what the math is; the vocabulary list says whether every shader
-compiles it. So `primitives/` legitimately holds both.
+For one scene, put a file beside `scene.js` and pass its text to
+`shapes(source)`. The generator includes that source once when you use a
+shape from it. Give local functions distinct names, including any helpers
+you copy from the library.
 
-**Content uses vocabulary. Content never uses content.** That is not an
-aspiration — it is a measured fact about the library as it stands. A scan of
-every file in `glsl/library/shapes/` for references to names defined in any *other*
-file there returns **zero cross-file dependencies**. Every edge points out of
-the library into the always-compiled layer.
-
-So the rule is:
-
-> **The vocabulary is always compiled. Content is included when a scene names it.**
-
-That is the entire dependency contract, and it needs no mechanism: no `uses`
-annotation, no import statement, no topological sort. An author writes a file
-and calls any primitive or operator.
-
-This was reached by elimination. A `//@uses <stem>` annotation was designed and
-rejected — it restates a dependency the call already expresses, so it can go
-stale, and it would need a validator to police it. Deriving the include set by
-scanning for referenced-but-undefined identifiers was designed and also
-rejected — it is a real mechanism (index, transitive walk, cycle detection,
-over-inclusion) built for a graph with no edges. Both were solving a problem
-that only exists if the vocabulary is on-demand.
-
-**If a content file ever genuinely needs another content file, promote the
-shared math into the vocabulary.** That is the escape hatch, and it is a good
-forcing function: it is exactly the moment you want to notice that two models
-share geometry.
-
-**A shape kept beside a scene is the one thing that may call content**
-(`shapes(source)`, December 2026): a scene's own glass may be built on the
-library's bottle. The generator finds the library files it needs by looking
-in that one file for names the library defines. This is a scan of the kind
-rejected above, but a far smaller one: it reads a single file and follows
-nothing, because library files still never call each other.
+[Equations](varieties.md) in `shapes/varieties/` are inputs to the equation
+compiler. Only the formulas a scene uses produce evaluators. The dual number
+and curvature helpers are shared by every shader.
 
 ---
 
 ## 2 · The tree
 
 ```
-glsl/library/shapes/
-  _vocabulary.glsl        the definition of what is always compiled: its
-                          #include list is what the tracer compiles and what
-                          the generator reads to know what not to paste in
-                          again, so the two cannot drift
+glsl/library/math/        available in every scene
+                  dualNumbers.glsl first derivatives
+                  curvature.glsl second derivatives and surface geometry
+                  complex.glsl  cMul, cConj, cPow, cArg
+                  poincare.glsl hyperbolic geometry in the unit ball
+                  hyperbolicPlane.glsl disk, band, lines and reflection triangles
+                  polyhedra.glsl shared reflection chamber and part selection
 
+glsl/library/shapes/
   profiles.glsl   plane curves and filled shapes, always compiled
 
   primitives/     exact closed forms
-                  always compiled:  box ball halfSpace cylinder cone torus
-                  on demand:        triangle capsule ellipsoid boxFrame line
-                                    doubleCone tetrahedron octahedron
-                                    dodecahedron icosahedron
+                  box ball halfSpace cylinder cone torus triangle capsule
+                  ellipsoid boxFrame line doubleCone
 
   ops/            always compiled; holds no shapes: the operators
                   smooth.glsl   opSmoothUnion / Intersect / Subtract, opSubtract, opOnion, opRound, opExtrusion
                   fold.glsl     opSym* opRep opRepLim opRadial* opElongate opTwist opRevolution opBend opTwistedExtrusion
                   inversion.glsl opInvert opInvertDistance
                   curve.glsl    opCurveTube
-                  complex.glsl  cMul, cConj, cPow, cArg
-                  poincare.glsl hyperbolic geometry in the unit ball
-                  hyperbolicPlane.glsl disk, band, lines and reflection triangles
-                  polyhedra.glsl shared reflection chamber and part selection
 
-  models/         on demand    gem bottle bottleTorus cocktailGlass pint
-                               filledBottle filledCocktailGlass filledPint
-                               kleinBottle bunny mobiusBand polytope4D
-                               torusKnot ribbonKnot cabledKnot hopfFiber
-                               milnorBinding milnorPages
-                               reflectionPolyhedron hypPolyhedron idealOctahedron
-                               hypDod hypDodHoneycomb hypCoxCube
-                               hypBall hypTube hypCapsule hypIdealTube
-                               horoball hypHalfSpace
-  fractals/       on demand    apollonian dynamics kleinian menger tangentPacking
-                               descartes soddy soddyLimit
-  tilings/        on demand    coxeter hyperbolicHoneycomb cubeGrid lattice planeTiling
-  environments/   on demand    room cove
-  vendor/         on demand    cables chain serpinski teapot vase (§5)
+  objects/        gem bottle bottleTorus cocktailGlass pint bunny
+                  filledBottle filledCocktailGlass filledPint
+  topology/       kleinBottle mobiusBand hopfFiber milnorBinding milnorPages
+                  torusKnot ribbonKnot cabledKnot
+  polytopes/      tetrahedron octahedron dodecahedron icosahedron
+                  reflectionPolyhedron polytope4D
+  hyperbolic/     hypPolyhedron idealOctahedron hypDod hypCoxCube
+                  hypBall hypTube hypCapsule hypIdealTube horoball hypHalfSpace
+  fractals/       apollonian dynamics kleinian menger tangentPacking
+                  descartes soddy soddyLimit
+  tilings/        lattice planeTiling coxeter
+  environments/   room cove
   varieties/      formulas, not shapes: see varieties.md
-  variety.glsl    the distance estimate every variety uses
+  variety.glsl      the distance estimate every variety uses
 ```
 
-A folder says **what the mathematics is**: `primitives/` is exact closed
-forms; `fractals/` includes escape-time estimates and tangent packings; `tilings/` is periodic or
-endless structures; `models/` is named objects written by hand;
-`environments/` is for a shape whose solid is the *outside*.
+Look in `objects/` for physical objects and `topology/` for knots, surfaces
+and fibrations. The four dedicated Platonic solids live with the reflection
+construction in `polytopes/`. For a cube use `lib.box` with equal half sizes.
+Individual Poincaré ball shapes live in `hyperbolic/`. Look in `tilings/` for
+the Euclidean lattice, hyperbolic plane tilings and Coxeter honeycombs.
 
 A shape's name is its own everywhere, so a scene writes `lib.torus` whatever
 folder the file is in. Two shapes with one name are refused when the library
@@ -185,9 +148,9 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 | `<name>Bound(vec3 p, ...)` | its bound |
 | `<name>Trace(Ray ray, vec3 centre, ...)` | its exact intersection |
 | `<name><Something>Data(vec3 q, ...)` | something a material may read, under the name `somethingData` ([shape-data.md](shape-data.md)) |
-| `op<Verb>(...)` | an operator. In `ops/` only |
+| `op<Verb>(...)` | a shape operator or surface modifier |
 | `sd<Name>2D(...)` | a plane profile in `profiles.glsl` |
-| `<name>_helper(...)` | private to its file |
+| `<name>_helper(...)` | a helper prefixed to avoid name collisions |
 
 - The parameters of `Bound`, `Trace` and `Data` must be among those of
   `Distance`. That is how the generator can call each with the object's own
@@ -233,37 +196,24 @@ float widgetDistance(vec3 p, float size, float twist){
 float widgetBound(vec3 p, float size){ return length(p) - 1.4*size; }
 ```
 
-Put it in the folder that matches what it is. That is all:
+Put it in the matching folder and include it in [library.glsl](../glsl/library/library.glsl).
+The catalogue reads the signature automatically.
 `lib.widget({size, twist})` exists, a misspelled parameter is refused with the
 real names, and any primitive or operator may be called with no declaration.
 
 A shape for one scene is the same file in the scene's `src/` folder
 ([scene-authoring.md](scene-authoring.md) §4).
 
-Give each shape a scene so it gets render-tested. The five vendor models
-currently have no dedicated scenes.
+Give each shape a scene so it gets render-tested.
 
 ---
 
 ## 5 · Worth knowing about particular files
 
-**The vendor models** came from NVIDIA's sdf-explorer. Each file keeps its
-original credits and licence. All five take a uniform `size` and can share a
-scene. The spelling `lib.serpinski` follows the source collection.
+The Möbius band uses a strip. The [square trefoil](../scenes/trefoil/src/trefoil.glsl)
+uses two opposite squares that trade places after one lap.
 
-- [`chain`](../glsl/library/shapes/vendor/chain.glsl) stretches a torus with
-  `opElongate` to make one link. The links sit in two rings of ten, staggered
-  by 18°. At each sample, round the angle to the nearest sector in each ring
-  and test just those two links. Neighbours roll by 81° relative to one
-  another. The scene named `chain` demonstrates chaining shape operations.
-- [`cables`](../glsl/library/shapes/vendor/cables.glsl) draws fifty disks in a
-  cross-section. At angle `a` around the y axis, evaluate that fixed profile
-  at `rot2(3.0*a) * opRevolution(p, 3.0)`. The bundle twists three times per
-  lap. A local warp and a small sphere produce the bulge.
-- The Möbius band uses a strip. The [square trefoil](../scenes/trefoil/src/trefoil.glsl)
-  uses two opposite squares that trade places after one lap.
-
-**[Torus knots and cables](../glsl/library/shapes/models/torusKnot.glsl)** start
+**[Torus knots and cables](../glsl/library/shapes/topology/torusKnot.glsl)** start
 with two circles in the 3-sphere. Wind around both at constant speeds and
 project stereographically. The curve crosses the torus meridians at the
 same angle on the inner and outer bends.
@@ -300,7 +250,7 @@ allow for `bundleRadius + wireRadius` and keep
 The distance is approximate. The march steps are tuned to these examples,
 so check tight bends when increasing the radii or winding counts.
 
-**[`lib.hopfFiber`](../glsl/library/shapes/models/hopfFiber.glsl)** takes a unit
+**[`lib.hopfFiber`](../glsl/library/shapes/topology/hopfFiber.glsl)** takes a unit
 vector `point` on S² and an angular `radius` in S³. Inverse stereographic
 projection lifts the sample to S³. Half the angle from its Hopf image to
 `point` is the spherical distance to the fiber. Subtract the radius there,
@@ -318,7 +268,7 @@ distance between the lifts of p and q is d, then
 Newton basins and the implicit `juliaStack` shape. Its `parameterData`
 gives the complex parameter at the hit height.
 
-**[Milnor open books](../glsl/library/shapes/models/milnor.glsl)** use a single
+**[Milnor open books](../glsl/library/shapes/topology/milnor.glsl)** use a single
 complex polynomial for the binding, pages and their colours. Import
 [`milnor`](../js/presets/milnor.js) from the presets.
 
@@ -335,7 +285,7 @@ First page to 0.5 and Page extent to 1. Drag First page to turn the book.
 Page extent cuts off the part with larger |F|. A ball also cuts the view at
 radius 3.25 because phase zero runs through the projection pole.
 
-The [complex helpers](../glsl/library/shapes/ops/complex.glsl) take
+The [complex helpers](../glsl/library/math/complex.glsl) take
 `vec2(real, imaginary)`. Use ordinary addition, real scaling and
 `length(z)`. Vector multiplication is componentwise, so write `cMul(z,w)`
 for the product. `cConj(z)` conjugates, `cPow(z,m)` takes a nonnegative
@@ -388,8 +338,6 @@ surface, its lines, the ring).
 
 ## 6 · Open
 
-- **Is the taxonomy right?** `environments/` holds two files. Folding it into
-  `models/` is cheap, since a folder is not part of a name.
 - **`polytopes`** beyond the regular 4-polytopes: needs a design.
 
 ## 7 · History that used to be in the code comments
@@ -432,39 +380,27 @@ to what the code does. By file:
   but for R > 1 it overstepped by up to a factor R and left holes
   (kleinianSpiral's knob reaches 3). It is now `max(R, R²)`: the old value at
   R <= 1 and the true one above.
-- **`fractals/menger.glsl`, `models/kleinBottle.glsl`.** The old files divided
+- **`fractals/menger.glsl`, `topology/kleinBottle.glsl`.** The old files divided
   p by `size` and did not scale the distance back, so for size < 1 the march
   could overstep. Menger now works in object units throughout. The
   initial box doubles as its bound. Each subdivision cuts away the
   points with at least two coordinates in the middle third of a cell.
-- **`models/kleinBottle.glsl`.** The side handle's term changes up to 1.545
+- **`topology/kleinBottle.glsl`.** The side handle's term changes up to 1.545
   times as fast as distance (measured; the script it cited, `audit/distance/klein.mjs`,
   is no longer in the repository). With only
   the overall 0.8 the bottle was at 1.24 and a relaxed march could step through
   a thin wall. Scaling that one term by 0.8 as well brings it to 0.99.
-- **`tilings/cubeGrid.glsl`.** The block was once centred on the origin, which
-  cut the outermost bars in half lengthwise. It is now cut on cell walls,
-  centred half a cell off the origin.
-- **`tilings/hyperbolicHoneycomb.glsl`.** `hc_toEuclid` once converted only
-  distances outside a surface and returned the raw hyperbolic depth inside.
-  Near the boundary that is 1/z times too deep, and about 0.45% of paths per
-  frame passed through thin tubes. Below z = 0 the function once returned
-  +1e6, so a step that landed under the floor went through it.
-- **`models/hypCoxCube.glsl`.** The saved parameter `n = dihedral`
+- **`hyperbolic/hypCoxCube.glsl`.** The saved parameter `n = dihedral`
   gives an exterior angle of 2π/n. The interior angle is π − 2π/n.
   The cube is ideal at n = 3 and compact for 3 < n < 4. For example,
   n = 3.6 gives a 72° interior angle, so five cubes meet around an edge.
   The legacy name and formula are preserved for existing scenes.
-- **`models/hypDod.glsl`.** The old file normalized with 1.618 in place of phi,
+- **`hyperbolic/hypDod.glsl`.** The old file normalized with 1.618 in place of phi,
   tilting each face by about 8e-6. The port uses exact phi.
-  The same twelve mirrors define `lib.hypDodHoneycomb({tubeRadius, cutRadius})`.
-  Reflect the point into the central dodecahedron and find the edge shared
-  by its two nearest faces. At a vertex the third mirror is perpendicular
-  to the edge, so reflection continues it straight into the next cell. The tubes
-  keep a constant hyperbolic radius and appear thinner near the boundary.
-  Set the Euclidean cutoff between 0.54 and 0.98 to see successive layers
-  in the unit ball. See [honeycombMarble](../scenes/honeycombMarble/src/scene.js).
-- **`models/polytope4D.glsl`.** The old file had two materials and a custom
+  For the full honeycomb, [honeycombMarble](../scenes/honeycombMarble/src/scene.js)
+  uses `honeycomb([5, 3, 4], {cut: cutRadius}).skeleton({edges: tubeRadius})`.
+  The tube radius is hyperbolic and the cutoff is Euclidean.
+- **`polytopes/polytope4D.glsl`.** The old file had two materials and a custom
   `setData`; now it is one region and `partData` says vertex or edge. The old
   fixed bound `length(p) - 2.4` clipped the figure at some spins: for the
   hypercube at vertexRad 0.15 the extent runs from 1.25 at spin -45 to 3.76 at
@@ -472,7 +408,7 @@ to what the code does. By file:
 - **`scenes/trefoil/src/trefoil.glsl`.** The knot now lives beside its demo.
   It reached `0.677*size` in 4M samples, so its bound shrank from `1.9*size`
   to `0.80*size`. A rotation matrix became the equivalent axis swizzle.
-- **`models/bunny.glsl`.** The guard's distance is scaled by `size`; without
+- **`objects/bunny.glsl`.** The guard's distance is scaled by `size`; without
   that it overstepped for size < 1.
 - **`varieties/`.** `barthDecic`: the earlier hand-written version squared the
   (2 - φ) coefficient in the last factor and rendered wrongly; the published

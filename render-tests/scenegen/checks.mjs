@@ -6,6 +6,14 @@ import {scene, solid, surface, emit, lib, shapes, knob, glsl, field, material, a
 import {matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
 import {sceneKnobs} from '../../js/shaderData/knobs.js';
 
+import manifest from '../../glsl/library/library.glsl?raw';
+
+// New files must be available to handwritten scenes as well as generated ones.
+const files = import.meta.glob('../../glsl/library/**/*.glsl', {query: '?raw'});
+const sharedFiles = Object.keys(files).filter(f => !f.includes('/varieties/') && !f.endsWith('/library.glsl'));
+const includes = [...manifest.matchAll(/^#include \.\/(.*)$/gm)].map(m => '../../glsl/library/' + m[1]);
+assert.deepEqual(includes.sort(), sharedFiles.sort());
+
 const clay = matte({diffuse: [0.7, 0.7, 0.7]});
 const sphere = lib.ball({radius: 1});
 const ball = (name, options) => solid(name, {shape: sphere, material: clay, ...options});
@@ -21,6 +29,11 @@ assert.throws(() => material({surface: {difuse: [1, 0, 0]}}), /no key 'difuse'/)
 assert.throws(() => lib.ball(), /missing parameter 'radius'/);
 const {orb} = shapes('float orbDistance(vec3 p, float r){ return ballDistance(p, r); }');
 assert.throws(() => orb({radius: 1}), /no parameter 'radius'/);
+const smallOrb = orb({r: 0.4});
+const custom = generate(ball('a', {shape: sphere.engrave(smallOrb)}),
+                        ball('b', {shape: smallOrb.scale(2).union(sphere)})).glsl;
+assert.equal(custom.match(/float orbDistance\(/g).length, 1);
+assert.doesNotMatch(custom, /float ballDistance\(/);
 assert.throws(() => generate(), /objects is a list/);
 
 // Singular transforms and operations with no safe distance bound.
@@ -48,14 +61,18 @@ assert.throws(() => sphere.weather({layers:knob('beds', {min:0, max:1.1, value:0
 const wearDepth = knob('wearDepth', {min:0, max:0.1, value:0.04});
 const worn = generate(ball('a', {shape:sphere.weather({depth:wearDepth})}),
                       ball('b', {shape:sphere.weather({direction:[1,2,3]})}));
-assert.equal(worn.glsl.match(/float opWeather\(/g).length, 1);
+assert.match(worn.glsl, /opWeather\(/);
+assert.doesNotMatch(worn.glsl, /float opWeather\(/);
 assert.match(worn.glsl, /opWeather\([^;]*wearDepth/);
 const worked = generate(ball('a', {shape:sphere.hammer().flute()}), ball('b', {shape:sphere.flute().hammer()})).glsl;
-assert.equal(worked.match(/float opHammer\(/g).length, 1);
-assert.equal(worked.match(/float opFlute\(/g).length, 1);
+assert.match(worked, /opHammer\(/);
+assert.doesNotMatch(worked, /float opHammer\(/);
+assert.match(worked, /opFlute\(/);
+assert.doesNotMatch(worked, /float opFlute\(/);
 assert.doesNotMatch(worked, /opCarveFbm|opWeather/);
 const lattice = generate(ball('a', {shape: sphere.carve().carve({depth:0.01})})).glsl;
-assert.equal(lattice.match(/float opCarveCell\(/g).length, 1);
+assert.match(lattice, /opCarveFbm\(/);
+assert.doesNotMatch(lattice, /float opCarveCell\(/);
 assert.doesNotMatch(lattice, /opHammer|opFlute/);
 const wobble = field(glsl`float wobble(vec3 q){ return sin(q.x); }`);
 assert.throws(() => sphere.engrave(wobble), /gradBound/);
@@ -70,8 +87,10 @@ assert.doesNotMatch(split.glsl, /opEngrave/);
 assert.deepEqual(split.knobs.map(k => k.name), ['crackSize']);
 const incised = generate(ball('a', {shape:sphere.crack().engrave(sphere.translate([1,0,0]))}),
                          ball('b', {shape:sphere.crack({through:true})})).glsl;
-assert.equal(incised.match(/float opEngrave\(/g).length, 1);
-assert.equal(incised.match(/float crackEdge\(/g).length, 1);
+assert.match(incised, /opEngrave\(/);
+assert.doesNotMatch(incised, /float opEngrave\(/);
+assert.match(incised, /crackEdge\(/);
+assert.doesNotMatch(incised, /float crackEdge\(/);
 assert.doesNotMatch(worked, /opEngrave|crackEdge/);
 assert.throws(() => sphere.displace(wobble, 0.2), /how steep and how tall/);
 assert.throws(() => sphere.modify(glsl`d = d - 0.1;`), /one expression/);

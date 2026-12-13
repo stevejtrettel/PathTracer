@@ -29,6 +29,3 @@ SOFTWARE.
 
 Monkstown Castle HDR environment
 Poly Haven, CC0, https://polyhaven.com/a/monkstown_castle
-
-Individual models under glsl/library/shapes/vendor have their own licenses.
-See the attribution and license in each model's source file.

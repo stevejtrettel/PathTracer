@@ -111,6 +111,7 @@ The [library](glsl/library/) holds reusable GLSL for writing scenes.
 
 | Folder | What lives there | Guide |
 |---|---|---|
+| [math](glsl/library/math/) | Complex numbers, hyperbolic geometry and reflection chambers, available in every scene | [Shape library](docs/shape-library.md) |
 | [shapes](glsl/library/shapes/) | Primitives, models, fractals, tilings and implicit equations | [Shape library](docs/shape-library.md) |
 | [modifiers](glsl/library/modifiers/) | Cuts, grooves and other changes to the distance field | [Scene authoring](docs/scene-authoring.md) |
 | [materials](glsl/library/materials/) | Procedural wood, stone and ceramics | [Material fields](docs/material-fields.md) |
@@ -120,16 +121,15 @@ Scene-specific GLSL can stay beside the scene that uses it.
 
 #### How shapes load
 
-Two layers. The **vocabulary** (`glsl/library/shapes/_vocabulary.glsl`: the six simplest
-primitives and the `op*` operators) is always compiled. Everything else under
-`glsl/library/shapes/` (fractals, models, tilings, vendor shapes) is found by the generator
-and put in a shader only when a scene names it with `lib.*`. A shape file is plain
-mathematics in the shape's own coordinates, and what it offers is read from its
-function names: `<name>Distance(vec3 p, ...)`, with an optional `<name>Bound`,
-`<name>Trace` and `<name>...Data`. So adding a shape is writing one `.glsl` file;
-`docs/shape-library.md` is the authority. `glsl/library/shapes/varieties/` holds equations,
-which become shapes another way (`docs/varieties.md`, pulling in `variety.glsl` and
-`dualNumbers.glsl` only for scenes that use them).
+Every scene has access to [the shared GLSL library](glsl/library/library.glsl).
+You can call its functions directly from handwritten GLSL. The JS generator
+reads shape signatures such as `ballDistance(vec3 p, float radius)` to provide
+constructors such as `lib.ball({radius: 1})`. When adding a shared shape,
+include its file in `library.glsl`. See [Shape library](docs/shape-library.md).
+
+[Variety equations](docs/varieties.md) are special. The generator translates
+the formulas a scene uses into GLSL for their values and gradients, adding
+second derivatives when needed.
 
 ## Writing a scene
 
@@ -255,7 +255,5 @@ side by side. Run `--bake` again when you want to replace the references.
 ## Third-party material
 
 See [third-party notices](public/third-party-notices.txt) for math code and
-the HDR environment. The [vendor models](glsl/library/shapes/vendor/) have individual
-licenses, including noncommercial and share-alike terms. Standalone builds
-include the shared shape vocabulary and any additional shape files the
-scene uses. Review those files and the sky image before distributing a build.
+the HDR environment. Each standalone build includes the full shared GLSL
+library. Review the library and the selected sky image before distribution.

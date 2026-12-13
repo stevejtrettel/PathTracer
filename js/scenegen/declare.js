@@ -95,6 +95,7 @@ export function dependencies(value){
     function visit(x){
         if(!x || typeof x !== 'object' || seen.has(x)) return;
         seen.add(x);
+        if(x.__shapeSource){ found.push(x); return; }
         if(x.__knob || x.__field) found.push(x);
         if(x.__knob) return;
         if(x[inputs]) x[inputs].forEach(visit);
@@ -109,13 +110,15 @@ export function dependencies(value){
 // name within this scene are errors.
 export function collect(scene){
     const byName = new Map();
-    for(const x of dependencies(scene).sort((a, b) => a[order] - b[order])){
+    const sources = new Set();
+    for(const x of dependencies(scene)){
+        if(x.__shapeSource){ sources.add(x.src); continue; }
         const kind = x.__knob ? 'knob' : 'field', prev = byName.get(x.name);
         if(!prev){ byName.set(x.name, x); continue; }
         if(!!prev.__knob !== !!x.__knob) fail(`'${x.name}' is both a knob and a field. Rename one.`);
         const differs = Object.keys(x).filter(key => JSON.stringify(x[key]) !== JSON.stringify(prev[key]));
         if(differs.length) fail(`${kind} '${x.name}' is declared twice, with a different ${differs.join(', ')}`);
     }
-    const all = [...byName.values()];
-    return {knobs: all.filter(x => x.__knob), fields: all.filter(x => x.__field)};
+    const all = [...byName.values()].sort((a, b) => a[order] - b[order]);
+    return {sources: [...sources], knobs: all.filter(x => x.__knob), fields: all.filter(x => x.__field)};
 }

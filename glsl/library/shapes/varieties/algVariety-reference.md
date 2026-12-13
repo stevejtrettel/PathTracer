@@ -4,7 +4,7 @@ Float-based (vec4, projective) versions of variety formulas collected from
 Shadertoy/Fragmentarium sources. To add a formula, write a self-contained float
 function in this directory following [the formula guide](../../../../docs/varieties.md).
 The generator translates it to dual arithmetic (`dMul`, `dSqr`, etc.) in
-`glsl/library/shapes/dualNumbers.glsl`. Projection and distance estimation live in
+`glsl/library/math/dualNumbers.glsl`. Projection and distance estimation live in
 `glsl/library/shapes/variety.glsl`.
 
 Formulas here that have NOT yet been ported: Togliatti5/Dervish variants,

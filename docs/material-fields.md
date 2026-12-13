@@ -37,7 +37,8 @@ import {walnut} from '../../../js/presets/index.js';
 const board = walnut({ringsPerUnit: 8, figure: 0.4, roughness: 0.27});
 ```
 
-Each link opens the entire color function. The values are the defaults.
+Every shader can call the color functions directly, for example
+`oakColor(q, 9.0, 0.8)`. Each link opens the entire color function. The values are the defaults.
 
 | Recipe | Controls |
 |---|---|
@@ -94,8 +95,8 @@ The scene defines both finishes locally.
 ### Make a scene's own recipe
 
 Copy [marble.glsl](../glsl/library/materials/marble.glsl) beside your scene as
-`myStone.glsl`. Rename `marbleColor` to `myStoneColor` so you can display both
-versions together. Try changing the final ink color to a deep red.
+`myStone.glsl`. Rename `marbleColor` to `myStoneColor` because every scene already
+has `marbleColor`. Rename any copied helpers too. Try changing the final ink color to a deep red.
 
 ```js
 import source from './myStone.glsl?raw';
@@ -177,8 +178,8 @@ moved, rotated or scaled.
   - a `field()` for a `float` of `q` (the rock's `rockTone`, read by both its
     colour and its roughness)
   - a function in the scene's `glsl:` block for anything else (a colour, or
-    something that takes the shape's data: `cubeGrid`'s `barPalette`)
-- **The shape's own data** (`faceData`, `cellData`, `orbitTrapData`, ...). A
+    a function of shape data such as the mosaic in `chamber`)
+- **The shape's own data** (`faceData`, `partData`, `orbitTrapData`, ...). A
   value or condition that names one gets it supplied, with the object's own
   parameters filled in. See [shape-data.md](shape-data.md).
 

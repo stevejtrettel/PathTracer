@@ -431,8 +431,8 @@ the cell walls, and rays step through.
 
 **Surface modifiers.** The [workshop](../scenes/modifierWorkshop/src/scene.js)
 shows the same dish untouched, shallowly carved, deeply carved and finely carved. Run
-`npm run dev modifierWorkshop` to try the controls. The generator includes
-each file from [glsl/library/modifiers](../glsl/library/modifiers) once when used.
+`npm run dev modifierWorkshop` to try the controls. Every scene can call the
+[modifier functions](../glsl/library/modifiers) directly.
 
 ```js
 const stone = lib.ball({radius: 1}).carve({scale: 0.12, depth: 0.02, octaves: 2})
@@ -645,8 +645,7 @@ const {tumbler} = shapes(tumblerSource);
 solid('tumbler', {shape: tumbler(), materials: {cup: ..., drink: ...}}),
 ```
 
-The file may call anything in the library. The library files it needs are
-found from the names it uses. It may take parameters like any shape, so one
+The file may call anything in the shared library. It may take parameters like any shape, so one
 file can serve several objects.
 
 ---
@@ -1102,6 +1101,10 @@ compiler, whose error shows in the same box.
 
 ## 14 · When you write new GLSL
 
+Include each new shared GLSL file in [library.glsl](../glsl/library/library.glsl)
+after the functions it calls. Scene-local files and variety equations stay
+outside this list.
+
 | you add | you write | anything else? |
 |---|---|---|
 | a shape | a function `<name>Distance(vec3 p, ...)` in a file under `glsl/library/shapes/` ([shape-library.md](shape-library.md)) | no: `lib.<name>` exists |
@@ -1109,7 +1112,7 @@ compiler, whose error shows in the same box.
 | a formula for a variety | a plain float function in `glsl/library/shapes/varieties/`, or beside the scene | no ([varieties.md](varieties.md)) |
 | a constant material | a function in the scene or in `js/presets/materials.js` | no |
 | a procedural material | a color function beside the scene or in `glsl/library/materials/` | use `procedural()` or add a [preset](material-fields.md) |
-| a reusable surface modifier | a function in `glsl/library/modifiers/` with its slope and extent bounds | register its source in `js/scenegen/shapes.js` ([generator.md](generator.md) §4.5) |
+| a reusable surface modifier | a function in `glsl/library/modifiers/` with its slope and extent bounds | optionally add a method in `js/scenegen/shapes.js` ([generator.md](generator.md) §4.5) |
 | a new field of the material model | the field in the `Surface` or `Medium` struct, and what the tracer does with it | nothing in the generator: the fields are read from the structs |
 | a noise or pattern function | the function in `glsl/tracer/math/noise.glsl` | to displace with it, a preset in `js/presets/fields.js` giving `{gradBound, range}` |
 | an operator | a function in `glsl/library/shapes/ops/` | no: `.modify()` and shape files can call it |

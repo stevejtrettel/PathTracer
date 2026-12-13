@@ -69,12 +69,13 @@ with several regions offers none either.
 
 ## The `int` / region-id variant is the same channel
 
-The hyperbolic honeycombs tag a point with which chamber it landed in. That is a
-`regionData` output (`int <stem>RegionData(vec3 q, …)`). Two ways to use an id,
-one mechanism for every id-based material:
+The Coxeter skeleton exposes the nearest feature through `partData`
+(`int coxeterPartData(vec3 q, …)`). An integer can select a color within
+one finish or choose an entire material.
+
 ```js
-//one material, the id picks a VALUE (hyperbolicHoneycomb)
-material: gloss({diffuse: glsl`honeycombColor(regionData, floorData)`, gloss: 0.2, roughness: 0.15}),
+// Give the honeycomb vertices a contrasting color.
+material: gloss({diffuse: glsl`partData == HONEY_VERTEX ? vec3(0.9, 0.6, 0.2) : vec3(0.1, 0.3, 0.4)`}),
 
 //the id picks the MATERIAL (the room)
 material: choose(
@@ -98,8 +99,8 @@ Not a fractal one-off — the space is broad and leans toward the variety bucket
 | output | shapes |
 |---|---|
 | `orbitTrapData` (vec4/vec3/float) | Kleinian / Apollonian fractals |
-| `regionData` (int) | hyperbolic honeycombs, tilings, the room (`faceData`) |
-| `cellData` (which cell) | `cubeGrid`; a `.repeat()` grid has none yet |
+| `partData` (int) | Coxeter honeycombs and the rectangular lattice |
+| `faceData` (int) | room |
 | `uvData` (surface coordinates) | textured surfaces — the **variety** scenes |
 | `curvatureData` (Gaussian/mean) | mathematical surfaces — the **variety** scenes |
 | `aoData` / interior depth | crevice shading, subsurface depth |

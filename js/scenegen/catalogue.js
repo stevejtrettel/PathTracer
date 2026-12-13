@@ -23,16 +23,9 @@
 //-------------------------------------------------
 
 // Keep the glob positive so Vite notices new files during development.
-// Filter out the vocabulary, operators and equations below.
+// Filter out the operators and equations below.
 const RAW = import.meta.glob('../../glsl/library/shapes/**/*.glsl',
                              {query: '?raw', import: 'default', eager: true});
-
-//the files every shader has already are the ones _vocabulary.glsl includes.
-//a scene must not paste one of those in a second time
-const vocabulary = RAW['../../glsl/library/shapes/_vocabulary.glsl'];
-const everywhere = new Set([...vocabulary.matchAll(/^\s*#include\s+\.\/(\S+)/gm)]
-    .map(m => `glsl/library/shapes/${m[1]}`));
-
 
 //-------------------------------------------------
 // reading one file
@@ -88,10 +81,10 @@ function dataFunctions(code, shape, file){
     return outputs;
 }
 
-//every shape a source offers, and the source as one thing to paste into a shader
-function readFile(file, src, vocabulary){
+//every shape a source offers, and the signatures of its helpers
+function readFile(file, src){
     const code = noComments(src);
-    const source = {file, src, vocabulary, shapes: []};
+    const source = {file, shapes: []};
 
     for(const m of code.matchAll(/\b(float|void)\s+(\w+)Distance\s*\(([^)]*)\)/g)){
         const [, returns, stem, list] = m, where = `${file}: ${stem}Distance`;
@@ -118,14 +111,12 @@ function readFile(file, src, vocabulary){
 // the library
 //-------------------------------------------------
 
-const library = new Map();      //file name (no folder, no .glsl) -> its source
 export const catalogue = new Map();   //shape name -> shape
 
 for(const [path, src] of Object.entries(RAW)){
     const file = path.replace(/^(\.\.\/)+/, '');
     if(/^glsl\/library\/shapes\/(?:_[^/]*$|ops\/|varieties\/)/.test(file)) continue;
-    const source = readFile(file, src, everywhere.has(file));
-    library.set(file.split('/').pop().replace(/\.glsl$/, ''), source);
+    const source = readFile(file, src);
     for(const shape of source.shapes){
         const name = shape.stem;
         const before = catalogue.get(name);
@@ -134,35 +125,14 @@ for(const [path, src] of Object.entries(RAW)){
     }
 }
 
-//a library file by its name: for code that needs one pasted in without naming a shape
-export const libraryFile = (name) => library.get(name);
-
-//the library files a piece of GLSL calls into. a file is known by the names
-//it defines that start with its own name or with one of its shapes' names
-//(bottleCavity, bottle_solid, filledBottleDistance): the names a caller
-//would use. files every shader has already are left out
-function filesNamedIn(text){
-    const words = new Set(noComments(text).match(/[A-Za-z_]\w*/g) ?? []);
-    const found = [];
-    for(const [name, source] of library){
-        if(source.vocabulary) continue;
-        const starts = [name, ...source.shapes.map(s => s.stem)];
-        const defined = [...noComments(source.src).matchAll(/\b\w+\s+(\w+)\s*\(/g)].map(m => m[1]);
-        if(defined.some(d => starts.some(s => d.startsWith(s)) && words.has(d))) found.push(source);
-    }
-    return found;
-}
-
-
 //the shapes in a file kept beside a scene (imported with ?raw), by name.
-//library files it calls into come with it
+//A scene can use several shapes from the same source. Collect it once.
 export function readShapes(src){
-    const source = readFile('(the scene)', src, false);
+    const source = readFile('(the scene)', src);
     if(!source.shapes.length){
         throw new Error('scenegen: shapes(source): found no shape — it needs a function float <name>Distance(vec3 p, ...)');
     }
-    source.file  = `(the scene) ${source.shapes.map(s => s.stem).join(', ')}`;
-    source.needs = filesNamedIn(src);
+    source.local = {__shapeSource: true, src};
     return source.shapes;
 }
 

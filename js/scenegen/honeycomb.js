@@ -1,7 +1,6 @@
 // A Schläfli symbol and a view define one reflection chamber.
 // Use it to draw the cells themselves or to repeat a local shape.
 import {Shape, lib} from './shapes.js';
-import {libraryFile} from './catalogue.js';
 import {take, fail} from './check.js';
 import {lit, F, glsl} from './glsl.js';
 
@@ -88,7 +87,6 @@ export function honeycomb(symbol, options){
         const local = p => `honeyLocal(${p}, ${args.join(', ')})`;
         return new Shape({
             args: [shape, cut],
-            uses: [libraryFile('coxeter'), ...shape.uses],
             bound: (b, p) => `honeyCut(${p}, ${view}, ${F(cut)})`,
             dist: (b, p) => {
                 const q = b.let('vec3', local(p));
@@ -112,7 +110,6 @@ export function honeycomb(symbol, options){
         const args = [lit('vec3', symbol), lit('vec2', bend), square];
         return new Shape({
             dist: plane.dist, trace: plane.trace, args: [plane, options],
-            uses: disks ? [...plane.uses, libraryFile('coxeter')] : plane.uses,
             data: [{name: 'tileData', type: 'vec3', call: q => disks
                 ? `coxeterBoundary((${q}).xy, ${args.join(', ')})` : 'vec3(-1.0)'}],
         });

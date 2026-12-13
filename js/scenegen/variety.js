@@ -30,7 +30,6 @@
 import {isGlsl, bodyText, indent, lit} from './glsl.js';
 import {fail, take} from './check.js';
 import {Shape} from './shapes.js';
-import {libraryFile} from './catalogue.js';
 import {parseEquation, parseFunctions, checkParams, emitEquation, emitFunctions, emitJet} from './equations.js';
 
 
@@ -155,11 +154,10 @@ function varietyShape(args, level, jetSpec, writeData){
     // The existing per-object writer also caches the second-order evaluator.
     const writeJet = name => {
         if(!jetSpec) fail('geometryData needs a parsed variety formula or equation');
-        return {text: emitJet({name, ...jetSpec}), uses: [libraryFile('curvature')]};
+        return {text: emitJet({name, ...jetSpec})};
     };
     return new Shape({
         args: [args, level],
-        uses: [libraryFile('dualNumbers'), libraryFile('variety')],
         data: [{name: 'geometryData', type: 'SurfaceGeometry',
             call: (q, dataFor, scale = '1.0') => `implicitGeometry(${dataFor(writeJet)}(${q}), ${scale})`}],
         dist: (b, p) => `varietyDistance(${b.dataFor(writeData)}(${p})${shift})`,

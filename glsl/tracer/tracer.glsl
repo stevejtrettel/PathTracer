@@ -33,8 +33,8 @@
 #include interact/aimLights.glsl
 #include interact/scatter.glsl
 
-// --- the shapes every scene gets (the rest come with the scene) ----------
-#include ../library/shapes/_vocabulary.glsl
+// --- shared math, shapes, modifiers and materials ----------
+#include ../library/library.glsl
 
 #pragma scene
 

@@ -20,7 +20,6 @@
 //                    or null when the shape has nothing cheaper than itself
 //     data           what a material may ask the shape (which face, which cell)
 //     trace(P)       text of an exact intersection: a bare library shape only
-//     uses           the files its GLSL calls
 //     args           constructor inputs to scan for knobs and fields
 //
 // a shape with several regions has `regions` (their names) and, in place of
@@ -31,24 +30,10 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
-import engraveSource from '../../glsl/library/modifiers/engrave.glsl?raw';
-import crackSource from '../../glsl/library/modifiers/crack.glsl?raw';
-import carveSource from '../../glsl/library/modifiers/carve.glsl?raw';
-import hammerSource from '../../glsl/library/modifiers/hammer.glsl?raw';
-import weatherSource from '../../glsl/library/modifiers/weather.glsl?raw';
-import fluteSource from '../../glsl/library/modifiers/flute.glsl?raw';
 import {dependencies, inputs} from './declare.js';
 import {bareCode, fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
-
-
-const engraving = {file: 'glsl/library/modifiers/engrave.glsl', src: engraveSource};
-const cracking = {file: 'glsl/library/modifiers/crack.glsl', src: crackSource};
-const carving = {file: 'glsl/library/modifiers/carve.glsl', src: carveSource};
-const hammering = {file: 'glsl/library/modifiers/hammer.glsl', src: hammerSource};
-const weathering = {file: 'glsl/library/modifiers/weather.glsl', src: weatherSource};
-const fluting = {file: 'glsl/library/modifiers/flute.glsl', src: fluteSource};
 
 //a bound for anything that lies inside s: its own bound, or s itself
 const outer = (s) => s.bound ?? s.dist;
@@ -124,7 +109,6 @@ export class Shape{
         };
         return new Shape({
             args: [this, args],
-            uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
             data:  (this.data ?? []).map(d => ({...d, call: (q, dataFor, factor = '1.0') =>
@@ -187,11 +171,10 @@ export class Shape{
 
     //write(d, p) is the new distance, given the old one in the variable d.
     //Supply a bound only when we know a cheaper way to enclose the result.
-    #changed(where, args, write, bound = null, ...modifiers){
+    #changed(where, args, write, bound = null){
         const s = this.single(where);
         return new Shape({
             args: [s, args],
-            uses:  modifiers.length ? [...s.uses, ...modifiers] : s.uses,
             dist:  (b, p) => write(b.let('float', s.dist(b, p)), p, b),
             bound,
             data:  s.data,
@@ -226,7 +209,7 @@ export class Shape{
         const args = [lit('int', o.octaves), F(o.erosion), F(o.gain), F(o.blend),
                       F(o.seed), F(o.scale), F(o.depth ?? -1)];
         return this.#changed('.carve()', options, (d, p) =>
-            `opCarveFbm(${p}, ${d}, ${args.join(', ')})`, outer(this), carving);
+            `opCarveFbm(${p}, ${d}, ${args.join(', ')})`, outer(this));
     }
 
     // Trace the zero set of another shape or a bounded scalar field.
@@ -234,7 +217,7 @@ export class Shape{
         const where = '.engrave()';
         const {width, depth} = take(where, options, {width:0.025, depth:0.012});
         const size = grooveSize(where, width, depth);
-        let cut, uses = [];
+        let cut;
         if(cutter?.__field){
             const bound = cutter.gradBound;
             if(cutter.type !== 'float' || !(bound?.__glsl || inRange(bound, x => x > 0))){
@@ -244,10 +227,9 @@ export class Shape{
         } else {
             const shape = shapeOf(where, cutter);
             cut = shape.dist;
-            uses = shape.uses;
         }
         return this.#changed(where, [cutter, options], (d,p,b) =>
-            `opEngrave(${d}, ${cut(b,p)}, ${size})`, outer(this), engraving, ...uses);
+            `opEngrave(${d}, ${cut(b,p)}, ${size})`, outer(this));
     }
 
     // Use the same V profile on Voronoi seams, or split the solid through.
@@ -264,7 +246,7 @@ export class Shape{
             const edge = `crackEdge(${p}, ${F(scale)}, ${F(seed)})`;
             return through ? `opSplit(${d}, ${edge}, ${F(width)})`
                            : `opEngrave(${d}, ${edge}, ${size})`;
-        }, outer(this), cracking, ...(through ? [] : [engraving]));
+        }, outer(this));
     }
 
     // Closely spaced paraboloid strikes. Depth is the maximum cut.
@@ -273,7 +255,7 @@ export class Shape{
         if(!inRange(scale, x => x > 0)) fail('.hammer(): scale must be positive');
         if(!inRange(depth, x => x >= 0)) fail('.hammer(): depth must be nonnegative');
         return this.#changed('.hammer()', options, (d, p) =>
-            `opHammer(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(seed)})`, outer(this), hammering);
+            `opHammer(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(seed)})`, outer(this));
     }
 
     // Parallel cuts measured along a unit vector across the grooves.
@@ -283,7 +265,7 @@ export class Shape{
         if(!inRange(depth, x => x >= 0)) fail('.flute(): depth must be nonnegative');
         const axis = unitDirection('.flute()', direction);
         return this.#changed('.flute()', options, (d, p) =>
-            `opFlute(${p}, ${d}, ${axis}, ${F(spacing)}, ${F(depth)})`, outer(this), fluting);
+            `opFlute(${p}, ${d}, ${axis}, ${F(spacing)}, ${F(depth)})`, outer(this));
     }
 
     // Weather the whole solid, including exposed cut faces.
@@ -296,7 +278,7 @@ export class Shape{
         if(!inRange(layers, x => x >= 0 && x <= 1)) fail('.weather(): layers must be between 0 and 1');
         const axis = unitDirection('.weather()', direction);
         return this.#changed('.weather()', options, (d, p) =>
-            `opWeather(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(layers)}, ${axis}, ${F(seed)})`, outer(this), weathering);
+            `opWeather(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(layers)}, ${axis}, ${F(seed)})`, outer(this));
     }
 
     //add amp times a height field (declare.js). the sum is not a distance any
@@ -346,7 +328,6 @@ export class Shape{
         const a = this.single('.intersect()'), b = shapeOf('.intersect()', other);
         return new Shape({
             args: [a, b, blend],
-            uses:  [...a.uses, ...b.uses],
             dist:  combine(a.dist, b.dist, blend === 0 ? 'max' : 'smax', blend),
             bound: a.bound ? combine(a.bound, outer(b), 'max') : outer(b),
             data:  a.data,
@@ -359,7 +340,6 @@ export class Shape{
         const a = this.single('.subtract()'), b = shapeOf('.subtract()', other);
         return new Shape({
             args: [a, b, blend],
-            uses:  [...a.uses, ...b.uses],
             dist:  combine(a.dist, b.dist, blend === 0 ? 'opSubtract' : 'opSmoothSubtract', blend),
             bound: outer(a),
             data:  a.data,
@@ -372,7 +352,6 @@ export class Shape{
         const a = this.single('.union()'), b = shapeOf('.union()', other);
         return new Shape({
             args: [a, b, blend],
-            uses:  [...a.uses, ...b.uses],
             dist:  combine(a.dist, b.dist, blend === 0 ? 'min' : 'opSmoothUnion', blend),
             bound: blend === 0 && (a.bound || b.bound) ? combine(outer(a), outer(b), 'min') : null,
         });
@@ -388,7 +367,6 @@ export class Shape{
 function makeShape(def){
     const {stem, params, source, regions} = def;
     const names = params.map(p => p.name);
-    const uses = [...(source.needs ?? []), source];
 
     return function(values = {}){
         for(const key of Object.keys(values)){
@@ -408,12 +386,12 @@ function makeShape(def){
 
         const bound = def.bound ? (b, p) => call(`${stem}Bound`, p, def.bound) : null;
         if(regions) return new Shape({
-            args: values, uses, bound, regions,
+            args: [values, source.local], bound, regions,
             fill: (b, p, into) => call(`${stem}Distance`, p, names, into) + ';',
         });
 
         return new Shape({
-            args: values, uses, bound,
+            args: [values, source.local], bound,
             dist: (b, p) => call(`${stem}Distance`, p, names),
             data: def.dataOutputs.map(d => ({
                 name: d.inject, type: d.type, call: q => call(d.fn, q, d.params),

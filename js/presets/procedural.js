@@ -37,8 +37,10 @@ function localPoint(point,offset,scale){
     return glsl`((${point}) - (${offset})) / (${positive('scale',scale)})`;
 }
 
-function recipe(source, defaults = {}, {metallic = false, inclusions} = {}){
+function recipe(source, defaults = {}, {metallic = false, inclusions, local = false} = {}){
     const color = colorField(source);
+    // A built-in recipe already has a definition in library.glsl.
+    const fn = local ? color : glsl([color.name]);
     const common = {
         point: glsl`q`, scale: 1, offset: [0,0,0], tint: [1,1,1],
         gloss: metallic ? 1 : 0.06, roughness: 0.22,
@@ -59,7 +61,7 @@ function recipe(source, defaults = {}, {metallic = false, inclusions} = {}){
             if(type === 'vec3') lit(type,value);
             args = glsl`${args}, ${type === 'float' ? scalar(value) : value}`;
         }
-        const rgb = glsl`${color}(${args}) * (${tint})`;
+        const rgb = glsl`${fn}(${args}) * (${tint})`;
         const finish = {name: color.name, gloss, roughness};
         const base = metallic ? metal({...finish, specular: rgb}) : coating({...finish, diffuse: rgb});
         return inclusions ? inclusions(base, values, position) : base;
@@ -68,12 +70,12 @@ function recipe(source, defaults = {}, {metallic = false, inclusions} = {}){
 
 // Import a scene's own GLSL with ?raw or pass a glsl tagged template.
 export function procedural(source, options){
-    return recipe(source)(options);
+    return recipe(source, {}, {local: true})(options);
 }
 
 // The same RGB function can instead tint the reflected light.
 export function proceduralMetal(source, options){
-    return recipe(source, {}, {metallic: true})(options);
+    return recipe(source, {}, {metallic: true, local: true})(options);
 }
 
 export const marble = recipe(marbleSource, {width: 0.035, folding: 0.55, gloss: 0.075, roughness: 0.14});

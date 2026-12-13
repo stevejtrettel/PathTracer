@@ -33,16 +33,16 @@ const cases = [
     refuses('unsafe scale slider', () => marble({scale: knob('size', {min:-1,max:2,value:1})}), /scale must be positive/),
     refuses('scalar recipe', () => procedural('float bump(vec3 q){return q.x;}'), /one vec3 function/),
     refuses('reserved recipe argument', () => procedural('vec3 dye(vec3 q, float tint){return q*tint;}'), /already a finish option/),
-    writes('include only the selected recipe, once', () => scene({objects: [
+    writes('call the shared recipe for both objects', () => scene({objects: [
         ball('first', {material: marble()}), ball('second', {material: marble({width: 0.12})}),
-    ]}), g => count(g, 'vec3 marbleColor(') !== 1 || g.includes('walnutColor(') ? 'wrong recipe definitions' : null),
+    ]}), g => count(g, 'marbleColor(') !== 2 || g.includes('vec3 marbleColor(') ? 'wrong recipe definitions' : null),
     writes('lapis aligns pyrite and stone', () => one(ball2(), {
         material: lapis({scale: 2, offset: [1,0,0], flecks: 0.7, calcite: 0.03}),
     }), g => has(g, 'lapisPyrite(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.7)')
           ?? has(g, 'lapisColor(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.03)')),
     writes('custom recipe casts int control', () => one(ball2(), {material: procedural(testColor, {
         rings: knob('layers', {type:'int', min:1, max:8, value:3}),
-    })}), g => has(g,'float(layers)')),
+    })}), g => has(g,'float(layers)') ?? has(g, 'vec3 testColor(vec3 q, float rings)')),
 
     refuses('bad palette extent', () => diverging(curvature.mean, {extent: 0}), /extent must be positive/),
     refuses('missing menu label', () => knob('menu', {type:'int', choices:['A'], value:0}), /one label per integer/),
@@ -112,7 +112,7 @@ const cases = [
         ]});
     }, g => has(g, 'milnorBindingDistance(q, 2, 3, 0.1)')
          ?? has(g, 'milnorPagesDistance(q, 2, 3, 1, 0.5)')
-         ?? (count(g, 'vec2 milnor_value(') === 1 ? null : 'expected one polynomial')),
+         ?? (g.includes('vec2 milnor_value(') ? 'duplicated library definition' : null)),
 
     // Colour expressions compose with ordinary knobs and shape data.
     writes('pattern masks, colours and a shared point field', () => {
@@ -211,7 +211,7 @@ const cases = [
             material: choose([glsl`cavityData.y > 0.1`, clay()], clay())}),
     ]}), g => has(g, 'vec3 cavityData = soddyLimitCavityData(')
          ?? has(g, 'soddyDistance(q, 4, 0.3, -12.0)')
-         ?? (count(g,'int packingStep(') === 1 ? null : 'expected one Descartes replacement function')),
+         ?? (g.includes('int packingStep(') ? 'duplicated library definition' : null)),
     writes('regular disk with only vertices', () =>
         one(hyperbolicTiling([7,3], {faces: false, edges: false, vertices: 0.08})),
         g => has(g, 'planeTilingDistance(q, vec3(7.0, 3.0, 2.0), 0, 0.0, 0.0, vec3(0.0, 0.0, 0.08)')),
@@ -225,7 +225,7 @@ const cases = [
             material: choose([glsl`chamberData.parity > 0.0`, clay()], clay())}),
     ]}), g => has(g, 'PlaneTile chamberData = planeTilingChamberData(')
          ?? has(g, 'vec4 tileData = planeTilingTileData(')
-         ?? (count(g,'PlaneTile planeTilingFold(') === 1 ? null : 'duplicate plane library')),
+         ?? (g.includes('PlaneTile planeTilingFold(') ? 'duplicated library definition' : null)),
     refuses('Euclidean hexagons', () => hyperbolicTiling([6,3]), /less than pi/),
     refuses('a spherical triangle', () => hyperbolicTiling([2,3,5]), /less than pi/),
     refuses('an invalid triangle order', () => hyperbolicTiling([3,4,3.5]), /integers/),
@@ -241,7 +241,7 @@ const cases = [
     }, g => has(g, 'vec4(0.01, 0.02, 0.04, 0.2)')
          ?? has(g, 'honeyLocal(q, vec3(5.0, 3.0, 4.0), 0, 0.86,')
          ?? has(g, 'torusDistance(q2, 0.7, 0.12)')
-         ?? (count(g, 'vec4 honeyFold(') === 1 ? null : 'duplicate mirror library')),
+         ?? (g.includes('vec4 honeyFold(') ? 'duplicated library definition' : null)),
     writes('half-space repetition preserves shape data', () => {
         const net = honeycomb([4, 4, 5], {model: 'halfSpace', cut: 0.05});
         const bead = polyhedron('cube', {edges: 0.03});
@@ -287,7 +287,7 @@ const cases = [
             .union(lib.hypIdealTube({u, v, radius, cutRadius}))
             .union(lib.horoball({direction: u, depth: 1, cutRadius}))
             .intersect(lib.hypHalfSpace({direction: v, offset: 1, cutRadius})));
-    }, g => count(g, 'float hypBallDistance(') === 1 ? null : 'expected one copy of the Poincaré primitives'),
+    }, g => has(g, 'hypBallDistance(') ?? (g.includes('float hypBallDistance(') ? 'duplicated library shape' : null)),
     writes('one profile can be turned and extruded independently', () => {
         const bar = profile.segment({a: [-1, 0], b: [1, 0]}).round(0.1);
         const slot = profile.box({halfSize: [0.5, 0.2], rounding: 0.03});

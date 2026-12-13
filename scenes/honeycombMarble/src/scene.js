@@ -1,5 +1,5 @@
 // Gold edges of the right-angled dodecahedral honeycomb in a glass Poincaré ball.
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, honeycomb, knob} from '../../../js/scenegen/index.js';
 import {metal, metals, glass, studio} from '../../../js/presets/index.js';
 
 const tubeRadius = knob('tubeRadius', {
@@ -12,13 +12,16 @@ const glassIndex = knob('glassIndex', {
     label: 'Glass IOR', min: 1, max: 1.6, step: 0.01, value: 1.10,
 });
 
+const space = honeycomb([5, 3, 4], {cut: cutRadius});
+
 export default scene({
     objects: [
         solid('edges', {
             nestedIn: 'marble',
-            // Aim a pentagonal face at the camera.
-            rotate: {axis: [1, 0, 0], angle: 16.34},
-            shape: lib.hypDodHoneycomb({tubeRadius, cutRadius}),
+            // The Coxeter frame is tilted 45° from the original dodecahedron.
+            // Keep the same pentagonal face aimed at the camera.
+            rotate: {axis: [1, 0, 0], angle: 45 + 16.34},
+            shape: space.skeleton({edges: tubeRadius}),
             material: metal({specular: metals.gold, roughness: 0.08}),
         }),
 
