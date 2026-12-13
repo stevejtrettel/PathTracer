@@ -38,10 +38,13 @@ float opOnion(float d, float thickness){
 }
 
 
-//extrude a 2D distance (in x,y) along z, to a slab of half-height h. Inigo
-//Quilez's formula, in the version with slightly rounded edges.
+// Extrude an xy profile along z. Rounding preserves the outer dimensions.
+float opExtrusion(float sdf2d, float pz, float h, float rounding){
+    vec2 w = vec2(sdf2d, abs(pz) - h) + rounding;
+    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - rounding;
+}
+
+// The original three-argument form has slightly rounded edges.
 float opExtrusion(float sdf2d, float pz, float h){
-    const float sf = 0.028;
-    vec2 w = vec2(sdf2d, abs(pz) - h) + sf;
-    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - sf;
+    return opExtrusion(sdf2d, pz, h, 0.028);
 }

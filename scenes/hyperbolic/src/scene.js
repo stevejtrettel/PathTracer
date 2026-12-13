@@ -8,10 +8,9 @@
 // this model. Twelve faces for the dodecahedron, six for the cube. Both live in
 // the unit ball, so they are drawn at the same scale and are directly comparable.
 //
-// `dihedral` CANNOT REACH 4. The cube's radicand needs 2 sin^2(pi/n) > 1, i.e.
-// n < 4; at exactly 4 it is zero and the face spheres run off to infinity. The
-// knob stops at 3.9 for that reason — see glsl/shapes/models/hypCoxCube.glsl,
-// whose header also flags that the legacy parameter name disagrees with this range.
+// The saved parameter n = dihedral gives an interior angle of 180° - 360°/n.
+// At 3 the vertices lie on the unit sphere. Raise n for a compact cube.
+// The formula is singular at 4, so the knob stops at 3.9.
 //
 // `coreRadius` hollows both solids out, so you can see the face spheres from inside.
 //=====================================================================
@@ -20,7 +19,7 @@ import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, matte} from '../../../js/presets/index.js';
 
 
-const dihedral   = knob('dihedral',   {label: 'Cube Dihedral (< 4)', min: 2.0, max: 3.9, step: 0.01, value: 3.0});
+const dihedral   = knob('dihedral',   {label: 'Cube n (3 = ideal)', min: 2.0, max: 3.9, step: 0.01, value: 3.0});
 const coreRadius = knob('coreRadius', {label: 'Hollow Core',         min: 0.0, max: 0.9, step: 0.01, value: 0.0});
 
 const chalk = matte({diffuse: [0.78, 0.74, 0.68]});

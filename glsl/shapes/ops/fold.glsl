@@ -78,3 +78,20 @@ vec3 opTwist(vec3 p, float k){
     vec2  r = mat2(c, -s, s, c)*p.xz;
     return vec3(r.x, p.y, r.y);
 }
+
+// A bend is a revolution clipped to a sector centred on +x. Fold z
+// so we only need the nearer end plane, even for angles over 180 degrees.
+float opBend(float revolved, vec3 p, float angle){
+    if(angle >= 2.0*PI) return revolved;
+    float a = 0.5*angle;
+    float end = abs(p.z)*cos(a) - p.x*sin(a);
+    return max(revolved, end);
+}
+
+// The angle changes by k radians per unit of z. To compare p with a
+// point dz away, rotate p into that slice. This costs at most r*|k*dz|
+// in addition to the xy shift. Cauchy-Schwarz gives the divisor below.
+float opTwistedExtrusion(float profile, vec3 p, float k, float halfDepth){
+    float stretch = sqrt(1.0 + k*k*dot(p.xy, p.xy));
+    return max(profile/stretch, abs(p.z) - halfDepth);
+}

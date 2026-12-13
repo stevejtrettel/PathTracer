@@ -29,6 +29,8 @@ vec4 dSqrt(vec4 a){
     return vec4(r, 0.5*a.yzw/r);
 }
 
+vec4 dSinh(vec4 a){ return vec4(sinh(a.x), cosh(a.x)*a.yzw); }
+vec4 dCosh(vec4 a){ return vec4(cosh(a.x), sinh(a.x)*a.yzw); }
 vec4 dExp(vec4 a){ return exp(a.x)*vec4(1.0, a.yzw); }
 vec4 dSin(vec4 a){ return vec4(sin(a.x), cos(a.x)*a.yzw); }
 vec4 dCos(vec4 a){ return vec4(cos(a.x), -sin(a.x)*a.yzw); }

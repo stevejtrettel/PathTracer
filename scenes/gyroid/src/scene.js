@@ -1,5 +1,5 @@
 //=====================================================================
-// GYROID — a glass triply-periodic minimal surface (sin x cos y +
+// GYROID — a glass Fourier approximation to the gyroid (sin x cos y +
 // sin y cos z + sin z cos x = 0), shelled and clipped to a rounded cube.
 //
 // Light refracting through the interwoven glass channels casts lacy

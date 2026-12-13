@@ -53,7 +53,7 @@ function shapeOf(where, x){
 }
 
 // Evaluate both fields at the same point, then apply a GLSL operation.
-function combine(left, right, operation, blend = 0){
+export function combine(left, right, operation, blend = 0){
     const extra = blend === 0 ? '' : `, ${F(blend)}`;
     return (b, p) => {
         const x = b.let('float', left(b, p));
@@ -88,20 +88,21 @@ export class Shape{
     // the shape is asked at a new point. so is everything else about it:
     // its bound and its data.
 
-    #moved(where, args, inside, back = null){
+    #moved(where, args, inside, back = null, scale = null){
         this.single(where);
         const at = (fn) => (b, p) => {
             const q = b.let('vec3', inside(p));
             const d = fn(b, q);
             //Only a change of scale affects the distance on the way back.
-            return back ? `${b.let('float', d)}*${back}` : d;
+            return back ? back(b.let('float', d), p) : d;
         };
         return new Shape({
             args: [this, args],
             uses:  this.uses,
             dist:  at(this.dist),
             bound: this.bound && at(this.bound),
-            data:  (this.data ?? []).map(d => ({...d, call: (q) => d.call(inside(q))})),
+            data:  (this.data ?? []).map(d => ({...d, call: (q, dataFor, factor = '1.0') =>
+                d.call(inside(q), dataFor, scale ? `(${factor}/${scale})` : factor)})),
         });
     }
 
@@ -145,7 +146,12 @@ export class Shape{
 
     scale(amount){
         const back = smallestScale(amount, '.scale()');
-        return this.#moved('.scale()', amount, p => scalePoint(p, amount), back);
+        return this.#moved('.scale()', amount, p => scalePoint(p, amount), d => `${d}*${back}`, Array.isArray(amount) ? null : back);
+    }
+
+    invert(){
+        return this.#moved('.invert()', null, p => `opInvert(${p})`,
+            (d, p) => `opInvertDistance(${p}, ${d})`);
     }
 
 

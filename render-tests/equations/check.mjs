@@ -39,6 +39,9 @@ const FN = {
     dSin: (a) => chain(Math.sin(a[0]), Math.cos(a[0]), a),
     dCos: (a) => chain(Math.cos(a[0]), -Math.sin(a[0]), a),
     dTan: (a) => chain(Math.tan(a[0]), 1/Math.cos(a[0])**2, a),
+    dSinh: a => chain(Math.sinh(a[0]), Math.cosh(a[0]), a),
+    dCosh: a => chain(Math.cosh(a[0]), Math.sinh(a[0]), a),
+    sinh: Math.sinh, cosh: Math.cosh,
     dExp: (a) => chain(Math.exp(a[0]), Math.exp(a[0]), a),
     sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp,
 };
@@ -88,10 +91,130 @@ function original(src, name){
     const code = src.replace(/\/\/[^\n]*/g, '');
     const m = code.match(new RegExp(`float\\s+${name}\\s*\\(([^)]*)\\)\\s*\\{([^}]*)\\}`));
     const params = m[1].split(',').map(s => s.trim().split(/\s+/)[1]);
-    const body = m[2].replace(/\bfloat\s+/g, 'let ').replace(/\b(sqrt|sin|cos|tan|exp)\(/g, 'Math.$1(');
+    const body = m[2].replace(/\bfloat\s+/g, 'let ').replace(/\b(sqrt|sin|cos|tan|exp|sinh|cosh)\(/g, 'Math.$1(');
     return new Function(...params, body);
 }
 
+
+// A correct translation can still be the wrong surface. At regular points
+// of a minimal surface the unit normal has zero divergence (twice H).
+function checkMinimal(name, twin){
+    const data = ([x,y,z]) => runTwin(twin, {
+        x: [x,1,0,0], y: [y,0,1,0], z: [z,0,0,1],
+    });
+    for(const t of [-0.72, 0.31, 0.84]){
+        const points = {
+            catenoid: [Math.cosh(t), 0, t],
+            helicoid: [Math.cos(t), Math.sin(t), t],
+            scherkFirst: [t, 0.2, Math.log(Math.cos(t)/Math.cos(0.2))],
+            scherkSecond: [t, 0.3, Math.asin(Math.sinh(t)*Math.sinh(0.3))],
+        };
+        const p = points[name];
+        if(!p) return;
+        const normal = (axis, step) => {
+            const q = [...p];
+            q[axis] += step;
+            const g = data(q).slice(1);
+            return g[axis]/Math.hypot(...g);
+        };
+        const h = 1e-5;
+        const div = p.reduce((d, _, i) => d + (normal(i,h) - normal(i,-h))/(2*h), 0);
+        if(!(Math.abs(data(p)[0]) < 1e-10 && Math.abs(div) < 1e-7)){
+            throw new Error(`expected a regular minimal surface at ${p}`);
+        }
+    }
+}
+
+// Compare with the two radial factors of the torus and with direct
+// unit inversion. These checks exercise the equations independently of AD.
+function checkCyclide(name, F){
+    const R = 1.25, r = 0.375;
+    function torus(x,y,z){
+        const rho = Math.hypot(x,y);
+        return ((rho-R)**2 + z*z - r*r)*((rho+R)**2 + z*z - r*r);
+    }
+    function near(value, expected){
+        if(!(Math.abs(value-expected) < 1e-10*(1+Math.abs(expected)))){
+            throw new Error(`expected ${expected}, got ${value}`);
+        }
+    }
+    for(const [x,y,z] of [[0.18,-0.32,0.45], [-1.4,0.61,0.17], [R,0,r]]){
+        if(name === 'dupinCyclide') near(F(x,y,z,R,0,r), torus(x,y,z));
+        if(name === 'invertedTorus'){
+            const s = x*x + y*y + z*z;
+            for(const t of [0, R-r, R, R+r, 2]){
+                near(F(x,y,z,R,r,t), s*s*torus(x/s+t,y/s,z/s));
+            }
+        }
+    }
+    if(name === 'dupinCyclide'){
+        // In the xy plane the two circles have centres ±c and radii R ∓ mu.
+        const c = 0.4;
+        for(const mu of [0.2, c, 0.7, R, 1.6]){
+            for(const sign of [-1,1]){
+                const radius = R-sign*mu;
+                near(F(sign*c+0.6*radius,0.8*radius,0,R,c,mu), 0);
+            }
+        }
+    }
+}
+
+// Build actual SL(2) representations. Check the trace conventions
+// independently of the polynomial and its automatic differentiation.
+function checkCharacter(name, F){
+    const tr = m => m[0] + m[3];
+    const inv = ([a,b,c,d]) => [d,-b,-c,a];
+    const mul = ([a,b,c,d], [e,f,g,h]) => [a*e+b*g, a*f+b*h, c*e+d*g, c*f+d*h];
+    const near = (value, target) => {
+        if(!(Math.abs(value-target) < 1e-9)) throw new Error(`expected ${target}, got ${value}`);
+    };
+    const matrices = [[1,2,0,1], [0,-1,1,3], [2,1,1,1], [0.5,0,0,2]];
+    for(const A of matrices) for(const B of matrices){
+        const AB = mul(A,B);
+        const x = tr(A), y = tr(B), z = tr(AB);
+        if(name === 'markoff'){
+            const level = tr(mul(mul(AB,inv(A)),inv(B))) + 2;
+            near(F(x,y,z), level);
+            near(F(y*z-x,y,z), level);
+            near(F(x,x*z-y,z), level);
+            near(F(x,y,x*y-z), level);
+        }
+        if(name === 'goldman') for(const C of matrices){
+            const D = inv(mul(AB,C));
+            near(F(z,tr(mul(B,C)),tr(mul(C,A)),x,y,tr(C),tr(D)), 0);
+        }
+    }
+}
+
+// Generate critical values directly from repeated roots or a singular Jacobian.
+function checkDiscriminant(name, F){
+    const on = (x,y,z) => {
+        if(!(Math.abs(F(x,y,z)) < 1e-10)) throw new Error(`missed critical value (${x}, ${y}, ${z})`);
+    };
+    if(!(Math.abs(F(0.5,0.4,0.2)) > 1e-6)) throw new Error('unexpected zero');
+    for(const z of [-0.6, 0, 0.35, 0.7]){
+        for(const t of [-0.7, -0.25, 0, 0.4, 0.65]){
+            if(name === 'cuspidalEdge') on(t*t, t**3, z);
+            if(name === 'swallowtail'){
+                on(4*t*(z-t*t), 3*t**4 - 2*z*t*t, z);
+                on(8*t**3, -3*t**4, 3*t*t); // triple root
+                on(0, z*z, z); // two double roots, possibly complex
+            }
+        }
+        if(name === 'ellipticUmbilic') for(let i=0; i<24; i++){
+            const a = Math.PI*i/12, u = z*Math.cos(a), v = z*Math.sin(a);
+            on(u*u-v*v+2*z*u, -2*u*v+2*z*v, z);
+        }
+        if(name === 'hyperbolicUmbilic'){
+            on(z,0,0);
+            on(0,z,0);
+            for(const r of [-1.7,-1,-0.5,0.5,1,1.7]){
+                const u = z*r, v = z/r;
+                on(u*u+2*z*v, v*v+2*z*u, z);
+            }
+        }
+    }
+}
 
 // Cases that the surface library doesn't exercise.
 const translate = body => emitFunctions({
@@ -157,6 +280,18 @@ for(const file of files){
         try{
             const twin = emitFunctions({name: 't', src, formula: f.name, refs: {}}).twin;
             const F    = original(src, f.name);
+            if(path.basename(file) === 'discriminants.glsl') checkDiscriminant(f.name, F);
+            if(path.basename(file) === 'character.glsl') checkCharacter(f.name, F);
+            if(path.basename(file) === 'cyclides.glsl') checkCyclide(f.name, F);
+            if(path.basename(file) === 'minimal.glsl') checkMinimal(f.name, twin);
+            if(path.basename(file) === 'periodic.glsl'){
+                const p = [0.31, -1.26, 2.43];
+                for(let i = 0; i < 3; i++){
+                    const q = [...p];
+                    q[i] += 2*Math.PI;
+                    if(!(Math.abs(F(...p) - F(...q)) < 1e-10)) throw new Error('expected period 2 pi on each axis');
+                }
+            }
             const par  = f.trailing.map(t => defaults[f.name]?.[t.name] ?? 0.5 + rand());
             let bad = 0;
             for(let k = 0; k < 200; k++){

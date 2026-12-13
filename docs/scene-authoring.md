@@ -178,6 +178,19 @@ gains a cut face, so `solid('block', {shape: B, clip: H, material: stone})`
 also makes the half-ball. A surface ends at the cut. To blend an edge or
 continue building the shape after the cut, use `.intersect()` (§3).
 
+A surface can also take `keep:` with a boolean GLSL expression of the
+local point `q` and [shape data](shape-data.md). For example,
+`keep: curvature.negative` keeps just the saddle patches of a variety.
+See [curvature and the Gauss map](varieties.md#curvature-and-the-gauss-map)
+for colors, isolines and other predicates. You can combine `clip:` and
+`keep:`. Both must pass.
+
+A predicate gives no distance to its boundary. The marcher checks it
+close to the sheet and steps past rejected samples by twice the hit
+tolerance. Thin features can disappear at that scale, especially near
+grazing rays. Lower the march epsilon for finer detail. Use `clip:`
+for spatial cuts with a known distance function.
+
 A name is one word. Names are checked: no two alike (capitals do not count),
 and not a word the generated GLSL uses for itself (`d`, `q`, `p`, ...) or a
 GLSL keyword.
@@ -202,9 +215,10 @@ material all follow it.
 
 ## 3 · Shapes
 
-A shape comes from one of three places:
+There are four ways to make a shape.
 
 ```js
+profile.circle({radius: 0.2}).revolve(1)  // a turned profile
 lib.ball({radius: 1.2})            // a GLSL file in glsl/shapes/
 shapes(source).tumbler()           // a GLSL file kept beside the scene (§4)
 variety('x^3 + y^3 + z^3 - 1')     // an equation (§10)
@@ -221,6 +235,106 @@ shape does take. How a shape file is written: [shape-library.md](shape-library.m
 A plain library shape that has an exact ray intersection (a ball, a box, a
 half-space, the room) is intersected exactly and never marched. Any method below,
 or a `rotate` or `scale`, makes it a marched shape.
+
+### Reflection polyhedra and the Poincaré ball
+
+Use `polyhedron('dodecahedron', {faces: false, edges: true, vertices: true})`
+from the presets for an open cage. See [reflection polyhedra and the
+Poincaré ball](reflections-and-poincare.md) for all 16 named figures,
+custom mirror weights, and the hyperbolic primitives.
+
+### Repeating a shape in a honeycomb
+
+Import `honeycomb` from `js/scenegen/index.js`. Use
+`honeycomb([5, 3, 4]).repeat(shape, {at: 'cell'})` to place a shape
+in each dodecahedron. See [repetition in both views](reflections-and-poincare.md#repeating-shapes-in-hyperbolic-space)
+for the atlas, cell walls, edge tubes and examples.
+
+### Draw a profile in 2D
+
+Import `profile` from `js/scenegen/index.js` alongside `scene` and `solid`.
+Revolving, extruding, bending or twisting a profile gives an ordinary shape.
+For example, the [profiles scene](../scenes/profiles/src/scene.js) makes
+a frame by hollowing a hexagon before extruding it.
+
+```js
+const frame = profile.polygon({sides: 6, radius: 0.96})
+    .shell(0.095)
+    .extrude(0.16, {rounding: 0.028});
+```
+
+- `.revolve(radius = 0)` spins the profile around y. The point `[x, y]`
+  sits at distance `radius + x` from the axis, at height `y`. Only the
+  part at nonnegative radial distance is used.
+- `.extrude(halfDepth, {rounding: 0})` extends the xy profile from
+  −halfDepth to +halfDepth along z. The second argument is optional.
+  Keep the rounding within the half-depth and the narrowest half-width.
+
+- `.bend({radius, angle})` is a partial revolution around y, centred
+  on +x. It has flat ends at ±angle/2. Use 0 < angle ≤ 360. At 360
+  it closes into a full revolution. Keep the profile clear of the axis
+  for an open tube.
+- `.twist({halfDepth, angle})` extrudes along z, turning by the given
+  angle from end to end. The drawing stays fixed at z = 0. Positive
+  angles turn counterclockwise viewed from +z. Use a positive half-depth.
+  Tight twists shorten the march steps and can need more steps.
+
+The [bendTwist scene](../scenes/bendTwist/src/scene.js) has a slider
+for each angle. Both use degrees.
+
+```js
+const cuff = profile.polygon({sides: 6, radius: 0.235})
+    .shell(0.032)
+    .bend({radius: 0.72, angle: 275});
+
+const ribbon = profile.box({halfSize: [0.4, 0.04]})
+    .twist({halfDepth: 0.9, angle: -180});
+```
+
+| Example | Geometry |
+| --- | --- |
+| `profile.circle({radius: 1})` | Disk centred at the origin |
+| `profile.box({halfSize: [1, 2], rounding: 0.1})` | Centred rectangle, rounding optional |
+| `profile.triangle({a: [0, 0], b: [1, 0], c: [0, 2]})` | Filled triangle, either winding |
+| `profile.polygon({sides: 5, radius: 1})` | Regular polygon, radius to vertices, one face toward +x |
+| `profile.segment({a: [-1, 0], b: [1, 0]})` | Finite line segment |
+| `profile.arc({radius: 1, halfAngle: 60})` | Arc from −60° to +60° around +x |
+
+Give open curves thickness with `.round(r)`. On a filled shape, `.round(r)`
+expands it and `.shell(t)` keeps a wall of width `2*t` around its boundary.
+Move profiles with `.translate([x, y])` and `.rotate(degrees)` (positive
+counterclockwise). All JS angles use degrees, including `halfAngle` (0–180).
+
+Combine profiles with `.union(other)`, `.subtract(other)` or
+`.intersect(other)`. Each takes an optional second argument `{blend: r}`.
+Once in 3D, use the usual shape methods below. For the underlying GLSL see
+[plane profiles](shape-library.md#using-a-2d-profile).
+
+### A place setting from two strokes
+
+Run `npm run dev dinner` to open the [dinner scene](../scenes/dinner/src/scene.js).
+The plate, bowl, goblet, tumbler and spoon all start with just a thickened
+segment or circular arc. Each point in the drawing is `[radius, height]`.
+
+For the tumbler, a horizontal stroke from the axis fills the bottom.
+A second stroke leans outward and stops at the rim. Its rounded end
+becomes the lip of the glass.
+
+```js
+function line(a, b, thickness){
+    return profile.segment({a, b}).round(thickness);
+}
+
+const bottom = line([0, 0.065], [0.29, 0.065], 0.065);
+const wall = line([0.333, 0.065], [0.405, 0.88], 0.022);
+const tumbler = bottom.union(wall, {blend: 0.025}).revolve();
+```
+
+Try changing the upper endpoint to `[0.333, 0.88]` for straight walls.
+The goblet uses the same idea with three strokes joined in the plane,
+so a ray crossing from stem to cup stays in glass. The spoon takes a
+different route. It stretches a revolved arc into an oval and attaches
+the handle with a 3D union.
 
 ### Methods
 
@@ -240,6 +354,7 @@ const mesa = lib.ball({radius: 1.9})
 | | `.radial(n, {axis})` | `n` copies round an axis (`'y'` unless given) |
 | | `.translate([x, y, z])` | move by the given vector |
 | | `.rotate(axis, angle)` | rotate around an axis through the origin, in degrees |
+| | `.invert()` | invert in the unit sphere about the origin |
 | | `.scale(s)` | scale about the origin by a positive number, a float knob with positive minimum, or three positive factors |
 | change the distance | `.round(r)` | take the level set d = r |
 | | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
@@ -286,6 +401,23 @@ changes of scale, the same field interval can give different thicknesses
 at different points.
 
 ### Things worth knowing about particular methods
+
+**Lattices and inversion.** `lib.lattice` fills space with rectangular cells.
+The origin is the centre of a cell. Give three positive spacings and the
+radii of the wires and vertex beads. Zero hides either part. A material
+can test `partData == LATTICE_VERTEX` or `partData == LATTICE_EDGE`.
+
+```js
+const grid = lib.lattice({spacing: [2, 2, 2], wire: 0.035, bead: 0.13});
+const block = grid.intersect(lib.box({halfSize: [3.2, 3.2, 3.2]}));
+const ornament = grid.translate([0.25, 0, 0]).invert();
+```
+
+`.invert()` sends p to p/|p|². Translate before inversion to choose which
+part of the pattern is near the pole. Scale afterwards to resize the result.
+The origin corresponds to infinity and the step tends to zero there.
+Features finer than the march tolerance merge near the pole.
+See [Inverted Lattice](../scenes/invertedLattice/src/scene.js).
 
 **`.repeat()`** folds space into one cell, so a grid costs one evaluation
 however many copies it has, and all the copies are one region with one
@@ -507,6 +639,9 @@ An expression may call the noise and pattern functions in
 `glsl:` list, and whatever the shape says about the point (`faceData`,
 `cellData`, ...: [shape-data.md](shape-data.md)).
 
+For contours, grids, checkers, colour ramps, cyclic palettes and point
+inlays, see [reusable patterns](material-fields.md#reusable-patterns).
+
 **`choose`** picks between materials by a condition. The first condition that
 holds wins, and the last argument is the material when none does:
 
@@ -621,7 +756,7 @@ matters for expensive shapes; a plain sphere needs none.
 Bounds are worked out for you:
 
 - a library shape's own `<name>Bound` is used, at the moved point after
-  `.repeat()`, `.mirror()`, `.radial()`, `.translate()`, `.rotate()` or `.scale()`
+  `.repeat()`, `.mirror()`, `.radial()`, `.translate()`, `.rotate()`, `.invert()` or `.scale()`
 - `.carve()` and `.subtract()` keep the bound of the shape they cut
 - `.round()`, `.shell()` and blended unions drop inherited bounds. The marcher
   can always evaluate the shape directly
@@ -639,7 +774,7 @@ bound.
 
 ## 10 · Varieties
 
-A variety is the surface where a polynomial is zero
+A variety draws a level set of a smooth formula. The default level is zero
 ([varieties.md](varieties.md)):
 
 ```js
@@ -653,7 +788,8 @@ tangle({params: {c}}).scale(tangleScale)
 variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
 ```
 
-As a `solid` it fills the region where the polynomial is negative. As a `surface`
+Use `varieties.schwarzP({level: 0.25})` to draw the field at 0.25.
+The level can also be a float knob. A `solid` fills the region below the level. As a `surface`
 it is the surface itself. With `.shell({inward, outward})` it is a skin of
 that thickness. Clipping is optional. Here we draw only the part of the
 Barth sextic inside a ball.
@@ -725,6 +861,10 @@ stops on the thin haze around a limit set and reads it as a wall, and a finer
 one lets it through to the detail. `maxDist` is also the length at which a
 ray gives up, which fades an endless landscape into sky.
 
+For very thin details, `march.normalEpsilon` sets the normal sampling
+radius independently. Twin Cities uses 0.00003 because a bridge near
+the floor can be narrower than the default sampling radius of 0.0002.
+
 The tracer derives `HIT_TOLERANCE` from the marching settings. The default
 is 0.003. If no object's surface is within this tolerance, the ray continues
 in its current medium ([marching.md](marching.md)).
@@ -737,6 +877,7 @@ A preset is a plain JS function that returns entries, shapes, fields or
 materials, written once and imported anywhere. They are in `js/presets/`, one
 file per subject:
 
+- `studio()` (a seamless backdrop, two lamps and side panels)
 - `room()` (the six-walled box and its knobs; change one with
   `knobs: {roomLight: {max: 3}}`), `sphereLight()`, `fog()`
 - the material presets and the `metals` table
@@ -746,6 +887,30 @@ file per subject:
 A preset uses only what a scene file can use. When a pattern turns up in
 several scenes it becomes a preset. If one cannot be written that way, the
 vocabulary is missing something, and that is a question about the vocabulary.
+
+### A tabletop studio
+
+Import `studio` from `js/presets/index.js` and spread it into the scene.
+It supplies both `lights` and `environment`.
+
+```js
+export default scene({
+    objects: [ball],
+    ...studio(),
+});
+```
+
+Place a unit ball at [0, 1, 0] and look from positive z toward the ball.
+The floor curves up into the walls. A warm key shines from the left,
+a cool rim from behind on the right, and tall panels fill the shadows.
+Adjust each light and the backdrop color in the Studio group.
+
+For a ball of radius 2 centered at the origin, use
+`...studio({floor: -2, size: 2, color: [0.04, 0.08, 0.12]})`.
+`floor` is the world y coordinate. `size` scales the room and lights
+together. Keep the camera inside the room, which extends 14 sizes
+toward positive z. See [studio](../scenes/studio/src/scene.js) and
+[honeycombMarble](../scenes/honeycombMarble/src/scene.js).
 
 ---
 

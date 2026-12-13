@@ -1,53 +1,47 @@
-//----------------------------------------------------------------------------
-// apollonian: an Apollonian gasket (after evilryu and mla). It repeats a fold
-// into cubes and a sphere inversion, and an outer inversion makes the
-// space-filling result a bounded object. `r2` deforms it: about 0.9 to 1.3.
-//
-// Has an orbit trap for colouring: a material may read `orbitTrapData`
-// (docs/shape-data.md).
-//----------------------------------------------------------------------------
-
-
-//the gasket: fold into cubes of side 2, invert in a sphere of radius² r2, and
-//keep track of the scale. `orb` is the orbit trap: the min of |p| and |p|².
-float apo_gasket(vec3 p, float r2, out vec4 orb){
-    float scale = 1.0;
-    orb = vec4(1000.0);
+// Apollonian inversion fractal after evilryu and mla.
+// Wrap into [-1,1]³, then invert in the sphere of radius r.
+// For colour, remember the closest approach to each coordinate
+// plane and the smallest squared distance to the origin.
+vec4 apollonianOrbit(inout vec3 p, inout float scale, float r2, float shift){
+    vec4 trap = vec4(3.0);
     for(int i = 0; i < 10; i++){
-        p -= 2.0*round(0.5*p);
-        float p2 = dot(p, p);
-        orb = min(orb, vec4(abs(p), p2));
-        float k = r2/p2;
-        p     *= k;
-        scale *= k;
+        p = opRep(p + shift, vec3(2.0));
+        trap = min(trap, vec4(abs(p), dot(p,p)));
+        opInvert(p, scale, r2);
     }
-    float res = min(abs(p.z)+abs(p.x), min(abs(p.x)+abs(p.y), abs(p.y)+abs(p.z)));
-    return res/scale;
+    return trap;
 }
 
-//the outer inversion, which makes the space-filling gasket a bounded object
-float apo_map(vec3 p, float r2, out vec4 orb){
-    float s = 4.0/dot(p, p);
-    p *= s;
-    p += vec3(1.0);
-    return 0.25 * apo_gasket(p, r2, orb) / s;
+// L1 distance to the union of the three coordinate axes.
+float apollonianAxes(vec3 p){
+    vec3 a = abs(p);
+    return min(a.x + a.y, min(a.y + a.z, a.z + a.x));
 }
 
+float apollonianMap(vec3 p, float r2, out vec4 trap){
+    // Place a corner of the periodic pattern at infinity.
+    float scale = 1.0;
+    opInvert(p, scale, 4.0);
+    p += 1.0;
 
-// p is in the gasket's own coordinates
+    trap = apollonianOrbit(p, scale, r2, 0.0);
+
+    // Divide by the magnification to return to world units.
+    // March a quarter step because this is only a local estimate.
+    return 0.25 * apollonianAxes(p) / scale;
+}
+
 float apollonianDistance(vec3 p, float r2){
-    vec4 orb;
-    return apo_map(p, r2, orb);
+    vec4 trap;
+    return apollonianMap(p, r2, trap);
 }
 
-// the orbit trap at a point
 vec4 apollonianOrbitTrapData(vec3 q, float r2){
-    vec4 orb;
-    apo_map(q, r2, orb);
-    return orb;
+    vec4 trap;
+    apollonianMap(q, r2, trap);
+    return trap;
 }
 
-// the outer inversion keeps the gasket near the origin
 float apollonianBound(vec3 p){
     return length(p) - 6.0;
 }

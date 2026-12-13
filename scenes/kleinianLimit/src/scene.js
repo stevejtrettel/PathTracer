@@ -1,31 +1,16 @@
-//=====================================================================
-// KLEINIANLIMIT — the compact seahorse limit set, cast in scattering glass.
-//
-// A port of the original hand-written demo (legacy/kleinianLimit). Same
-// estimator as the `kleinian` explorer, in Jos Leys' SEAHORSE BOX rather than
-// the standard one — a narrower skewed wrap, the inversion sphere off the
-// axis, a gentler fold — which is what makes this limit set compact instead of
-// a lattice. offset 0 puts that compact piece at the origin; the box constants
-// live in js/presets/fractals.js, so (R, I) stay live knobs here too.
-//
-// COLOUR is the legacy absorb verbatim: 7·(0.4, 0.25, 0.05). That extinguishes
-// RED hardest, so the glass reads blue-teal — deliberate, and what the original
-// engine did with the same numbers (it applied absorb as Beer extinction too).
-//=====================================================================
-
+// Klein blue. The original seahorse (0781877) in the saved portrait
+// composition (f5cedb6).
 import {scene, solid, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, subsurface, kleinianSeahorse} from '../../../js/presets/index.js';
 
-
-//the seahorse group. Defaults ARE the seahorse (R = 1.5+0.39, I = 0.55*2-1);
-//sweeping them explores the same family inside this box.
 const kleinR = knob('kleinR', {label: 'Klein R',             min: 1.4, max: 2.2, step: 0.001, value: 1.89});
 const kleinI = knob('kleinI', {label: 'Klein I',             min: 0.0, max: 2.0, step: 0.001, value: 0.1});
 const detail = knob('detail', {label: 'Detail (iterations)', type: 'int', min: 10, max: 80, step: 1, value: 50});
 
-const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0.001, max: 0.5, step: 0.001, value: 0.12});
-const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0,    max: 1, step: 0.01, value: 0.769129});
-
+// The original controls used 0.5 * density for flight length and
+// squared the scatter and surface roughness before mixing directions.
+const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0.001, max: 0.5, step: 0.0005, value: 0.2785});
+const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0,    max: 1, step: 0.001, value: 0.769129});
 
 export default scene({
     objects: [
@@ -33,7 +18,6 @@ export default scene({
         solid('klein', {
             at:    [0.0, 0.0, -3.0],
             shape: kleinianSeahorse({kleinR, kleinI, iterations: detail, offset: [0.0, 0.0, 0.0]}),
-            //Short flights give a milky blue interior under a polished surface.
             material: subsurface({
                 absorb: [2.8, 1.75, 0.35],
                 ior: 1.5,

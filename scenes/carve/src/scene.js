@@ -15,7 +15,7 @@
 //=====================================================================
 
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {room, sphereLight, gloss, metal} from '../../../js/presets/index.js';
+import {room, sphereLight, gloss, metal, colorRamp} from '../../../js/presets/index.js';
 
 
 const erosion = knob('erosion', {label: 'Erosion',      min: 0.0, max: 1.0, step: 0.005, value: 0.85});
@@ -41,7 +41,7 @@ export default scene({
             //the crevices are where the material should darken; with no data
             //channel yet, the local point does the job by hand
             material: gloss({
-                diffuse:   glsl`mix(${{ironCol}}, ${{stoneCol}}, smoothstep(0.35, 0.7, fbm(6.0*q)))`,
+                diffuse:   colorRamp(glsl`fbm(6.0*q)`, {from: ironCol, to: stoneCol, min: 0.35, max: 0.7}),
                 gloss:     0.02,
                 roughness: glsl`sq(mix(0.75, 0.45, fbm(6.0*q)))`,
             }),

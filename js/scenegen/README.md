@@ -23,6 +23,7 @@ createScene(scene, settings) applies saved values and builds the shaders
 | `declare.js` | `knob()` and `field()` |
 | `catalogue.js` | reading the shape files in `glsl/shapes/` |
 | `shapes.js` | a shape, and the methods that change one |
+| `profiles.js` | 2D profiles, revolution and extrusion |
 | `variety.js` | a shape from an equation |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | materials and their GLSL assignments |

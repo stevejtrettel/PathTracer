@@ -18,13 +18,8 @@
 // p is in the cylinder's own coordinates: origin at the centre, axis y. A
 // rounded 2D box, spun about the axis.
 float cylinderDistance(vec3 p, float radius, float height, float rounded){
-    vec2 q = vec2(length(p.xz), p.y);
-    vec2 b = vec2(radius - rounded, height);
-
-    vec2  w = abs(q) - b;
-    float g = max(w.x, w.y);
-    float l = length(max(w, 0.0));
-    return ((g > 0.0) ? l : g) - rounded;
+    vec2 q = opRevolution(p, 0.0);
+    return sdBox2D(q, vec2(radius - rounded, height)) - rounded;
 }
 
 

@@ -9,7 +9,5 @@
 // ring. The swizzle stands the ring up: the textbook torus has axis y. Rotate
 // the object to lay it flat.
 float torusDistance(vec3 p, float ringRadius, float tubeRadius){
-    vec3  s = vec3(p.x, p.z, -p.y);
-    float h = length(s.xz);
-    return length(vec2(h - ringRadius, s.y)) - tubeRadius;
+    return sdCircle2D(opRevolution(p.xzy, ringRadius), tubeRadius);
 }

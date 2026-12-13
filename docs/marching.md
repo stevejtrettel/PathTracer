@@ -137,15 +137,15 @@ history if ever needed.
 
 ## Per-scene marching constants (July 2026)
 
-A scene may set three numbers with `march: {epsilon, maxDist, maxSteps}`:
-`EPSILON`, `maxDist` and `maxMarchSteps`. Those three are **generated** at the
-top of the assembled shader (`js/shaderData/buildShaders.js`). Everything
-else, `GEO_EPS`, `MARCH_RELAX`, `MARCH_CONE` and `HIT_TOLERANCE`, is fixed or
-worked out from those three, and lives in `glsl/tracer/constants.glsl`.
+A scene can set `march: {epsilon, normalEpsilon, maxDist, maxSteps}`.
+The shader builder writes these as `EPSILON`, `NORMAL_EPS`, `maxDist`
+and `maxMarchSteps`. The remaining constants live in
+`glsl/tracer/constants.glsl`.
 
-(From July to December 2026 all of them were generated as one block. The
-three are still written as plain values, not `#define` hooks: we assemble the
-shader ourselves, so there is nothing to preprocess around.)
+The marcher uses `epsilon` to find the surface. The normal estimator samples
+four points at radius `normalEpsilon` around the hit. Its default is 0.0002.
+A smaller radius can keep the samples on the same feature when tracing thin
+geometry, but too small a radius loses precision in the differences.
 
 Surface lookup needs to allow for the widest march tolerance, the
 offset toward the incoming side, and a 20% safety margin.

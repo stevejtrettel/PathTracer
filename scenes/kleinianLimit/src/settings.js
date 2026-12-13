@@ -8,6 +8,7 @@ export default {
         ],
     },
 
+    aspect: 4/3,
     uiParams: {
         aperture: 0,
         focalLength: 14.92,
@@ -19,7 +20,7 @@ export default {
         kleinR: 1.89,
         kleinI: 0.1,
         detail: 50,
-        sssMeanFreePath: 0.12,
+        sssMeanFreePath: 0.2785,
         sssScatter: 0.769129,
         roomLight: 0.5,
         floorColor: [0.1006, 0.1194, 0.1412],

@@ -1,6 +1,6 @@
-# Kleinian limit sets — what `shapes/kleinian.glsl` actually draws
+# Kleinian limit sets — what `shapes/fractals/kleinian.glsl` actually draws
 
-The estimator in [`glsl/shapes/kleinian.glsl`](../glsl/shapes/fractals/kleinian.glsl) is
+The estimator in [`glsl/shapes/fractals/kleinian.glsl`](../glsl/shapes/fractals/kleinian.glsl) is
 Knighty's *pseudo-Kleinian* distance estimator (after Jos Leys' renderings).
 This note says what the parameters mean mathematically, what the rendered
 surface is, and which hyperbolic space the geometry lives in.
@@ -17,9 +17,9 @@ Write the third coordinate as `w`, and identify the `xy`-plane with **C**,
 
 | in the shader | as a Möbius map of Ĉ |
 |---|---|
-| the sheared `klein_wrap` in x | **T**: ζ ↦ ζ + L,  L = 2·`box.x` |
+| the sheared `kleinianCell` in x | **T**: ζ ↦ ζ + L,  L = 2·`box.x` |
 | `z = (−b, a, 0) − z` | **σ**: ζ ↦ μ − ζ  (half-turn about μ/2) |
-| `ir = 1/dot(z,z); z *= −ir; …` | **B**: ζ ↦ μ + 1/ζ |
+| `opInvert(p, scale, 1.0) followed by a half-turn and translation` | **B**: ζ ↦ μ + 1/ζ |
 
 with the single complex parameter
 
@@ -36,8 +36,8 @@ the `w = 0` cross-section of the 3D object. The shader's generators are the
 Poincaré extensions of the 2D maps composed with the mirror w ↦ −w, which is
 harmless — it commutes with all of them.
 
-**The third dimension** comes from one extra generator: `klein_wrap` also wraps
-`w`, i.e. a transverse translation **U**: w ↦ w + 2·`box.z`. U does *not*
+**The third dimension** comes from one extra generator: `kleinianCell` also wraps
+`w`, i.e. a transverse translation **U**: w ↦ w + 2·`box.y`. U does *not*
 preserve the plane, and that is what turns a plane curve into a solid: the
 limit set gets repeated along w and then curled around by the inversions.
 
@@ -73,8 +73,8 @@ that is the "pseudo" in pseudo-Kleinian. Γ₀ alone certainly is.
 The estimator ends with
 
 ```glsl
-float y  = min(z.y, a - z.y);        // distance to the planes y = 0 and y = a
-float DE = min(y, 0.24)/max(DF, 1.0);
+float slab = min(p.y, mu.y - p.y);
+return min(slab, 0.24) / max(scale, 1.0);
 ```
 
 Those two planes are not arbitrary. Restricted to the boundary plane they are
@@ -94,11 +94,14 @@ the composite map that folded p into the fundamental domain, then
 
   dist(p, Γ·R̂) ≈ dist(g(p), R̂) / |g′(p)|,
 
-and `DF = ∏ 1/|zᵢ|²` is precisely that accumulated conformal derivative
-|g′(p)| (each inversion in the unit sphere scales by 1/|p|²). `max(DF, 1)` and
-`min(y, 0.24)` are safety clamps where the linearization stops being valid;
-the trailing `DE·d²/(r + d·DE)` is the chain rule for the one-shot pre-inversion,
-up to a constant the `fudge` absorbs.
+and `scale = ∏ 1/|zᵢ|²` is precisely that accumulated conformal derivative
+|g′(p)| (each inversion in the unit sphere scales by 1/|p|²). `max(scale, 1)` and
+`min(slab, 0.24)` are safety clamps where the linearization stops being valid;
+the outer inversion in `kleinianMap` uses a separate finite-step correction.
+At distance r from the centre of a sphere of radius R, an exterior step d
+in inverted space pulls back to d r² / (R² + r d) along the direction
+toward the centre. For R below one the presets replace R² by R to take
+a shorter positive step.
 
 ⚠ **Heuristic:** the fold's separation line
 
@@ -118,7 +121,7 @@ line y = a/2 (0 = flat).
 |---|---|
 | `kleinR`, `kleinI` | Im μ and −Re μ: the Maskit parameter, the group itself |
 | `box.x` | L/2, the translation normalization (L = 2 is textbook Maskit) |
-| `box.z` | half-period of the transverse translation U — the third dimension |
+| `box.y` | half-period of the transverse translation U — the third dimension |
 | `fold` | how far the approximate fundamental-domain wall bows |
 | `inversionCenter`, `inversionRadius` | a one-shot Möbius change of viewpoint (see §5) |
 | `size`, `offset` | scale, and which point of the fractal sits at the origin |
@@ -126,9 +129,9 @@ line y = a/2 (0 = flat).
 | `fudge` | marcher understep; pays for the heuristic wall |
 
 
-## 5 · The two scenes
+## 5 · Views of the orbit
 
-Both draw the same construction. They differ in the normalization, in where μ
+The standard and limit scenes draw the same construction. They differ in the normalization, in where μ
 sits, and — most visibly — in **viewpoint**, which is what the pre-inversion is:
 a Möbius change of coordinates whose centre is the point everything infinitely
 far away gets crushed onto.
@@ -153,11 +156,37 @@ inversion centre itself, local (0,1,1) = world (0, 1, −2). That is what "the
 compact limit set" means in the legacy scene.
 
 
+[Kleinian Coral](../scenes/kleinianCoral/src/scene.js) revisits the first
+working Kleinian from September 2, 2023 (`60b276a`). The 80-step seahorse
+sits at (−2, −1, −3). The first shader used a red-brown pigment,
+fixed flights of 0.2, a 50° field of view and a white ceiling. Its
+scatter dial was squared, giving a default weight of 0.25.
+
+**Completed.** The default glass uses the 2023 absorption formula
+`3 * (brown + 0.25 * red)`. The room has a cream left wall, blue back
+wall, dark gray floor and remaining walls, and a white ceiling at 1.5.
+The Jade toggle remains off by default. This color restoration keeps
+the current SDF, 37° camera and modern scattering settings.
+
+**Next.** Compare the portrait with a saved 2023 image if one is available.
+
+The blue absorption appeared later in `0781877` on May 23, 2024.
+The [blue portrait](../scenes/kleinianLimit/src/scene.js) uses the camera
+and lighting saved in `f5cedb6`.
+
+[Kleinian Seahorse](../scenes/kleinianSeahorse/src/scene.js) moves the
+origin into a detail of the same seahorse box.
+
+[Kleinian Spiral](../scenes/kleinianSpiral/src/scene.js) clips a block of
+the periodic pattern. Turn off **Invert view** to pass radius zero and
+evaluate `kleinianOrbit` directly. The unit inversions inside the orbit
+still run. Both views use the same stopping rule and distance clamps.
+
 ## 6 · Reading
 
 - Mumford, Series & Wright, *Indra's Pearls* — the Maskit slice, the pearls,
   the seahorse.
 - Jos Leys' Kleinian galleries; Knighty's Fragmentarium `pseudo-Kleinian`
   formula, from which this DE descends (via the shadertoys credited in
-  [`shapes/kleinian.glsl`](../glsl/shapes/fractals/kleinian.glsl)).
+  [`shapes/fractals/kleinian.glsl`](../glsl/shapes/fractals/kleinian.glsl)).
 - The named parameter bundles: [`js/presets/fractals.js`](../js/presets/fractals.js).

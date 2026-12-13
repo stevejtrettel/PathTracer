@@ -1,22 +1,11 @@
-//=====================================================================
-// APOLLONIAN GASKET — the fract-fold gasket, and the scene that makes it
-// visible at all.
-//
-// THE FIX IS foldOffset = 0.5. The legacy saved 0.877, where the fract-fold
-// fills in and ~98% of the ball reads as a wall — so the port rendered as a
-// smooth sphere, at any epsilon. Near 0.5 the original maths shows the packing
-// at the default marcher settings; see glsl/shapes/fractals/apollonianGasket.glsl
-// for the measurements. The knob stops at 0.4..0.6, where it still morphs the
-// packing rather than dissolving it into dust.
-//=====================================================================
-
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
+import source from './gasket.glsl?raw';
 
+const {gasket} = shapes(source);
 
-//the morph: shifts the fold each iteration, reshaping the packing
+// Larger offsets fill the ball almost completely. Keep the shift near 0.5.
 const foldOffset = knob('foldOffset', {label: 'Fold Offset', min: 0.4, max: 0.6, step: 0.001, value: 0.5});
-
 
 export default scene({
 
@@ -24,7 +13,7 @@ export default scene({
 
         solid('gasket', {
             at:       [0.0, 1.8, 0.0],
-            shape:    lib.apollonianGasket({radius: 1.0, foldOffset}),
+            shape:    gasket({foldOffset}),
             //the legacy's glass: a green-cyan absorbing dielectric
             material: glass({absorb: [1.0, 0.415, 0.685], ior: 1.2, transmit: 0.8}),
         }),

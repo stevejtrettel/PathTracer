@@ -1,27 +1,11 @@
+const yaw = 0.56, pitch = 0.39;
+const s = Math.sin(yaw), c = Math.cos(yaw);
+const u = Math.sin(pitch), v = Math.cos(pitch);
 export default {
     camera: {
-        position: [0, 3.2, 17],
-        facing: [
-            1, 0, 0,
-            0, 1, 0,
-            0, 0, 1,
-        ],
+        position: [17*s*v, 17*u, 17*c*v],
+        facing: [c,-s*u,s*v, 0,v,u, -s,-c*u,c*v],
     },
-
-    uiParams: {
-        aperture: 0,
-        focalLength: 13,
-        exposure: 1,
-        fov: 42,
-        maxBounces: 6,
-    },
-
-    values: {
-        spongeSize: 2.6,
-        roomLight: 0.5,
-        floorColor: [0.1006, 0.1194, 0.1412],
-        warmColor: [0.1006, 0.1194, 0.1412],
-        coolColor: [0.1006, 0.1194, 0.1412],
-        wallColor: [0.1006, 0.1194, 0.1412],
-    },
+    aspect: 1,
+    uiParams: {fov: 32, aperture: 0, focalLength: 17, exposure: 1, maxBounces: 5},
 };

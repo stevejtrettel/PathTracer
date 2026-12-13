@@ -39,10 +39,10 @@ export function buildSky(sky){
 
 
 //---------------------------------------------------------------- marching
-//the three marching numbers a scene may set (`march: {...}` in its scene.js),
+//the marching numbers a scene may set (`march: {...}` in its scene.js),
 //as GLSL constants. everything worked out from them is in
 //glsl/tracer/constants.glsl. see docs/marching.md
-const MARCH_DEFAULTS = {epsilon: 0.001, maxDist: 100, maxSteps: 2000};
+const MARCH_DEFAULTS = {epsilon: 0.001, normalEpsilon: 0.0002, maxDist: 100, maxSteps: 2000};
 
 function marchBlock(march = {}){
     const known = Object.keys(MARCH_DEFAULTS);
@@ -60,6 +60,7 @@ function marchBlock(march = {}){
 
     return `//--- marching: the numbers a scene may set ---\n`
         + `const float EPSILON       = ${f(m.epsilon)};\n`
+        + `const float NORMAL_EPS    = ${f(m.normalEpsilon)};\n`
         + `const float maxDist       = ${f(m.maxDist)};\n`
         + `const int   maxMarchSteps = ${m.maxSteps};\n\n`;
 }

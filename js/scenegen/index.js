@@ -15,6 +15,8 @@
 //   declare.js      knob() and field(): what a scene declares by name
 //   catalogue.js    reading the shape files in glsl/shapes/
 //   shapes.js       a shape, and the methods that change one
+//   honeycomb.js   Coxeter cells and repeated shapes in two views of H³
+//   profiles.js     plane profiles, revolution and extrusion
 //   variety.js      a shape from an equation
 //   equations.js    an equation as GLSL that gives its value and gradient
 //   materials.js    materials and their GLSL assignments
@@ -28,6 +30,8 @@
 export {scene, solid, surface} from './scene.js';
 export {emit} from './emit.js';
 
+export {honeycomb} from './honeycomb.js';
+export {profile} from './profiles.js';
 export {lib, shapes} from './shapes.js';
 export {variety, varieties, formulas} from './variety.js';
 export {material, choose, absorbFor} from './materials.js';

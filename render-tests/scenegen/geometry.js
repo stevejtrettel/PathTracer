@@ -3,7 +3,7 @@
 import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
-import {scene, solid, surface, lib, material, emit, field, knob, glsl, variety} from '../../js/scenegen/index.js';
+import {scene, solid, surface, lib, material, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
 
 export function checkGeometry(){
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -117,6 +117,21 @@ void main(){
         fragColor = vec4(materialOf(ID_ROOMBOX, vec3(2,1,0), n, true).surface.diffuse,
                          materialOf(ID_ROOMBOX, vec3(0,-1,0), n, true).surface.diffuse.r);
     `, [1, 1, 1, 0]);
+
+    // At the waist the principal curvatures are ±1/radius.
+    const curvaturePaint = material({surface: {diffuse: glsl`vec3(geometryData.K, geometryData.H, geometryData.kMax)`}});
+    check('scaled catenoid', scene({objects: [surface('waist', {
+        shape: varieties.catenoid().scale(size), keep: glsl`geometryData.K < 0.`,
+        front: curvaturePaint, back: curvaturePaint,
+    })]}), `
+        vec3 p = vec3(2,0,0), n = vec3(1,0,0);
+        fragColor = vec4(materialOf(ID_WAIST, p, n, true).surface.diffuse, sdf_Scene(p));
+    `, [-0.25, 0, 0.5, 0]);
+
+    check('profile radius knob', one(profile.circle({radius: size}).extrude(0.5)), `
+        fragColor = vec4(sdfOf(ID_A, vec3(0)), sdfOf(ID_A, vec3(2,0,0)),
+                         sdfOf(ID_A, vec3(0,0,1)), sdfOf(ID_A, vec3(3,0,0)));
+    `, [-0.5, 0, 0.5, 1]);
 
     return `${count} geometry cases passed`;
 }

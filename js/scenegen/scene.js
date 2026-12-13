@@ -1,6 +1,8 @@
 // Scene descriptions. The constructors check their arguments and collect
 // the knobs and fields the scene uses. emit.js turns the result into GLSL.
 
+import {isGlsl, bodyText} from './glsl.js';
+import {Profile} from './profiles.js';
 import {Shape} from './shapes.js';
 import {materialOf} from './materials.js';
 import {collect} from './declare.js';
@@ -8,6 +10,7 @@ import {fail, take, nameOK, REQUIRED} from './check.js';
 
 
 function checkShape(name, {shape, clip}){
+    if(shape instanceof Profile) fail(`'${name}': give the 2D profile a third dimension with .revolve(), .extrude(halfDepth), .bend() or .twist()`);
     if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
     if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
         fail(`'${name}': clip needs a shape with one region`);
@@ -60,10 +63,13 @@ export function surface(name, spec){
     nameOK('surface', name);
     const o = take(`surface '${name}'`, spec, {
         at: [0, 0, 0], rotate: null, scale: null,
-        shape: REQUIRED, clip: null, front: REQUIRED, back: REQUIRED,
+        shape: REQUIRED, clip: null, keep: null, front: REQUIRED, back: REQUIRED,
         bound: null, comment: null,
     });
     checkShape(name, o);
+    if(o.keep !== null && (!isGlsl(o.keep) || /[;{}]/.test(bodyText(o.keep)))){
+        fail(`surface '${name}': keep needs one boolean glsl expression`);
+    }
     if(o.shape.regions) fail(`surface '${name}': a surface cannot have a shape with several regions`);
     const front = materialOf(`surface '${name}': front`, o.front), back = materialOf(`surface '${name}': back`, o.back);
     //a surface has no inside: what is on either side of it is whatever it sits in

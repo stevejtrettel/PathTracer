@@ -1,35 +1,26 @@
-//=====================================================================
-// MENGER SPONGE — IQ's classic, seven levels deep.
-//
-// Subtractive and therefore cheap: at each of seven scales, fold space into a
-// 3x3x3 cell and MAX out a cross of three square tubes. Each level triples the
-// frequency, so the holes get three times finer and seven is past where more
-// would show at any sane resolution.
-//
-// `size` is the dial. This port also fixed the scaling: the legacy divided p by
-// size but never scaled the returned distance back, so a sponge under unit size
-// overestimated distance and the marcher could step through it.
-//=====================================================================
+import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {sphereLight, gloss} from '../../../js/presets/index.js';
 
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {room, sphereLight, matte} from '../../../js/presets/index.js';
+const size = knob('spongeSize', {label: 'Half-width', min: 0.6, max: 5, step: 0.05, value: 2.6});
+const depth = knob('depth', {label: 'Subdivisions', type: 'int', min: 0, max: 7, value: 4});
 
-
-const spongeSize = knob('spongeSize', {label: 'Sponge Size', min: 0.6, max: 5.0, step: 0.05, value: 2.6});
-
+// Blue glaze on the original cube, warm clay inside the cuts.
+const ceramic = gloss({
+    diffuse: glsl`boxDistance(q, vec3(${size})) > -0.001 ? vec3(0.04, 0.29, 0.37) : vec3(0.94, 0.52, 0.21)`,
+    gloss: 0.075, roughness: 0.31,
+});
 
 export default scene({
     objects: [
         solid('sponge', {
-            at:       [0.0, 3.2, 0.0],
-            shape:    lib.menger({size: spongeSize}),
-            material: matte({diffuse: [0.78, 0.73, 0.65]}),
+            shape: lib.menger({size, depth}),
+            material: ceramic,
         }),
     ],
-
     lights: [
-        sphereLight({name: 'key', at: [7.0, 13.0, 10.0], radius: 2.8, power: 145}),
+        sphereLight({name: 'key', at: [-6, 10, 8], radius: 4, power: 8, color: [1, 0.94, 0.82]}),
+        sphereLight({name: 'rim', at: [9, 7, -3], radius: 3.5, power: 5, color: [0.66, 0.84, 1]}),
     ],
-
-    environment: room({center: [0.0, 10.0, 0.0], half: [14.0, 10.0, 24.0], knobs: {roomLight: {value: 0.5}}}),
+    sky: {type: 'gradient', top: [0.21, 0.30, 0.38], bottom: [0.018, 0.026, 0.05]},
+    march: {epsilon: 0.0001},
 });

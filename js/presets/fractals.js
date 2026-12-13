@@ -1,11 +1,5 @@
-//-------------------------------------------------
-// Fractal presets: the named Kleinian boxes
-//
-// glsl/shapes/fractals/kleinian.glsl is one distance estimator. (kleinR, kleinI) are
-// the group's generators, and box, inversion, size and fold say which
-// Kleinian box they act in. The well-known boxes are named here, so a scene
-// names one instead of typing its six constants.
-//-------------------------------------------------
+// The Kleinian presets fix the lattice, viewpoint and marching parameters.
+// The group parameter is μ = -kleinI + i kleinR.
 
 import {lib, take, REQUIRED} from '../scenegen/index.js';
 
@@ -46,23 +40,8 @@ const kleinianIn = (name, boxPreset) => (spec) => {
 export const kleinianStandardBox = kleinianIn('kleinianStandardBox', STANDARD_BOX);
 export const kleinianSeahorse    = kleinianIn('kleinianSeahorse',    SEAHORSE_BOX);
 
-//the spiral box. This one is an experiment and is not settled.
-//
-//The old kleinianSpiral object (in git history) is this estimator at
-//(kleinR, kleinI) = (a, b) = (1.965295, 0.0182628). Each of its constants is
-//one of the estimator's formulas at that point:
-//  shear 0.009292650 = b/a          half-I 0.0091314 = b/2
-//  sepBase 0.9826475 = a/2          sepAmp 0.4951475 = (2a - 1.95)/4
-//  sepDecay 7.429425 = 7.2 - (1.95 - a)*15
-//  wrap period 1.4142 = 2*box, offset -0.7071 = -box, with box = 1/sqrt(2)
-//
-//It differs in two ways that no parameter here can reach. It applies no
-//sphere inversion, and this estimator always applies one. It also runs 16
-//more refining iterations with different clamps.
-//
-//So this preset leaves the inversion to the scene. scenes/kleinianSpiral
-//sweeps it, to see whether any setting comes close to the original. If none
-//does, the spiral should be ported as its own shape file.
+// The spiral has period √2. Its scene controls the outer inversion.
+// A zero radius shows the lattice directly, with the usual orbit clamps.
 const SPIRAL_BOX = {
     box:   [0.7071, 0.7071],   // period sqrt(2), the spiral's lattice
     size:  1.0,                // the spiral does no size division

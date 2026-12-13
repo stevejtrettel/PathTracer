@@ -1,120 +1,78 @@
 //-------------------------------------------------
-// Other surfaces. All affine.
+// Miscellaneous IMAGINARY surfaces
+// https://www.imaginary.org/gallery/algebraic-surfaces
+// https://www.imaginary.org/gallery/herwig-hauser-classic
 //-------------------------------------------------
 
-float gyroid(float x, float y, float z){
-    return sin(x)*cos(y) + sin(y)*cos(z) + sin(z)*cos(x);
-}
-
-//Ian Stewart's Klein bottle (order the inputs y, x, z to lay it on its side):
-//  (r2 + 2y - 1)((r2 - 2y - 1)^2 - 8z^2) + 16xz(r2 - 2y - 1)
-float kleinBottleVariety(float x, float y, float z){
+float sauermann(float x, float y, float z){
+    //https://www.imaginary.org/gallery/algebraic-surfaces
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
-    float r2 = x2 + y2 + z2;
-    float term1 = r2 + 2.0*y - 1.0;
-    float term2 = r2 - 2.0*y - 1.0;
-    return term1*(term2*term2 - 8.0*z2) + 16.0*x*z*term2;
+    float a = 0.45;
+    float b = 0.83;
+    float term1 = (x2 + y2 + (z + a)*(z + a) - b)*(x2 + y2 + (z - a)*(z - a) - b);
+    float term2 = (x2 + y2 + (z + a)*(z + a) - 1.0)*(x2 + y2 + (z - a)*(z - a) - 1.0);
+    float term3 = (x2 + y2 + z2)*(x2 + y2 + z2*z2);
+    float term4 = (x + y)*(x + y)*(x - y)*(x - y);
+    float term5 = x*y*x*y;
+    return term1*term2*term3 + term4*term5;
 }
 
-//z^2 x^2 + (z^2 + 1) y^2 = 5(z^4 + z^2)
-float riemannTwoBranch(float x, float y, float z){
+float sauermann2(float x, float y, float z){
+    //-(z+1)(z^4-5z^3+6z^2+z-2)^2 + (x^2-1)(y^2-1)(x^4-2x^2(y^2+2)+y^4-4y^2+4)
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
-    return z2*x2 + (z2 + 1.0)*y2 - 5.0*(z2*z2 + z2);
+    float x4 = x2*x2;
+    float y4 = y2*y2;
+    float z4 = z2*z2;
+    float term2 = z4 - 5.0*z2*z + 6.0*z2 + z - 2.0;
+    float term3 = (x2 - 1.0)*(y2 - 1.0);
+    float term4 = x4 - 2.0*x2*(y2 + 2.0) + y4 - 4.0*y2 + 4.0;
+    return (z + 1.0)*term2*term2 - term3*term4;
 }
 
-//the enneper surface (a = 1). Does not thicken well near the xy plane.
-float enneper(float x, float y, float z){
+float sauermann3(float x, float y, float z){
+    //called the "nodal cubic", though it has a z^4 term
+    float zf = -z;
     float x2 = x*x;
     float y2 = y*y;
+    float z2 = zf*zf;
+    float x3 = x*x2;
+    float y3 = y*y2;
+    float term1 = x3 + 3.0*x2*(y - 1.0);
+    float term2 = -3.0*y2 - 3.0*x*y2;
+    float band  = 1.0 + 2.0*zf - 4.0*z2;
+    float term3 = -y3 + (1.0 + zf)*band*band;
+    return -(term1 + term2 + term3);
+}
+
+//x^2 + y^2 z^3 - z^4
+float calyxVar(float x, float y, float z){
+    float z3 = z*z*z;
+    return x*x + y*y*z3 - z3*z;
+}
+
+//(x^2 - y^3)^2 = (z^2 - y^2)^3
+float daisyVar(float x, float y, float z){
+    float term1 = x*x - y*y*y;
+    float term2 = z*z - y*y;
+    return term1*term1 - term2*term2*term2;
+}
+
+//x^2 + y^2 + z^2 + c(x^2+y^2)(x^2+z^2)(y^2+z^2) = 1
+//@default thistleVar.c 1500.0
+float thistleVar(float x, float y, float z, float c){
+    float x2 = x*x;
+    float y2 = y*y;
+    float z2 = z*z;
+    return x2 + y2 + z2 + c*(x2 + y2)*(x2 + z2)*(y2 + z2) - 1.0;
+}
+
+//y^2 + z^3 = z^4 + x^2 z^2
+float herzVar(float x, float y, float z){
     float z2 = z*z;
     float z3 = z2*z;
-    float term1 = 0.5*(y2 - x2) + 2.0/9.0*z3 + 2.0/3.0*z;
-    float term2 = 0.25*(y2 - x2) - 0.25*z*(x2 + y2 + 8.0/9.0*z2) + 2.0/9.0*z;
-    return -term1*term1*term1 + 6.0*z*term2*term2;
-}
-
-//Goldman's quartic family, with its four moduli as parameters
-//@default goldman.a 1.0
-//@default goldman.b 1.0
-//@default goldman.c 1.0
-//@default goldman.d 1.0
-float goldman(float x, float y, float z, float a, float b, float c, float d){
-    float k = 4.0 - a*a - b*b - c*c - a*b*c*d;
-    float x2 = x*x;
-    float y2 = y*y;
-    float z2 = z*z;
-    float term1 = (a*b + c*d)*x + (a*d + b*c)*y + (a*c + b*d)*z + k;
-    float term2 = x2 + y2 + z2 + x*y*z;
-    return term2 - term1;
-}
-
-//https://www.imaginary.org/sites/default/files/moebiusband.pdf
-//@default mobiusStripVariety.a 0.02
-//@default mobiusStripVariety.b 0.6
-float mobiusStripVariety(float x, float y, float z, float a, float b){
-    float x2 = x*x;
-    float y2 = y*y;
-    float z2 = z*z;
-    float t2 = x2 + y2;
-    float term1 = (a - b)*(x*(t2 - z2 + 1.0) - 2.0*y*z);
-    float term2 = (2.0*a + 2.0*b + a*b)*t2;
-    float term3 = (a + b)*(t2 + z2 + 1.0);
-    float term4 = 2.0*(a - b)*(y*z - x);
-    float side1 = term1 - term2;
-    float side2 = term3 + term4;
-    return -side1*side1 + t2*side2*side2;
-}
-
-//the 3-twist band, same source
-//@default mobiusStrip3TwistVariety.a 0.01
-//@default mobiusStrip3TwistVariety.b 0.33
-float mobiusStrip3TwistVariety(float x, float y, float z, float a, float b){
-    float x2 = x*x;
-    float y2 = y*y;
-    float z2 = z*z;
-    float t2 = x2 + y2;
-    float t4 = t2*t2;
-    float comp1 = 3.0*x2*y - y2*y;
-    float comp2 = x2*x - 3.0*x*y2;
-    float term1 = -2.0*(a + b)*t4 + (a - b)*(comp1*(t2 - z2 + 1.0) - 2.0*comp2*z);
-    float term2 = (a + b)*t2*(t2 + z2 + 1.0) - 2.0*(a - b)*(comp1 - z*comp2) - 2.0*a*b*t2;
-    return -term1*term1 + t2*term2*term2;
-}
-
-//Nadir's universal family over X15: t x^2 - x^3 - t y + (1 - t) x y + y^2,
-//with the fiber coordinate t along z. The xy plane is compressed into a disk
-//first, and t is cubed and damped so the interesting fibers spread out along
-//the axis.
-float ellipticFibration(float x, float y, float z){
-    float lengthScale = 3.5;
-    float r = sqrt(x*x + y*y);
-    float su = exp(r/lengthScale);
-    float sd = exp(-r/lengthScale);
-    float scalingFactor = su*su + sd*sd - 2.0;
-    float xs = x*scalingFactor;
-    float ys = y*scalingFactor;
-    float t = z*z*z/10.0;
-    float x2 = xs*xs;
-    float y2 = ys*ys;
-    return t*x2 - x2*xs - t*ys + (1.0 - t)*xs*ys + y2;
-}
-
-//the same family on its double cover: the xy plane is lifted to the sphere
-//by inverse stereographic projection, and tan() brings the whole fiber line
-//into the visible range of z
-float elliptic(float x, float y, float z){
-    float t = tan(z);
-    float denom = x*x + y*y + 1.0;
-    float X = 2.0*x/denom;
-    float Y = 2.0*y/denom;
-    float Z = (x*x + y*y - 1.0)/denom;
-    float X2 = X*X;
-    float Y2 = Y*Y;
-    float Z2 = Z*Z;
-    float X3 = X*X2;
-    return -(t*X2*Z - X3 - t*Y*Z2 + (1.0 - t)*X*Y*Z + Y2*Z);
+    return y*y + z3 - z3*z - x*x*z2;
 }

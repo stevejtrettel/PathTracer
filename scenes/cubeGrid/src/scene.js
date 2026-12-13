@@ -14,7 +14,7 @@
 //=====================================================================
 
 import {scene, solid, lib, glsl, knob, choose} from '../../../js/scenegen/index.js';
-import {sphereLight, gloss, metal, light} from '../../../js/presets/index.js';
+import {sphereLight, gloss, metal, light, cosinePalette} from '../../../js/presets/index.js';
 
 
 //--- the skyline -------------------------------------------------------
@@ -47,7 +47,7 @@ export default scene({
         //the palette rides the district, nudged by the cell's own id
         vec3 barPalette(vec4 cell){
             float t = mix(cell.w, cell.x, 0.3) + ${paletteShift};
-            return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
+            return ${cosinePalette(glsl`t`)};
         }
 
         //painted bars: low blocks read darker than towers, and every bar shades

@@ -18,7 +18,7 @@
 //   type 4, (0,1,0,0)   hypercube        type 5, (0,1,0,0)   120-cell
 //   type 4, (0,0,0,1)   16-cell          type 5, (0,0,0,1)   600-cell
 //
-// The fold runs 3, 8 or 15 times for type 3, 4 or 5, so the 120-cell and the
+// The fold runs 4, 9 or 15 times for type 3, 4 or 5, so the 120-cell and the
 // 600-cell cost much more than the others.
 //
 // The shape is one region. `partData` says whether a vertex or an edge was
@@ -38,17 +38,16 @@ const int P4_EDGE   = 1;
 
 //how many times the fold must run for this Coxeter group
 int p4_iterates(int type){
-    if(type == 3){ return 3; }
-    if(type == 4){ return 8; }
-    if(type == 5){ return 15; }
-    return 10;
+    if(type == 3){ return 4; }
+    if(type == 4){ return 9; }
+    return 15;
 }
 
 
 //reflect into the fundamental domain
 vec4 p4_fold(vec4 pos, vec4 nc, vec4 nd, int iterates){
     for(int i = 0; i < 15; i++){
-        if(i > iterates){ break; }
+        if(i >= iterates){ break; }
         pos.xy = abs(pos.xy);
         float t = -2.*min(0., dot(pos, nc));
         pos += t*nc;
@@ -116,8 +115,8 @@ void p4_setup(int type, vec4 coords, out vec4 nc, out vec4 nd, out vec4 pVec){
 
 
 //project, spin, fold, and measure both parts
-void p4_parts(vec3 p, int type, vec4 coords, vec3 spinAxis, float spinAngle,
-              out float vertexDist, out float edgeDist){
+vec2 p4_parts(vec3 p, int type, vec4 coords, float vertexRad, float edgeRad,
+              vec3 spinAxis, float spinAngle){
     vec4 nc, nd, pVec;
     p4_setup(type, coords, nc, nd, pVec);
 
@@ -129,8 +128,9 @@ void p4_parts(vec3 p, int type, vec4 coords, vec3 spinAxis, float spinAngle,
     z.xyw = rot3AxisAngle(normalize(spinAxis), spinAngle)*z.xyw;
     z = p4_fold(z, nc, nd, p4_iterates(type));
 
-    vertexDist = p4_toVertex(z, pVec, r);
-    edgeDist   = p4_toEdges(z, nc, nd, pVec, r);
+    float vertex = p4_toVertex(z, pVec, r) - vertexRad;
+    float edge = p4_toEdges(z, nc, nd, pVec, r) - edgeRad;
+    return vec2(vertex, edge);
 }
 
 
@@ -138,16 +138,14 @@ void p4_parts(vec3 p, int type, vec4 coords, vec3 spinAxis, float spinAngle,
 // degrees) are the rotation of S^3.
 float polytope4DDistance(vec3 p, int type, vec4 coords, float vertexRad, float edgeRad,
                          vec3 spinAxis, float spinAngle){
-    float v, e;
-    p4_parts(p, type, coords, spinAxis, spinAngle, v, e);
-    return min(v - vertexRad, e - edgeRad);
+    vec2 d = p4_parts(p, type, coords, vertexRad, edgeRad, spinAxis, spinAngle);
+    return min(d.x, d.y);
 }
 
 
 // which part was hit: P4_VERTEX or P4_EDGE
 int polytope4DPartData(vec3 q, int type, vec4 coords, float vertexRad, float edgeRad,
                        vec3 spinAxis, float spinAngle){
-    float v, e;
-    p4_parts(q, type, coords, spinAxis, spinAngle, v, e);
-    return (v - vertexRad < e - edgeRad) ? P4_VERTEX : P4_EDGE;
+    vec2 d = p4_parts(q, type, coords, vertexRad, edgeRad, spinAxis, spinAngle);
+    return d.x < d.y ? P4_VERTEX : P4_EDGE;
 }

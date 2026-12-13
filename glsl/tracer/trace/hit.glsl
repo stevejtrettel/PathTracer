@@ -2,8 +2,6 @@
 // sdfAll fills gSDF once per lookup, in order from inner to outer.
 // The first matching object wins when several share a boundary.
 
-const float NORMAL_EPS = 0.0002;
-
 // Estimate the gradient in world space with four tetrahedral samples.
 vec3 normalOf(int id, vec3 p){
     vec2 k = vec2(1., -1.) * 0.5773;

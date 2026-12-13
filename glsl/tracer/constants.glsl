@@ -1,13 +1,12 @@
 // Constants
 
-// (pi under two names: some shape files use the lowercase one)
 const float PI = 3.14159265;
-const float pi = PI;
 
 // Marching  (docs/marching.md)
-// three numbers come before this file, in the generated lines at the top of
+// These numbers come before this file, in the generated lines at the top of
 // the shader, because a scene may set its own:
 //     EPSILON         how close to a surface counts as a hit
+//     NORMAL_EPS      radius of the four samples for the surface normal
 //     maxDist         how far a ray travels before it is the sky
 //     maxMarchSteps   the most steps one march may take
 // everything below is fixed, or worked out from those.

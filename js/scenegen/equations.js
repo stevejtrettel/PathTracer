@@ -17,14 +17,14 @@
 //
 // allowed in a formula: `float a = ...;`, `a = ...;`, `return ...;`, the
 // operators + - * /, brackets, a whole-number power with ^ (in an expression
-// string), and sqrt sin cos tan exp. a formula that needs more (a loop, a
+// string), and sqrt sin cos tan exp sinh cosh. a formula that needs more (a loop, a
 // branch) is written by hand over dual numbers: variety(glsl`...`).
 //
 // used by variety.js. tested by render-tests/equations/check.mjs, which
 // runs every translated formula against its original.
 //-------------------------------------------------
 
-const FUNCTIONS = {sqrt: 'dSqrt', sin: 'dSin', cos: 'dCos', tan: 'dTan', exp: 'dExp'};
+const FUNCTIONS = {sqrt: 'dSqrt', sin: 'dSin', cos: 'dCos', tan: 'dTan', exp: 'dExp', sinh: 'dSinh', cosh: 'dCosh'};
 
 
 //---- reading ----------------------------------------------------------------
@@ -148,19 +148,19 @@ const lifted = (s) => `vec4(${s}, 0.0, 0.0, 0.0)`;
 const wrap   = (x, power) => x.power < power ? `(${x.text})` : x.text;
 
 //an expression as GLSL: {text, dual, power}. `dual` says whether it depends on the point
-function write(n, kinds, save){
+function write(n, kinds, save, lift){
     if(n.num !== undefined) return {text: float(n.num), dual: false, power: 99};
     if(n.id  !== undefined){
         if(!(n.id in kinds)) throw new Error(`'${n.id}' is not a coordinate, a parameter, or a name defined above`);
         return {text: kinds[n.id].text ?? n.id, dual: kinds[n.id].dual, power: 99};
     }
-    if(n.neg){ const a = write(n.a, kinds, save); return {text: `-${wrap(a, 26)}`, dual: a.dual, power: 25}; }
+    if(n.neg){ const a = write(n.a, kinds, save, lift); return {text: `-${wrap(a, 26)}`, dual: a.dual, power: 25}; }
     if(n.call){
-        const a = write(n.a, kinds, save);
+        const a = write(n.a, kinds, save, lift);
         return {text: `${a.dual ? FUNCTIONS[n.call] : n.call}(${a.text})`, dual: a.dual, power: 99};
     }
     if(n.pow){
-        const a = write(n.a, kinds, save);
+        const a = write(n.a, kinds, save, lift);
         if(n.n === 0) return {text: '1.0', dual: false, power: 99};
         if(n.n === 1) return a;
         //Repeated squaring. Save a compound base if it will be used again.
@@ -179,12 +179,12 @@ function write(n, kinds, save){
         }
         return {text: raise(n.n), dual: a.dual, power: 99};
     }
-    const a = write(n.a, kinds, save), b = write(n.b, kinds, save), dual = a.dual || b.dual;
+    const a = write(n.a, kinds, save, lift), b = write(n.b, kinds, save, lift), dual = a.dual || b.dual;
     const same = a.dual === b.dual;
     switch(n.op){
         case '+': case '-': {
-            const A = same || a.dual ? a : {...a, text: lifted(a.text), power: 99};
-            const B = same || b.dual ? b : {...b, text: lifted(b.text), power: 99};
+            const A = same || a.dual ? a : {...a, text: lift(a.text), power: 99};
+            const B = same || b.dual ? b : {...b, text: lift(b.text), power: 99};
             return {text: `${wrap(A, 10)} ${n.op} ${wrap(B, 11)}`, dual, power: 10};
         }
         case '*':
@@ -200,7 +200,9 @@ function write(n, kinds, save){
 
 //Read each assignment using the previous bindings. GLSL fixes a variable's
 //type at declaration, so a change of type needs a fresh local name.
-function bodyLines(f, refs, result = 'return '){
+function bodyLines(f, refs, result = 'return ', second = false){
+    const dualType = second ? 'mat4' : 'vec4';
+    const lift = second ? x => `jet(${x})` : lifted;
     const kinds = Object.create(null);
     for(const c of f.coords) kinds[c] = {dual: true};
     for(const [name, text] of Object.entries(refs)) kinds[name] = {dual: false, text: text.startsWith('-') ? `(${text})` : text};
@@ -214,20 +216,20 @@ function bodyLines(f, refs, result = 'return '){
     }
     function save(text, dual){
         const name = fresh();
-        lines.push(`    ${dual ? 'vec4' : 'float'} ${name} = ${text};`);
+        lines.push(`    ${dual ? dualType : 'float'} ${name} = ${text};`);
         return name;
     }
     for(const s of f.lines){
-        const e = write(s.e, kinds, save);
+        const e = write(s.e, kinds, save, lift);
         if(s.ret){
-            lines.push(`    ${result}${e.dual ? e.text : lifted(e.text)};`);
+            lines.push(`    ${result}${e.dual ? e.text : lift(e.text)};`);
             break;
         }
         const old = kinds[s.name];
         if(s.declares && old) throw new Error(`${f.name}: duplicate declaration of '${s.name}'`);
         if(!s.declares && !old) throw new Error(`${f.name}: '${s.name}' has not been declared`);
         const name = old && old.dual !== e.dual ? fresh() : old?.text ?? s.name;
-        const type = e.dual ? 'vec4 ' : 'float ';
+        const type = e.dual ? dualType+' ' : 'float ';
         kinds[s.name] = {dual: e.dual, text: name};
         lines.push(`    ${old?.dual === e.dual ? '' : type}${name} = ${e.text};`);
     }
@@ -236,14 +238,18 @@ function bodyLines(f, refs, result = 'return '){
 
 //the three coordinates as duals, and the fourth for a projective formula:
 //w = 1 (the affine patch), or the point lifted to the 3-sphere (stereo)
-function seeds(arity, view){
-    const d = (c, k) => `vec4(p.${c}, ${[0, 1, 2].map(j => j === k ? '1.0' : '0.0').join(', ')})`;
+function seeds(arity, view, second = false){
+    const type = second ? 'mat4' : 'vec4';
+    const d = (c, k) => {
+        const axis = [0, 1, 2].map(j => j === k ? '1.0' : '0.0').join(', ');
+        return second ? `jet(p.${c}, vec3(${axis}), mat3(0.0))` : `vec4(p.${c}, ${axis})`;
+    };
     if(arity === 4 && view !== 'affine'){
-        return [`    vec4 x, y, z, w;`,
+        return [`    ${type} x, y, z, w;`,
                 `    invStereo(${d('x', 0)},\n              ${d('y', 1)},\n              ${d('z', 2)}, x, y, z, w);`];
     }
-    return [...['x', 'y', 'z'].map((c, k) => `    vec4 ${c} = ${d(c, k)};`),
-            ...(arity === 4 ? [`    vec4 w = vec4(1.0, 0.0, 0.0, 0.0);  //the affine patch: w = 1`] : [])];
+    return [...['x', 'y', 'z'].map((c, k) => `    ${type} ${c} = ${d(c, k)};`),
+            ...(arity === 4 ? [`    ${type} w = ${second ? "jet(1.0)" : lifted("1.0")};  //the affine patch: w = 1`] : [])];
 }
 
 //a formula from a source of functions: its dual twin, and a function `name`, which
@@ -264,4 +270,21 @@ export function emitEquation({name, src, refs = {}, view = null}){
     const eq = parseEquation(src);
     const v = bodyLines(eq, refs, 'vec4 v = ').join('\n');
     return `vec4 ${name}(vec3 p){\n${seeds(eq.arity, view).join('\n')}\n${v}\n    return v.yzwx;\n}`;
+}
+
+// Reuse the expression writer with the mat4 overloads in curvature.glsl.
+// Keep the first-order path for the much more frequent distance queries.
+export function emitJet({name, eq, refs, view}){
+    const seed = seeds(eq.arity, view, true);
+    if(eq.trailing){
+        const params = eq.trailing.map(t => t.name);
+        const args = [...eq.coords.map(c => 'mat4 ' + c), ...params.map(p => 'float ' + p)];
+        const call = [...eq.coords, ...params.map(p => refs[p])];
+        const kinds = Object.fromEntries(params.map(p => [p,p]));
+        return [`mat4 ${name}Formula(${args.join(', ')}){`,
+                ...bodyLines(eq, kinds, 'return ', true), '}',
+                `mat4 ${name}(vec3 p){`, ...seed, `    return ${name}Formula(${call.join(', ')});`, '}'].join('\n');
+    }
+    return [`mat4 ${name}(vec3 p){`, ...seed,
+            ...bodyLines(eq, refs, 'return ', true), '}'].join('\n');
 }

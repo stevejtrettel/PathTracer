@@ -1,4 +1,5 @@
 // Scene construction, dependencies and the options passed to the renderer.
+import './library.mjs';
 import assert from 'node:assert/strict';
 import {scene, solid, surface, emit, lib, shapes, knob, glsl, field, material, choose,
         variety, varieties, formulas} from '../../js/scenegen/index.js';

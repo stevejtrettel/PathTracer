@@ -28,7 +28,7 @@ class Body{
 
     //add `type name = expr;` and return the name: q, q2, q3 for points, d, d2, d3 for the rest
     let(type, expr){
-        const stem = (type === 'vec3') ? 'q' : 'd';
+        const stem = (type === 'vec3' || type === 'vec2') ? 'q' : 'd';
         const n = (this.count[stem] = (this.count[stem] ?? 0) + 1);
         const name = (n === 1) ? stem : stem + n;
         this.lines.push(`    ${type} ${name} = ${expr};`);
@@ -106,7 +106,7 @@ function writeFormula(f, object, defs, formulas){
     if(!f.shared) defs.push(f.text);
 }
 
-function varietyWriter(object, defs, {formulas, inputs}){
+function varietyWriter(object, defs, {formulas, inputs}, uses){
     // A variety may occur in the distance, the bound and the clipped sheet.
     const names = new Map();
     let next = 1;
@@ -120,7 +120,8 @@ function varietyWriter(object, defs, {formulas, inputs}){
             next++;
         } while(inputs.has(name));
 
-        const {text, formula} = write(name);
+        const {text, formula, uses: extra} = write(name);
+        if(extra) uses.push(...extra);
         if(formula) writeFormula(formula, object, defs, formulas);
         defs.push(text);
         names.set(write, name);
@@ -138,7 +139,8 @@ function writeObject(node, helpers){
     const {shape, clip} = node;
     // The intersection supplies the bound and dependencies for either kind of object.
     const s = clip && !shape.regions ? shape.intersect(clip) : shape;
-    const dataFor = varietyWriter(name, defs, helpers);
+    const uses = [...s.uses];
+    const dataFor = varietyWriter(name, defs, helpers, uses);
     if(s.regions) return writeSeveral(node, s, frame, defs, dataFor);
 
     // A solid gains a cut face. A surface keeps its original normal right to the rim.
@@ -147,7 +149,7 @@ function writeObject(node, helpers){
 
     // Analytic intersections take a center and a world-space ray.
     // Graded-index regions use the marcher even for a translated shape.
-    const traced = !!s.trace && translationOnly && !node.material?.index;
+    const traced = !node.keep && !!s.trace && translationOnly && !node.material?.index;
     if(traced && node.bound) fail(`'${name}': a bound: is only used when an object is marched, and this one is intersected exactly. Remove the bound:`);
     const signed = `sdf_${name}(p)`;
     let distance = `abs(${signed})`;
@@ -169,13 +171,29 @@ function writeObject(node, helpers){
         name, NAME: name.toUpperCase(), local, surface: isSurface,
         material: node.material, front: node.front, back: node.back,
         nestedIn: node.nestedIn ?? null,
-        data: (s.data ?? []).map(d => ({name: d.name, type: d.type, call: d.call('q')})),
+        data: s.data ?? [], dataFor,
     };
+    if(node.keep){
+        // Evaluate expensive predicates only close to the candidate sheet.
+        // Rejected samples must stay outside the hit lookup tolerance.
+        const test = bodyText(node.keep);
+        const setup = locals(test, region);
+        defs.push(`bool keep_${name}(vec3 p){
+${setup}    return ${test};
+}
+float filtered_${name}(vec3 p){
+    float gap = ${distance};
+    float skip = 2.0*HIT_TOLERANCE;
+    if(gap >= skip) return gap;
+    return keep_${name}(p) ? gap : skip;
+}`);
+        distance = `filtered_${name}(p)`;
+    }
     // Only solids can have a negative entry in the region lookup.
     const regionDistance = isSurface ? distance : signed;
     const aimAtLight = traced && s.lightRadius && node.material?.emits;
     return {
-        name, defs, regions: [region], uses: s.uses, bounded: !!bound,
+        name, defs, regions: [region], uses, bounded: !!bound,
         lookup: `    gSDF[ID_${region.NAME}] = ${regionDistance};`,
         march: traced ? null : marchStep(name, bound, distance),
         trace: traced ? `    d = min(d, trace_${name}(ray));` : null,
@@ -259,6 +277,9 @@ function locals(text, region){
     const code = bareCode(text);
     const names = new Set(code.match(/\b[A-Za-z_]\w*/g));
     const data = region.data.filter(d => names.has(d.name));
+    if(names.has('geometryData') && !data.some(d => d.name === 'geometryData')){
+        fail('geometryData requires a variety shape');
+    }
     if(!names.has('q') && !data.length) return '';
 
     const declarations = /\b(?:float|int|uint|bool|[biu]?vec[234]|mat[234](?:x[234])?)\s+(\w+)/g;
@@ -269,7 +290,7 @@ function locals(text, region){
     }
 
     return `    vec3 q = ${region.local};\n`
-         + data.map(d => `    ${d.type} ${d.name} = ${d.call};\n`).join('');
+         + data.map(d => `    ${d.type} ${d.name} = ${d.call('q', region.dataFor)};\n`).join('');
 }
 
 function writeMaterial(r){
@@ -436,6 +457,8 @@ export function emit(description){
     const walk    = regions.some(r => !r.surface && r.material.scatters);
     checkScene(objects, regions, knobs, fields);
 
+    // Material inputs can request additional evaluators and library files.
+    for(const obj of objects) obj.materials = obj.regions.map(writeMaterial);
     const media = regions.filter(r => r.material?.index);
     const out = [];
 
@@ -462,7 +485,7 @@ export function emit(description){
     if(shared.length) out.push(shared.map(f => f.text).join('\n\n'));
 
     for(const object of objects){
-        out.push([banner(object.name), ...object.defs, ...object.regions.map(writeMaterial)].join('\n\n'));
+        out.push([banner(object.name), ...object.defs, ...object.materials].join('\n\n'));
     }
 
     out.push(writeLists(objects, regions, walk, media, ambient));

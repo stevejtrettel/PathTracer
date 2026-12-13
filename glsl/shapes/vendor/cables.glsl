@@ -1,23 +1,6 @@
 //----------------------------------------------------------------------------
-// CABLES — a vendored model from NVIDIA's sdf-explorer corpus.
-//
-// VENDORED, NOT OURS. The original copyright and licence block follows this
-// header verbatim and governs the maths below it; most of this corpus is
-// CC BY-NC-SA 3.0, a few files MIT. That is why vendor/ is its own folder: the
-// condition travels with the file and must never be mixed into models/.
-//
-// PORTED, minimally: the corpus's bare `sdf(vec3)` became `cables_sdf`, and the
-// two functions at the foot of the file are ours — a `size` parameter (the
-// corpus had none) and a bounding sphere.
-//
-// THE BOUND IS A GUESS, deliberately loose. The corpus documented "most models
-// <= 1.5, PixarMike and Serpinski ~3" and nothing per-model, so this uses
-// 2.2 and errs large: too tight punches a visible hole, too loose only costs
-// march steps. Tighten it by eye once the model has a scene.
-//
-// CAVEAT INHERITED FROM THE CORPUS: these files were written to be compiled ONE
-// AT A TIME and their internal helper names collide with each other. Naming two
-// vendor models in a single scene may not compile — see docs/shape-library.md §5.
+// cables: a bundle of fifty wires with three turns around a ring.
+// From NVIDIA's sdf-explorer, at the original fixed time of 1.
 //----------------------------------------------------------------------------
 
 /*
@@ -31,74 +14,44 @@ Link: https://www.shadertoy.com/view/wlKXWc
  This work is licensed also under CC BY-NC-SA 3.0 by NVIDIA CORPORATION.
  ******************************************************************************/
 
-// uses host globals: PI (tracer/uniforms.glsl)
-
-#ifndef cable_glsl
-#define cable_glsl
-
-const float g3d_SceneTime =1.;
-const float TAU = 3.1415 * 2.0;
-const float E = 0.01;
-
-#define iTime g3d_SceneTime
-
-mat2 rotate2D(float rad)
-{
-    float c = cos(rad);
-    float s = sin(rad);
-    return mat2(c, s, -s, c);
+// The cross-section is a cluster of disks. Their centres span half a
+// turn, at varying radii. Keep the source's rounded value for the phases.
+float cables_section(vec2 q){
+    const float tau = 2.0*3.1415;
+    const int count = 50;
+    float d = 100.0;
+    for(int i = 0; i < count; i++){
+        float j = float(i);
+        float angle = (j + 1.0)*0.5*tau/float(count);
+        float r = 0.5 + 0.25*sin(j*1.618*tau) + 0.1*sin(1.0 + j);
+        vec2 centre = -r*vec2(cos(angle), sin(angle));
+        d = min(d, length(q - centre) - 0.035);
+    }
+    return d;
 }
 
-vec2 de(vec3 p)
-{
-    float d = 100.0;
-    float a = 0.0;
-
-    p.yz *= rotate2D(PI / 5.0);
+float cablesDistance(vec3 p, float size){
+    const float scale = 0.23;
+    p = p/size/scale;
+    p.yz = rot2(PI/5.0)*p.yz;
     p.y -= 0.5;
 
-    // reaction
-    vec3 reaction = vec3(cos(iTime), 0.0, sin(iTime)) * 3.0;
-    p += exp(-length(reaction - p) * 1.0) * normalize(reaction - p);
+    // The small sphere pulls the sample towards it before either distance
+    // is measured. This local warp makes the bulge in the bundle.
+    vec3 centre = 3.0*vec3(cos(1.0), 0.0, sin(1.0));
+    vec3 delta = centre - p;
+    float r = length(delta);
+    if(r > 0.0) p += exp(-r)*(delta/r);
 
-    // cables
-    float r = atan(p.z, p.x) * 3.0;
-    const int ite = 50;
-    for (int i = 0; i < ite; i++)
-    {
-        r += 0.5 / float(ite) * TAU;
-        float s = 0.5 + sin(float(i) * 1.618 * TAU) * 0.25;
-        s += sin(iTime + float(i)) * 0.1;
-        vec2 q = vec2(length(p.xz) + cos(r) * s - 3.0, p.y + sin(r) * s);
-        float dd = length(q) - 0.035;
-        a = dd < d ? float(i) : a;
-        d = min(d, dd);
-    }
-
-    // sphere
-    float dd = length(p - reaction) - 0.1;
-    a = dd < d ? 0.0 : a;
-    d = min(d, dd);
-
-    return vec2(d, a);
+    // Undo three turns once per sample. All fifty disk centres then stay
+    // fixed in the plane, independent of the angle around the ring.
+    float angle = length(p.xz) > 0.0 ? atan(p.z, p.x) : 0.0;
+    vec2 q = rot2(3.0*angle)*opRevolution(p, 3.0);
+    float d = min(cables_section(q), ballDistance(p - centre, 0.1));
+    return d * scale * 0.7 * size;
 }
 
-float cables_sdf(vec3 p)
-{
-    //p += vec3(-0.11,0.,0.);
-    const float scale = 0.23;
-    p *= 1. / scale;
-    return de(p).x * scale * 0.7;
-}
-
-#endif
-
-// p is in the model's own coordinates; `size` scales it about the origin
-float cablesDistance(vec3 p, float size){
-    return cables_sdf(p/size)*size;
-}
-
-// bounding sphere — see the header: loose on purpose, tighten by eye
+// Ring, outer wire, warp and shift: 0.23 * (3 + 0.85 + 0.035 + 1 + 0.5).
 float cablesBound(vec3 p, float size){
-    return length(p) - 2.2*size;
+    return length(p) - 1.25*size;
 }

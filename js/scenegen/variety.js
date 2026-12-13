@@ -1,8 +1,7 @@
 //-------------------------------------------------
 // VARIETIES — a shape from an equation
 //
-// the surface is where a polynomial is zero. as a solid it fills the region
-// where the polynomial is negative; as a surface it draws the zero set.
+// A surface draws F = level. A solid fills F < level. The default level is zero.
 //
 //     varieties.kummer({view: 'affine', params: {muSqr: 1.5}})
 //     tangle({params: {c}})   // from const {tangle} = formulas(source)
@@ -32,7 +31,7 @@ import {isGlsl, bodyText, indent, lit} from './glsl.js';
 import {fail, take} from './check.js';
 import {Shape} from './shapes.js';
 import {libraryFile} from './catalogue.js';
-import {parseEquation, parseFunctions, checkParams, emitEquation, emitFunctions} from './equations.js';
+import {parseEquation, parseFunctions, checkParams, emitEquation, emitFunctions, emitJet} from './equations.js';
 
 
 //-------------------------------------------------
@@ -60,7 +59,7 @@ function read(src, from, shared){
             name: f.name, arity: f.arity,
             params: f.trailing.map(t => t.name),
             defaults: defaults[f.name] ?? {},
-            src, from, shared,
+            src, from, shared, definition: f,
         };
     }
     return formulas;
@@ -97,7 +96,7 @@ export function formulas(source){
 
 //for `npm run gen -- --catalogue`
 export function varietiesInfo(){
-    const lines = ['formulas — varieties.<name>({view, params}):'];
+    const lines = ['formulas — varieties.<name>({view, params, level}):'];
     for(const file of [...new Set(Object.values(library).map(f => f.from))].sort()){
         lines.push(`  ${file}`);
         for(const f of Object.values(library).filter(f => f.from === file).sort((a, b) => a.name.localeCompare(b.name))){
@@ -123,36 +122,47 @@ function parameterRefs(where, formula, params){
 
 function formulaShape(f, options){
     const where = f.shared ? `varieties.${f.name}()` : `${f.name}()`;
-    const {view, params} = take(where, options, {view: null, params: {}});
+    const {view, params, level} = take(where, options, {view: null, params: {}, level: 0});
     const as = viewOf(where, f.arity, view);
     const refs = parameterRefs(where, f, {...f.defaults, ...params});
-    return varietyShape(params, name => {
+    return varietyShape(params, level, {eq: f.definition, refs, view: as}, name => {
         const {wrapper, twin} = reading(where, () => emitFunctions({name, src: f.src, formula: f.name, refs, view: as}));
         return {text: wrapper, formula: {name: f.name, text: twin, from: f.from, shared: f.shared}};
     });
 }
 
 export function variety(source, options){
-    const {view, params} = take('variety()', options, {view: null, params: {}});
+    const {view, params, level} = take('variety()', options, {view: null, params: {}, level: 0});
     if(isGlsl(source)){
         if(view !== null) fail(`variety(): view does not apply to a body written as glsl\`...\`: it does its own arithmetic`);
         const body = bodyText(source);
-        return varietyShape(source, name => ({text: `//written in the scene: returns vec4(gradient, value)\nvec4 ${name}(vec3 p){\n${indent(body, 4)}\n}`}));
+        return varietyShape(source, level, null, name => ({text: `//written in the scene: returns vec4(gradient, value)\nvec4 ${name}(vec3 p){\n${indent(body, 4)}\n}`}));
     }
     if(typeof source !== 'string') fail('variety(): expected an equation string or a GLSL body. Call named formulas directly, e.g. varieties.kummer().');
     const eq = reading('variety()', () => parseEquation(source));
     const as = viewOf('variety()', eq.arity, view);
     const refs = parameterRefs('variety()', eq, params);
-    return varietyShape(params, name => ({
+    return varietyShape(params, level, {eq, refs, view: as}, name => ({
         text: reading('variety()', () => emitEquation({name, src: source, refs, view: as})),
     }));
 }
 
-function varietyShape(args, writeData){
+function varietyShape(args, level, jetSpec, writeData){
+    if(!Number.isFinite(level) && !(level?.__knob && level.type === 'float')){
+        fail('variety level must be a number or a float knob');
+    }
+    const shift = level === 0 ? '' : ` - vec4(0.0, 0.0, 0.0, ${lit('float',level)})`;
+    // The existing per-object writer also caches the second-order evaluator.
+    const writeJet = name => {
+        if(!jetSpec) fail('geometryData needs a parsed variety formula or equation');
+        return {text: emitJet({name, ...jetSpec}), uses: [libraryFile('curvature')]};
+    };
     return new Shape({
-        args,
+        args: [args, level],
         uses: [libraryFile('dualNumbers'), libraryFile('variety')],
-        dist: (b, p) => `varietyDistance(${b.dataFor(writeData)}(${p}))`,
+        data: [{name: 'geometryData', type: 'SurfaceGeometry',
+            call: (q, dataFor, scale = '1.0') => `implicitGeometry(${dataFor(writeJet)}(${q}), ${scale})`}],
+        dist: (b, p) => `varietyDistance(${b.dataFor(writeData)}(${p})${shift})`,
     });
 }
 

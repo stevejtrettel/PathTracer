@@ -110,6 +110,65 @@ Each evaluation makes a fresh choice. This works well for surface coverage.
 If the two materials have different interiors, the ray can encounter a
 different medium at exit than it sampled on entry.
 
+## Reusable patterns
+
+Import [patterns](../js/presets/patterns.js) from `js/presets/index.js`.
+The scene supplies a scalar or coordinate pair. It can come from the local
+point, a field, or the shape's data. Masks plug into `choose()`, so a
+stripe can change the whole material, including its reflectance.
+
+```js
+const uv = glsl`4.0*q.xz`;
+const floorPaint = choose(
+    [grid(uv, {width: 0.03}), brass],
+    [checker(uv), ivory],
+    slate,
+);
+```
+
+| Mask | Where it holds |
+| --- | --- |
+| `isoline(t, {level, width})` | Within width of level, which defaults to zero |
+| `isolines(t, {width})` | Within width of any integer |
+| `grid(uv, {width})` | Either coordinate is within width of an integer |
+| `checker(uv)` | The sum of the two cell indices is even |
+
+Widths are half widths in the input coordinates. In the floor example
+each square is 0.25 local units across and the brass line spans 0.015.
+For curved coordinates a constant width can vary in physical thickness.
+[Goldman](../scenes/goldman/src/scene.js) switches between one section
+and a series. The [cyclide](../scenes/cyclide/src/scene.js) uses the same
+checker pattern as the [lens floor](../scenes/lenses/src/scene.js), with
+curvature angles in place of planar coordinates.
+
+For continuous colour, use a ramp or a periodic palette.
+
+```js
+const stone = colorRamp(glsl`fbm(6.0*q)`, {
+    from: [0.31,0.16,0.10], to: [0.52,0.47,0.40], min: 0.35, max: 0.7,
+});
+const ink = cosinePalette(glsl`orbitTrapData.y`);
+```
+
+`colorRamp` interpolates with smoothstep. Keep min below max, including
+when using knobs. They default to 0 and 1. `cosinePalette(t, options)`
+evaluates `base + amplitude*cos(2π*(frequency*t + phase))` per RGB channel.
+Phase is in turns. See [Kleinian Seahorse](../scenes/kleinianSeahorse/src/scene.js)
+for a custom palette. Both return a colour for a material slot such as
+`diffuse`.
+
+For a small, fixed set of points, declare a named distance field once.
+
+```js
+const nearest = pointCloudDistance('nearestSite', [[0,0,1], [0,1,0]]);
+const speckled = choose([glsl`${nearest}(q) < 0.06`, brass], slate);
+```
+
+The optional third argument `{count}` selects a prefix. An integer knob
+or GLSL integer expression is clamped to 1 through the list length.
+The search is linear in count. The [Vieta scene](../scenes/vietaOrbit/src/scene.js)
+uses it only when shading a hit, so marching pays no search cost.
+
 ## Examples
 
 The [materialFields scene](../scenes/materialFields/src/scene.js) shows each

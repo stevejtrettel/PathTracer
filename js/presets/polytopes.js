@@ -25,7 +25,7 @@ const DEFAULTS = {
 };
 
 //type is the Coxeter parameter. coords picks the point of the fundamental
-//domain whose orbit is the vertex set. The fold runs 3, 8 or 15 times for
+//domain whose orbit is the vertex set. The fold runs 4, 9 or 15 times for
 //type 3, 4 or 5, so the last two figures cost much more than the others.
 const polytope = (type, coords) => (opts = {}) =>
     lib.polytope4D({type, coords, ...DEFAULTS, ...opts});

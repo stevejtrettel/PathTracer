@@ -395,11 +395,14 @@ Only `variety.js` uses the last three.
 3. Use it in a scene (`scenes/chain` is the sampler) and check the distance at
    known points in `render-tests/scenegen/geometry.js`.
 
-Left out on purpose: `twist`, `bend`, `taper`. Each stretches space, so each
-needs a divisor worked out from how far the shape reaches, and a wrong one
-breaks the distance without any sign. `.modify()` does not move the point
-for the same reason. The operators `opRep`, `opElongate`, `opTwist`,
-`opRevolution` and `opExtrusion` exist in the library with no method.
+Profiles in `profiles.js` lift 2D distances into 3D. A bend clips a
+revolution with the two end planes. A twist undoes the rotation at z
+before evaluating the profile. For an axial separation Δz, turning the
+query point into the other slice moves it at most r |k Δz|, where r
+is its distance to the axis and k is radians per unit length. Adding
+the xy separation gives a bound of √(1 + r²k²) times the 3D separation.
+Divide the profile distance by that factor before intersecting with
+the end caps. Neither method arbitrarily deforms an existing 3D shape.
 
 ---
 

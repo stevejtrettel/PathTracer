@@ -7,7 +7,7 @@
 //-------------------------------------------------
 
 import {solid, knob, glsl, lib, choose, take, REQUIRED} from '../scenegen/index.js';
-import {light, matte} from './materials.js';
+import {light, matte, gloss} from './materials.js';
 
 
 //fog in the open air, for a scene's `ambient:` key. The fields are the Medium
@@ -69,4 +69,41 @@ export function room({center, half, knobs = {}} = {}){
             matte({diffuse: wallColor}),
         ),
     });
+}
+
+
+// A tabletop studio. Look toward -z, with the subject at x = z = 0.
+// size is the radius of a typical object. Scale the lights with the room
+// so their apparent size stays the same.
+export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
+    const power = (name, label, value) => knob(name, {
+        group: 'Studio', label, min: 0, max: 20, step: 0.1, value,
+    });
+    const key = power('studioKey', 'Key', 9);
+    const rim = power('studioRim', 'Rim', 9);
+    const fill = power('studioFill', 'Fill', 3);
+    const paper = knob('studioColor', {group: 'Studio', label: 'Backdrop', type: 'color', value: color});
+
+    const at = (x, y, z) => [size*x, floor + size*y, size*z];
+
+    // Two tall softboxes on the side walls make long reflections on glass and metal.
+    // q is relative to the room center. The floor is at y = -6, the subject at z = -3.
+    const panels = glsl`abs(q.x) > 8. && abs(q.y + 2.) < 3.0 && abs(q.z) < 1.9`;
+    const backdrop = solid('backdrop', {
+        at: at(0, 6, 3),
+        scale: [size, size, size],
+        shape: lib.cove({halfSize: [10, 6, 11], radius: 3}),
+        material: choose(
+            [panels, light({emit: glsl`vec3(${fill})`})],
+            gloss({diffuse: paper, gloss: 0.018, roughness: 0.35}),
+        ),
+    });
+
+    return {
+        environment: backdrop,
+        lights: [
+            sphereLight({name: 'key', at: at(-4, 6, 3), radius: 2*size, power: key, color: [1, 0.89, 0.76]}),
+            sphereLight({name: 'rim', at: at(5, 8, -3), radius: 1.7*size, power: rim, color: [0.6, 0.8, 1]}),
+        ],
+    };
 }

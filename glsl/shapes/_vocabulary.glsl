@@ -1,7 +1,7 @@
 //----------------------------------------------------------------------------
 // The vocabulary: the part of the shape library compiled into every shader.
 //
-// It is the operators and the six simplest primitives. Any shape file, and any
+// It is operators, plane profiles and six primitives. Any shape file, and any
 // GLSL written in a scene, may call these with no declaration. Every other
 // shape file is content: the generator puts it in a shader only when a scene
 // names it.
@@ -20,6 +20,9 @@
 //
 // Names:
 //   <stem>Distance / Bound / Trace / <Name>Data   what the catalogue reads
+//   sd<Name>2D                                    a plane profile
+//   h2<Name>                                      hyperbolic plane geometry
+//   hyp<Name>                                     Poincaré ball geometry
 //   op<Verb>                                      an operator (ops/ only)
 //   <stem>_helper                                 private to its file
 //
@@ -28,8 +31,15 @@
 
 #include ./ops/smooth.glsl
 #include ./ops/fold.glsl
+#include ./ops/inversion.glsl
 #include ./ops/carve.glsl
 #include ./ops/curve.glsl
+#include ./ops/complex.glsl
+#include ./ops/poincare.glsl
+#include ./ops/hyperbolicPlane.glsl
+#include ./ops/polyhedra.glsl
+
+#include ./profiles.glsl
 
 #include ./primitives/box.glsl
 #include ./primitives/cone.glsl

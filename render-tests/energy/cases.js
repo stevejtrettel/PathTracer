@@ -28,8 +28,8 @@
 // self-hits) and the light lost inside frosted glass (Sep 2026).
 //-------------------------------------------------
 
-import {scene, solid, surface, lib, glsl, material} from '../../js/scenegen/index.js';
-import {matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
+import {scene, solid, surface, lib, glsl, material, variety} from '../../js/scenegen/index.js';
+import {complexDynamics, julia, mandelbrot, newtonCubic, curvature, matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
 const CLEAR = [0.0, 0.0, 0.0];
@@ -46,10 +46,10 @@ const ball  = () => lib.ellipsoid({radii: [1.0, 1.0, 1.0]});
 
 //a scene of `objects` (a function: nodes are built when the case loads) under
 //the white sky, the camera framing the unit ball to fill most of the image
-function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false} = {}){
+function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, helpers = []} = {}){
     return () => ({
         noisy,
-        description: scene({objects: objects(), ambient, sky: {type: 'solid', color: sky}}),
+        description: scene({objects: objects(), glsl: helpers, ambient, sky: {type: 'solid', color: sky}}),
         settings: {
             uiParams: {aperture: 0, focalLength: 6, exposure: 1, fov: 20, maxBounces: 100, ...ui},
             //camera at (0, 0, 6), looking down -z
@@ -88,7 +88,81 @@ function closeSurface(shape){
     })], {sky: CLEAR, ui: {fov: 1}});
 }
 
+// The frame is filled by an emissive surface. A wrong derivative or a
+// missed keep test leaves a dark pixel against the black background.
+function geometryCheck(shape, keep, expected){
+    return furnace(() => {
+        const paint = glsl`
+            ${expected}
+            float delta = sqrt(max(0., H*H-K));
+            bool ok = geometryData.regular && abs(geometryData.K-K) < 0.0001
+                && abs(geometryData.H-H) < 0.0001
+                && abs(geometryData.kMin-(H-delta)) < 0.0001
+                && abs(geometryData.kMax-(H+delta)) < 0.0001;
+            Material m = defaultMaterial();
+            m.surface.diffuse = vec3(0.);
+            m.surface.emit = vec3(ok ? 1. : 0.);
+            return m;
+        `;
+        return [surface('testSheet', {shape: shape(), keep, front: paint, back: paint})];
+    }, {sky: CLEAR, ui: {fov: 5}});
+}
+
 export default {
+    // White exactly when all orbit checks pass. For c=0 the nth iterate
+    // is z^(2^n), so each stack section is a circle of known radius.
+    complexOrbits: furnace(() => [solid('orbitTest', {
+        shape: ball(), material: glsl`
+            QuadraticOrbit periodTwo = ${mandelbrot([-1,0], 9)};
+            QuadraticOrbit boundary = ${mandelbrot([-2,0], 10)};
+            QuadraticOrbit outside = ${mandelbrot([1,0], 3)};
+            QuadraticOrbit seed = ${julia([2,0], [0,0], 1)};
+            bool ok = !periodTwo.escaped && periodTwo.z.x == -1. && periodTwo.trap == 0.
+                && !boundary.escaped && outside.escaped && outside.steps == 3
+                && outside.z.x == 5. && seed.escaped && abs(seed.smoothSteps-2.) < 1.e-5;
+            NewtonOrbit pole = ${newtonCubic([0,0])};
+            NewtonOrbit east = ${newtonCubic([2,0])};
+            NewtonOrbit upper = ${newtonCubic([-1,1])};
+            NewtonOrbit lower = ${newtonCubic([-1,-1])};
+            ok = ok && pole.root == -1 && east.root == 0 && upper.root == 1 && lower.root == 2;
+            float radius = exp2(2./32.);
+            float x = 1. + 0.15*q.x;
+            float d = juliaStackDistance(vec3(x,0.,q.z), vec2(0.), vec2(0.), 5);
+            ok = ok && abs(d) <= abs(x-radius)+1.e-6 && d*(x-radius) >= -1.e-9
+                && (abs(x-radius)<0.001 || abs(d)>1.e-7);
+            // Same circular section, capped on both sides at h = 0.2.
+            float wall = juliaCutoutDistance(vec3(x,0.,0.), vec2(0.), 5, 0.2);
+            ok = ok && abs(wall-d)<1.e-6
+                && abs(juliaCutoutDistance(vec3(0.,0.,-0.3), vec2(0.), 5, 0.2)-0.1)<1.e-6
+                && mandelbrotCutoutDistance(vec3(-1.,0.,0.), 12, 0.2)<0.
+                && mandelbrotCutoutDistance(vec3(1.,0.,0.), 12, 0.2)>0.
+                && abs(mandelbrotCutoutDistance(vec3(0.,0.,0.3), 12, 0.2)-0.1)<1.e-6;
+            Material m = defaultMaterial();
+            m.surface.diffuse = vec3(0.);
+            m.surface.emit = vec3(ok ? 1. : 0.);
+            return m;
+        `,
+    })], {sky: CLEAR, ui: {fov: 10}, helpers: [complexDynamics]}),
+
+    // w = 0 in inverse stereographic coordinates is a sphere. Evaluate
+    // the reference at the actual hit radius, including march tolerance.
+    curvatureSphere: geometryCheck(() => variety('w').scale(0.5), curvature.positive, glsl`
+        float H = 1./length(q);
+        float K = H*H;
+    `),
+    // A rejected foreground sheet must let the ray reach the light.
+    curvatureCut: furnace(() => {
+        const dark = matte({diffuse: CLEAR});
+        return [surface('screenSheet', {
+            shape: variety('z-2-x*y'), keep: curvature.positive, front: dark, back: dark,
+        }), whiteLamp('lamp', [0,0,0], 1)];
+    }, {sky: CLEAR, ui: {fov: 5}}),
+    curvatureSaddle: geometryCheck(() => variety('z-x*y'), curvature.negative, glsl`
+        float r = inversesqrt(1. + dot(q.xy, q.xy));
+        float H = q.x*q.y*r*r*r;
+        float K = -r*r*r*r;
+    `),
+
 
     closeAnalytic: closeSurface(() => lib.ball({radius: 1})),
     closeMarched:  closeSurface(ball),

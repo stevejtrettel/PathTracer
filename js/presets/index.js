@@ -7,13 +7,21 @@
 // be written with the public vocabulary, the vocabulary is missing something.
 //-------------------------------------------------
 
-export {room, sphereLight, fog} from './studio.js';
+export {room, studio, sphereLight, fog} from './studio.js';
 export {fbmHeight, fbm2Height} from './fields.js';
 //the named Kleinian boxes
 export {kleinianStandardBox, kleinianSeahorse, kleinianSpiralBox} from './fractals.js';
+
+export {polyhedron, wythoff, hyperbolicPolyhedron} from './polyhedra.js';
 
 //the six regular 4-polytopes
 export {fiveCell, hypercube, sixteenCell, twentyFourCell,
         oneHundredTwentyCell, sixHundredCell} from './polytopes.js';
 
 export {matte, gloss, metal, glass, gradedIndex, subsurface, light, glow, metals} from './materials.js';
+export {hyperbolicTiling} from './tilings.js';
+export {apollonianPacking, descartesSeed} from './packings.js';
+export {curvature, isoline, isolines, grid, checker, colorRamp, cosinePalette, pointCloudDistance} from './patterns.js';
+export {milnor} from './milnor.js';
+export {ade} from './ade.js';
+export {complexDynamics, julia, mandelbrot, newtonCubic, juliaStack, juliaCutout, mandelbrotCutout} from './dynamics.js';
