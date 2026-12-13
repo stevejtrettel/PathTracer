@@ -14,7 +14,8 @@
 // for each material and tells us which kinds of transport it needs.
 //-------------------------------------------------
 
-import {bareCode, indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
+import {bareCode} from './readGLSL.js';
+import {indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor} from './glsl.js';
 import {materialBody, ambientMedium} from './materials.js';
 import {fail} from './check.js';
 
@@ -128,9 +129,8 @@ function varietyWriter(object, defs, {formulas, inputs}){
     };
 }
 
-// Each object writes its own contributions to sdfAll, sdf_Scene and
-// trace_Scene. The scene only has to collect them in order.
-function writeObject(node, helpers){
+// Each entry supplies either an environment hit or a region lookup.
+function writeObject(node, helpers, environment){
     const {name} = node, isSurface = node.__node === 'surface';
     const defs = [];
     const frame = placement(node, defs);
@@ -141,14 +141,30 @@ function writeObject(node, helpers){
     const dataFor = varietyWriter(name, defs, helpers);
     if(s.regions) return writeSeveral(node, s, frame, defs, dataFor);
 
+    const region = {
+        name, NAME: name.toUpperCase(), local, surface: isSurface,
+        material: node.material, front: node.front, back: node.back,
+        nestedIn: node.nestedIn ?? null,
+        data: s.data ?? [], dataFor,
+    };
+    // A backdrop or lamp has no interior. Its exact hit supplies the
+    // identity and normal directly, without a slot in the SDF array.
+    const traced = !node.keep && !!s.trace && translationOnly && !node.material?.index;
+    if(traced && node.bound) fail(`'${name}' is intersected exactly. Remove its march bound.`);
+    const light = traced && node.material?.emits ? s.light?.(center) : null;
+    if(environment && traced && s.normal && !isSurface && !node.nestedIn &&
+       !node.material.hasMedium && !node.material.scatters){
+        return {
+            name, defs, regions: [region], light,
+            intersection: s.trace(center), normal: s.normal(local),
+        };
+    }
+    if(!s.dist) fail(`'${name}': a trace-only shape needs an untransformed solid in lights or environment with no interior medium. Translation is allowed.`);
+
     // A solid gains a cut face. A surface keeps its original normal right to the rim.
     const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, dataFor, frame);
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
 
-    // Analytic intersections take a center and a world-space ray.
-    // Graded-index regions use the marcher even for a translated shape.
-    const traced = !node.keep && !!s.trace && translationOnly && !node.material?.index;
-    if(traced && node.bound) fail(`'${name}': a bound: is only used when an object is marched, and this one is intersected exactly. Remove the bound:`);
     const signed = `sdf_${name}(p)`;
     let distance = `abs(${signed})`;
     if(isSurface && clip){
@@ -165,12 +181,6 @@ function writeObject(node, helpers){
     if(bound) defs.push(bound);
     if(traced) defs.push(`float trace_${name}(Ray ray){\n    return ${s.trace(center)};\n}`);
 
-    const region = {
-        name, NAME: name.toUpperCase(), local, surface: isSurface,
-        material: node.material, front: node.front, back: node.back,
-        nestedIn: node.nestedIn ?? null,
-        data: s.data ?? [], dataFor,
-    };
     if(node.keep){
         // Evaluate expensive predicates only close to the candidate sheet.
         // Rejected samples must stay outside the hit lookup tolerance.
@@ -189,13 +199,12 @@ float filtered_${name}(vec3 p){
     }
     // Only solids can have a negative entry in the region lookup.
     const regionDistance = isSurface ? distance : signed;
-    const aimAtLight = traced && s.lightRadius && node.material?.emits;
     return {
         name, defs, regions: [region], bounded: !!bound,
         lookup: `    gSDF[ID_${region.NAME}] = ${regionDistance};`,
         march: traced ? null : marchStep(name, bound, distance),
         trace: traced ? `    d = min(d, trace_${name}(ray));` : null,
-        light: aimAtLight ? `c = ${center}; r = ${s.lightRadius};` : null,
+        light,
     };
 }
 
@@ -332,7 +341,7 @@ function checkScene(objects, regions, knobs, fields){
     }
     // Knobs and fields share the shader's global namespace.
     const globals = new Set(['ID_NONE', 'N_OBJ', 'gSDF', 'sdfAll', 'sdfOf', 'isSheet', 'materialOf',
-                             'sdf_Scene', 'trace_Scene', 'numLights', 'lightSphere']);
+                             'sdf_Scene', 'trace_Scene', 'trace_Environment', 'environmentSurface', 'numLights', 'numSphereLights', 'lightSphere', 'numQuadLights', 'lightQuad']);
     for(const r of regions){
         globals.add(`ID_${r.NAME}`);
         globals.add(`material_${r.name}`);
@@ -353,6 +362,7 @@ function checkScene(objects, regions, knobs, fields){
         if(!r.nestedIn) return;
         const outer = regions.findIndex(x => x.name === r.nestedIn);
         if(outer === -1) fail(`'${r.name}' is nestedIn '${r.nestedIn}', and there is no object of that name`);
+        if(objects.some(o => o.intersection && o.name === r.nestedIn)) fail(`'${r.name}': an environment has no interior to nest inside`);
         if(regions[outer].surface) fail(`'${r.name}' is nestedIn '${r.nestedIn}', but a surface has no interior. Name a solid instead.`);
         if(outer < i)    fail(`'${r.name}' is nested in '${r.nestedIn}' but comes after it. List the inner object first.`);
     });
@@ -391,18 +401,17 @@ function writeLists(objects, regions, walk, media, ambient){
             }
             return tests.join(' && ');
         }
-        lists.push(`bool insideOf(int id, vec3 p){\n${byId(regions, inside, 'false')}\n}`);
+        lists.push(`#define SCENE_SUBSURFACE\nbool insideOf(int id, vec3 p){\n${byId(regions, inside, 'false')}\n}`);
     }
     if(media.length){
-        lists.push(`bool isMedium(int id){ return ${media.map(r => `id == ID_${r.NAME}`).join(' || ')}; }`);
+        lists.push(`#define SCENE_HAS_MEDIA\nbool isMedium(int id){ return ${media.map(r => `id == ID_${r.NAME}`).join(' || ')}; }`);
         lists.push(`float indexFieldOf(int id, vec3 p){\n${byId(media, r => `indexField_${r.name}(${r.local})`, '1.0')}\n}`);
     }
-    if(ambient) lists.push(ambientMedium(ambient));
+    if(ambient) lists.push('#define SCENE_AMBIENT_MEDIUM\n' + ambientMedium(ambient));
     return [banner('Object lookup'), ...lists].join('\n\n');
 }
 
-function nearestHit(signature, steps, empty){
-    if(!steps.length) return `float ${signature}{\n    return maxDist;  //${empty}\n}`;
+function nearestHit(signature, steps){
     return `float ${signature}{
     float d = maxDist;
 ${steps.join('\n')}
@@ -410,28 +419,59 @@ ${steps.join('\n')}
 }`;
 }
 
+// Test distances first. Compute a normal and material only at the winning hit.
+function writeEnvironment(entries){
+    const traces = [], surfaces = [];
+    for(const {intersection, normal, regions: [r]} of entries){
+        traces.push(`    t = ${intersection};
+    if(t < stop){ stop = t; id = ID_${r.NAME}; }`);
+        surfaces.push(`    if(id == ID_${r.NAME}){
+        n = ${normal};
+        return material_${r.name}(p, n).surface;
+    }`);
+    }
+    return `#define SCENE_ENVIRONMENT
+int trace_Environment(Ray ray, inout float stop){
+    int id = ID_NONE;
+    float t;
+${traces.join('\n')}
+    return id;
+}
+
+Surface environmentSurface(int id, vec3 p, out vec3 n){
+${surfaces.join('\n')}
+    n = vec3(0.);
+    return defaultSurface();
+}`;
+}
+
+// Each kind supplies just its own count and zero-based lookup.
+function lightTable(kind, entries){
+    const choices = entries.map((entry, i) => i === entries.length - 1
+        ? `    return ${entry};` : `    if(i == ${i}) return ${entry};`);
+    return `#define SCENE_${kind.toUpperCase()}S
+int num${kind}Lights(){ return ${entries.length}; }
+${kind}Light light${kind}(int i){
+${choices.join('\n')}
+}`;
+}
+
 function writeScene(objects){
-    const steps = [], traces = [], lights = [];
+    const steps = [], traces = [], spheres = [], quads = [];
     for(const {march, trace, light} of objects){
         if(march) steps.push(march);
         if(trace) traces.push(trace);
-        if(light) lights.push(light);
+        if(light?.sphere) spheres.push(light.sphere);
+        if(light?.quad) quads.push(light.quad);
     }
 
-    const choices = [];
-    for(let i = 0; i < lights.length - 1; i++){
-        choices.push(`    if(i == ${i}){ ${lights[i]} return; }`);
-    }
-    choices.push(lights.length ? `    ${lights.at(-1)}` : '    c = vec3(0.);\n    r = 0.;');
-
-    return [
-        banner('Scene intersections'),
-        nearestHit('sdf_Scene(vec3 p)', steps, 'nothing here is marched'),
-        nearestHit('trace_Scene(Ray ray)', traces, 'nothing here is intersected exactly'),
-        banner('Light aiming'),
-        `int numLights(){ return ${lights.length}; }`,
-        `void lightSphere(int i, out vec3 c, out float r){\n${choices.join('\n')}\n}`,
-    ].join('\n\n');
+    const out = [banner('Scene intersections')];
+    if(steps.length) out.push('#define SCENE_MARCH\n' + nearestHit('sdf_Scene(vec3 p)', steps));
+    if(traces.length) out.push('#define SCENE_EXACT\n' + nearestHit('trace_Scene(Ray ray)', traces));
+    if(spheres.length || quads.length) out.push(banner('Light aiming'));
+    if(spheres.length) out.push(lightTable('Sphere', spheres));
+    if(quads.length) out.push(lightTable('Quad', quads));
+    return out.join('\n\n');
 }
 
 const asEntries = (where, x) => {
@@ -450,13 +490,16 @@ export function emit(description){
 
     const formulas = new Map();
     const inputs = new Set([...knobs, ...fields].map(input => input.name));
-    const objects = entries.map(entry => writeObject(entry, {formulas, inputs}));
-    const regions = objects.flatMap(object => object.regions);
+    const all = entries.map((entry, i) => writeObject(entry, {formulas, inputs}, i >= subjectList.length));
+    const objects = all.filter(o => !o.intersection);
+    const environment = all.filter(o => o.intersection);
+    const regions = objects.flatMap(o => o.regions);
+    const ids = regions.concat(environment.flatMap(o => o.regions));
     const walk    = regions.some(r => !r.surface && r.material.scatters);
-    checkScene(objects, regions, knobs, fields);
+    checkScene(all, ids, knobs, fields);
 
     // Material inputs can request additional evaluators.
-    for(const obj of objects) obj.materials = obj.regions.map(writeMaterial);
+    for(const obj of all) obj.materials = obj.regions.map(writeMaterial);
     const media = regions.filter(r => r.material?.index);
     const out = [...description.sources];
 
@@ -470,7 +513,7 @@ export function emit(description){
     for(const block of description.glsl) out.push(bodyText(block));     //the scene's own helper GLSL
 
     out.push(banner('Objects, inner to outer') + `\n\n`
-        + regions.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')
+        + ids.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')
         + `\n\nconst int N_OBJ = ${regions.length};\nfloat gSDF[N_OBJ];`);
 
     if(fields.length) out.push(fields.map(f => f.body).join('\n\n'));
@@ -478,18 +521,13 @@ export function emit(description){
     const shared = [...formulas.values()].filter(f => f.shared);
     if(shared.length) out.push(shared.map(f => f.text).join('\n\n'));
 
-    for(const object of objects){
+    for(const object of all){
         out.push([banner(object.name), ...object.defs, ...object.materials].join('\n\n'));
     }
 
     out.push(writeLists(objects, regions, walk, media, ambient));
-    out.push(writeScene(objects));
-
-    //The tracer only compiles the kinds of transport this scene needs.
-    const defines = [];
-    if(walk) defines.push('SCENE_SUBSURFACE');
-    if(media.length) defines.push('SCENE_HAS_MEDIA');
-    if(ambient) defines.push('SCENE_AMBIENT_MEDIUM');
+    if(environment.length) out.push(writeEnvironment(environment));
+    out.push(writeScene(all));
 
     //Orbit around the average of the subjects with known positions.
     const subjects = subjectList.filter(o => Array.isArray(o.at) && o.at.every(x => typeof x === 'number'));
@@ -502,5 +540,5 @@ export function emit(description){
     }
 
     const glsl = out.join('\n\n') + '\n';
-    return {glsl, knobs, defines, target, sky: description.sky, march: description.march};
+    return {glsl, knobs, target, sky: description.sky, march: description.march};
 }

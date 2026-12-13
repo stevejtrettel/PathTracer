@@ -11,7 +11,7 @@ save an editable copy. Scenes written directly in `src/scene.glsl` skip this ste
 
 ```
 scene.js  --(solid, surface, lib.*, knob, glsl, ...)-->  a description
-description  --emit()-->  GLSL, knobs, shader switches, target, sky, march
+description  --emit()-->  GLSL, knobs, target, sky, march
 createScene(scene, settings) applies saved values and builds the shaders
 ```
 
@@ -19,6 +19,7 @@ createScene(scene, settings) applies saved values and builds the shaders
 |---|---|
 | `index.js` | no code: what a scene file imports |
 | `check.js` | catching a mistake in a scene file |
+| `readGLSL.js` | reads function signatures and masks comments without changing source offsets |
 | `glsl.js` | a value as GLSL text, and the `` glsl`...` `` tag |
 | `declare.js` | `knob()` and `field()` |
 | `catalogue.js` | reading the shape files in `glsl/library/shapes/` |
@@ -27,7 +28,9 @@ createScene(scene, settings) applies saved values and builds the shaders
 | `variety.js` | a shape from an equation |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | materials and their GLSL assignments |
-| `emit.js` | `solid()`, `surface()`, `scene()`, and writing the scene's GLSL |
+| `honeycomb.js` | builds a shape and its bound from a hyperbolic reflection chamber |
+| `scene.js` | builds the description with `solid()`, `surface()` and `scene()` |
+| `emit.js` | writes the scene’s GLSL |
 
 Everything with a name (`matte`, `glass`, `room`, `sphereLight`) is in
 [`js/presets/`](../presets/), which imports from here and is never imported

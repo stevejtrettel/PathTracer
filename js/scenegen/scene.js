@@ -12,7 +12,7 @@ import {fail, take, nameOK, REQUIRED} from './check.js';
 function checkShape(name, {shape, clip}){
     if(shape instanceof Profile) fail(`'${name}': give the 2D profile a third dimension with .revolve(), .extrude(halfDepth), .bend() or .twist()`);
     if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
-    if(clip !== null && (!(clip instanceof Shape) || clip.regions)){
+    if(clip !== null && (!(clip instanceof Shape) || !clip.dist || clip.regions)){
         fail(`'${name}': clip needs a shape with one region`);
     }
 }

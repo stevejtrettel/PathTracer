@@ -108,13 +108,7 @@ export default function buildShaders(scene, camera, knobs){
 }
 
 function traceSource(scene, knobs){
-    let generated = '';
-    if(scene.defines.length){
-        generated += '//--- scene defines ---\n';
-        for(const name of scene.defines) generated += `#define ${name}\n`;
-        generated += '\n';
-    }
-    generated += marchBlock(scene.march);
+    let generated = marchBlock(scene.march);
     generated += '//--- generated uniforms (knobs) ---\n' + knobUniformDecls(knobs) + '\n';
 
     const source = fillIn(tracerSource, 'generated', generated);

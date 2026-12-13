@@ -8,6 +8,7 @@ void stepForward(inout Path path){
     }
 #endif
 
+#ifdef SCENE_HAS_MEDIA
     // A varying index of refraction bends the path.
     if(isMedium(path.region)){
         odeMarch(path);
@@ -17,15 +18,20 @@ void stepForward(inout Path path){
         if(!path.hit.isSky) readSurface(path, path.ray.pos);
         return;
     }
+#endif
 
     // Straight rays may scatter in fog. Finish the last leg here.
-    float dist = raytrace(path.ray);
-    dist = ambientTransport(path, dist);
+    int environment;
+    float dist = raytrace(path.ray, environment);
+    dist = ambientTransport(path, dist, environment);
     if(!path.keepGoing) return;
 
     path.distance = dist;
     path.hit.isSky = dist >= maxDist;
     applyMedium(path, dist);
     if(path.hit.isSky) flow(path.ray, dist);
+#ifdef SCENE_ENVIRONMENT
+    else if(environment != ID_NONE) landOnEnvironment(path, dist, environment);
+#endif
     else landOnSurface(path, dist, GEO_EPS);
 }

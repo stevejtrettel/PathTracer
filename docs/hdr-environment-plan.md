@@ -72,7 +72,7 @@ The GPU decodes ordinary images from sRGB when sampling the texture.
 
 ## Expected caveat: fireflies from a bright sun
 
-Light aiming (`aimLights.glsl`) only aims at sphere lights, so a small, very
+Light aiming (`aimLights.glsl`) aims at sphere and quad lights, so a small, very
 bright region of an HDR (the sun) is found by chance → speckle, the same
 problem sphere lights had. Forward-only follow-up, in the spirit of the rest
 of the tracer: at load, find the few brightest compact regions of the HDR and

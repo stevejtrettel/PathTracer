@@ -51,6 +51,14 @@
 #include ./shapes/environments/cove.glsl
 #include ./shapes/environments/room.glsl
 
+// Exact intersections and local normals
+#include ./shapes/trace/ball.glsl
+#include ./shapes/trace/box.glsl
+#include ./shapes/trace/halfSpace.glsl
+#include ./shapes/trace/room.glsl
+#include ./shapes/trace/cove.glsl
+#include ./shapes/trace/quad.glsl
+
 #include ./shapes/fractals/apollonian.glsl
 #include ./shapes/fractals/dynamics.glsl
 #include ./shapes/fractals/kleinian.glsl

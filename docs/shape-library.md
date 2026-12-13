@@ -69,7 +69,8 @@ glsl/library/shapes/
   fractals/       apollonian dynamics kleinian menger tangentPacking
                   descartes soddy soddyLimit
   tilings/        lattice planeTiling coxeter
-  environments/   room cove
+  environments/   room cove (distance fields)
+  trace/          ball box halfSpace room cove quad (ray intersections and normals)
   varieties/      formulas, not shapes: see varieties.md
   variety.glsl      the distance estimate every variety uses
 ```
@@ -133,6 +134,7 @@ float gemBound(vec3 p, float size){ ... }
 
 // optional: an exact ray intersection, in world coordinates
 float ballTrace(Ray ray, vec3 centre, float radius){ ... }
+vec3 ballNormal(vec3 p){ return normalize(p); }
 
 // optional: something a material may ask about a point (which face, which cell)
 int roomFaceData(vec3 q, vec3 halfSize){ ... }
@@ -147,14 +149,19 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 | `<name>Distance(vec3 p, ...)` | a shape. Returning `float`, it has one region; returning `void` with an `out float` each, several |
 | `<name>Bound(vec3 p, ...)` | its bound |
 | `<name>Trace(Ray ray, vec3 centre, ...)` | its exact intersection |
+| `<name>Normal(vec3 p, ...)` | unit normal at the local hit point |
 | `<name><Something>Data(vec3 q, ...)` | something a material may read, under the name `somethingData` ([shape-data.md](shape-data.md)) |
 | `op<Verb>(...)` | a shape operator or surface modifier |
 | `sd<Name>2D(...)` | a plane profile in `profiles.glsl` |
 | `<name>_helper(...)` | a helper prefixed to avoid name collisions |
 
-- The parameters of `Bound`, `Trace` and `Data` must be among those of
-  `Distance`. That is how the generator can call each with the object's own
-  numbers.
+- The generator reads `trace/<file>.glsl` together with the SDF file of
+  the same name. A standalone `Trace` and `Normal` pair works without an
+  SDF in `environment` and `lights`. [quad.glsl](../glsl/library/shapes/trace/quad.glsl)
+  is one such shape. See the [panel example](scene-authoring.md#a-custom-traced-environment).
+- Named shape parameters come from `Distance`, or from `Trace` when
+  there is no distance field. Helpers may take a subset in any order.
+  Names and types must match.
 - The regions of a shape are listed inner to outer, like the objects of a
   scene. The first owns a wall two of them share.
 - A file may hold several shapes. `bottle.glsl` offers `bottle` and

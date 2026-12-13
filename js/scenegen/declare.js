@@ -19,7 +19,8 @@
 //-------------------------------------------------
 
 import {knobDefaults, GLSL_TYPE} from '../shaderData/knobs.js';
-import {bodyText, bareCode} from './glsl.js';
+import {bodyText} from './glsl.js';
+import {definitions} from './readGLSL.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
 export const inputs = Symbol('scenegen inputs');
@@ -63,19 +64,28 @@ export function knob(name, options){
 export function field(source, options){
     const o = take('field()', options, {name: null, gradBound: null, range: null});
     const body = bodyText(source);
-    const name = o.name ?? bareCode(body).match(/\bfloat\s+(\w+)\s*\(\s*vec3\s+q\s*\)/)?.[1];
+    const name = o.name ?? definitions(body).find(fn =>
+        fn.type === 'float' && fn.args.length === 1 && fn.args[0] === 'vec3 q'
+    )?.name;
     if(!name) fail("field(): expected 'float <name>(vec3 q)' or an explicit {name}.");
     return declareField(source, body, name, 'float', [], o);
 }
 
 // A recipe has one RGB entry point. Named scalar and color arguments become its controls.
-export function colorField(source){
+export function colorField(source, {local}){
     const body = bodyText(source);
-    const pattern = /\bvec3\s+(\w+)\s*\(\s*vec3\s+\w+\s*((?:,\s*(?:float|vec3)\s+\w+\s*)*)\)\s*\{/g;
-    const functions = [...bareCode(body).matchAll(pattern)];
+    const functions = definitions(body).filter(fn =>
+        fn.type === 'vec3' && /^vec3 \w+$/.test(fn.args[0]) &&
+        fn.args.slice(1).every(arg => /^(float|vec3) \w+$/.test(arg))
+    );
     if(functions.length !== 1) fail('procedural(): expected one vec3 function taking vec3 q followed by optional float or vec3 arguments');
-    const [, name, args] = functions[0];
-    const parameters = Array.from(args.matchAll(/(float|vec3)\s+(\w+)/g), ([,type,name]) => ({type,name}));
+    const {name, args} = functions[0];
+    const parameters = args.slice(1).map(arg => {
+        const [type, name] = arg.split(' ');
+        return {type, name};
+    });
+    // The shared library already supplies the body of each built-in recipe.
+    if(!local) return {__field: true, name, type: 'vec3', parameters};
     return declareField(source, body, name, 'vec3', parameters, {gradBound: null, range: null});
 }
 
@@ -95,9 +105,9 @@ export function dependencies(value){
     function visit(x){
         if(!x || typeof x !== 'object' || seen.has(x)) return;
         seen.add(x);
-        if(x.__shapeSource){ found.push(x); return; }
-        if(x.__knob || x.__field) found.push(x);
-        if(x.__knob) return;
+        if(x.__shapeSource || x.__knob){ found.push(x); return; }
+        if(x.__field && !x.body) return;
+        if(x.__field) found.push(x);
         if(x[inputs]) x[inputs].forEach(visit);
         else if(x.__glsl) x.values.forEach(visit);
         else Object.values(x).forEach(visit);
@@ -110,9 +120,17 @@ export function dependencies(value){
 // name within this scene are errors.
 export function collect(scene){
     const byName = new Map();
-    const sources = new Set();
+    const sources = new Set(), shapes = new Set();
     for(const x of dependencies(scene)){
-        if(x.__shapeSource){ sources.add(x.src); continue; }
+        if(x.__shapeSource){
+            if(sources.has(x.src)) continue;
+            for(const name of x.names){
+                if(shapes.has(name)) fail(`Local shape '${name}Distance' is defined twice.`);
+                shapes.add(name);
+            }
+            sources.add(x.src);
+            continue;
+        }
         const kind = x.__knob ? 'knob' : 'field', prev = byName.get(x.name);
         if(!prev){ byName.set(x.name, x); continue; }
         if(!!prev.__knob !== !!x.__knob) fail(`'${x.name}' is both a knob and a field. Rename one.`);

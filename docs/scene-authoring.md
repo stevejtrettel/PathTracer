@@ -23,23 +23,41 @@ cp -R scenes/handwritten scenes/myScene
 npm run dev myScene
 ```
 
-Each object has a signed distance function and a material function. The floor
-also knows how to intersect a ray exactly. To add another object, give it
-the next integer ID, increase `N_OBJ`, then work down the file.
+The ring has a signed distance field. The floor is a traced environment.
+Its `trace_Environment` shortens the ray's stopping distance and returns
+the floor ID when the floor wins. Otherwise it returns `ID_NONE`.
+At a floor hit, `environmentSurface` supplies the surface and normal.
+The floor ID sits outside the SDF array.
 
-1. Add its distance to `sdfAll`, which fills the scratch array `gSDF` for a
-   point. Include the floor here too. Even an exact hit needs a material.
+To add another SDF object, give it the next integer ID and increase
+`N_OBJ`. The floor ID moves with `N_OBJ`.
+
+1. Add the object's distance to `sdfAll`, which fills `gSDF`.
 2. Add its ID to `sdfOf` and `materialOf`. The tracer uses these to look up
    one object's distance and material. Update `isSheet` for a two-sided
    sheet with no interior.
-3. Combine unsigned distances to marched boundaries in `sdf_Scene` and exact ray hits in
-   `trace_Scene`. Take the minimum in each group. An empty group returns
-   `maxDist`. The nearest exact hit limits how far the ray marches.
-4. For sphere lights you want to aim at, update `numLights` and `lightSphere`.
-   The template uses only the sky, so the count is zero.
+3. Define `SCENE_MARCH` before `sdf_Scene` if you march any objects.
+   Return the minimum unsigned distance to their boundaries.
+4. Define `SCENE_EXACT` before `trace_Scene` if you intersect any objects
+   exactly. Return the nearest hit distance or `maxDist` for a miss.
+5. To aim at sphere lights, define `SCENE_SPHERES` and supply
+   `numSphereLights()` and `SphereLight lightSphere(int i)`. For panels,
+   define `SCENE_QUADS` and supply `numQuadLights()` and
+   `QuadLight lightQuad(int i)`. Each table counts its own lights starting
+   at index zero. The tracer adds the counts. These tables describe where
+   to aim. The geometry and material determine what the ray hits.
+
+Omit a flag and its functions together. The [tracer defaults](../glsl/tracer/sceneDefaults.glsl)
+return `maxDist` for an absent group and zero for an absent light count.
+For example, a scene that only marches a torus can write
+
+```glsl
+#define SCENE_MARCH
+float sdf_Scene(vec3 p){ return abs(sdf_ring(p)); }
+```
 
 In `settings.js`, the optional `scene` object holds `sky`, `march`, the orbit
-`target`, shader `defines` and `knobs`. Each knob supplies a uniform and a
+`target` and `knobs`. Each knob supplies a uniform and a
 panel control. Use its name directly in GLSL, as the ring uses `ringColor`.
 **Save to Scene** rewrites the settings file, keeping the declarations and
 putting the current control values in `values`. It leaves the GLSL alone.
@@ -53,8 +71,11 @@ npm run dev myGlass
 
 This writes a snapshot to a new folder. Keep just one source file per scene,
 either `scene.glsl` or `scene.js`. Use `--out file.glsl` for the shader alone.
-For scenes with special features, keep the functions paired with their
-`scene.defines` entries. Subsurface walks use `insideOf` (`SCENE_SUBSURFACE`),
+The exported GLSL includes its own switches. Older exports with a
+`scene.defines` array in settings still load. When migrating an older
+handwritten shader, put its switches in GLSL and remove that array.
+
+Subsurface walks use `insideOf` (`SCENE_SUBSURFACE`),
 media use `isMedium` and `indexFieldOf` (`SCENE_HAS_MEDIA`), and an ambient
 medium uses `ambientMedium` (`SCENE_AMBIENT_MEDIUM`).
 
@@ -233,7 +254,7 @@ Parameters are given by name. A misspelled one is refused, with the names the
 shape does take. How a shape file is written: [shape-library.md](shape-library.md).
 
 A plain library shape that has an exact ray intersection (a ball, a box, a
-half-space, the room) is intersected exactly and never marched. Any method below,
+half-space, room or rounded studio) is intersected exactly and never marched. Any method below,
 or a `rotate` or `scale`, makes it a marched shape.
 
 ### Reflection polyhedra and the Poincaré ball
@@ -834,7 +855,7 @@ cannot read a hand-written one, which has three consequences:
   walk through a scattering interior is compiled into the scene. Nothing runs
   unless a ray enters one.
 - A sphere that emits is not offered to light aiming, so it converges more
-  slowly. Use `light({...})` for a sphere light.
+  slowly. Use `sphereLight()` or `quadLight()` for lamps.
 - An index of refraction that varies from point to point bends light only
   when it is the `ior` of a material made of values
   ([curved-light-scenegen.md](curved-light-scenegen.md)). Written by hand it
@@ -1051,7 +1072,7 @@ file per subject:
 
 - `studio()` (a seamless backdrop, two lamps and side panels)
 - `room()` (the six-walled box and its knobs; change one with
-  `knobs: {roomLight: {max: 3}}`), `sphereLight()`, `fog()`
+  `knobs: {roomLight: {max: 3}}`), `sphereLight()`, `quadLight()`, `fog()`
 - the material presets and the `metals` table
 - `fbmHeight`, `fbm2Height`: height fields with their steepness filled in
 - the named Kleinian boxes and the six regular 4-polytopes
@@ -1059,6 +1080,62 @@ file per subject:
 A preset uses only what a scene file can use. When a pattern turns up in
 several scenes it becomes a preset. If one cannot be written that way, the
 vocabulary is missing something, and that is a question about the vocabulary.
+
+### Sphere lights and softboxes
+
+```js
+import {sphereLight, quadLight} from '../../../js/presets/index.js';
+
+const lights = [
+    sphereLight({name: 'key', at: [-4,6,3], radius: 2, power: 9}),
+    quadLight({
+        name: 'strip', at: [5,4,2], power: 3, color: [0.8,0.9,1],
+        u: [0,3,0], v: [0,0,1],
+    }),
+];
+```
+
+Pass this array as `lights` to `scene()`. The panel is centred at `at`.
+Its corners are `at ± u ± v`. Here it stands six units tall and two
+deep. Tilt the half-edges to rotate it. Nonparallel edges also allow a
+skew parallelogram. Both sides emit. The normal follows `cross(u,v)`
+and turns toward the arriving ray for shading.
+
+Both presets multiply `color` by `power` to set emitted radiance. Enlarging
+a panel increases its apparent size and the light it delivers. The
+**Aim at Lights** switch samples both kinds on diffuse bounces.
+
+### A custom traced environment
+
+For a lamp or backdrop with no interior, write just a ray intersection
+and a unit normal. This panel is a disk in the local xy plane.
+
+```glsl
+float panelTrace(Ray ray, vec3 centre, float radius){
+    float t = halfSpaceTrace(ray, centre, vec3(0,0,1));
+    vec2 q = (ray.pos - centre + t*ray.dir).xy;
+    return dot(q,q) <= radius*radius ? t : maxDist;
+}
+
+vec3 panelNormal(vec3 p){
+    return vec3(0,0,1);
+}
+```
+
+```js
+import source from './panel.glsl?raw';
+const {panel} = shapes(source);
+const backdrop = solid('backdrop', {
+    at: [0,0,-3], shape: panel({radius: 4}), material: matte(),
+});
+export default scene({objects: [subject], environment: backdrop});
+```
+
+Custom disks are visible to rays. Explicit aiming is available for the
+sphere and quad presets. The ray and centre are in world coordinates, and the
+normal function receives the local hit point. Translation with `at`
+is supported. A transformed shape, a clipped shape or a material with an
+interior needs a distance field. Use `objects` for glass and nested solids.
 
 ### A tabletop studio
 
@@ -1074,14 +1151,17 @@ export default scene({
 
 Place a unit ball at [0, 1, 0] and look from positive z toward the ball.
 The floor curves up into the walls. A warm key shines from the left,
-a cool rim from behind on the right, and tall panels fill the shadows.
+a cool rim from behind on the right, and two tall quad lights fill the
+shadows. Both softboxes share the Fill control.
 Adjust each light and the backdrop color in the Studio group.
 
 For a ball of radius 2 centered at the origin, use
 `...studio({floor: -2, size: 2, color: [0.04, 0.08, 0.12]})`.
 `floor` is the world y coordinate. `size` scales the room and lights
-together. Keep the camera inside the room, which extends 14 sizes
-toward positive z. See [studio](../scenes/studio/src/scene.js) and
+together. The studio extends 14 sizes toward positive z. Like the box room,
+the [rounded backdrop](../glsl/library/shapes/trace/cove.glsl)
+uses the far ray intersection, so an outside camera sees through the near wall.
+The normal points from the hit to the nearest point of the inner box. See [studio](../scenes/studio/src/scene.js) and
 [honeycombMarble](../scenes/honeycombMarble/src/scene.js).
 
 ---

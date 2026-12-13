@@ -9,8 +9,7 @@
 > part of `scatter()`, after roulette. See the
 > [current sampling notes](tracer-notes.md#interactaimlightsglsl) for the derivation. Measured 1.7–7.8x fewer samples for the
 > same error on the room scenes; unbiased (image energy matches to 0.1%). The
-> Render tab's "Aim at Lights" toggles it. Sphere lights only for now: any other
-> emitter would need a bounding ball per shape.
+> Render tab's "Aim at Lights" toggles it. The forward sampler now also supports two-sided quad lights.
 
 The design for unbiased next-event estimation of sphere lights — worked out in
 full, then deliberately not built (August 2026) because our small-light scenes

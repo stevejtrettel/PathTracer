@@ -46,10 +46,10 @@ const ball  = () => lib.ellipsoid({radii: [1.0, 1.0, 1.0]});
 
 //a scene of `objects` (a function: nodes are built when the case loads) under
 //the white sky, the camera framing the unit ball to fill most of the image
-function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, helpers = []} = {}){
+function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, helpers = [], lights = []} = {}){
     return () => ({
         noisy,
-        description: scene({objects: objects(), glsl: helpers, ambient, sky: {type: 'solid', color: sky}}),
+        description: scene({objects: objects(), lights, glsl: helpers, ambient, sky: {type: 'solid', color: sky}}),
         settings: {
             uiParams: {aperture: 0, focalLength: 6, exposure: 1, fov: 20, maxBounces: 100, ...ui},
             //camera at (0, 0, 6), looking down -z
@@ -64,6 +64,16 @@ const one = (shape, mat, opts) => furnace(() => [solid('thing', {at: [0, 0, 0], 
 function whiteLamp(name, at, radius){
     return solid(name, {at, shape: lib.ball({radius}),
                          material: material({surface: {emit: WHITE, diffuse: CLEAR}})});
+}
+
+// Two-sided white emitter. Its lower edge crosses the horizon of some
+// shading points, and the second half-edge skews the sampling footprint.
+function whitePanel(){
+    return solid('panel', {
+        at: [1.6, 1.1, 0.8],
+        shape: lib.quad({u:[0, 1, 0], v:[0, 0.35, 0.8]}),
+        material: material({surface: {emit: WHITE, diffuse: CLEAR}}),
+    });
 }
 
 // Every ray hits the sheet head-on. Rotate the sphere to force marching.
@@ -363,6 +373,13 @@ export default {
         whiteLamp('lamp', [1.6, 1.1, 0.8], 0.5),
     ], {noisy: true}),
 
+    aimedPanel: one(ball, () => matte({diffuse: WHITE}), {
+        noisy: true, lights: [whitePanel()],
+    }),
+    mixedLights: one(ball, () => matte({diffuse: WHITE}), {
+        noisy: true, lights: [whitePanel(), whiteLamp('lamp', [3.2, 2.2, 1.6], 1.0)],
+    }),
+
     //Two lights in the same direction and another on the far side of the ball.
     overlappingLights: furnace(() => [
         solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
@@ -379,7 +396,7 @@ export default {
             vec3 origin = vec3(0.);
             vec3 up = vec3(0., 0., 1.);
             LightCone cone;
-            bool valid = lightCone(0, origin, up, cone);
+            bool valid = lightCone(lightSphere(0), origin, up, cone);
             vec3 dir = sampleCone(cone, vec2(0.25, 0.));
             bool spread = abs(length(dir - up) - 0.00005) < 1e-7;
 

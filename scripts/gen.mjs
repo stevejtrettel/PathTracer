@@ -70,9 +70,9 @@ async function exportScene(name, destination, scene){
     const folder = path.join(root, 'scenes', destination);
     if(existsSync(folder)) throw new Error(`Scene folder already exists: ${destination}`);
     const settings = (await server.ssrLoadModule(`/scenes/${name}/src/settings.js`)).default;
-    const {sky, march, target, defines} = scene;
+    const {sky, march, target} = scene;
     const knobs = scene.knobs.map(({__knob, ...knob}) => knob);
-    const text = settingsText({...settings, scene: {sky, march, target, defines, knobs}});
+    const text = settingsText({...settings, scene: {sky, march, target, knobs}});
 
     mkdirSync(folder);
     const src = path.join(folder, 'src');

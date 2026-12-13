@@ -91,9 +91,9 @@ The field is read in the object's own coordinates, so it turns with a turned
 object.
 
 Plus:
-- **`SCENE_HAS_MEDIA`** is added to the generated shader switches, standing down the engine's
-  `#ifndef` defaults (`isMedium → false`, `indexFieldOf → 1.0`). A scene with no
-  medium emits none of this and is byte-identical to the straight tracer.
+- The generated scene defines `SCENE_HAS_MEDIA` beside `isMedium` and
+  `indexFieldOf`. This enables the ODE solver and the curved-ray branch of
+  `stepForward`.
 - **The boundary is always marched.** A straight ray approaching a lens
   uses `abs(sdf_lens(p))` in `sdf_Scene`. Once inside, the bent ray follows
   the signed field of the lens through `sdfOf` to find the exit.

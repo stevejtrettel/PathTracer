@@ -56,7 +56,7 @@ What a reader needs to know before the plan below:
   gone; `trace/hit.glsl` works out both sides of every interface from the
   objects' sdfs ([scene-system.md](scene-system.md)).
 - **One sampling weight exists**, against §1's "no weights anywhere": a diffuse
-  bounce may aim at a sphere light (`interact/aimLights.glsl`), with a toggle
+  bounce may aim at a sphere or quad light (`interact/aimLights.glsl`), with a toggle
   on the Render tab.
 - **Roughness is the original blend, not a microfacet** (§4 and the
   multi-bounce of §6b were built in July and removed in December). The mirror

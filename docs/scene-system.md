@@ -12,7 +12,7 @@ generated see [generator.md](generator.md); for materials see
 The tracer sees the same GLSL functions whether you write them in
 `src/scene.glsl` or generate them from `src/scene.js` at page load.
 The [handwritten example](../scenes/handwritten/src/scene.glsl) shows the
-functions for two objects. The rest of this guide describes the generator.
+functions for a ring and a traced floor. The rest of this guide describes the generator.
 
 Two standing rules:
 
@@ -25,17 +25,19 @@ Two standing rules:
 
 ## The model
 
-**A scene is a list of objects. Each object is one region of space** defined by a
-**signed sdf** `s(p)` — positive outside, negative inside, zero on the boundary.
-That is the whole primitive. Six walls of a room, the two parts of a cocktail,
-the faces of a variety — all are *materials as a function of position over one
-region*, not separate objects.
+**Subjects** have signed distance fields. Each solid region has a
+negative interior, a positive exterior and a zero boundary. Sheets
+use the zero set alone.
+
+**Environment surfaces** supply an intersection and a normal. A room
+can choose a different material for each wall. Lamps can emit light.
+Neither needs a slot in the distance array. A surface that encloses a
+medium still uses the solid region machinery.
 
 **Objects are declared inner-to-outer.** Declaration order is containment priority
 and also breaks the tie at a wall two objects share (the earlier one owns it).
 
-**Trace mode is a per-object flag, not a different kind of object.** The same
-signed `s` is drawn either way:
+**An SDF can represent a solid or a sheet.**
 
 - **volume** — march `s`. `{s<0}` is solid; the ray refracts/absorbs through it.
 - **surface** — march `abs(s)`. The ray stops on `{s=0}` and passes through
@@ -55,7 +57,8 @@ never write interface case-analysis.
 
 ## The engine (built, in `glsl/tracer/`)
 
-- **`trace/hit.glsl`** samples each object's distance once with `sdfAll`.
+- **`trace/hit.glsl`** uses the known ID and analytic normal at an
+  environment hit. For a subject hit it samples each region with `sdfAll`.
   `surfaceID` finds the first boundary within `HIT_TOLERANCE`. `otherRegion`
   looks for a shared wall, then an enclosing solid, then open air.
 - **`interact/path.glsl`** defines `Path` and `Hit`. The ray travels through
@@ -86,14 +89,15 @@ float    sdf_<name>     (vec3 p);                        // signed. always
 Material material_<name>(vec3 p, inout Vector n);        // an object
 Material material_<name>(vec3 p, inout Vector n, bool front);  // a sheet: two faces
 float    bound_<name>   (vec3 p);                        // when it is marched and has one
-float    trace_<name>   (Vector tv);                     // when it is intersected exactly
+float    trace_<name>   (Ray ray);                     // when it is intersected exactly
 float    march_<name>   (vec3 p);                        // a marched sheet: where the ray stops
 ```
 
 and the scene as a whole gets the lists `sdfAll`, `sdfOf`, `materialOf`,
-`isSheet` (and `insideOf` when light scatters inside something), and the two
-functions a ray uses: `sdf_Scene` (nearest unsigned distance, using bounds) and
-`trace_Scene` (everything intersected exactly). The normal of an object and
+`isSheet` (and `insideOf` when light scatters inside something), and whichever intersection
+functions it provides: `sdf_Scene` (nearest unsigned distance, using bounds) and
+`trace_Scene` (exact subject hits). Traced backdrops and lamps supply
+`trace_Environment` and `environmentSurface`. The normal of an SDF object and
 the medium inside it are worked out by the tracer, from `sdfOf` and
 `materialOf`. [generator.md](generator.md) §2 has all of it.
 
@@ -110,9 +114,10 @@ Two facts about the structure:
 
 The generator works out what an author would forget: the divisor for a
 displacement, how far each change pushes a bound, which objects are marched
-and which intersected exactly, and the switches (`SCENE_SUBSURFACE`,
-`SCENE_HAS_MEDIA`, `SCENE_AMBIENT_MEDIUM`) that compile whole parts of the
-tracer away.
+and which intersected exactly, and the switches for transport and light aiming.
+Each switch appears in the GLSL beside the functions it enables.
+[Scene defaults](../glsl/tracer/sceneDefaults.glsl) supply omitted intersection
+and light functions.
 
 ---
 

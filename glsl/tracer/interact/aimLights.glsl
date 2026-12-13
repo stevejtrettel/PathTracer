@@ -1,77 +1,48 @@
 // A diffuse bounce normally follows the cosine law. Half the time we
-// try aiming it at a sphere light instead. We still trace just one ray.
+// try aiming it at a sphere or quad light instead. We still trace just one ray.
 const float AIM_PROB = 0.5;
 
-// The scene supplies the lights.
+// The scene supplies one table per kind. The combined index starts
+// with the spheres, followed by the quads.
 int numLights();
-void lightSphere(int i, out vec3 c, out float r);
+int numSphereLights();
+int numQuadLights();
+SphereLight lightSphere(int i);
+QuadLight lightQuad(int i);
 
 struct DirectionSample {
     vec3 dir;
     float weight;
 };
 
-// The part of the unit sphere covered by a light is a spherical cap.
-// Its height is 1 - cos(angle) and its solid angle is 2*pi*height.
-struct LightCone {
-    vec3 axis;
-    float height;
-};
-
-bool lightCone(int i, vec3 p, vec3 n, out LightCone cone){
-    vec3 center;
-    float radius;
-    lightSphere(i, center, radius);
-
-    vec3 toLight = center - p;
-    float dist = length(toLight);
-    if(radius <= 0. || dist <= 1.001*radius) return false;
-
-    cone.axis = toLight/dist;
-    float sinMax = radius/dist;
-    if(dot(cone.axis, n) <= -sinMax) return false;  // entirely below the surface
-
-    // For distant lights, subtracting cosMax from 1 can round to zero.
-    float cosMax = sqrt(1. - sinMax*sinMax);
-    cone.height = sinMax*sinMax / (1. + cosMax);
-    return cone.height > 0.;
-}
-
-// Uniform over the cap: uniform height and uniform azimuth.
-vec3 sampleCone(LightCone cone, vec2 u){
-    float h = u.x*cone.height;
-    float cosT = 1. - h;
-    float sinT = sqrt(h*(2. - h));
-    float phi = 2.*PI*u.y;
-
-    vec3 x, y;
-    tangentFrame(cone.axis, x, y);
-    return normalize(cosT*cone.axis + sinT*(cos(phi)*x + sin(phi)*y));
-}
-
-// For unit vectors, half the squared chord length is 1 - cos(angle).
-// This also resolves cones too small for a dot product to distinguish.
-bool insideCone(LightCone cone, vec3 dir){
-    vec3 chord = dir - cone.axis;
-    return dot(chord, chord) <= 2.*cone.height;
-}
-
-// Average over all choices of light. Overlapping cones each contribute.
-// An unavailable light leaves us with the ordinary diffuse direction.
-float lightPDF(vec3 p, vec3 n, vec3 dir, float diffusePDF, int picked){
-    int count = numLights();
-    float density = 0.;
-    for(int i = 0; i < count; i++){
+// A light wholly below the horizon or with no apparent area falls
+// back to the original cosine draw. Only a usable light draws randoms.
+vec3 aimAtLight(int i, vec3 p, vec3 n, vec3 diffuseDir){
+    if(i < numSphereLights()){
         LightCone cone;
-        if(!lightCone(i, p, n, cone)){
-            density += diffusePDF;
-        }
-        // The cone we sampled counts even if rounding put dir just past its rim.
-        else if(i == picked || insideCone(cone, dir)){
-            density += 1. / (2.*PI*cone.height);
-        }
+        if(lightCone(lightSphere(i), p, n, cone)) return sampleCone(cone, randomVec2());
     }
-    return density / float(count);
+    else{
+        QuadLight panel = lightQuad(i - numSphereLights());
+        if(canAimAtQuad(panel, p, n)) return sampleQuad(panel, p, randomVec2());
+    }
+    return diffuseDir;
+}
+
+// Average every lamp's proposal, including overlaps and cosine fallbacks.
+float lightPDF(vec3 p, vec3 n, vec3 dir, float diffusePDF, int picked){
+    float density = 0.;
+    for(int i = 0; i < numSphereLights(); i++){
+        LightCone cone;
+        density += lightCone(lightSphere(i), p, n, cone)
+            ? conePDF(cone, dir, picked == i) : diffusePDF;
+    }
+    for(int i = 0; i < numQuadLights(); i++){
+        QuadLight panel = lightQuad(i);
+        density += canAimAtQuad(panel, p, n)
+            ? quadPDF(panel, p, dir, picked == numSphereLights() + i) : diffusePDF;
+    }
+    return density / float(numLights());
 }
 
 DirectionSample sampleDiffuse(vec3 p, vec3 n, vec3 diffuseDir){
@@ -82,8 +53,7 @@ DirectionSample sampleDiffuse(vec3 p, vec3 n, vec3 diffuseDir){
     int picked = -1;
     if(randomFloat() < AIM_PROB){
         picked = min(int(randomFloat()*float(count)), count - 1);
-        LightCone cone;
-        if(lightCone(picked, p, n, cone)) dir = sampleCone(cone, randomVec2());
+        dir = aimAtLight(picked, p, n, diffuseDir);
     }
 
     // A light can straddle the horizon. Its lower part contributes nothing.

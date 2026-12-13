@@ -38,9 +38,7 @@ function localPoint(point,offset,scale){
 }
 
 function recipe(source, defaults = {}, {metallic = false, inclusions, local = false} = {}){
-    const color = colorField(source);
-    // A built-in recipe already has a definition in library.glsl.
-    const fn = local ? color : glsl([color.name]);
+    const color = colorField(source, {local});
     const common = {
         point: glsl`q`, scale: 1, offset: [0,0,0], tint: [1,1,1],
         gloss: metallic ? 1 : 0.06, roughness: 0.22,
@@ -61,7 +59,7 @@ function recipe(source, defaults = {}, {metallic = false, inclusions, local = fa
             if(type === 'vec3') lit(type,value);
             args = glsl`${args}, ${type === 'float' ? scalar(value) : value}`;
         }
-        const rgb = glsl`${fn}(${args}) * (${tint})`;
+        const rgb = glsl`${color}(${args}) * (${tint})`;
         const finish = {name: color.name, gloss, roughness};
         const base = metallic ? metal({...finish, specular: rgb}) : coating({...finish, diffuse: rgb});
         return inclusions ? inclusions(base, values, position) : base;

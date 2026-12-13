@@ -30,8 +30,8 @@ These are two independent levers:
 - **Fewer steps** — this is where the leverage is, and it lives entirely in the
   march loop ([glsl/tracer/trace/raymarch.glsl](../glsl/tracer/trace/raymarch.glsl)).
 
-For a straight ray, `raytrace()` first asks `trace_Scene()` for the nearest
-closed-form intersection (spheres, planes, the room box). Then `raymarch()`
+For a straight ray, `traceStop()` takes the nearest exact hit among the
+subjects, lights and environment. It saves the environment ID if one wins. Then `raymarch()`
 searches the SDF up to that distance. If both miss, the result is `maxDist`.
 
 **The stop must only be taken off the SAFE sphere.** An over-relaxed step is a

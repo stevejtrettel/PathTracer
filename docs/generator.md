@@ -50,7 +50,7 @@ const int ID_ROCK = 0;
 const int ID_LAMP = 1;
 const int ID_ROOM = 2;
 
-const int N_OBJ = 3;
+const int N_OBJ = 1;  // only the rock has an SDF slot
 float gSDF[N_OBJ];
 
 
@@ -85,8 +85,7 @@ Ahead of the objects come the scene’s local shape files, its
 
 ### 2.1 What the tracer asks for
 
-The tracer calls these names and nothing else (`glsl/tracer/trace/hit.glsl`
-lists them at its top):
+The scene supplies the following declarations.
 
 ```glsl
 const int N_OBJ;  float gSDF[N_OBJ];
@@ -95,11 +94,15 @@ float    sdfOf(int id, vec3 p);     // one region's distance
 bool     isSheet(int id);
 Material materialOf(int id, vec3 p, inout vec3 n, bool front);
 
+// Optional groups, with defaults in glsl/tracer/sceneDefaults.glsl
 float    sdf_Scene(vec3 p);         // what a ray marches
-float    trace_Scene(Ray ray);      // what a ray intersects exactly
-int      numLights();   void lightSphere(int i, out vec3 c, out float r);
+float    trace_Scene(Ray ray);      // exact subject intersections
+int      numSphereLights(); SphereLight lightSphere(int i);
+int      numQuadLights();   QuadLight   lightQuad(int i);
 
 // only when the scene needs them
+int      trace_Environment(Ray ray, inout float stop);
+Surface  environmentSurface(int id, vec3 p, out vec3 n);
 bool     insideOf(int id, vec3 p);                           // some region scatters light inside
 bool     isMedium(int id);  float indexFieldOf(int id, vec3 p);  // some region bends light
 Medium   ambientMedium();                                    // the scene has fog
@@ -109,22 +112,22 @@ The lists are chains of `if(id == ID_ROCK){ ... }`. GLSL has no way to hold a
 function in a table, so a table of functions is written as a chain of ifs,
 once for each thing the tracer can ask.
 
-The tracer works three things out for itself, in `hit.glsl`, and the scene
-supplies none of them:
+At a subject hit, `hit.glsl` identifies the surface and its neighboring
+medium from the signed distances. It samples `sdfOf` four times for the
+world-space normal, which also works after displacement and scaling.
 
-- **which object was hit, and what is on the other side.** This is the
-  classifier. No scene writes any of it.
-- **the normal**, from four taps of `sdfOf`. There are no analytic normals:
-  the moment a shape is displaced its analytic normal is wrong, and taking
-  the gradient of a function of the *world* point handles any rotation or
-  scale inside it by the chain rule, with no correction anywhere.
-- **the medium inside an object**: the interior of its material.
+For a traced lamp or backdrop, `trace_Environment` shortens the stopping
+distance and returns the winning ID. A closer subject cancels that ID.
+Only a ray that reaches the environment evaluates `environmentSurface`.
+It supplies the analytic normal and the material at the hit point.
+The ray stays in its current medium. Environment IDs start at `N_OBJ`
+and never index `gSDF`.
 
 ### 2.2 `sdf_Scene` and `sdfAll` are two writings of the same scene
 
 | | `sdf_Scene` | `sdfAll` |
 |---|---|---|
-| runs | hundreds of times a bounce | twice a bounce |
+| runs | hundreds of times a bounce | at subject landings and region queries |
 | bounds | yes: a far object answers with its bound | never |
 | holds | nearest unsigned distance among marched objects | one distance per region, signed for solids |
 
@@ -132,7 +135,7 @@ A bound must not appear in `sdfAll`. The classifier tests
 `abs(gSDF[i]) < HIT_TOLERANCE`; a distance cut short by a bound there would stop
 an object being recognised at its own surface.
 
-An object intersected exactly is absent from `sdf_Scene` and present in
+A subject intersected exactly is absent from `sdf_Scene` and present in
 `sdfAll`: the intersection finds the hit, the distance says what was hit.
 
 ```glsl
@@ -205,22 +208,30 @@ function through `sdfOf`.
   Straight rays take the nearest wall with
   `min(abs(sdf_shell(p)), abs(sdf_core(p)))` when both shapes are marched.
   Each contributes once, independent of nesting.
-- **Three switches**, added to the shader's `#define`s so whole parts of the
-  tracer compile away when a scene does not need them:
+- **Scene switches.** Each optional group starts with a `#define` in the
+  scene itself. The tracer supplies [defaults](../glsl/tracer/sceneDefaults.glsl)
+  for unused intersections and lights, and guards optional transport with
+  `#ifdef`.
 
-  | switch | set when |
+  | switch | functions supplied by the scene |
   |---|---|
-  | `SCENE_SUBSURFACE` | some material sets `meanFreePath`, or is written by hand |
-  | `SCENE_HAS_MEDIA` | some material's `ior` is an expression |
-  | `SCENE_AMBIENT_MEDIUM` | the scene has `ambient:` |
+  | `SCENE_MARCH` | `sdf_Scene` |
+  | `SCENE_EXACT` | `trace_Scene` |
+  | `SCENE_ENVIRONMENT` | `trace_Environment`, `environmentSurface` |
+  | `SCENE_SPHERES` | `numSphereLights`, `lightSphere` |
+  | `SCENE_QUADS` | `numQuadLights`, `lightQuad` |
+  | `SCENE_SUBSURFACE` | `insideOf` |
+  | `SCENE_HAS_MEDIA` | `isMedium`, `indexFieldOf` |
+  | `SCENE_AMBIENT_MEDIUM` | `ambientMedium` |
 
-  Each follows from *which fields are set*, never from a value, so a knob
-  stays live.
 - **Routing.** An object is intersected exactly only if its shape is a bare
   library shape with a `Trace`, it is not turned or scaled, and light does
   not bend inside it. Everything else is marched.
-- **Lights.** A sphere intersected exactly whose material emits is offered
-  to light aiming (`numLights`, `lightSphere`).
+- **Lights.** The sampler picks uniformly among all exact emitting spheres
+  and quads. The first indices select spheres, the remaining ones quads.
+  Each lookup function receives an index local to its own table.
+  The tracer adds the counts. `sceneDefaults.glsl` adapts older exports
+  that used `SCENE_LIGHTS`, a combined count and two output parameters.
 
 ### 2.6 How the text is laid out
 
@@ -245,6 +256,7 @@ function through `sdfOf`.
 |---|---|
 | `index.js` | no code: what a scene file imports |
 | `check.js` | `fail`, `take`, `nameOK`: catching a mistake in a scene file (§8) |
+| `readGLSL.js` | reads function signatures and masks comments without changing source offsets |
 | `glsl.js` | the `` glsl`...` `` tag; `lit(type, value)`, the one rule for a value as GLSL text; positions; indenting |
 | `declare.js` | `knob()` and `field()`: what a scene declares by name |
 | `catalogue.js` | reads GLSL files into shape definitions |
@@ -252,7 +264,9 @@ function through `sdfOf`.
 | `variety.js` | a shape from an equation ([varieties.md](varieties.md)) |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | what a material is, its methods, `choose()` (§6) |
-| `emit.js` | `solid`, `surface`, `scene`, and writing the scene (§7) |
+| `honeycomb.js` | builds a shape and its bound from a hyperbolic reflection chamber |
+| `scene.js` | builds the description with `solid()`, `surface()` and `scene()` |
+| `emit.js` | writes the scene’s GLSL |
 
 `emit.js` asks each shape for its distance and bound. It calls
 `materials.js` to write the materials and fog.
@@ -409,7 +423,8 @@ the end caps. Neither method arbitrarily deforms an existing 3D shape.
 ## 5 · Where shapes come from
 
 **A file.** `catalogue.js` reads a shape definition from each GLSL function
-named `<name>Distance` whose first argument is a point. In `shapes.js`,
+named `<name>Distance` whose first argument is a point. A standalone
+`<name>Trace` and `<name>Normal` pair defines an environment shape. In `shapes.js`,
 `makeLibrary` gives each definition a constructor using `makeShape`.
 The built-in `lib` and a scene's own `shapes(source)` are both ordinary
 JavaScript objects built this way.
@@ -435,7 +450,7 @@ this description and `materialBody` writes the assignments in struct order,
 starting from `defaultMaterial()`.
 
 - Setting `medium.meanFreePath` enables the scattering code.
-- Setting `surface.emit` on an analytically traced ball makes it a candidate
+- Setting `surface.emit` on an analytically traced ball or quad makes it a candidate
   for light aiming.
 - A surface with two faces accepts only materials with an empty medium.
 - A `choose()` writes an if for each branch. Any branch can require
@@ -504,7 +519,7 @@ writes it once. Otherwise it uses `front` to select the face.
 Last come the lists and the scene functions of §2.
 
 `emit()` also returns what the harness needs beside the GLSL: the knob
-declarations, shader switches, orbit target, sky and marching numbers.
+declarations, orbit target, sky and marching numbers.
 In `createScene.js`, `prepareKnobs()` applies saved values once. The panel
 and `buildShaders()` both use those controls.
 
@@ -563,8 +578,8 @@ Settled with the owner. Do not reopen one without saying what it was for.
    parameters, so a glass with its drink could not be used twice.
 5. **GLSL is written as whole functions in `.glsl` files**, in the library
    or beside the scene. The GLSL inside a scene file is short expressions.
-6. **Normals and medium are computed by the tracer** (§2.1). The normal was
-   the same four-tap code copied once for each object.
+6. **SDF subjects share a normal estimator** (§2.1). Traced environments
+   provide their own normals.
 7. **Numbers are written where they are used.** The design before turned
    every number into a named constant (`MESA_CLIP_NORMAL`) so the output
    looked hand-written, and needed machinery to name and number them.

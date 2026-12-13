@@ -153,9 +153,14 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## interact/aimLights.glsl
 
+[lightSampling.glsl](../glsl/tracer/interact/lightSampling.glsl) holds the
+geometry of a single lamp. [aimLights.glsl](../glsl/tracer/interact/aimLights.glsl)
+chooses a lamp and computes the mixture weight. Each kind supplies its
+own count and a lookup returning a `SphereLight` or `QuadLight`.
+
 A diffuse bounce has an ordinary cosine-weighted direction available.
 `sampleDiffuse` returns one direction and its weight. With aiming off, or
-with no sphere lights, the weight is one.
+with no sphere or quad lights, the weight is one.
 
 - **Tint, then roulette, then aim.** A ray aimed at a small bright lamp might
   get weight 0.03. If roulette saw that weight immediately it would kill about
@@ -164,15 +169,24 @@ with no sphere lights, the weight is one.
   and evaluate its density from that same point. Only then advance along the
   chosen ray. Advancing along the original diffuse direction first would make
   the apparent size and position of the light depend on a discarded draw.
-- **One mixture.** Half the time we try a uniformly chosen sphere light.
-  Its density is the reciprocal of its solid angle inside the cone and zero
-  outside. If the light is unavailable we keep the cosine draw, so that
-  light contributes the cosine density instead. Average over *all* lights,
-  including each cone that overlaps the chosen direction. A cone that crosses
-  the horizon is sampled whole. Directions below the surface contribute zero.
+- **One mixture.** Half the time we try a uniformly chosen lamp. A sphere
+  samples its cone uniformly. A quad samples its area uniformly. Average
+  over every lamp whose footprint contains the direction, dividing by
+  the total lamp count. A lamp wholly behind the surface or with zero
+  projected area contributes the cosine density instead. Sample a lamp
+  crossing the horizon in full and give downward directions zero weight.
 - **One weight.** Divide the original cosine density by the density of the
   mixture. This also works when the path curves and aiming straight at the
   light is a poor guess.
+
+Why sum over every lamp? Write `c` for the cosine density and `q_i`
+for lamp i's proposal, including its fallback. Given a uniformly chosen
+lamp i, the direction has density `m_i = (c + q_i)/2`. Averaging over
+the lamp choice gives `m = mean(m_i)`. Either `c/m_i` or `c/m` is an
+unbiased weight. For a fixed direction, lamp i was selected with
+conditional probability `m_i / sum(m_j)`. Averaging `c/m_i` with those
+probabilities gives exactly `c/m`. This removes the variance due to the
+lamp choice while tracing the same single ray.
 
 For a cone of half-angle α, the cap height is
 `h = 1 − cos(α) = sin²(α) / (1 + cos(α))`. The second form stays accurate
@@ -180,6 +194,14 @@ for small lights. The cap covers `2πh` steradians. For two unit directions,
 the squared distance between their tips is twice the cap height at their
 separation angle. This gives a membership test without padding the cone.
 The `tinyCones` test covers a pair of cones whose cosines round to one.
+
+For a quad, sample `centre + a*u + b*v` with independent uniform
+`a,b` in [−1,1]. The full area vector is `4*cross(u,v)`. At distance
+`t` along a unit direction `d`, the density per steradian is
+`t² / (4*abs(dot(d,cross(u,v))))` inside the footprint and zero outside.
+Both visibility and sampling use the same skew parallelogram test.
+The energy cases `aimedPanel` and `mixedLights` exercise the two
+kinds of lights under a white sky.
 
 ## interact/roulette.glsl
 

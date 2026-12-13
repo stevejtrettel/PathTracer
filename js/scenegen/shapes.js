@@ -19,7 +19,8 @@
 //     bound(b, p)    text of something cheaper that never overestimates it,
 //                    or null when the shape has nothing cheaper than itself
 //     data           what a material may ask the shape (which face, which cell)
-//     trace(P)       text of an exact intersection: a bare library shape only
+//     trace(P)       exact intersection of a bare shape
+//     normal(q)      unit normal at a local environment hit
 //     args           constructor inputs to scan for knobs and fields
 //
 // a shape with several regions has `regions` (their names) and, in place of
@@ -31,7 +32,8 @@
 //-------------------------------------------------
 
 import {dependencies, inputs} from './declare.js';
-import {bareCode, fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
+import {bareCode} from './readGLSL.js';
+import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
@@ -89,6 +91,7 @@ export class Shape{
     //a shape with several regions (glass and liquid from one call) is placed
     //by its object and takes no methods: there is no one distance to change
     single(where){
+        if(!this.dist && !this.regions) fail(where + ': a trace-only shape has no distance field');
         if(!this.regions) return this;
         fail(`${where}: a shape with several regions (${this.regions.join(', ')}) cannot be changed or combined`);
     }
@@ -365,7 +368,7 @@ export class Shape{
 
 // One GLSL definition gives one JS function, such as ball({radius: 1.2}).
 function makeShape(def){
-    const {stem, params, source, regions} = def;
+    const {stem, params, local, regions} = def;
     const names = params.map(p => p.name);
 
     return function(values = {}){
@@ -378,6 +381,12 @@ function makeShape(def){
             args[name] = lit(type, values[name]);
         }
 
+        if(stem === 'quad' && Array.isArray(values.u) && Array.isArray(values.v)){
+            const {u, v} = values;
+            const area = Math.hypot(u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]);
+            if(!area) fail('quad: u and v must be nonzero, nonparallel half-edges');
+        }
+
         // Each GLSL function takes its own subset of the shape's parameters.
         function call(fn, first, inputs, outputs = []){
             const list = [first, ...inputs.map(name => args[name]), ...outputs];
@@ -386,18 +395,21 @@ function makeShape(def){
 
         const bound = def.bound ? (b, p) => call(`${stem}Bound`, p, def.bound) : null;
         if(regions) return new Shape({
-            args: [values, source.local], bound, regions,
+            args: [values, local], bound, regions,
             fill: (b, p, into) => call(`${stem}Distance`, p, names, into) + ';',
         });
 
         return new Shape({
-            args: [values, source.local], bound,
-            dist: (b, p) => call(`${stem}Distance`, p, names),
+            args: [values, local], bound,
+            dist: def.traceOnly ? null : (b, p) => call(`${stem}Distance`, p, names),
+            normal: def.normal ? q => call(`${stem}Normal`, q, def.normal) : null,
             data: def.dataOutputs.map(d => ({
                 name: d.inject, type: d.type, call: q => call(d.fn, q, d.params),
             })),
             trace: def.trace ? P => call(`${stem}Trace`, `ray, ${P}`, def.trace) : null,
-            lightRadius: stem === 'ball' ? args.radius : null,
+            light: stem === 'ball' ? center => ({sphere: `SphereLight(${center}, ${args.radius})`})
+                 : stem === 'quad' ? center => ({quad: `QuadLight(${center}, ${args.u}, ${args.v})`})
+                 : null,
         });
     };
 }

@@ -45,14 +45,21 @@ The [debug views](trace/debugPass.glsl) replace the bounce loop. The
 [tracer.glsl](tracer.glsl) lists the includes in dependency order.
 [buildShaders.js](../../js/shaderData/buildShaders.js) fills two gaps.
 
-- `#pragma generated` supplies the knob uniforms, scene switches and
+- `#pragma generated` supplies the knob uniforms and
   marching settings. See [constants.glsl](constants.glsl) for how they
   affect surface lookup.
 - `#pragma scene` supplies the geometry and materials from `src/scene.glsl`
   or the generator output for `src/scene.js`. Run `npm run gen -- glassball` to inspect a small example.
 
-The scene provides two ways to find a distance. `trace_Scene(ray)` finds
+A scene declares each optional function with a `#define` in its GLSL.
+[sceneDefaults.glsl](sceneDefaults.glsl) fills in missing intersection
+and light sampling functions. See [scene authoring](../../docs/scene-authoring.md).
+
+There are two ways to find a distance. `trace_Scene(ray)` finds
 exact intersections and `sdf_Scene(p)` returns the nearest unsigned distance to a marched boundary.
-At a landing, `sdfAll(p)` fills `gSDF` with individual object distances.
+`trace_Environment` tests lamps and backdrops against the nearest exact
+subject and returns the winning ID. When the ray reaches that surface,
+`environmentSurface` supplies its normal and shading directly.
+At a subject landing, `sdfAll(p)` fills `gSDF` with individual object distances.
 `sdfOf(id, p)` samples just one object for the normal, and `materialOf`
 returns its surface and interior.

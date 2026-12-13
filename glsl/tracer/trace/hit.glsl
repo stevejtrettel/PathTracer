@@ -98,3 +98,16 @@ void landOnSurface(inout Path path, float dist, float backoff){
     readSurface(path, nearSide);
     flow(path.ray, dist);
 }
+
+#ifdef SCENE_ENVIRONMENT
+// Backdrops and lights are surfaces in the current medium. They have
+// no volume to enter, and no SDF lookup or finite differences to do.
+void landOnEnvironment(inout Path path, float dist, int id){
+    flow(path.ray, dist);
+    vec3 n;
+    Surface surface = environmentSurface(id, path.ray.pos, n);
+    if(dot(n, path.ray.dir) > 0.) n = -n;
+    path.hit = Hit(id, surface, n, path.region, path.medium,
+                   path.region, path.medium, false);
+}
+#endif

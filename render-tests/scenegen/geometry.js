@@ -1,11 +1,12 @@
 // Evaluate the tracer's scene functions directly. One float pixel holds
 // four measurements, with no camera, random samples or tone mapping.
 import {procedural, proceduralMetal, slate} from '../../js/presets/procedural.js';
+import {studio, quadLight, sphereLight} from '../../js/presets/studio.js';
 import {glass, subsurface} from '../../js/presets/materials.js';
 import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
-import {scene, solid, surface, lib, material, absorbFor, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
+import {scene, shapes, solid, surface, lib, material, absorbFor, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
 
 export function checkGeometry(){
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -39,6 +40,146 @@ void main(){
     const clay = material({surface: {diffuse: [0.5, 0.5, 0.5]}});
     const object = (name, shape, options) => solid(name, {shape, material: clay, ...options});
     const one = shape => scene({objects: [object('a', shape)]});
+
+    // A camera outside the room sees through the near wall. The signed
+    // field still has both crossings for surface lookup and normals.
+    check('outside camera sees the far wall', one(lib.room({halfSize:[1,1,1]})), `
+        Ray ray = Ray(vec3(0,0,3), normalize(vec3(0.1,0.2,-1)));
+        fragColor = vec4(raytrace(ray), sdfOf(ID_A,vec3(0,0,1)),
+                         sdf_Scene(vec3(0)) - maxDist, float(numLights()));
+    `, [4*Math.sqrt(1.05),0,0,0]);
+
+    const cove = one(lib.cove({halfSize:[2,2,2], radius:1}));
+    check('cove faces, edges, corners and seams', cove, `
+        fragColor = vec4(raytrace(Ray(vec3(0), vec3(0,-1,0))),
+                         raytrace(Ray(vec3(0), normalize(vec3(-1,1,0)))),
+                         raytrace(Ray(vec3(0), normalize(vec3(1,-1,-1)))),
+                         raytrace(Ray(vec3(1,1,0), vec3(0,0,1))));
+    `, [2, 1+Math.sqrt(2), 1+Math.sqrt(3), 2]);
+    check('cove far crossing, tangent and clipped corners', cove, `
+        vec3 d = vec3(0,0,-1);
+        fragColor = vec4(raytrace(Ray(vec3(1.6,0,4), d)),
+                         raytrace(Ray(vec3(2,0,4), d)),
+                         raytrace(Ray(vec3(1.9,1.9,4), d)) - maxDist,
+                         raytrace(Ray(vec3(2.1,0,4), d)) - maxDist);
+    `, [5.8, 5, 0, 0]);
+    // The outer box exit lies at a corner, but the actual hit is on
+    // a cylinder. This exercises a change of feature along the ray.
+    check('cove crossing from a corner to an edge', cove, `
+        vec3 p = vec3(0., 1.5, 1.5);
+        vec3 d = normalize(vec3(4,1,1));
+        float t = raytrace(Ray(p,d));
+        fragColor = vec4(p + t*d, sdfOf(ID_A, p + t*d));
+    `, [2*Math.sqrt(2)-2, 1+Math.SQRT1_2, 1+Math.SQRT1_2, 0]);
+    check('cove exits agree with its SDF from both sides', cove, `
+        float error = 0.;
+        for(int i = 0; i < 512; ++i){
+            float z = (float(i)+0.5)/256. - 1.;
+            float a = 2.399963*float(i);
+            vec3 d = vec3(sqrt(1.-z*z)*vec2(cos(a),sin(a)),z);
+            vec3 p = vec3(1.55,-1.42,1.64);
+            float t = trace_Scene(Ray(p,d));
+            float outside = trace_Scene(Ray(p-8.*d,d));
+            error = max(error, abs(sdfOf(ID_A, p+t*d)));
+            error = max(error, abs(outside-8.-t));
+        }
+        fragColor = vec4(error);
+    `, [0,0,0,0]);
+    check('scaled studio traces walls and both lights', scene({
+        ...studio({floor:-2, size:2}), objects:[object('a', sphere)],
+    }), `
+        vec3 p = vec3(0,10,6);
+        Path floorRay = initializePath(Ray(p, vec3(0,-1,0)));
+        stepForward(floorRay);
+        fragColor = vec4(floorRay.distance, raytrace(Ray(p, vec3(0,0,1))),
+                         length(floorRay.hit.normal - vec3(0,1,0)), float(numLights()));
+    `, [12,22,0,4]);
+
+    // A ray can land on a lamp, a rounded corner, or a closer marched
+    // object. Only the last hit should use the SDF classifier.
+    const stage = scene({...studio(), objects:[object('a', sphere.scale(1))]});
+    check('lamp and backdrop normals', stage, `
+        vec3 p = vec3(0,6,3);
+        Path lamp = initializePath(Ray(p,vec3(-1,0,0)));
+        stepForward(lamp);
+        vec3 d = normalize(vec3(1));
+        Path corner = initializePath(Ray(p+vec3(7,3,8),d));
+        stepForward(corner);
+        fragColor = vec4(float(lamp.hit.objectID-ID_KEY), length(lamp.hit.normal-vec3(1,0,0)),
+                         float(corner.hit.objectID-ID_BACKDROP), length(corner.hit.normal+d));
+    `, [0,0,0,0]);
+    check('a nearer marched subject supersedes the backdrop', stage, `
+        Path path = initializePath(Ray(vec3(0,0,4),vec3(0,0,-1)));
+        stepForward(path);
+        fragColor = vec4(float(path.hit.objectID-ID_A), path.distance,
+                         float(path.hit.frontID-ID_NONE), float(path.hit.backID-ID_A));
+    `, [0,3,0,0]);
+    const {panel} = shapes(`
+        float panelTrace(Ray ray, vec3 centre){ return halfSpaceTrace(ray, centre, vec3(0,1,0)); }
+        vec3 panelNormal(vec3 p){ return vec3(0,1,0); }
+    `);
+    check('trace-only panel preserves the surrounding medium', scene({
+        objects: [object('a', sphere, {at:[4,0,0]})],
+        environment: object('panel', panel(), {at:[0,-2,0]}),
+    }), `
+        Path path = initializePath(Ray(vec3(0),vec3(0,-1,0)));
+        path.medium.absorb = vec3(0.25);
+        stepForward(path);
+        fragColor = vec4(float(path.hit.objectID-ID_PANEL), path.ray.pos.y,
+                         path.hit.normal.y, path.hit.front.absorb.r);
+    `, [0,-2,1,0.25]);
+
+    const panelLight = quadLight({name:'softbox', at:[0,0,2], u:[1,0,0], v:[0.5,1,0], power:3});
+    const away = object('subject', sphere, {at:[10,0,0]});
+    const panelScene = scene({objects:[away], lights:panelLight});
+    check('skew quad footprint, back face, parallel miss', panelScene, `
+        vec3 d = vec3(0,0,1);
+        Path path = initializePath(Ray(vec3(1.25,0.75,0), d));
+        stepForward(path);
+        fragColor = vec4(path.distance, path.hit.normal.z,
+            raytrace(Ray(vec3(-1,0.75,0),d))-maxDist,
+            raytrace(Ray(vec3(0),vec3(0,1,0)))-maxDist);
+    `, [2,-1,0,0]);
+    check('quad sampling and projected area', panelScene, `
+        QuadLight panel = lightQuad(0);
+        vec3 p = vec3(0), n = vec3(0,0,1);
+        vec3 d = sampleQuad(panel, p, vec2(0.75,0.5));
+        fragColor = vec4(float(numLights()), length(d-normalize(vec3(0.5,0,2))),
+            lightPDF(p,n,d,1./PI,-1), lightPDF(p,n,normalize(vec3(1,0,1)),1./PI,-1));
+    `, [1,0,Math.pow(4.25,1.5)/8,0]);
+    check('mixed sphere and panel densities, overlap and fallback', scene({
+        objects:[away], lights:[panelLight, sphereLight({at:[0,0,4], radius:2})],
+    }), `
+        vec3 p = vec3(0), n = vec3(0,0,1);
+        fragColor = vec4(float(numLights()),float(numQuadLights()),
+            lightPDF(p,n,n,1./PI,-1), lightPDF(p,-n,-n,1./PI,-1));
+    `, [2,1,(1+1/(2*Math.PI*(1-Math.sqrt(0.75))))/2,1/Math.PI]);
+    check('older sphere table with a quad', scene({
+        objects:[away], lights:panelLight, glsl:[glsl`
+            #define SCENE_LIGHTS
+            int numLights(){ return 2; }
+            void lightSphere(int i, out vec3 c, out float r){ c = vec3(0,0,4); r = 2.; }
+        `],
+    }), `
+        SphereLight lamp = lightSphere(0);
+        fragColor = vec4(float(numSphereLights()), float(numQuadLights()), lamp.centre.z, lamp.radius);
+    `, [1,1,4,2]);
+    check('unavailable lights preserve the cosine draw and random stream', stage, `
+        seed = 123u;
+        vec3 n = vec3(0,-1,0);
+        vec3 p = vec3(0,-2,0);
+        vec3 sphereDir = aimAtLight(0,p,n,n);
+        vec3 panelDir = aimAtLight(2,p,n,n);
+        fragColor = vec4(length(sphereDir-n), length(panelDir-n), float(seed), lightPDF(p,n,n,1./PI,-1));
+    `, [0,0,123,1/Math.PI]);
+    check('scaled studio strip clears the curved wall', scene({
+        objects:[away], ...studio({size:2, floor:-1}),
+    }), `
+        Path path = initializePath(Ray(vec3(0,1.1,6),vec3(1,0,0)));
+        stepForward(path);
+        fragColor = vec4(path.distance, path.hit.normal.x,
+            float(path.hit.objectID - ID_RIGHTFILL), float(numQuadLights()));
+    `, [18.2,-1,0,2]);
 
     // A translated plane and the same zero set in a scaled field.
     // Test both lips, the tip, and the unchanged face beyond the groove.

@@ -24,6 +24,8 @@
 // runs every translated formula against its original.
 //-------------------------------------------------
 
+import {withoutComments} from './readGLSL.js';
+
 const FUNCTIONS = {sqrt: 'dSqrt', sin: 'dSin', cos: 'dCos', tan: 'dTan', exp: 'dExp', sinh: 'dSinh', cosh: 'dCosh'};
 
 
@@ -91,10 +93,9 @@ function read(t, i, tight){
 
 //every `float name(...){ ... }` in a source, by name
 export function parseFunctions(src){
-    const code = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
     const found = new Map();
     const pattern = /\s*float\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*\{([^}]*)\}/y;
-    const source = code.trim();
+    const source = withoutComments(src).trim();
     while(pattern.lastIndex < source.length){
         const m = pattern.exec(source);
         if(!m) throw new Error('expected a float formula with a complete function body');

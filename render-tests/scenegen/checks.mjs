@@ -3,9 +3,10 @@ import './library.mjs';
 import assert from 'node:assert/strict';
 import {scene, solid, surface, emit, lib, shapes, knob, glsl, field, material, absorbFor, choose,
         variety, varieties, formulas} from '../../js/scenegen/index.js';
-import {matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
+import {sphereLight, quadLight, matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
 import {sceneKnobs} from '../../js/shaderData/knobs.js';
 
+import prepareScene from '../../js/prepareScene.js';
 import manifest from '../../glsl/library/library.glsl?raw';
 
 // New files must be available to handwritten scenes as well as generated ones.
@@ -27,12 +28,30 @@ assert.throws(() => surface('s', {shape: sphere, front: clay}), /needs back/);
 assert.throws(() => ball('a', {rotat: 90}), /no key 'rotat'/);
 assert.throws(() => material({surface: {difuse: [1, 0, 0]}}), /no key 'difuse'/);
 assert.throws(() => lib.ball(), /missing parameter 'radius'/);
-const {orb} = shapes('float orbDistance(vec3 p, float r){ return ballDistance(p, r); }');
+// Only definitions count. Names and helper arguments must agree before GLSL compilation.
+const orbSource = `
+    // float fakeDistance(vec3 p, float r){ return r; }
+    /* float orbBound(vec3 p, vec3 r){ return r.x; } */
+    float orbDistance(vec3 p, float r);
+    float orbDistance(vec3 p, float r){ return ballDistance(p, r); }
+`;
+assert.throws(() => shapes('float ballDistance(vec3 p, float radius){ return length(p)-radius; }'), /ballDistance already exists/);
+assert.throws(() => shapes(orbSource + 'float orbBound(vec3 p, vec3 r){ return r.x; }'), /orbBound.*float r/);
+assert.throws(() => shapes(orbSource + 'vec3 orbBound(vec3 p){ return p; }'), /orbBound must return float/);
+assert.throws(() => shapes(orbSource + 'float orbTrace(vec3 p, vec3 centre){ return 0.; }'), /orbTrace.*Ray/);
+assert.throws(() => shapes(orbSource + 'int orbFaceData(vec3 q, int r){ return r; }'), /orbFaceData.*float r/);
+assert.throws(() => shapes('void pairDistance(vec3 p, out vec3 a){ a = p; }'), /trailing out float/);
+assert.throws(() => shapes(orbSource + orbSource), /orbDistance.*twice/);
+const localShapes = shapes(orbSource);
+assert.deepEqual(Object.keys(localShapes), ['orb']);
+const {orb} = localShapes;
 assert.throws(() => orb({radius: 1}), /no parameter 'radius'/);
 const smallOrb = orb({r: 0.4});
 const custom = generate(ball('a', {shape: sphere.engrave(smallOrb)}),
                         ball('b', {shape: smallOrb.scale(2).union(sphere)})).glsl;
-assert.equal(custom.match(/float orbDistance\(/g).length, 1);
+assert.equal(custom.match(/float orbDistance\([^)]*\)\s*\{/g).length, 1);
+const otherOrb = shapes('float orbDistance(vec3 p){ return length(p); }').orb();
+assert.throws(() => generate(ball('a', {shape: smallOrb.union(otherOrb)})), /orbDistance.*twice/);
 assert.doesNotMatch(custom, /float ballDistance\(/);
 assert.throws(() => generate(), /objects is a list/);
 
@@ -134,15 +153,57 @@ assert.throws(() => varieties.kummer({params: {mu: 2}}), /no parameter 'mu'/);
 assert.throws(() => controls(variety('x-r')), /needs a value for 'r'/);
 assert.throws(() => controls(variety('x+y', {view: 'stereo'})), /needs a formula in x, y, z, w/);
 
+// A backdrop can be defined entirely by a ray intersection and a normal.
+const planeSource = `
+float paperTrace(Ray ray, vec3 centre, vec3 axis){ return halfSpaceTrace(ray, centre, axis); }
+vec3 paperNormal(vec3 p, vec3 axis){ return axis; }`;
+const paper = shapes(planeSource).paper({axis: [0,1,0]});
+const backdrop = ball('paper', {shape: paper});
+const withPaper = emit(scene({objects: [ball('a')], environment: backdrop})).glsl;
+assert.match(withPaper, /#define SCENE_ENVIRONMENT/);
+assert.match(withPaper, /const int N_OBJ = 1;/);
+assert.match(withPaper, /n = paperNormal/);
+assert.doesNotMatch(withPaper, /sdf_paper|gSDF\[ID_PAPER\]/);
+assert.throws(() => generate(backdrop), /trace-only/);
+assert.throws(() => paper.scale(2), /no distance field/);
+assert.throws(() => shapes(planeSource.replace('vec3 paperNormal', 'float paperNormal')), /must return vec3/);
+assert.throws(() => shapes(planeSource.split('vec3 paperNormal')[0]), /needs paperNormal/);
+const glassEnv = emit(scene({objects: [ball('a')], environment: ball('b', {material: glass()})})).glsl;
+assert.match(glassEnv, /gSDF\[ID_B\]/);
+assert.doesNotMatch(glassEnv, /SCENE_ENVIRONMENT/);
+
+assert.throws(() => lib.quad({u:[1,0,0], v:[2,0,0]}), /nonparallel/);
+assert.throws(() => lib.quad({u:[1,0,0], v:[0,0,0]}), /nonzero/);
+
+// Each table counts only its own entries. The tracer combines them.
+const lamps = [
+    quadLight({name:'strip', at:[1,2,3], u:[0,1,0], v:[0,0,1]}),
+    sphereLight({name:'key', at:[3,2,1], radius:1}),
+    sphereLight({name:'rim', at:[3,2,-1], radius:2}),
+];
+const litScene = lights => emit(scene({objects:[ball('a')], lights})).glsl;
+assert.doesNotMatch(litScene(lamps[0]), /numSphereLights|lightSphere/);
+assert.doesNotMatch(litScene(lamps[1]), /numQuadLights|lightQuad/);
+assert.match(litScene(lamps), /int numSphereLights\(\)\{ return 2; \}/);
+assert.match(litScene(lamps), /int numQuadLights\(\)\{ return 1; \}/);
+assert.doesNotMatch(litScene(lamps), /int numLights/);
+
 // Short forms generate the same material as the explicit optical parameters.
 const makeBall = material => generate(ball('a', {material}));
+const exactOnly = makeBall(clay).glsl;
+assert.match(exactOnly, /#define SCENE_EXACT\nfloat trace_Scene/);
+assert.doesNotMatch(exactOnly, /SCENE_MARCH|sdf_Scene|SCENE_LIGHTS|SCENE_SPHERES|SCENE_QUADS|numLights|lightSphere/);
+const marchOnly = generate(ball('a', {shape: sphere.shell(0.1)})).glsl;
+assert.match(marchOnly, /#define SCENE_MARCH\nfloat sdf_Scene/);
+assert.doesNotMatch(marchOnly, /SCENE_EXACT|trace_Scene/);
+assert.match(makeBall(material({surface: {emit: [1,1,1]}})).glsl, /#define SCENE_SPHERES\nint numSphereLights/);
 assert.deepEqual(matte(), matte({diffuse:[0.5,0.5,0.5]}));
 assert.deepEqual(gloss(), gloss({diffuse:[0.5,0.5,0.5], gloss:0.06, roughness:0.22}));
 assert.deepEqual(metal(), metal({specular:metals.silver, roughness:0.12}));
 assert.deepEqual(metal({specular:metals.gold}), metal({specular:metals.gold, roughness:0.12}));
 assert.equal(glass().medium.ior, 1.5);
-assert.ok(!makeBall(glass()).defines.includes('SCENE_SUBSURFACE'));
-assert.ok(makeBall(subsurface()).defines.includes('SCENE_SUBSURFACE'));
+assert.ok(!makeBall(glass()).glsl.includes('#define SCENE_SUBSURFACE'));
+assert.ok(makeBall(subsurface()).glsl.includes('#define SCENE_SUBSURFACE'));
 const color = knob('glassTint', {type:'color', value:[0.25,0.5,1]});
 const depth = knob('glassDepth', {min:0.1, max:3, value:2});
 for(const finish of [glass, subsurface]){
@@ -161,19 +222,25 @@ const clear = glass({ior: knob('lensIndex', {value: 1.5}), absorb: [0, 0, 0]});
 assert.throws(() => glass({ior, absorb: [0, 0, 0]}), /gradedIndex/);
 assert.throws(() => gradedIndex({ior: 1.5}), /glass/);
 assert.throws(() => surface('s', {shape: sphere, front: clay, back: clear}), /no inside/);
-assert.ok(!generate(ball('a', {material: clear})).defines.includes('SCENE_HAS_MEDIA'));
+assert.ok(!generate(ball('a', {material: clear})).glsl.includes('#define SCENE_HAS_MEDIA'));
 const lens = meanFreePath => ball('lens', {material: material({medium: {ior, meanFreePath}})});
 assert.throws(() => lens(0.1), /scattering.*graded index/);
 assert.throws(() => lens(knob('flight', {value: 0})), /scattering.*graded index/);
 const branch = choose([glsl`q.x > 0.0`, gradedIndex({ior})], clay);
 assert.throws(() => ball('a', {material: choose([glsl`q.y > 0.0`, clay], branch)}), /branch cannot have an index/);
 const curved = generate(lens(0));
-assert.ok(curved.defines.includes('SCENE_HAS_MEDIA'));
-assert.ok(!curved.defines.includes('SCENE_SUBSURFACE'));
+assert.ok(curved.glsl.includes('#define SCENE_HAS_MEDIA'));
+assert.ok(!curved.glsl.includes('#define SCENE_SUBSURFACE'));
+assert.ok(!('defines' in curved));
+assert.equal(prepareScene(curved.glsl, {scene: {knobs: curved.knobs}}).glsl, curved.glsl);
+const legacy = prepareScene('// older export', {scene: {defines: ['SCENE_HAS_MEDIA']}});
+for(const flag of ['SCENE_MARCH', 'SCENE_EXACT', 'SCENE_LIGHTS', 'SCENE_HAS_MEDIA']){
+    assert.ok(legacy.glsl.includes('#define ' + flag));
+}
 const cloud = ball('cloud', {at: [4, 0, 0], material: material({medium: {meanFreePath: 0.1}})});
 const mixed = generate(lens(0), cloud);
-assert.ok(mixed.defines.includes('SCENE_HAS_MEDIA') && mixed.defines.includes('SCENE_SUBSURFACE'));
-assert.ok(emit(scene({objects: [cloud], ambient: fog({meanFreePath: 12})})).defines.includes('SCENE_AMBIENT_MEDIUM'));
+assert.ok(mixed.glsl.includes('#define SCENE_HAS_MEDIA') && mixed.glsl.includes('#define SCENE_SUBSURFACE'));
+assert.ok(emit(scene({objects: [cloud], ambient: fog({meanFreePath: 12})})).glsl.includes('#define SCENE_AMBIENT_MEDIUM'));
 
 // Controls belong to the scenes that use them, even after a failed construction.
 assert.throws(() => knob('tint', {type: 'color', value: [0, 1]}), /array of 3 numbers/);

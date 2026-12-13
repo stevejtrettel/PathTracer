@@ -5,7 +5,7 @@ const int METAL = 1;
 const int GLASS = 2;
 const int FLOOR = 3;
 
-const int N_OBJ = 4;
+const int N_OBJ = 3;
 float gSDF[N_OBJ];
 
 const vec3 matteCenter = vec3(-2.25, 1.,  0.);
@@ -28,39 +28,43 @@ float hitBall(Ray ray, vec3 center){
     return maxDist;
 }
 
-// Solve y + t v.y = 0 for the floor.
-float hitFloor(Ray ray){
-    if(ray.dir.y == 0.) return maxDist;
-    float t = -ray.pos.y / ray.dir.y;
-    return t > 0. ? t : maxDist;
+// The floor supplies a hit and a normal without a distance field.
+#define SCENE_ENVIRONMENT
+int trace_Environment(Ray ray, inout float stop){
+    float t = halfSpaceTrace(ray, vec3(0.), vec3(0., 1., 0.));
+    if(t >= stop) return ID_NONE;
+    stop = t;
+    return FLOOR;
+}
+
+Surface environmentSurface(int id, vec3 p, out vec3 n){
+    n = vec3(0., 1., 0.);
+    Surface paint = defaultSurface();
+    paint.diffuse = vec3(0.55, 0.52, 0.47);
+    return paint;
 }
 
 // Keep the closest hit.
+#define SCENE_EXACT
 float trace_Scene(Ray ray){
     float t = maxDist;
     t = min(t, hitBall(ray, matteCenter));
     t = min(t, hitBall(ray, metalCenter));
     t = min(t, hitBall(ray, glassCenter));
-    t = min(t, hitFloor(ray));
     return t;
 }
-
-// Nothing to ray march.
-float sdf_Scene(vec3 p){ return maxDist; }
 
 // The tracer uses distances to identify the surface and find its normal.
 float sdfOf(int id, vec3 p){
     if(id == MATTE) return length(p - matteCenter) - 1.;
     if(id == METAL) return length(p - metalCenter) - 1.;
-    if(id == GLASS) return length(p - glassCenter) - 1.;
-    return p.y;  // floor
+    return length(p - glassCenter) - 1.;
 }
 
 void sdfAll(vec3 p){
     gSDF[MATTE] = sdfOf(MATTE, p);
     gSDF[METAL] = sdfOf(METAL, p);
     gSDF[GLASS] = sdfOf(GLASS, p);
-    gSDF[FLOOR] = sdfOf(FLOOR, p);
 }
 
 bool isSheet(int id){ return false; }
@@ -81,16 +85,5 @@ Material materialOf(int id, vec3 p, inout vec3 n, bool front){
         m.medium.ior = 1.5;
         m.medium.absorb = vec3(0.6, 0.08, 0.12);
     }
-    if(id == FLOOR){
-        m.surface.diffuse = vec3(0.55, 0.52, 0.47);
-    }
     return m;
-}
-
-// No sphere lights to aim at.
-int numLights(){ return 0; }
-
-void lightSphere(int i, out vec3 center, out float radius){
-    center = vec3(0.);
-    radius = 0.;
 }

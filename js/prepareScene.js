@@ -6,7 +6,12 @@ export default function prepareScene(description, settings){
     if(typeof description !== 'string') return emit(description);
 
     // Handwritten GLSL carries its controls and shader options in settings.js.
-    const {sky, march, target = [0, 0, 0], defines = [], knobs = []} = settings.scene ?? {};
+    const {sky, march, target = [0, 0, 0], defines, knobs = []} = settings.scene ?? {};
     const controls = knobs.map(k => ({...knobDefaults(k.name, k.type), ...k}));
-    return {glsl: description, sky, march, target, defines, knobs: controls};
+    // Older exports supplied all three hooks and stored transport flags in settings.
+    if(defines){
+        const flags = ['SCENE_MARCH', 'SCENE_EXACT', 'SCENE_LIGHTS', ...defines];
+        description = flags.map(name => `#define ${name}\n`).join('') + description;
+    }
+    return {glsl: description, sky, march, target, knobs: controls};
 }

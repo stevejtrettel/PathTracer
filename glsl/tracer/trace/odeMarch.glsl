@@ -1,3 +1,4 @@
+#ifdef SCENE_HAS_MEDIA
 // ODE MARCH — light that curves  (docs/curved-light-blackhole.md)
 //
 // inside an object whose index of refraction n varies with position, a ray
@@ -34,12 +35,6 @@
 #endif
 #ifndef ODE_DS_MIN
 #define ODE_DS_MIN 0.02        // smallest step near a surface, so a ray can still cross it
-#endif
-
-// a scene with no such object gets these
-#ifndef SCENE_HAS_MEDIA
-bool  isMedium(int id){ return false; }
-float indexFieldOf(int id, vec3 p){ return 1.; }
 #endif
 
 float odeIndex(int region, vec3 p){ return max(indexFieldOf(region, p), 1e-3); }   // kept above 0
@@ -146,3 +141,4 @@ void odeMarch(inout Path path){
     path.distance = arcLength;
     path.hit.isSky = true;
 }
+#endif

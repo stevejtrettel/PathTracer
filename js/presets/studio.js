@@ -28,8 +28,17 @@ export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, n
 }
 
 
-//the closed room, seen from inside. It is one object whose solid is everything
-//outside the box, and its material is chosen by which wall was hit. It declares
+// A two-sided softbox. u and v point from the centre to the edge midpoints.
+export function quadLight({at, u, v, color = [1, 1, 1], power = 100, name = 'light'} = {}){
+    return solid(name, {
+        at,
+        shape: lib.quad({u, v}),
+        material: light({emit: glsl`${power}*${color}`}),
+    });
+}
+
+
+// A closed room seen from inside. Its material depends on the wall hit. It declares
 //the room knobs; each scene's values for them are in its settings.js.
 const ROOM_KNOBS = ['roomLight', 'floorColor', 'warmColor', 'coolColor', 'wallColor'];
 
@@ -56,8 +65,6 @@ export function room({center, half, knobs = {}} = {}){
     return solid('room', {
         at: center,
         shape: lib.room({halfSize: half}),
-        comment: 'the room SOLID is everything outside the box, so its interior is open air and\n'
-               + 'regionAt() returns ID_NONE there',
         //faceData says which wall was hit. It is data the room shape reports
         //(room.glsl, docs/shape-data.md). The ceiling is the light and the
         //other walls are matte.
@@ -76,6 +83,7 @@ export function room({center, half, knobs = {}} = {}){
 // size is the radius of a typical object. Scale the lights with the room
 // so their apparent size stays the same.
 export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
+    if(!(size > 0)) throw new Error('studio(): size must be positive');
     const power = (name, label, value) => knob(name, {
         group: 'Studio', label, min: 0, max: 20, step: 0.1, value,
     });
@@ -86,17 +94,17 @@ export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
 
     const at = (x, y, z) => [size*x, floor + size*y, size*z];
 
-    // Two tall softboxes on the side walls make long reflections on glass and metal.
-    // q is relative to the room center. The floor is at y = -6, the subject at z = -3.
-    const panels = glsl`abs(q.x) > 8. && abs(q.y + 2.) < 3.0 && abs(q.z) < 1.9`;
     const backdrop = solid('backdrop', {
         at: at(0, 6, 3),
-        scale: [size, size, size],
-        shape: lib.cove({halfSize: [10, 6, 11], radius: 3}),
-        material: choose(
-            [panels, light({emit: glsl`vec3(${fill})`})],
-            gloss({diffuse: paper, gloss: 0.018, roughness: 0.35}),
-        ),
+        shape: lib.cove({halfSize: [10*size, 6*size, 11*size], radius: 3*size}),
+        material: gloss({diffuse: paper, gloss: 0.018, roughness: 0.35}),
+    });
+
+    // At the lower edge (y = 1) the cove curves in to x = 7 + sqrt(5).
+    // Keep the full height clear of the wall and face both panels inward.
+    const strip = (name, side) => quadLight({
+        name, at: at(side*9.1, 4, 3), power: fill,
+        u: [0, 3*size, 0], v: [0, 0, -side*1.9*size],
     });
 
     return {
@@ -104,6 +112,8 @@ export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
         lights: [
             sphereLight({name: 'key', at: at(-4, 6, 3), radius: 2*size, power: key, color: [1, 0.89, 0.76]}),
             sphereLight({name: 'rim', at: at(5, 8, -3), radius: 1.7*size, power: rim, color: [0.6, 0.8, 1]}),
+            strip('leftFill', -1),
+            strip('rightFill', 1),
         ],
     };
 }

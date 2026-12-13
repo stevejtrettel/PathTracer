@@ -1,6 +1,6 @@
 // Follow straight flights through fog. Each scatter starts a new leg.
 // Leave the last leg to stepForward and return its length.
-float ambientTransport(inout Path path, float dist){
+float ambientTransport(inout Path path, float dist, inout int environment){
 #ifdef SCENE_AMBIENT_MEDIUM
     // Air can absorb or emit light without scattering it.
     if(path.medium.meanFreePath <= 0.) return dist;
@@ -18,7 +18,7 @@ float ambientTransport(inout Path path, float dist){
         roulette(path);
         if(!path.keepGoing) return 0.;
 
-        dist = raytrace(path.ray);
+        dist = raytrace(path.ray, environment);
     }
 #endif
     return dist;

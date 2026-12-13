@@ -11,11 +11,12 @@
 // the files, each with one job:
 //
 //   check.js        catching a mistake in a scene file
+//   readGLSL.js    reading function signatures and masking comments
 //   glsl.js         a value as GLSL text, and glsl`...`
 //   declare.js      knob() and field(): what a scene declares by name
 //   catalogue.js    reading the shape files in glsl/library/shapes/
 //   shapes.js       a shape, and the methods that change one
-//   honeycomb.js   Coxeter cells and repeated shapes in two views of H³
+//   honeycomb.js    Coxeter cells and repeated shapes in two views of H³
 //   profiles.js     plane profiles, revolution and extrusion
 //   variety.js      a shape from an equation
 //   equations.js    an equation as GLSL that gives its value and gradient

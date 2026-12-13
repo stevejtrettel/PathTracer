@@ -2,6 +2,7 @@
 // in fields, choose() selects a material, and a scene can also supply the
 // entire GLSL function body. All three end up in material_<name>.
 
+import {withoutComments} from './readGLSL.js';
 import model from '../../glsl/tracer/interact/material.glsl?raw';
 import {dependencies, inputs} from './declare.js';
 import {lit, isGlsl, resolveGlsl, bodyText, indent, glsl} from './glsl.js';
@@ -10,11 +11,10 @@ import {fail, take} from './check.js';
 
 // Read the field types and their order straight from the tracer.
 function structFields(name){
-    const m = model.match(new RegExp(`struct\\s+${name}\\s*\\{([^}]*)\\}`));
+    const m = withoutComments(model).match(new RegExp(`struct\\s+${name}\\s*\\{([^}]*)\\}`));
     if(!m) fail(`cannot find 'struct ${name}' in glsl/tracer/interact/material.glsl`);
-    const body = m[1].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
     const types = {};
-    for(const [, type, field] of body.matchAll(/\b(float|int|bool|vec[234])\s+(\w+)\s*;/g)){
+    for(const [, type, field] of m[1].matchAll(/\b(float|int|bool|vec[234])\s+(\w+)\s*;/g)){
         types[field] = type;
     }
     return types;

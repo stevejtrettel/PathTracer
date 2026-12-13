@@ -30,13 +30,17 @@
 #include interact/sky.glsl
 #include interact/updatePath.glsl
 #include interact/roulette.glsl
-#include interact/aimLights.glsl
-#include interact/scatter.glsl
 
 // --- shared math, shapes, modifiers and materials ----------
 #include ../library/library.glsl
 
+// --- diffuse light sampling uses the quad footprint from the library -----
+#include interact/lightSampling.glsl
+#include interact/aimLights.glsl
+#include interact/scatter.glsl
+
 #pragma scene
+#include sceneDefaults.glsl
 
 // --- trace: moving the ray through the scene -----------------------------
 #include trace/hit.glsl
