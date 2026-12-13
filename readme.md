@@ -33,6 +33,8 @@ to keep your camera and controls in `src/settings.js`.
 | Goal | Start here |
 | --- | --- |
 | Build a scene in JavaScript | [Scene authoring](docs/scene-authoring.md) |
+| Explore wood and ceramics | [Finish workshop](docs/material-fields.md#wood-and-ceramics) |
+| Customize wood and stone | [Materials workshop](docs/material-fields.md#materials-workshop) |
 | Write GLSL directly | [Handwritten ring and floor](scenes/handwritten/src/scene.glsl) |
 | Define a surface by an equation | [Varieties and automatic differentiation](docs/varieties.md) |
 | Follow a light path through the shader | [Tracer walkthrough](glsl/tracer/readme.md) |

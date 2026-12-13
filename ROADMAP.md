@@ -30,7 +30,7 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   field assignments. Values may be expressions of the local point; `choose()` picks a
   material by a condition. Named materials in `js/presets/materials.js` (8 presets and
   a table of metal reflectances). The procedural examples live in
-  `scenes/materialFields/src/materials.js`. The GLSL constructors, `presets.glsl`, thin
+  `glsl/materials/`. The GLSL constructors, `presets.glsl`, thin
   film, coat lobe, and `transmitTint` were removed in December 2026.
   (`docs/material-system.md`, `docs/material-fields.md`, `docs/generator.md` §6)
 - **Camera & unified controls.** Single thin-lens camera (`CAMERA_OFFSET` baked into

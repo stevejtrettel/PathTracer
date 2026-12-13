@@ -654,9 +654,7 @@ material: choose(
 ```
 
 Set shared fields on the branches before calling `choose()`. The
-[materialFields example](../scenes/materialFields/src/materials.js) defines
-a local helper `mixMaterial(a, b, t)` that chooses `b` with probability `t`
-at each hit.
+[materialFields example](../scenes/materialFields/src/scene.js) uses a spatial mask for metallic pyrite in lapis. The [materials workshop](material-fields.md#materials-workshop) shows how to copy a GLSL color function into a scene.
 
 **A material may be written out by hand**, as the body of its GLSL function:
 

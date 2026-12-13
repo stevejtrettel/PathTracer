@@ -1,9 +1,10 @@
 // Evaluate the tracer's scene functions directly. One float pixel holds
 // four measurements, with no camera, random samples or tone mapping.
+import {procedural, proceduralMetal, slate} from '../../js/presets/procedural.js';
 import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
-import {scene, solid, surface, lib, material, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
+import {scene, solid, surface, lib, material, absorbFor, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
 
 export function checkGeometry(){
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -79,6 +80,54 @@ void main(){
         fragColor = vec4(indexFieldOf(ID_LENS, vec3(1,2,0)), indexFieldOf(ID_LENS, vec3(1,2.5,0)),
                          indexFieldOf(ID_LENS, vec3(1,1.5,0)), indexFieldOf(ID_LENS, vec3(1.5,2,0)));
     `, [1.5, 1.55, 1.45, 1.5]);
+
+    const dye = procedural(glsl`vec3 dyeColor(vec3 q, float gain, vec3 pigment){ return gain*q*pigment; }`, {
+        gain: 0.5, pigment: [1,1,0.5], scale: 2, offset: [1,0,0], tint: [1,0.5,1], roughness: 0.25,
+    });
+    check('recipe coordinates and forward declaration', scene({
+        glsl: [glsl`vec3 referenceDye(vec3 q){ return dyeColor(q, 1.0, vec3(1.)); }`],
+        objects: [solid('dyed', {at:[2,1,0], shape:sphere, material:dye})],
+    }), `
+        vec3 n = vec3(0,1,0);
+        Material m = materialOf(ID_DYED, vec3(4,3,3), n, true);
+        fragColor = vec4(m.surface.diffuse, m.surface.roughness);
+    `, [0.25,0.25,0.375,0.25]);
+
+    check('zero slate contrast leaves a uniform finish', scene({objects: [
+        object('slab', sphere, {material: slate({contrast:0})}),
+    ]}), `
+        vec3 n = vec3(0,1,0);
+        Surface a = materialOf(ID_SLAB, vec3(0,1,0), n, true).surface;
+        Surface b = materialOf(ID_SLAB, vec3(0,0,1), n, true).surface;
+        fragColor = vec4(a.diffuse-b.diffuse, a.roughness);
+    `, [0,0,0,0.52]);
+
+    const alloy = proceduralMetal(glsl`vec3 alloyColor(vec3 q, float red){
+        return vec3(red, 0.5, 0.75);
+    }`, {red: 0.25, tint: [1,1,0.5]});
+    check('a metallic recipe tints the reflection', scene({objects: [
+        object('alloy', sphere, {material: alloy}),
+    ]}), `
+        vec3 n = vec3(0,1,0);
+        Surface s = materialOf(ID_ALLOY, vec3(0,1,0), n, true).surface;
+        fragColor = vec4(s.specular, s.gloss);
+    `, [0.25,0.5,0.375,1]);
+
+    // The two halves of this solid return different media. Moving the ray
+    // across the middle does not change the absorption carried by the path.
+    const dyeField = glsl`q.x < 0. ? vec3(0.25,1.,1.) : vec3(1.,1.,0.25)`;
+    check('surface tint is sampled for each walk', scene({objects: [
+        object('pot', sphere, {material:material({medium:{absorb:absorbFor(dyeField,1), meanFreePath:0.016}})}),
+        object('control', sphere, {at:[3,0,0], material:clay}),
+    ]}), `
+        Path path = initializePath(Ray(vec3(-1,0,0), vec3(1,0,0)));
+        path.medium = mediumOf(ID_POT,path.ray.pos);
+        applyMedium(path,0.5);
+        path.ray.pos = vec3(0.5,0,0);
+        applyMedium(path,0.5);
+        vec3 other = exp(-mediumOf(ID_POT,vec3(1,0,0)).absorb);
+        fragColor = vec4(path.light.rb, other.b, mediumOf(ID_CONTROL,vec3(4,0,0)).meanFreePath);
+    `, [0.25,1,0.25,0]);
 
     const wave = field(glsl`float wave(vec3 q){ return q.x; }`);
     const helper = glsl`float sampleWave(vec3 q){ return ${wave}(q); }`;

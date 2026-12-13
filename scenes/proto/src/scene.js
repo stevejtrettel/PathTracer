@@ -20,10 +20,11 @@ const polish = knob('polish', {label: 'Marble Polish', min: 0, max: 1, step: 0.0
 //knob-less: proto's rock is frozen — the live-knob version lives in scenes/rock
 const rockHeight = fbm2Height('rockHeight', 2.5);
 
-//thin marble veins, 0 off a vein and 1 on it (veins() is in math/noise.glsl)
+//thin marble veins, 0 off a vein and 1 on it
 const veining = field(glsl`
     float veining(vec3 q){
-        return veins(q, 3.5, 4.0);
+        float sheet = sin(3.5*(q.x + 0.6*q.y) + 5.*fbm(3.5*q));
+        return pow(1.-abs(sheet), 4.);
     }
 `);
 

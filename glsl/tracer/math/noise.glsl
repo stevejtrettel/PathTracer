@@ -1,5 +1,5 @@
-// Noise and pattern masks for material fields and shape displacement.
-// See scenes/materialFields/src/materials.js for examples.
+// Noise for material fields and shape displacement.
+// See glsl/materials/ for examples.
 
 float fieldHash(vec3 p){
     return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453);
@@ -83,44 +83,4 @@ float worleyEdge(vec3 p, float freq){
     float first, second;
     worleyF(p, freq, first, second);
     return second - first;
-}
-
-// Patterns
-
-// turbulence-warped sine sheets, sharpened: thin marble veins (sharpness ~4)
-float veins(vec3 p, float freq, float sharpness){
-    float turb  = fbm(freq*p);
-    float sheet = sin(freq*(p.x + 0.6*p.y) + 5.*turb);
-    return pow(1.-abs(sheet), sharpness);
-}
-
-// concentric rings about the local y-axis: wood grain, agate banding
-float rings(vec3 p, float freq, float wobble){
-    float r = length(p.xz);
-    return 0.5 + 0.5*sin(6.28318*freq*r + wobble*fbm(3.*p));
-}
-
-// thresholded fbm coverage mask: rust, lichen, patina. coverage 0 = none,
-//1 = everywhere; soft-edged so blends read as crusts, not decals
-float patches(vec3 p, float freq, float coverage){
-    return smoothstep(0.85-coverage, 1.05-coverage, fbm(freq*p));
-}
-
-// cellular flecks: granite, terrazzo
-float speckle(vec3 p, float freq, float density){
-    return step(1.-density, fieldHash(floor(freq*p)));
-}
-
-// height gradient with noisy wobble: 0 at the top (y=h1), 1 at the bottom
-// (y=h0) — drainage, sediment, dust settling
-float drainage(vec3 p, float h0, float h1){
-    float t = clamp((h1 - p.y)/(h1 - h0), 0., 1.);
-    return clamp(t + 0.15*(fbm(2.5*p)-0.5), 0., 1.);
-}
-
-// forge-folded bands: heavily warped sheets alternating 0 and 1 — the domain
-// warp is what makes it read as forged (damascus steel)
-float damascusBands(vec3 p){
-    vec3 q = fieldWarp(2.*p, 1.2);
-    return 0.5 + 0.5*sin(9.*q.x + 4.*fbm(3.*q));
 }

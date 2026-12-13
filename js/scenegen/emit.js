@@ -471,7 +471,10 @@ export function emit(description){
     }
     // Scene helpers may call fields, and fields may call scene helpers.
     if(description.glsl.length && fields.length){
-        out.push(fields.map(f => `float ${f.name}(vec3 q);`).join('\n'));
+        out.push(fields.map(f => {
+            const params = f.parameters.map(({type,name}) => ', ' + type + ' ' + name).join('');
+            return `${f.type} ${f.name}(vec3 q${params});`;
+        }).join('\n'));
     }
     for(const block of description.glsl) out.push(bodyText(block));     //the scene's own helper GLSL
 

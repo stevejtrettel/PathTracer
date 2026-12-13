@@ -25,3 +25,9 @@ export {curvature, isoline, isolines, grid, checker, colorRamp, cosinePalette, p
 export {milnor} from './milnor.js';
 export {ade} from './ade.js';
 export {complexDynamics, julia, mandelbrot, newtonCubic, juliaStack, juliaCutout, mandelbrotCutout} from './dynamics.js';
+export {
+    procedural, proceduralMetal,
+    lapis, marble, concrete, agate, granite, slate,
+    walnut, maple, oak, burl,
+    celadon, stoneware,
+} from './procedural.js';

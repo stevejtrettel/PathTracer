@@ -95,6 +95,8 @@ try{
         const presets        = await server.ssrLoadModule('/js/presets/materials.js');
         console.log(materialInfo());
         console.log('\nnamed materials (js/presets/materials.js):\n  ' + Object.keys(presets).join(', '));
+        const recipes = await server.ssrLoadModule('/js/presets/procedural.js');
+        console.log('\nprocedural finishes (docs/material-fields.md):\n  ' + Object.keys(recipes).join(', '));
     }
     else if(wantEquations){
         //every formula, translated and run against its original

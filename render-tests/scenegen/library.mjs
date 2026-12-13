@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {emit, scene, solid, surface, lib, profile, honeycomb, knob, glsl, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
 import {ade, juliaCutout, mandelbrotCutout, juliaStack, mandelbrot, curvature, milnor, checker, grid, isoline, isolines, colorRamp, cosinePalette, pointCloudDistance} from '../../js/presets/index.js';
-import {apollonianPacking, descartesSeed, hyperbolicTiling, polyhedron, wythoff, hyperbolicPolyhedron, matte} from '../../js/presets/index.js';
+import {procedural, lapis, marble, apollonianPacking, descartesSeed, hyperbolicTiling, polyhedron, wythoff, hyperbolicPolyhedron, matte} from '../../js/presets/index.js';
 
 const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
 const ball  = (name, more = {}) => solid(name, {at: [0, 1, 0], shape: lib.ball({radius: 1}), material: clay(), ...more});
@@ -21,7 +21,29 @@ const accepts = (name, build) => ({name, build, check: () => null});
 const writes  = (name, build, check) => ({name, build, check});
 
 
+const testColor = glsl`
+    // vec3 example(vec3 ignored){ }
+    vec3 testColor(vec3 q, float rings){ return vec3(sin(q.x*rings)); }
+`;
+
 const cases = [
+    refuses('missing recipe argument', () => procedural(testColor), /needs rings/),
+    refuses('unknown recipe option', () => marble({fold: 1}), /no key 'fold'/),
+    refuses('invalid recipe scale', () => marble({scale: 0}), /scale must be positive/),
+    refuses('unsafe scale slider', () => marble({scale: knob('size', {min:-1,max:2,value:1})}), /scale must be positive/),
+    refuses('scalar recipe', () => procedural('float bump(vec3 q){return q.x;}'), /one vec3 function/),
+    refuses('reserved recipe argument', () => procedural('vec3 dye(vec3 q, float tint){return q*tint;}'), /already a finish option/),
+    writes('include only the selected recipe, once', () => scene({objects: [
+        ball('first', {material: marble()}), ball('second', {material: marble({width: 0.12})}),
+    ]}), g => count(g, 'vec3 marbleColor(') !== 1 || g.includes('walnutColor(') ? 'wrong recipe definitions' : null),
+    writes('lapis aligns pyrite and stone', () => one(ball2(), {
+        material: lapis({scale: 2, offset: [1,0,0], flecks: 0.7, calcite: 0.03}),
+    }), g => has(g, 'lapisPyrite(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.7)')
+          ?? has(g, 'lapisColor(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.03)')),
+    writes('custom recipe casts int control', () => one(ball2(), {material: procedural(testColor, {
+        rings: knob('layers', {type:'int', min:1, max:8, value:3}),
+    })}), g => has(g,'float(layers)')),
+
     refuses('flat Mandelbrot cutout', () => mandelbrotCutout({halfDepth: 0}), /halfDepth must be positive/),
     refuses('Julia cutout missing c', () => juliaCutout(), /needs c/),
     writes('Julia cutout shares its half depth with its bound', () => one(juliaCutout({c: [0,1], halfDepth: 0.1})),

@@ -1,29 +1,7 @@
+const tilt = 16*Math.PI/180;
+const c = Math.cos(tilt), s = Math.sin(tilt);
 export default {
-    camera: {
-        position: [0, 4.2, 22],
-        facing: [
-            1, 0, 0,
-            0, 1, 0,
-            0, 0, 1,
-        ],
-    },
-
-    uiParams: {
-        aperture: 0,
-        focalLength: 20,
-        exposure: 1,
-        fov: 44,
-    },
-
-    values: {
-        polish: 0.25,
-        weathering: 0.5,
-        heat: 3,
-        settle: 1,
-        roomLight: 0.8,
-        floorColor: [0.1006, 0.1194, 0.1412],
-        warmColor: [0.1006, 0.1194, 0.1412],
-        coolColor: [0.1006, 0.1194, 0.1412],
-        wallColor: [0.1006, 0.1194, 0.1412],
-    },
+    camera: {position:[0,1.04+13*s,13*c], facing:[1,0,0, 0,c,s, 0,-s,c]},
+    aspect: 2.38,
+    uiParams: {fov:32, aperture:0, focalLength:13, exposure:1, maxBounces:6},
 };

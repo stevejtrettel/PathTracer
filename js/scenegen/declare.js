@@ -19,7 +19,7 @@
 //-------------------------------------------------
 
 import {knobDefaults, GLSL_TYPE} from '../shaderData/knobs.js';
-import {bodyText} from './glsl.js';
+import {bodyText, bareCode} from './glsl.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
 export const inputs = Symbol('scenegen inputs');
@@ -54,10 +54,25 @@ export function knob(name, options){
 export function field(source, options){
     const o = take('field()', options, {name: null, gradBound: null, range: null});
     const body = bodyText(source);
-    const name = o.name ?? body.match(/float\s+(\w+)\s*\(\s*vec3\s+q\s*\)/)?.[1];
-    if(!name) fail(`field(): cannot find 'float <name>(vec3 q)' in what it was given. Write the function that way, or give {name}.`);
+    const name = o.name ?? bareCode(body).match(/\bfloat\s+(\w+)\s*\(\s*vec3\s+q\s*\)/)?.[1];
+    if(!name) fail("field(): expected 'float <name>(vec3 q)' or an explicit {name}.");
+    return declareField(source, body, name, 'float', [], o);
+}
+
+// A recipe has one RGB entry point. Named scalar and color arguments become its controls.
+export function colorField(source){
+    const body = bodyText(source);
+    const pattern = /\bvec3\s+(\w+)\s*\(\s*vec3\s+\w+\s*((?:,\s*(?:float|vec3)\s+\w+\s*)*)\)\s*\{/g;
+    const functions = [...bareCode(body).matchAll(pattern)];
+    if(functions.length !== 1) fail('procedural(): expected one vec3 function taking vec3 q followed by optional float or vec3 arguments');
+    const [, name, args] = functions[0];
+    const parameters = Array.from(args.matchAll(/(float|vec3)\s+(\w+)/g), ([,type,name]) => ({type,name}));
+    return declareField(source, body, name, 'vec3', parameters, {gradBound: null, range: null});
+}
+
+function declareField(source, body, name, type, parameters, o){
     nameOK('field', name);
-    const f = {__field: true, name, body, gradBound: o.gradBound, range: o.range};
+    const f = {__field: true, name, type, parameters, body, gradBound: o.gradBound, range: o.range};
     f[order] = nextOrder++;
     f[inputs] = dependencies([source, o.gradBound]);
     return f;

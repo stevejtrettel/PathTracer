@@ -1,64 +1,43 @@
-//=====================================================================
-// MATERIALFIELDS — the looks that vary over a surface, one sphere each.
-//
-// Compare the recipes in materials.js on identical spheres under the same light.
-//
-// Row 1  marble, wood, granite, lapis, agate          stone and wood
-// Row 2  damascus, rust, patina, lava, smudged glass  metal, glowing, clear
-// Row 3  dust, snow, lichen, planet                   on top of a base
-//=====================================================================
+// Jasper and malachite are local recipes. Lapis comes from the library.
+import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {lapis, procedural, slate, sphereLight, metal, metals} from '../../../js/presets/index.js';
+import malachite from './malachite.glsl?raw';
+import jasper from './jasper.glsl?raw';
 
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {room, sphereLight, matte, gloss, metal, metals} from '../../../js/presets/index.js';
-import {marbleField, woodField, graniteField, lapisField, agateField,
-        damascusField, rustField, patinaField, lavaField, smudgeField,
-        dustField, snowCapField, lichenField, planetField} from './materials.js';
+const flecks = knob('flecks', {label: 'Pyrite size', min: 0, max: 2.5, value: 1.35});
+const calcite = knob('calcite', {label: 'Calcite width', min: 0, max: 0.2, step: 0.001, value: 0.055});
+const scale = knob('patternSize', {label: 'Pattern size', min: 0.4, max: 3, value: 1.35});
+const polish = knob('polish', {label: 'Polish', min: 0, max: 1, value: 0.8});
+const finish = {scale, roughness: glsl`mix(0.45,0.035,${polish})`};
 
-
-const polish     = knob('polish',     {label: 'Marble Polish',  min: 0, max: 1, step: 0.01, value: 0.25});
-const weathering = knob('weathering', {label: 'Rust / Patina',  min: 0, max: 1, step: 0.01, value: 0.5});
-const heat       = knob('heat',       {label: 'Lava Heat',      min: 0, max: 8, step: 0.05, value: 3.0});
-const settle     = knob('settle',     {label: 'Dust / Snow',    min: 0, max: 1, step: 0.01, value: 1.0});
-
-const R = 1.2;   //every sphere's radius
-
-const looks = [
-    ['marble',   marbleField({polish})],
-    ['wood',     woodField()],
-    ['granite',  graniteField()],
-    ['lapis',    lapisField()],
-    ['agate',    agateField()],
-
-    ['damascus', damascusField()],
-    ['rust',     rustField({metal: metal({specular: metals.gold, roughness: 0.04}), weathering})],
-    ['patina',   patinaField({metal: metal({specular: metals.copper, roughness: 0.04}), weathering})],
-    ['lava',     lavaField({heat})],
-    ['smudge',   smudgeField({ior: 1.5})],
-
-    ['dust',     dustField({base: gloss({diffuse: [0.6, 0.1, 0.1], gloss: 0.3, roughness: 0.01}), amount: settle})],
-    ['snow',     snowCapField({base: matte({diffuse: [0.15, 0.25, 0.5]}), amount: settle})],
-    ['lichen',   lichenField({base: matte({diffuse: [0.4, 0.4, 0.42]})})],
-    ['planet',   planetField({radius: R})],
+const stones = [
+    procedural(jasper, {...finish, density: 3.5, radius: 0.42}),
+    lapis({...finish, flecks, calcite}),
+    procedural(malachite, {...finish, bands:7, distortion:0.3, gloss:0.085}),
 ];
 
+// A shallow brass ring touches the unit sphere at its inner lip.
+const bore = 0.42;
+const height = 0.18;
+const seat = lib.cylinder({radius: 0.58, height: height/2-0.018, rounded: 0.018})
+    .subtract(lib.cylinder({radius: bore, height, rounded: 0}));
+const center = height + Math.sqrt(1-bore*bore);
 
 export default scene({
-    objects: [
-
-        //five to a row, top row first
-        ...looks.map(([name, material], i) => solid(name, {
-            at:    [-6.0 + 3.0*(i % 5), 7.2 - 3.0*Math.floor(i/5), 0.0],
-            shape: lib.ball({radius: R}),
-            material,
-        })),
-    ],
-
-    lights: [
-        sphereLight({at: [-5.0, 11.0, 12.0], radius: 1.5, color: [1.0, 0.96, 0.9], power: 60}),
-    ],
-
-    environment: room({
-        center: [0.0, 6.2, 0.0], half: [12.0, 6.5, 26.0],
-        knobs: {roomLight: {value: 0.8}},
+    objects: stones.flatMap((material,i) => {
+        const x = (i-1)*2.36;
+        return [
+            solid('stone'+i, {at:[x,center,0], shape:lib.ball({radius:1}), material}),
+            solid('seat'+i, {at:[x,height/2,0], shape:seat,
+                material:metal({specular:metals.brass, roughness:0.26})}),
+        ];
     }),
+    environment: solid('table', {shape:lib.halfSpace({normal:[0,1,0]}),
+        material:slate({point:glsl`q.xzy`, scale:2.4, gloss:0.004, roughness:0.85})}),
+    lights: [
+        sphereLight({name:'key', at:[-5,7,4], radius:1.8, power:13, color:[1,0.93,0.85]}),
+        sphereLight({name:'rim', at:[5,6,-1.5], radius:1.6, power:5, color:[0.74,0.86,1]}),
+    ],
+    sky: {type:'gradient', top:[0.44,0.43,0.41], bottom:[0.14,0.12,0.1]},
+    march: {epsilon:0.0001},
 });
