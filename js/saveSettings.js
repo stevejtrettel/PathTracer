@@ -52,6 +52,7 @@ export function settingsText({camera, uiParams = {}, values = {}, aspect, scene}
 function currentSettings(tracer, knobs){
     const uiParams = {}, values = {};
     for(const k of [...knobs.camera, ...knobs.render, ...knobs.debug]) uiParams[k.name] = k.value;
+    uiParams.uDebugMode = tracer.selectedView.id;
     for(const k of knobs.scene) values[k.name] = k.value;
     return settingsText({camera: tracer.camera.pose(), aspect: tracer.aspect, scene: tracer.sceneOptions, uiParams, values});
 }

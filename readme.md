@@ -14,10 +14,34 @@ npm ci
 npm run dev glassball
 ```
 
+Both `npm ci` and `npm install` download four OIDN models (about 24 MiB)
+from a pinned revision on GitHub. Setup verifies SHA-256 checksums and
+reuses valid files in the ignored `weights/` directory. If you disable
+install scripts, run `node scripts/oidn-weights.mjs` before starting Vite.
+
 This opens [a glass sphere in a room](scenes/glassball/src/scene.js).
 Drag to orbit and double-click the sphere to focus. Press **P** to pause
 and **X** to save a PNG. Run `npm run dev` to browse all scenes at the
 server's root URL.
+
+## Compare a render with its denoised image
+
+With WebGPU available, click **Denoise**. Render pauses at its
+current sample count. The tracer devotes each frame to filling any
+missing guide samples, then filters the frozen image and shows **Denoised**.
+**Standard** uses one guided HDR filter. **High** also cleans the albedo
+and normals before filtering the light.
+
+Switch between **Render** and **Denoised** to compare the same light
+samples. Press **Resume** or **P** to return to the raw image and keep sampling. Both images stay
+available with their own counts. Click **Denoise** again to reuse the
+guides and update the result. Cancel keeps your last result and leaves
+Render paused. Moving the camera, editing the scene or changing resolution
+starts fresh.
+
+Filtering runs locally with Open Image Denoise weights via WebGPU. The
+browser loads only the models it needs on request. Use localhost or HTTPS.
+Rendering and guide inspection work with WebGL2 alone.
 
 ## Browse the gallery
 
@@ -61,24 +85,29 @@ with `npm run preview myScene` or serve the contents of `dist/myScene/`
 from any directory on a web server.
 
 Vite generates the scene GLSL once during the build. The output includes
-the tracer, controls, saved settings, third-party notices and the local
+the tracer, controls, saved settings, OIDN models, third-party notices and the local
 sky image if the scene uses one. External sky URLs still need network
 access. The browser compiles the shader for its GPU when the page opens.
 
 ## Architecture
 
-Three full-screen fragment shaders run in sequence each frame (driven by `js/PathTracer.js`,
-each wrapped in a `ComputeShader` with ping-pong float render targets):
+[PathTracer.newFrame](js/PathTracer.js) chooses what to sample and what
+to show. [One shader](glsl/tracer/main.glsl) samples the scene and averages
+the result. [Display](glsl/display/display.glsl) applies exposure and the
+tone curve to light, converts albedo to sRGB and maps signed normals to RGB.
 
-1. **trace** (`glsl/tracer/`) — traces one full light path per pixel and returns a color sample
-   (plus first-hit world distance in `.a` for click-to-focus).
-2. **accumulate** (`glsl/accumulate/`) — running average of samples across frames
-   (the Monte Carlo integration). Sample one starts the image. Sample `n` gets
-   weight `1/n`. Moving the camera or changing a trace control restarts the average.
-   Display controls such as exposure leave it intact.
-   When the GPU has headroom, `PathTracer` batches multiple trace+accumulate passes per
-   display frame automatically to maximize `spp/s`.
-3. **display** (`glsl/display/`) — tone mapping (ACES) + gamma, drawn to the canvas.
+- [Film](js/Film.js) keeps an average and the latest picking distance in
+  one floating-point image. Sample one replaces the old image. Sample
+  `n` gets weight `1/n`. Render and the temporary preview share a spare
+  image for the next draw. Render can batch samples up to a checkpoint.
+- [Guides](js/Guides.js) follows one optical path for both images. At a
+  stationary camera, viewing either guide keeps Render going. The first
+  filter request or guide view builds up to 64 guide samples per pixel.
+  Later requests reuse them. Other diagnostics get the frame to themselves
+  and leave the light samples intact.
+- [Denoiser](js/denoise/Denoiser.js) owns one manual request and the last
+  successful result. [The WebGPU adapter](js/denoise/denoise.js) reads
+  the inputs, runs the models and releases their workspaces.
 
 GLSL files are imported into JS as strings by `vite-plugin-glsl`, which also resolves the
 `#include` directives inside them.
@@ -181,8 +210,9 @@ same file, and **Copy Pose** puts just the camera pose on the clipboard.
 - Keyboard flying: arrow keys translate; `'`/`/` move up/down; WASD + QE rotate.
   Speeds are per second, so heavy scenes fly as fast as light ones. Hold Shift for a
   speed boost; the fly Speed slider lives on the Camera tab. By default the view
-  shows a fast noise-free Lit Preview while the camera moves and resumes path
-  tracing as soon as you stop (Render tab: Preview While Moving).
+  uses Optical Preview to follow glass and mirror paths while moving.
+  The preview accumulates at the new pose for 200 ms before path tracing
+  resumes. Choose Lit Preview or Keep rendering under **Views → While moving**.
 - Mouse controls (toggle on the Camera tab): left-drag orbits a persistent pivot
   (starting at the scene's subject center), right-drag or Shift-drag pans camera
   and pivot together, scroll wheel / trackpad pinch zooms toward the pivot, and
@@ -196,20 +226,40 @@ same file, and **Copy Pose** puts just the camera pose on the clipboard.
   name to restore the scene's starting value.
 - The footer shows samples per pixel, frame rate and samples per second.
   Adjust **Exposure** even while paused without losing accumulated samples.
-  Pause, reset samples and save the image from any tab.
+  Lock the composition, pause, resume and save from any tab.
 
 | Tab | Controls |
 | --- | --- |
-| Scene | Scene parameters and collapsible groups. Expand Room to adjust lighting and walls |
+| Scene | Scene parameters, room lighting, sky and saving or downloading scene settings |
 | Camera | Aperture, focus distance, field of view, focus peaking, fly speed, mouse controls and pose |
-| Debug | Lit preview, normals, cost heatmap, distance estimator quality and focus peaking |
-| Render | Max bounces, light aiming, sky, dispersion, scale, aspect and preview while moving |
-| Export | Save or download settings, auto-save intervals, stopping sample count and HD rendering |
+| Views | Render, navigation preview, first surface, through optics, cost heatmap, distance estimator quality and focus peaking |
+| Render | Aspect, resolution, sampling, denoising and automatic saves |
 
-**HD Render** locks the resolution and keeps exposure, pause and image saving
-available. The preview fits the window. The PNG keeps the full resolution and
+Choose the framing and resolution in **Render**. Live fills the largest
+area of the window that fits the chosen aspect. The first resolution in
+the menu is the live image size in pixels. Larger presets use standard long
+edges such as 1920, 2560 and 3840 pixels. The shorter edge follows the aspect.
+You can also enter a custom width or height for a print. Only pressing the
+footer button applies the new resolution.
+
+**Continue Render** locks the camera, scene and resolution and keeps the
+current image, guides and last denoised copy. **Start New Render** means the
+chosen pixel dimensions differ and sampling will restart. The button
+shows the actual output size from every tab.
+
+**Return to Live** unlocks editing. If the viewport still uses the same
+traced dimensions, sampling continues uninterrupted. The button warns
+when returning to the viewport will reset the image. Save first in that case.
+
+**Save** and **X** capture the displayed image. Automatic saves
+always use Render and its own sample count, even while viewing a guide or
+an older filtered image. **Stop At** saves once and pauses.
+
+While locked, you can still inspect views, adjust exposure, denoise and save.
+The preview fits the window. The PNG keeps the locked resolution and
 downloads as `<scene>_<spp>spp_<W>x<H>.png`. The whole image is held in GPU
-memory at once, so the practical limit depends on the device.
+memory at once. At 3840 × 2560 each floating-point image takes 150 MiB.
+Denoising also needs guide images, CPU copies and WebGPU workspace.
 
 During development, an on-screen error box reports shader compilation errors
 and scene descriptions the generator rejects.
@@ -234,6 +284,10 @@ per pixel. The energy test compares small scenes with known radiance,
 including clear glass under a white sky and a glowing sheet under a black
 sky. All three run in [CI](.github/workflows/ci.yml).
 
+On a machine with WebGPU, run `npm run render-diff -- --denoise` to
+exercise both quality settings, guide reuse, interleaved sampling,
+picking, cancellation and PNG checkpoints in Chrome.
+
 ### Local render comparisons
 
 Before changing the renderer, save images of the scenes you want to watch.
@@ -254,6 +308,6 @@ side by side. Run `--bake` again when you want to replace the references.
 
 ## Third-party material
 
-See [third-party notices](public/third-party-notices.txt) for math code and
-the HDR environment. Each standalone build includes the full shared GLSL
+See [third-party notices](public/third-party-notices.txt) for math code,
+the HDR environment, the WebGPU adapter and model weights. Each standalone build includes the full shared GLSL
 library. Review the library and the selected sky image before distribution.

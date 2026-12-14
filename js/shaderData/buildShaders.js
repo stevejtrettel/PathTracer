@@ -1,7 +1,7 @@
 import {Vector3} from "../math/index.js";
 import {knobUniformDecls, knobUniforms} from "./knobs.js";
 import tracerSource from "../../glsl/tracer/tracer.glsl";
-import accumulateSource from "../../glsl/accumulate/accumulate.glsl";
+import {View, Quantity} from "../views.js";
 import displaySource from "../../glsl/display/display.glsl";
 
 
@@ -70,11 +70,18 @@ function marchBlock(march = {}){
 function fillIn(shader, name, text){
     const line = `#pragma ${name}`;
     if(shader.split(line).length !== 2){
-        throw new Error(`buildShaders: tracer.glsl must have exactly one '${line}' line`);
+        throw new Error(`buildShaders: shader must have exactly one '${line}' line`);
     }
     return shader.replace(line, () => text);
 }
 
+
+// Give GLSL the same names we use in the panel.
+function constants(prefix, entries){
+    return Object.entries(entries).map(([name, value]) =>
+        `const int ${prefix}_${name} = ${value.id ?? value};\n`
+    ).join('');
+}
 
 //The passes share a camera and one set of controls. Display controls
 //can change without restarting the path trace.
@@ -89,7 +96,6 @@ export default function buildShaders(scene, camera, knobs){
 
     const sky = buildSky(scene.sky);
     const uniforms = {
-        frameNumber: 0,
         facing: camera.facing,
         location: camera.position,
         sky: null,  //the texture needs a WebGL context
@@ -102,13 +108,16 @@ export default function buildShaders(scene, camera, knobs){
     return {
         sky,
         tracer: {shader: traceSource(scene, tracer), uniforms},
-        accumulate: {shader: accumulateSource, uniforms: {frameNumber: 0, accTex: null, newTex: null}},
-        display: {shader: displaySource, uniforms: {accTex: null, ...knobUniforms(display)}},
+        display: {
+            shader: fillIn(displaySource, 'generated', constants('SHOW', Quantity)),
+            uniforms: knobUniforms(display),
+        },
     };
 }
 
 function traceSource(scene, knobs){
     let generated = marchBlock(scene.march);
+    generated += constants('VIEW', View);
     generated += '//--- generated uniforms (knobs) ---\n' + knobUniformDecls(knobs) + '\n';
 
     const source = fillIn(tracerSource, 'generated', generated);

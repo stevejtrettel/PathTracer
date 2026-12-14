@@ -6,6 +6,7 @@
 //   node scripts/render-diff.mjs --thumbnails [...]  render gallery previews separately from test references
 //   node scripts/render-diff.mjs --bake [...]     (re)write the references from the current code
 //   node scripts/render-diff.mjs --smoke [...]    only check every scene RUNS (CI): no compare
+//   node scripts/render-diff.mjs --denoise        manual filter, guides and checkpoint tests (WebGPU)
 //   node scripts/render-diff.mjs --geometry       sample generated geometry in WebGL
 //   node scripts/render-diff.mjs --energy [...]   the white-sky energy test (render-tests/energy/)
 //   options: --frames N samples per pixel (default 32; 2 with --smoke; 64 with --energy)
@@ -67,11 +68,12 @@ const chrome =
 //---- arguments -----------------------------------------------------------
 const args = process.argv.slice(2);
 const thumbnails = args.includes('--thumbnails');
+const denoise = args.includes('--denoise');
 const galleryDir = path.join(root, 'render-tests', 'thumbnails');
 let bake = false, smoke = false, energy = false, geometry = false, software = false, frames = null, W = null, H = null;
 const wanted = [];
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--thumbnails') continue;
+  if (args[i] === '--thumbnails' || args[i] === '--denoise') continue;
   if (args[i] === '--bake') bake = true;
   else if (args[i] === '--smoke') smoke = true;
   else if (args[i] === '--geometry') geometry = true;
@@ -81,11 +83,11 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === '--size') [W, H] = args[++i].split('x').map((n) => parseInt(n, 10));
   else wanted.push(args[i]);
 }
-frames ??= smoke ? 2 : energy ? 64 : 32;
+frames ??= denoise ? 4 : smoke ? 2 : energy ? 64 : 32;
 W ??= energy ? 128 : 160;
 H ??= energy ? 128 : 120;
-if (!(frames > 0) || !(W > 0) || !(H > 0) || (geometry && wanted.length) || [thumbnails, bake, smoke, energy, geometry].filter(Boolean).length > 1) {
-  console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --energy | --geometry] [--software] [--frames N] [--size WxH] [scene...]');
+if (!(frames > 0) || !(W > 0) || !(H > 0) || (geometry && wanted.length) || [denoise, thumbnails, bake, smoke, energy, geometry].filter(Boolean).length > 1) {
+  console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --energy | --geometry | --denoise] [--software] [--frames N] [--size WxH] [scene...]');
   process.exit(1);
 }
 
@@ -98,7 +100,8 @@ const pickScenes = (all, kind) => {
   return wanted.length ? wanted : all;
 };
 let scenes = energy || geometry ? [] : pickScenes(listScenes(), 'Scene');
-const comparing = !thumbnails && !bake && !smoke && !energy && !geometry;
+if (denoise && !wanted.length) scenes = ['glassball', 'gyroidSphere', 'prism'];
+const comparing = !denoise && !thumbnails && !bake && !smoke && !energy && !geometry;
 if (comparing) {
   const hasReference = name => existsSync(path.join(baseDir, `${name}.png`));
   const missing = wanted.filter(name => !hasReference(name));
@@ -118,13 +121,18 @@ const pageSetup = (samples) => `(() => {
   const skyReady = new Promise(resolve => {
     window.addEventListener('pt-sky-ready', resolve, {once: true});
   });
-  window.runRenderTest = async (pt) => {
+  window.runRenderTest = async (pt, updatePanel) => {
+    if (${denoise}) window.testScene = {pt, updatePanel};
     await skyReady;
-    while (pt.frameCount < ${samples}) {
+    // A saved view can be a diagnostic or a guide with its own sample count.
+    pt.guides.target = Math.max(pt.guides.target, ${samples});
+    let done = 0;
+    while (done < ${samples}) {
       await new Promise(requestAnimationFrame);
-      pt.newFrame(${samples} - pt.frameCount);
+      pt.newFrame(${samples} - done);
+      done = pt.display.samples;
     }
-    window.renderedSamples = pt.frameCount;
+    window.renderedSamples = done;
   };
 })();`;
 
@@ -194,13 +202,9 @@ async function maxChannel(url) {
 //---- straight from the accumulation target (the true linear values: no tone
 //---- map, no 8-bit rounding), reduced to the numbers the verdict needs
 function energyStats() {
-  const pt = window.__pt, gl = pt.gl, t = pt.accumulate.b;   //b: the target drawn last
-  gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
-  const px = new Float32Array(t.w * t.h * 4);
-  gl.readPixels(0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, px);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const {width, height, data: px} = window.__pt.render.image.read();
   let sum = 0, off = 0, lo = Infinity, hi = -Infinity;
-  const n = t.w * t.h;
+  const n = width * height;
   for (let i = 0; i < px.length; i += 4) {
     const v = (px[i] + px[i + 1] + px[i + 2]) / 3;
     sum += v;
@@ -332,6 +336,11 @@ async function renderScene(scene) {
       const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
       return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown GPU';
     })()`);
+    if (denoise) {
+      const result = await evaluate(cdp, sessionId, "import('/render-tests/denoise/check.js').then(m => m.check(window.testScene))");
+      if (errors.length) throw new Error(errors[0]);
+      return result;
+    }
     return await evaluate(cdp, sessionId, energy
       ? `(${energyStats.toString()})()`
       : `document.querySelector('body > canvas').toDataURL('image/png')`);
@@ -370,7 +379,10 @@ try {
       const now = await renderScene(scene);
       const ref = path.join(baseDir, `${scene}.png`);
 
-      if (energy) {
+      if (denoise) {
+        verdict = 'ok';
+        detail = now;
+      } else if (energy) {
         //EXACT cases: every path returns exactly 1, so the mean is 1 to rounding
         //and (almost) no pixel strays — a one-pixel dark rim fails. NOISY cases
         //(per-sample weights that only average to 1) are judged on the mean.
@@ -443,7 +455,7 @@ try {
     writeFileSync(path.join(galleryDir, 'contact.jpg'), png(sheet));
     console.log(`${entries.length} previews in render-tests/thumbnails/contact.jpg`);
   }
-  if (smoke || energy || thumbnails) {
+  if (denoise || smoke || energy || thumbnails) {
     if (machine) console.log(`\n(rendered with ${machine})`);
   } else if (bake && machine) {
     writeFileSync(machineFile, `${machine}\n${W}x${H}, ${frames} samples per pixel\n`);

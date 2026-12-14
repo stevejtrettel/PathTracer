@@ -1,13 +1,13 @@
 # Follow one light path
 
-Start with [main.glsl](main.glsl). Each call to `newFrame` traces one sample
-for one pixel. RGB holds the light the path collected. Alpha holds the first
-hit distance for the camera controls.
+Start with [main.glsl](main.glsl). For Render, each fragment traces one
+sample for one pixel. RGB holds the running average of the light. Alpha
+holds the latest first hit distance for the camera controls.
 
 1. [cameraRay](rays/camera.glsl) samples a point in the pixel and a point
    on the lens, then turns the ray into world coordinates.
 2. [initializePath](interact/path.glsl) starts the pixel at black and the
-   path weight at one. The camera may be inside an object, so `newFrame`
+   path weight at one. The camera may be inside an object, so `cameraPath`
    looks up its medium before the first step.
 3. [pathTrace](trace/pathTrace.glsl) runs the bounce loop. Each bounce
    starts with [stepForward](trace/stepForward.glsl). The ray picks up
@@ -36,9 +36,18 @@ alone.
 - [Curved rays](trace/odeMarch.glsl) follow a changing refractive index
   through a lens or around a black hole.
 
-The [debug views](trace/debugPass.glsl) replace the bounce loop. The
-[accumulator](../accumulate/) averages samples across frames, and the
-[display shader](../display/) maps the result to the screen.
+[Surface views](trace/surfaceView.glsl) stop at the first hit.
+[March diagnostics](trace/marchView.glsl) measure the straight ray.
+[Through optics](trace/visibleSurface.glsl) follows reflections and
+transmissions at ideal interfaces, recording tint and the visible surface
+normal together. The path keeps its wavelength and skips roulette.
+Different rays can reach different surfaces, so we average signed normals
+without normalizing the result. [Optical Preview](trace/opticalView.glsl)
+uses a shorter version of the same walk.
+
+[Accumulation](../accumulate/accumulate.glsl) runs at the end of each draw.
+The [display shader](../display/display.glsl) maps the selected image to
+the screen.
 
 ## How the shader is assembled
 

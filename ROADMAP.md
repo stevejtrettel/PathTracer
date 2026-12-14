@@ -50,12 +50,13 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   The camera, aspect and knob values travel with the view. The sky, marching
   parameters and generated shader switches travel with the scene.
   Vite and the command line share `scripts/scenes.mjs`.
-- **Render controls.** Five tabs (Scene, Camera, Debug, Render, Export) and
-  a shortcut guide. The footer keeps exposure, pause and image saving within
-  reach. HD rendering locks the controls that restart the image. See
-  [Controls](readme.md#controls) and [GUI design](docs/gui-design.md).
-- **Debug suite.** 5 focused modes (`uDebugMode`): Lit Preview, Normals, Cost Heatmap,
-  DE Quality, and Focus Peaking. (`docs/debug-suite.md`)
+- **Render controls.** Scene, Camera, Views and Render share a footer.
+  Locking at the current resolution keeps the accumulated samples. Larger
+  renders fit the window and save at full resolution. See [Controls](readme.md#controls).
+- **Views and denoising.** Optical Preview runs during navigation. Visible
+  Albedo and Visible Normals share through-optics samples. Manual WebGPU
+  denoising pauses the render for a matched comparison. Resume returns to
+  the raw image. See [Denoising](readme.md#compare-a-render-with-its-denoised-image).
 - **Varieties.** A shape from an equation: formulas are plain float GLSL, translated
   into code that gives value and gradient together, and every translation is run
   against its original by `gen.mjs --equations`. (`docs/varieties.md`)
@@ -74,6 +75,9 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 Things we have decided to do, or to come back to, and have not done. Add to
 this list when something is set aside; take an entry out when it is finished.
 
+- **Render menu usability.** Revisit the flow from framing to locking a
+  render, comparing a denoised result and saving. Keep the existing samples
+  when the resolution stays the same.
 - **A material preset pass (optional).** The 8 archetypes and 8 measured metals are
   solid; if curated named dielectric/subsurface presets are ever wanted again, build
   them by eye with explicit `absorb` and scale-aware parameters.

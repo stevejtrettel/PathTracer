@@ -3,6 +3,7 @@
 // probability p carries 1/p times the light, so the average stays the same.
 
 void roulette(inout Path path, float scale, float draw){
+    if(!path.useRoulette) return;
     // past maxBounces, scale lowers the chance of survival even for bright paths
     float p = scale * min(LInf_Norm(path.light), 1.);
 

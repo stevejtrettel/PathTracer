@@ -63,7 +63,7 @@ class Controls {
         this.camera  = camera;
         this.pick    = opts.pick;      // (clientX, clientY) -> {hit, dist, planeDist, point}
         this.fov     = opts.fov;       // () -> horizontal fov in degrees
-        this.locked  = opts.locked;    // () => bool (true during HD render)
+        this.locked  = opts.locked;    // () => bool (true while paused or rendering)
         this.onMove  = opts.onMove;    // called when mouse moves the camera
         this.onFocus = opts.onFocus;   // (planeDist) -> sets Focus Distance
 
@@ -144,7 +144,7 @@ class Controls {
     //--- keyboard -----------------------------------------------------------
 
     _onKeyDown(e){
-        if(isTypingTarget(e.target) || e.metaKey || e.ctrlKey) return;
+        if(this.locked() || e.repeat || isTypingTarget(e.target) || e.metaKey || e.ctrlKey) return;
         if(e.code === 'ShiftLeft' || e.code === 'ShiftRight'){ this._boosted = true; return; }
         if(e.code in MOVE_KEYS || e.code in TURN_KEYS) this._held.add(e.code);
     }

@@ -33,6 +33,7 @@ struct Path{
     float distance;
     Hit hit;
     bool keepGoing;
+    bool useRoulette;   // allow dim paths to end early
 };
 
 // A walk needs a solid boundary. Open air can scatter too, through fog.
@@ -52,5 +53,6 @@ Path initializePath(Ray ray){
     path.hit = Hit(ID_NONE, defaultSurface(), vec3(0.),
                    ID_NONE, defaultMedium(), ID_NONE, defaultMedium(), false);
     path.keepGoing = true;
+    path.useRoulette = true;
     return path;
 }

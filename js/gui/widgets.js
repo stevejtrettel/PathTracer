@@ -37,7 +37,7 @@ function knobRow({label, value}, onChange){
     return row;
 }
 
-//The same number input sits beside a slider and on its own in Export.
+//The same number input sits beside a slider and on its own in Render.
 //Typing can be more precise than the slider step. Commit on blur or Enter.
 function numberInput({label, min, max, type}, onChange){
     const input = el('input', 'knob-num');
@@ -198,11 +198,15 @@ function select(label, options, value, onChange, resetValue){
     const row = knobRow({label, value: resetValue}, onChange);
     const menu = el('select', 'knob-select');
     menu.setAttribute('aria-label', label);
-    for(const [text] of options) menu.append(el('option', null, text));
     row.set = v => { menu.selectedIndex = options.findIndex(([, option]) => option === v); };
+    row.setOptions = (choices, selected) => {
+        options = choices;
+        menu.replaceChildren(...options.map(([text]) => el('option', null, text)));
+        row.set(selected);
+    };
     menu.addEventListener('change', () => row.change(options[menu.selectedIndex][1]));
     row.append(menu);
-    row.set(value);
+    row.setOptions(options, value);
     return row;
 }
 

@@ -35,10 +35,8 @@ const renderKnobs = [
     { name: 'dispersion', label: 'Dispersion', min: 0, max: 0.3, step: 0.005, value: 0, group: 'render' },
 ].map(engineKnob);
 
-// Debug tab. uDebugMode picks a debug view (glsl/tracer/trace/debugPass.glsl):
-//   0 off | 1 lit preview | 2 normals | 3 cost heatmap | 4 DE quality | 5 focus peaking
+// Controls specific to individual views.
 const debugKnobs = [
-    { name: 'uDebugMode',   label: 'Mode',       type: 'int', min: 0,    max: 5,   step: 1,    value: 0,   group: 'debug' },
     { name: 'dbgHeatScale', label: 'Heat Scale',              min: 8,    max: 512, step: 1,    value: 128, group: 'debug' },
     { name: 'dbgFocusBand', label: 'Focus Band',              min: 0.002, max: 2, step: 0.002, value: 0.1, group: 'debug' },
 ].map(engineKnob);

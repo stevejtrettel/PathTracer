@@ -1,6 +1,7 @@
+import {View, Quantity} from "./views.js";
 import Panel from "./gui/Panel.js";
 import {icon} from "./gui/icons.js";
-import {isTypingTarget} from "./browser.js";
+import {fitAspect, isTypingTarget} from "./browser.js";
 import {el, control, toggle, button, numberField, select, section} from "./gui/widgets.js";
 import {toUniformValue} from "./shaderData/knobs.js";
 import {cameraText, sceneName, saveToScene, downloadSettings} from "./saveSettings.js";
@@ -9,7 +10,7 @@ import {cameraText, sceneName, saveToScene, downloadSettings} from "./saveSettin
 //-------------------------------------------------
 // THE PANEL
 //-------------------------------------------------
-// buildPanel makes the panel: six tabs, each built by its own function below.
+// buildPanel makes the panel: four tabs and Help, each built by its own function below.
 
 
 function buildPanel(pathtracer, knobs, meter){
@@ -18,79 +19,113 @@ function buildPanel(pathtracer, knobs, meter){
     window.addEventListener('keydown', (e) => {
         if(e.repeat || e.metaKey || e.ctrlKey || isTypingTarget(document.activeElement)) return;
         if(e.key === 'x' || e.key === 'X') pathtracer.saveImage();
-        if(e.key === 'p' || e.key === 'P') pathtracer.paused = !pathtracer.paused;
+        if(e.key === 'p' || e.key === 'P') pathtracer.togglePause();
     });
 
-    //The debug menu and camera's focus aid both set the same uniform.
-    const mode = knobs.debug.find(k => k.name === 'uDebugMode');
-    const debugMenu = select('View', DEBUG_VIEWS, mode.value, wireMode);
-    const debugNote = el('p', 'gui-note', DEBUG_VIEWS[mode.value]?.[2]);
-    const peaking = toggle({label: 'Focus Peaking', value: mode.value === 5},
-        on => wireMode(on ? 5 : 0));
-
-    function wireMode(value){
-        wire(mode)(value);
-        debugMenu.set(value);
-        debugNote.textContent = DEBUG_VIEWS[value][2];
-        peaking.set(value === 5);
+    // Focus peaking is also available next to the lens controls.
+    let previousView = View.RENDER;
+    function selectView(view){
+        if(pathtracer.selectedView !== View.FOCUS) previousView = pathtracer.selectedView;
+        pathtracer.selectedView = view;
     }
+    const peaking = toggle({label: 'Focus Peaking', value: pathtracer.selectedView === View.FOCUS},
+        on => selectView(on ? View.FOCUS : previousView));
 
     //what a widget calls when its knob changes: record the value, send it
     //to the shader, and start the render over
-    const wire = (knob) => (value) => {
-        //display-pass knobs (exposure) stay live even in HD mode; everything else locks
-        if(pathtracer.rendering && knob.pass !== 'display') return;
+    const wire = (knob, view) => (value) => {
+        // Display and diagnostic controls leave the light samples intact.
+        if(pathtracer.rendering && knob.pass !== 'display' && !view) return;
         knob.value = value;
         if(knob.pass === 'display'){
             pathtracer.display.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
             return;
         }
         pathtracer.tracer.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
-        pathtracer.reset();
+        if(view){
+            if(pathtracer.preview.view === view) pathtracer.preview.dirty = true;
+        }
+        else pathtracer.reset();
     };
 
     const title = sceneName() ?? document.title.split(' · ').pop();
     const name = title.replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
     const panel = new Panel(name[0].toUpperCase() + name.slice(1), meter);
-    const ui = {pathtracer, knobs, wire};
-    sceneTab(panel.tab('Scene'), ui);
-    const updatePose = cameraTab(panel.tab('Camera'), ui, peaking);
-    debugTab(panel.tab('Debug'), ui, debugMenu, debugNote);
-    renderTab(panel.tab('Render'), ui);
-    const updateSize = exportTab(panel.tab('Export'), ui);
+    const ui = {pathtracer, knobs, wire, selectView};
+    const scene = panel.tab('Scene');
+    const camera = panel.tab('Camera');
+    const views = panel.tab('Views');
+    const renderIndex = panel.tabs.length;
+    const render = panel.tab('Render');
+    sceneTab(scene, ui);
+    const updatePose = cameraTab(camera, ui, peaking);
+    const updateViews = viewsTab(views, ui, peaking);
+    const settings = renderTab(render, ui);
     helpTab(panel.tab('Help'));
-    const updateFooter = renderControls(panel, ui);
+    if(panel.activeTab >= panel.tabs.length) panel.show(renderIndex);
+    const updateFooter = renderControls(panel, ui, settings);
 
-    //createScene calls this after drawing, on the same animation loop.
+    let locked;
     return () => {
+        if(locked !== pathtracer.rendering){
+            locked = pathtracer.rendering;
+            for(const {body, btn} of panel.tabs){
+                if(body === scene || body === camera) btn.disabled = locked;
+            }
+            if(locked && views.hidden) panel.show(renderIndex);
+        }
         updateFooter();
-        if(!panel.open || pathtracer.rendering) return;
+        if(!panel.open) return;
+        updateViews();
         updatePose();
-        updateSize();
     };
 }
 
-//Exposure and the image controls work in every tab, even during HD renders.
-function renderControls(panel, {pathtracer: pt, knobs, wire}){
-    const exposure = knobs.camera.find(k => k.name === 'exposure');
-    const hdStatus = el('div', 'gui-pose');
-    const actions = el('div', 'gui-actions');
-    const pause = button('', () => { pt.paused = !pt.paused; });
-    const reset = button('', () => pt.reset());
-    reset.append(icon('reset'));
-    reset.classList.add('gui-reset');
-    reset.title = 'Reset Samples';
-    reset.setAttribute('aria-label', reset.title);
-    const save = button('Save Image', () => pt.saveImage());
-    save.prepend(icon('save'));
-    save.classList.add('gui-primary');
-    save.title = 'Save Image (X)';
-    const exit = button('Exit HD Render', () => pt.exitHD());
-    actions.append(pause, reset, save);
-    panel.footer.append(hdStatus, control(exposure, wire(exposure)), actions, exit);
+function text(node, value){
+    if(node.textContent !== value) node.textContent = value;
+}
 
-    let paused, rendering;
+function dimensions({x,y}){ return x + ' × ' + y; }
+
+// The footer acts on the settings in Render from any tab.
+function renderControls(panel, {pathtracer: pt, knobs, wire}, settings){
+    const exposure = knobs.camera.find(k => k.name === 'exposure');
+    const exposureRow = control(exposure, wire(exposure));
+    const info = el('div', 'gui-note');
+    const actions = el('div', 'gui-actions');
+    const pause = button('', () => pt.togglePause());
+    const save = button('Save', () => pt.saveImage());
+    save.setAttribute('aria-label', 'Save Image');
+    save.prepend(icon('save'));
+    save.title = 'Save Image (X)';
+    const lock = button('', () => {
+        if(pt.rendering) pt.returnToLive();
+        else pt.startRender(settings.size());
+    });
+    lock.classList.add('gui-render');
+    const d = pt.denoiser;
+    const request = button('Denoise', () => {
+        if(d.busy) d.cancel();
+        else pt.denoise(settings.highQuality);
+    });
+    request.classList.add('gui-denoise');
+    const comparison = el('div', 'gui-views');
+    const raw = button('', () => pt.preferDenoised = false);
+    const filtered = button('', () => pt.preferDenoised = true);
+    raw.setAttribute('aria-label', 'Display Render');
+    filtered.setAttribute('aria-label', 'Display Denoised');
+    comparison.append(raw, filtered);
+    actions.append(pause, request, save);
+    info.setAttribute('role', 'status');
+    panel.footer.append(comparison, exposureRow, info, actions, lock);
+
+    let paused;
     return () => {
+        const {rendering, render, display, selectedView} = pt;
+        const size = rendering ? pt.tracer.res : settings.size();
+        const fresh = !pt.matchesFilm(size);
+        settings.update(size, fresh);
+
         if(paused !== pt.paused){
             paused = pt.paused;
             const label = paused ? 'Resume' : 'Pause';
@@ -98,20 +133,50 @@ function renderControls(panel, {pathtracer: pt, knobs, wire}){
             pause.title = label + ' (P)';
             panel.el.classList.toggle('paused', paused);
         }
-        const hd = pt.hdProgress();
-        if(rendering !== pt.rendering){
-            rendering = pt.rendering;
-            panel.el.classList.toggle('rendering', rendering);
-            exit.hidden = hdStatus.hidden = !rendering;
-            reset.hidden = rendering;
+        pause.disabled = d.busy;
+        lock.disabled = d.busy || pt.resetPending || !!pt.pendingSize || !pt.skyReady || pt.gl.isContextLost();
+        lock.classList.toggle('gui-primary', !rendering);
+        save.classList.toggle('gui-primary', rendering);
+        save.disabled = !display.source?.samples || pt.gl.isContextLost();
+
+        const recorded = display.source?.view ?? selectedView;
+        const label = display.denoised ? 'Denoised' : recorded.label;
+        let samples = label + ' · ' + (display.samples ?? 0) + ' spp';
+        if(pt.guides.get(recorded)) samples += ' · Render ' + render.samples;
+        text(panel.samples, samples);
+        exposureRow.hidden = recorded.quantity !== Quantity.LIGHT;
+        comparison.hidden = !d.result || selectedView !== View.RENDER;
+        if(!comparison.hidden){
+            raw.setAttribute('aria-pressed', !pt.preferDenoised);
+            filtered.setAttribute('aria-pressed', pt.preferDenoised);
+            text(raw, 'Render · ' + render.samples);
+            text(filtered, 'Denoised · ' + d.result.samples);
         }
-        const samples = (hd ? 'HD · ' : '') + pt.frameCount + ' spp';
-        if(panel.samples.textContent !== samples) panel.samples.textContent = samples;
-        if(hd){
-            let text = `HD Render · ${hd.w} × ${hd.h}`;
-            if(!paused && hd.eta !== null) text += ` · ${fmtDuration(hd.eta)} to ${pt.stopAt ? 'stop' : 'save'}`;
-            hdStatus.textContent = text;
+
+        request.hidden = !navigator.gpu || (selectedView !== View.RENDER && !d.busy);
+        text(request, d.busy ? 'Cancel' : 'Denoise');
+        request.disabled = d.busy ? !!d.job?.controller.signal.aborted : !pt.canDenoise;
+        let message = '';
+        if(rendering){
+            const reset = !pt.matchesFilm(fitAspect(pt.aspect));
+            text(lock, reset ? 'Return to Live · resets image' : 'Return to Live');
+            message = 'Locked · ' + dimensions(size);
+            const next = pt.nextCheckpoint(render.samples);
+            if(!paused && pt.samplesPerSec && Number.isFinite(next)){
+                message += ' · ' + fmtDuration((next - render.samples)/pt.samplesPerSec)
+                    + (next === pt.stopAt ? ' to stop' : ' to save');
+            }
+        } else {
+            const action = fresh ? 'Start New Render' : render.samples ? 'Continue Render' : 'Render';
+            text(lock, action + ' · ' + dimensions(size));
         }
+        if(d.pending) message = 'Guides · ' + pt.guides.samples + ' / ' + pt.guides.target + ' spp · Render paused';
+        else if(d.job) message = d.job.status + ' · from ' + render.samples + ' spp';
+        else if(d.error) message = d.error;
+        else if(pt.resetPending || pt.pendingSize) message = 'Resume to apply changes.';
+        else if(paused && selectedView !== recorded) message = 'Resume to switch to ' + selectedView.label + '.';
+        info.hidden = !message;
+        text(info, message);
     };
 }
 
@@ -127,7 +192,7 @@ function flash(btn, msg){
 // Scene: the scene's knobs
 //-------------------------------------------------
 
-function sceneTab(tab, {knobs, wire}){
+function sceneTab(tab, {pathtracer, knobs, wire}){
     if(!knobs.scene.length) tab.append(el('p', 'gui-note', 'This scene has no adjustable parameters.'));
     const groups = new Map();
     const roomOnly = knobs.scene.every(k => k.group === 'Room');
@@ -145,6 +210,19 @@ function sceneTab(tab, {knobs, wire}){
         }
         groups.get(k.group).append(control(k, wire(k)));
     }
+    tab.append(section('Sky'));
+    for(const k of knobs.render.filter(k => k.name.startsWith('sky'))) tab.append(control(k, wire(k)));
+    tab.append(section('Scene settings'));
+    //Save to Scene writes settings.js through the dev server, so it is
+    //only there in development. Download Settings works anywhere.
+    if(import.meta.env.DEV){
+        const saveBtn = button('Save to Scene', () => {
+            saveToScene(pathtracer, knobs).then((how) => flash(saveBtn, how));
+        });
+        saveBtn.dataset.label = 'Save to Scene';
+        tab.append(saveBtn);
+    }
+    tab.append(button('Download Settings', () => downloadSettings(pathtracer, knobs)));
 }
 
 
@@ -166,11 +244,10 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
         }
     }
 
-    //focus peaking: a debug view (uDebugMode 5) that colors what is in
-    //focus. it sits here with the lens it is for
+    // Focus peaking marks the sharp regions of the image.
     const focusBandKnob = knobs.debug.find((k) => k.name === 'dbgFocusBand');
     tab.append(section('Focus Aid'), peaking);
-    tab.append(control(focusBandKnob, wire(focusBandKnob)));
+    tab.append(control(focusBandKnob, wire(focusBandKnob, View.FOCUS)));
 
     //how fast the keys fly the camera (not saved)
     tab.append(section('Navigation'));
@@ -187,14 +264,15 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
     //level the horizon (zero roll), or return to the scene's saved pose
     const tools = el('div', 'gui-actions');
     tab.append(tools);
-    tools.append(button('Level Camera', () => {
+    const level = button('Level Camera', () => {
         pathtracer.controls.level();
         pathtracer.reset();
-    }));
-    tools.append(button('Reset Camera', () => {
+    });
+    const reset = button('Reset Camera', () => {
         pathtracer.controls.reset();
         pathtracer.reset();
-    }));
+    });
+    tools.append(level, reset);
 
     //copy the camera's position and facing, to paste into a settings.js
     const copyBtn = button('Copy Pose', () => {
@@ -208,6 +286,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
 
     return () => {
         if(tab.hidden) return;
+        level.disabled = reset.disabled = pathtracer.paused;
         let p = pathtracer.camera.position;
         pose.textContent = `x ${p.x.toFixed(2)}   y ${p.y.toFixed(2)}   z ${p.z.toFixed(2)}`;
     };
@@ -215,23 +294,61 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
 
 
 //-------------------------------------------------
-// Debug: the debug views (glsl/tracer/trace/debugPass.glsl)
+// Views
 //-------------------------------------------------
 
-//Focus peaking can also be switched on at the lens controls.
-const DEBUG_VIEWS = [
-    ['Off (path trace)', 0, 'Trace light paths and average the samples over time.'],
-    ['Lit Preview',      1, 'Inspect the first surface hit without waiting for light to bounce.'],
-    ['Normals',          2, 'Red, green and blue show the x, y and z components of the surface normal.'],
-    ['Cost Heatmap',     3, 'Brighter pixels took more steps. Magenta marks rays that ran out of steps.'],
-    ['DE Quality',       4, 'Green marks a distance gradient near one. Red shows where it deviates.'],
-    ['Focus Peaking',    5, 'Cyan marks sharp focus. Adjust the focus band in Camera.'],
-];
+function viewsTab(tab, {pathtracer: pt, knobs, wire, selectView}, peaking){
+    const choices = new Map();
+    const note = el('p', 'gui-note');
+    const heat = knobs.debug.find(k => k.name === 'dbgHeatScale');
+    const scale = control(heat, wire(heat, View.HEATMAP));
 
-function debugTab(tab, {knobs, wire}, debugMenu, debugNote){
-    const scaleKnob = knobs.debug.find(k => k.name === 'dbgHeatScale');
-    tab.append(debugMenu, debugNote, section('Cost heatmap'));
-    tab.append(control(scaleKnob, wire(scaleKnob)));
+    function group(title, views, columns = 2){
+        const grid = el('div', 'gui-views');
+        for(const [view, description, label] of views){
+            const btn = button(label ?? view.label, () => selectView(view));
+            btn.setAttribute('aria-label', view.label);
+            choices.set(view, {btn, description});
+            grid.append(btn);
+        }
+        if(columns === 3) grid.classList.add('surface-choices');
+        tab.append(section(title), grid);
+    }
+
+    group('Light', [
+        [View.RENDER, 'Trace light paths. Choose a temporary navigation view below.'],
+    ]);
+    tab.append(select('While moving', [
+        ['Keep rendering', null],
+        ['Lit Preview', View.PREVIEW],
+        ['Optical Preview', View.OPTICAL_PREVIEW],
+    ], pt.motionView, view => pt.setMotionView(view)));
+    group('First surface', [
+        [View.PREVIEW, 'Shade the first surface with a simple light.', 'Preview'],
+        [View.ALBEDO,  'Surface tint before lighting. Clear glass shows white.'],
+        [View.NORMALS, 'World-space normals. Red, green and blue show x, y and z.'],
+    ], 3);
+    group('Through optics', [
+        [View.OPTICAL_PREVIEW, 'Light the surface seen through glass or in a mirror. Each sample follows one possible ray.', 'Preview'],
+        [View.VISIBLE_ALBEDO,  'Surface color tinted by the glass and mirrors along the ray.', 'Albedo'],
+        [View.VISIBLE_NORMALS, 'Average the world-space normals of the surfaces you see.', 'Normals'],
+    ], 3);
+    group('Diagnostics', [
+        [View.HEATMAP,    'Brighter pixels took more steps. Magenta marks rays that ran out of steps.'],
+        [View.DE_QUALITY, 'Green marks a distance gradient near one. Red shows where it deviates.'],
+        [View.FOCUS,      'Cyan marks sharp focus. Adjust the focus band in Camera.'],
+    ]);
+    tab.append(scale, note);
+
+    let selected;
+    return () => {
+        if(selected === pt.selectedView) return;
+        selected = pt.selectedView;
+        for(const [view, {btn}] of choices) btn.setAttribute('aria-pressed', view === selected);
+        note.textContent = choices.get(selected).description;
+        peaking.set(selected === View.FOCUS);
+        scale.hidden = selected !== View.HEATMAP;
+    };
 }
 
 
@@ -243,6 +360,8 @@ function debugTab(tab, {knobs, wire}, debugMenu, debugNote){
 const ASPECTS = [
     ['Fill',        null],
     ['1:1',         1],
+    ['4:3',         4/3],
+    ['3:4',         3/4],
     ['3:2',         3/2],
     ['2:3',         2/3],
     ['16:9',        16/9],
@@ -251,30 +370,70 @@ const ASPECTS = [
     ['portrait √2', 1/Math.SQRT2],
 ];
 
-function renderTab(tab, {pathtracer, knobs, wire}){
-    for(const k of knobs.render) tab.append(control(k, wire(k)));
-    tab.append(section('Viewport'));
+function renderTab(tab, {pathtracer: pt, knobs, wire}){
+    let resolution = 'live';
+    let pixels = 3840;
+    const setup = el('div', 'render-setup');
+    const aspect = [...ASPECTS];
+    if(!aspect.some(([,v]) => v === pt.aspect)) aspect.push(['Scene', pt.aspect]);
+    const length = numberField('Pixels', pixels, v => pixels = v, 1);
+    const mode = select('Resolution', [], resolution, value => resolution = value, 'live');
+    let liveSize, liveAspect;
+    function updateResolutions(){
+        liveSize = pt.tracer.res;
+        liveAspect = pt.aspect;
+        const longest = Math.max(liveSize.x, liveSize.y);
+        const choices = [[dimensions(liveSize), 'live']];
+        for(const edge of [1024, 1280, 1920, 2560, 3840, 4096, 5120, 6000, 7680]){
+            if(edge > longest && edge <= pt.maxTextureSize) choices.push([dimensions(pt.renderSize(edge)), edge]);
+        }
+        choices.push(['Custom width', 'width'], ['Custom height', 'height']);
+        if(typeof resolution === 'number' && resolution <= longest) resolution = 'live';
+        mode.setOptions(choices, resolution);
+    }
+    updateResolutions();
+    const summary = el('p', 'gui-note');
+    setup.append(section('Framing and resolution'),
+        select('Aspect', aspect, pt.aspect, value => pt.setAspect(value)),
+        mode, length, summary, section('Sampling'));
+    for(const k of knobs.render.filter(k => !k.name.startsWith('sky'))) setup.append(control(k, wire(k)));
+    tab.append(setup);
 
-    //how much of the canvas is traced. Half and Quarter trace fewer
-    //pixels and stretch them up: blocky but fast
-    tab.append(select('Scale', [['Full', 1], ['Half', 0.5], ['Quarter', 0.25]], 1,
-        (scale) => pathtracer.setViewScale(scale)));
+    const filtering = el('div', 'render-filter');
+    let highQuality = false;
+    if(navigator.gpu){
+        filtering.append(section('Denoising'),
+            select('Denoise quality', [['Standard',false], ['High',true]], false, v => highQuality = v),
+            select('Minimum guide spp', [8,16,32,64,128,256].map(n => [String(n),n]), pt.guides.target, n => pt.guides.setTarget(n)));
+        tab.append(filtering);
+    }
+    tab.append(section('Auto save Render · 0 disables'),
+        numberField('Save Every (spp)', pt.saveEvery, v => pt.saveEvery = v),
+        numberField('Stop At (spp)', pt.stopAt, v => pt.stopAt = v));
 
-    //draw a fast Lit Preview frame while the camera moves, then resume path
-    //tracing once it stops (remembered across scenes)
-    tab.append(toggle({label: 'Preview While Moving', value: pathtracer.previewWhileMoving},
-        (on) => pathtracer.setPreviewWhileMoving(on)));
-
-    //the canvas's shape. starts at the scene's settings.aspect
-    tab.append(select('Aspect', ASPECTS, pathtracer.aspect,
-        (aspect) => pathtracer.setAspect(aspect)));
-
+    return {
+        size(){
+            if(liveSize !== pt.tracer.res || liveAspect !== pt.aspect) updateResolutions();
+            return pt.renderSize(resolution, pixels);
+        },
+        get highQuality(){ return highQuality; },
+        update(size, fresh){
+            setup.hidden = pt.rendering;
+            filtering.inert = pt.denoiser.busy;
+            if(pt.rendering) return;
+            length.hidden = resolution !== 'width' && resolution !== 'height';
+            const note = [];
+            if(!length.hidden) note.push(dimensions(size));
+            if(size.clamped) note.push('GPU limit');
+            if(size.minimum) note.push('Window minimum');
+            if(fresh) note.push('Starts at 0 spp');
+            else if(pt.render.samples) note.push('Keeps ' + pt.render.samples + ' spp');
+            summary.hidden = !note.length;
+            text(summary, note.join(' · '));
+        },
+    };
 }
 
-
-//-------------------------------------------------
-// Export: checkpoints, HD mode and scene settings
-//-------------------------------------------------
 
 // seconds as a short duration: "42s", "3m 12s", "1h 05m"
 function fmtDuration(secs){
@@ -283,58 +442,6 @@ function fmtDuration(secs){
     if(secs < 3600) return `${Math.floor(secs / 60)}m ${String(secs % 60).padStart(2, '0')}s`;
     return `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m`;
 }
-
-function exportTab(tab, {pathtracer, knobs}){
-    tab.append(section('Scene settings'));
-    //Save to Scene writes settings.js through the dev server, so it is
-    //only there in development. Download Settings works anywhere.
-    if(import.meta.env.DEV){
-        const saveBtn = button('Save to Scene', () => {
-            saveToScene(pathtracer, knobs).then((how) => flash(saveBtn, how));
-        });
-        saveBtn.dataset.label = 'Save to Scene';
-        tab.append(saveBtn);
-    }
-    tab.append(button('Download Settings', () => downloadSettings(pathtracer, knobs)));
-
-    //auto-save checkpoints and optional stop — work identically in live and HD mode
-    tab.append(section('Auto save · 0 disables'));
-    tab.append(numberField('Save Every (spp)', pathtracer.saveEvery,
-        (v) => { pathtracer.saveEvery = v; }));
-    tab.append(numberField('Stop At (spp)', pathtracer.stopAt,
-        (v) => { pathtracer.stopAt = v; }));
-
-    //HD mode: lock the canvas to a larger size matching the current aspect
-    //ratio and keep rendering (saving at checkpoints) until paused or exited.
-    tab.append(section('HD Render'));
-    let hd = { fix: 'w', size: window.innerWidth * 2 };
-
-    const fullSize = () => {
-        let h = pathtracer.canvas.height || 1;
-        let aspect = pathtracer.canvas.width / h;
-        return hd.fix === 'w'
-            ? { w: hd.size, h: Math.round(hd.size / aspect) }
-            : { w: Math.round(hd.size * aspect), h: hd.size };
-    };
-
-    tab.append(select('Fixed side', [['Width', 'w'], ['Height', 'h']], hd.fix, side => hd.fix = side));
-    tab.append(numberField('Pixels', hd.size, v => hd.size = v, 1));
-    tab.append(button('Start HD Render', () => {
-        let s = fullSize();
-        pathtracer.startHD(s.w, s.h);
-    }));
-
-    const hdInfo = el('div', 'gui-pose');
-    tab.append(hdInfo);
-
-    return () => {
-        if(tab.hidden) return;
-        const want = fullSize();
-        const s = pathtracer.hdSize(want.w, want.h);
-        hdInfo.textContent = `${s.w} × ${s.h} px` + (s.clamped ? ' (GPU limit)' : '');
-    };
-}
-
 
 //-------------------------------------------------
 // Help: what the keys and the mouse do

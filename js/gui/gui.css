@@ -27,7 +27,7 @@
 }
 .gui, .gui * { box-sizing: border-box; }
 .gui[hidden], .gui [hidden] { display: none !important; }
-.gui.rendering :is(.gui-content,.gui-tabs,.gui-help) { display: none; }
+.gui [inert], .gui button:disabled { opacity: .5; cursor: default; }
 .gui :is(button,input,select) { margin: 0; font: inherit; color: inherit; min-width: 0; }
 .gui button { cursor: pointer; border: 0; background: transparent; padding: 0; }
 .gui :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -246,10 +246,27 @@
 }
 .gui-body > .gui-btn, .gui-footer > .gui-btn { margin-top: 7px; }
 .gui-actions .gui-btn { flex: 1; }
-.gui-actions .gui-reset { flex: 0 0 36px; }
+.gui-actions .knob-select { align-self: stretch; padding: 0 8px; border-radius: 8px; }
+
+.gui-footer .gui-note { overflow-wrap: anywhere; }
+.gui .gui-footer .gui-render { width: 100%; }
 .gui :is(.gui-body,.gui-footer) .gui-btn:hover { background: #ffffff20; }
 .gui-footer .gui-btn.gui-primary { flex: 1.25; color: #10231e; background: var(--accent); }
 .gui .gui-footer .gui-btn.gui-primary:hover { background: #b1f3e0; }
+
+.gui-views { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0; }
+.gui-views.surface-choices { grid-template-columns: repeat(3, 1fr); }
+.gui-views:not(.surface-choices) .gui-btn:last-child:nth-child(odd) { grid-column: span 2; }
+.gui .gui-views .gui-btn[aria-pressed=true] {
+  color: var(--accent);
+  background: #92e6cd1a;
+  border-color: #92e6cd75;
+}
+
+.gui-footer { overflow-y: auto; max-height: calc(100dvh - 170px); }
+@media (max-width: 640px) and (min-height: 511px) {
+  .gui-footer { max-height: calc(64dvh - 158px); }
+}
 
 /* Compact view keeps the sample count and one button to reopen. */
 .gui:not(.open) { flex-direction: row-reverse; width: auto; border-radius: 12px; align-items: center; }

@@ -4,6 +4,7 @@ import FpsMeter from "./FpsMeter.js";
 import {el} from "./gui/widgets.js";
 import {watchErrors} from "./gui/ErrorOverlay.js";
 
+import {savedView} from "./views.js";
 import PathTracer from "./PathTracer.js";
 import buildPanel from "./UI.js";
 
@@ -32,6 +33,7 @@ async function createScene(scene, settings){
     //build and run the path tracer
     const stats = new FpsMeter();
     const pathtracer = new PathTracer(shaders, camera, {
+        view: savedView(settings.uiParams?.uDebugMode),
         aspect: settings.aspect,
         target: scene.target,
         sceneOptions: settings.scene,
@@ -42,7 +44,7 @@ async function createScene(scene, settings){
 
     //The render tests drive the tracer for a fixed number of samples.
     if(import.meta.env.DEV && window.runRenderTest){
-        window.runRenderTest(pathtracer);
+        window.runRenderTest(pathtracer, updatePanel);
         return pathtracer;
     }
 
@@ -56,7 +58,13 @@ async function createScene(scene, settings){
 
     function animate(){
         requestAnimationFrame(animate);
-        pathtracer.newFrame();
+        try {
+            pathtracer.newFrame();
+        } catch(error){
+            // A failed image allocation must not retry on every frame.
+            pathtracer.paused = true;
+            throw error;
+        }
         stats.end(pathtracer.samplesPerSec);
         updatePanel();
     }

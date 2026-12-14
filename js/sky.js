@@ -24,9 +24,13 @@ function makeSkyTexture(gl, desc, onLoad){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    let ready = () => window.dispatchEvent(new Event('pt-sky-ready'));
+    function ready(){
+        if(gl.getError() !== gl.NO_ERROR) throw Error('Could not upload the sky texture');
+        onLoad();
+        window.dispatchEvent(new Event('pt-sky-ready'));
+    }
 
-    if(desc && desc.src && /\.hdr$/i.test(desc.src)){
+    if(desc && desc.src && /\.hdr$/i.test(new URL(desc.src, document.baseURI).pathname)){
         fetch(desc.src)
             .then((r) => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
             .then((buffer) => {
@@ -39,24 +43,20 @@ function makeSkyTexture(gl, desc, onLoad){
                 //(parseHDR gives the rows bottom to top already)
                 gl.texImage2D(gl.TEXTURE_2D, 0, full ? gl.RGBA32F : gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, data);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-                onLoad();
-            })
-            .catch((err) => console.error(`sky .hdr failed to load: ${desc.src} (${err.message ?? err})`))
-            .finally(ready);
+                ready();
+            });
     }
     else if(desc && desc.src){
         let img = new Image();
-        img.onload = () => {
+        img.src = desc.src;
+        img.decode().then(() => {
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-            onLoad();
             ready();
-        };
-        img.onerror = () => { console.error('sky image failed to load: ' + desc.src); ready(); };
-        img.src = desc.src;
+        });
     }
     else {
         ready();

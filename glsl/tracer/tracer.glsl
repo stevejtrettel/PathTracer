@@ -51,7 +51,10 @@
 #include trace/mediumWalk.glsl
 #include trace/stepForward.glsl
 #include trace/pathTrace.glsl
-#include trace/debugPass.glsl
+#include trace/visibleSurface.glsl
+#include trace/surfaceView.glsl
+#include trace/opticalView.glsl
+#include trace/marchView.glsl
 
 // --- one pixel of one frame ----------------------------------------------
 #include main.glsl

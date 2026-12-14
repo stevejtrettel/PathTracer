@@ -3,6 +3,7 @@
 import {procedural, proceduralMetal, slate} from '../../js/presets/procedural.js';
 import {studio, quadLight, sphereLight} from '../../js/presets/studio.js';
 import {glass, subsurface} from '../../js/presets/materials.js';
+import FloatImage from '../../js/FloatImage.js';
 import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
@@ -12,6 +13,7 @@ export function checkGeometry(){
     const gl = document.createElement('canvas').getContext('webgl2');
     if(!gl?.getExtension('EXT_color_buffer_float')) throw new Error('Geometry tests require float render targets');
 
+    const pixel = new FloatImage(gl, {x: 1, y: 1});
     let count = 0;
     function check(name, description, body, expected){
         const generated = emit(description);
@@ -23,13 +25,10 @@ ${tracer.shader}
 void main(){
     ${body}
 }`;
-        const pass = new ComputeShader(tracer, gl, {x: 1, y: 1}, 1);
-        if(!gl.getProgramParameter(pass.program, gl.LINK_STATUS)){
-            const logs = gl.getAttachedShaders(pass.program).map(s => gl.getShaderInfoLog(s));
-            throw new Error(name + ': ' + logs.join(' ') + gl.getProgramInfoLog(pass.program));
-        }
-        pass.render();
-        const values = pass.readPixel(0, 0);
+        const pass = new ComputeShader(tracer, gl, {x: 1, y: 1});
+        pass.draw(pixel);
+        const values = pixel.readPixel(0, 0);
+        gl.deleteProgram(pass.program);
         if(gl.getError() !== gl.NO_ERROR || values.some((v, i) => !Number.isFinite(v) || Math.abs(v - expected[i]) > 1e-5)){
             throw new Error(`${name}: expected [${expected}], got [${values}]`);
         }

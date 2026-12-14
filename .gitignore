@@ -1,4 +1,5 @@
 node_modules/
+/weights/
 dist/
 .vite/
 .DS_Store
@@ -6,6 +7,7 @@ render-tests/*
 !render-tests/equations/
 !render-tests/scenegen/
 !render-tests/energy/
+!render-tests/denoise/
 
 # scratch output from reviews/experiments (comparison images, one-off scripts)
 audit/

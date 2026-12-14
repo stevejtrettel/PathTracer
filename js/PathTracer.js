@@ -1,59 +1,63 @@
+import Denoiser from './denoise/Denoiser.js';
+import {View} from "./views.js";
+import Display from "./Display.js";
+import Film, {Sampler} from "./Film.js";
+import Guides from "./Guides.js";
 import SampleBatch from "./SampleBatch.js";
-import ComputeShader from "./ComputeShader.js";
+import {showError} from "./gui/ErrorOverlay.js";
 import Controls from "./Controls.js";
 import {fitAspect, downloadBlob} from "./browser.js";
 import {makeSkyTexture} from "./sky.js";
 import {sceneName} from "./saveSettings.js";
 
 
-//with "preview while moving" on, the view draws Lit Preview while the camera
-//moves, and resumes path tracing this long after it stops
+// Wait this long after the last move before returning to Render.
 const MOTION_SETTLE_MS = 200;
 const PREVIEW_STORE    = 'pt-preview-moving';
 
 function loadPreviewPref(){
-    try { return localStorage.getItem(PREVIEW_STORE) !== '0'; }
-    catch { return true; }
+    try {
+        const saved = localStorage.getItem(PREVIEW_STORE);
+        if(saved === '0') return null;
+        if(saved === '1') return View.PREVIEW;
+    } catch { /* storage unavailable */ }
+    return View.OPTICAL_PREVIEW;
 }
 
 
 //class to run the path tracer from
 class PathTracer{
-    constructor(shaders, camera, {aspect, target, sceneOptions}){
+    constructor(shaders, camera, {aspect, target, sceneOptions, view = View.RENDER}){
 
         this.camera = camera;
         this.aspect = aspect ?? null;
         this.sceneOptions = sceneOptions;
         const res = fitAspect(this.aspect);
 
-        //checkpoints and stopping (applies to both live view and HD mode):
+        // Automatic saves count Render samples in Live and while locked.
         //  saveEvery > 0   save a PNG every N samples and keep going
         //  stopAt    > 0   save once at N samples and pause (keeping the image)
         this.saveEvery = 0;
         this.stopAt    = 0;
 
-        //how much of the canvas is traced (Render tab: Full/Half/Quarter)
-        this.viewScale = 1;
-
-        //preview while moving: draw Lit Preview while the camera moves, then
-        //resume path tracing once it settles (remembered in localStorage)
-        this.previewWhileMoving = loadPreviewPref();
+        // Either preview can stand in for Render during camera movement.
+        this.motionView = loadPreviewPref();
         this.moving = false;
         this.lastMotion = 0;
 
-        //paused holds the last image on screen (live or HD mode); scalePending
-        //remembers a resize that arrived while paused
+        // Keep the original pixels until Resume, even if the window changes.
         this.paused = false;
-        this.scalePending = false;
+        this.resetPending = false;
+        this.skyReady = false;
+        this.pendingSize = null;
 
         //when the last frame was, so flying goes by seconds and not by frames
         this.lastFrameTime = performance.now();
 
         this.batch = new SampleBatch();
 
-        //HD mode: {w, h, startTime} while rendering at a locked custom size,
-        //or null in normal window view
-        this.hd = null;
+        // Lock the composition independently of pausing or changing size.
+        this.rendering = false;
 
         //the canvas and its WebGL2 context. preserveDrawingBuffer lets the
         //image be saved; the float buffers need EXT_color_buffer_float.
@@ -72,25 +76,32 @@ class PathTracer{
         }
         document.body.appendChild(this.canvas);
         this.maxTextureSize = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE);
-        this.size = res;
         this._setCanvasSize(res);
 
-        //the three shaders, and how many buffers each needs: the tracer's
-        //output is read by accumulate (1); accumulate reads its own last
-        //frame (2); display draws to the screen (0)
-        this.tracer = new ComputeShader(shaders.tracer, this.gl, res, 1);
-        this.accumulate = new ComputeShader(shaders.accumulate, this.gl, res, 2);
-        this.display = new ComputeShader(shaders.display, this.gl, res, 0);
+        this.tracer = new Sampler(shaders.tracer, this.gl, res);
+        this.selectedView = view;   // the user's choice, even during a temporary preview
+        this.render = new Film(this.tracer);
+        this.preview = new Film(this.tracer);
+        this.guides = new Guides(this.tracer);
+        this.denoiser = new Denoiser();
+        this.preferDenoised = false;
+        this.display = new Display(shaders.display, this.gl, res);
 
-        //the sky texture (sky.js). when an image has loaded, start over
-        this.tracer.updateUniforms({sky: makeSkyTexture(this.gl, shaders.sky, () => this.reset())});
+        // Never accumulate or save the placeholder sky.
+        const sky = makeSkyTexture(this.gl, shaders.sky, () => { this.skyReady = true; });
+        this.tracer.updateUniforms({sky});
+        this.canvas.addEventListener('webglcontextlost', () => {
+            this.paused = true;
+            this.denoiser.reset();
+            showError('WebGL context lost', 'Reload the page and try a smaller size.');
+        });
 
         //unified keyboard + mouse camera controls
         this.controls = new Controls(this.canvas, this.camera, {
             target,
             pick:    (x, y) => this.pickPoint(x, y),
             fov:     () => this.tracer.values.fov,
-            locked:  () => this.rendering,
+            locked:  () => this.rendering || this.paused,
             onMove:  () => this.cameraMoved(),
             onFocus: null,   //wired by UI.js so Focus Distance slider stays in sync
         });
@@ -100,16 +111,18 @@ class PathTracer{
     _setCanvasSize(res){
         this.canvas.width  = res.x;
         this.canvas.height = res.y;
-        this.canvas.style.width  = res.x + 'px';
-        this.canvas.style.height = res.y + 'px';
+        if(this.gl.drawingBufferWidth !== res.x || this.gl.drawingBufferHeight !== res.y){
+            throw Error('Could not create the canvas at the requested size.');
+        }
+        this.fitCanvas();
     }
 
-    //true while locked in HD mode
-    get rendering(){ return this.hd !== null; }
-
-    //samples so far
-    get frameCount(){
-        return this.tracer.values.frameNumber;
+    // A locked image always fits the window, even at a different pixel size.
+    fitCanvas(){
+        const {width, height} = this.canvas;
+        const box = this.rendering ? fitAspect(width / height) : {x: width, y: height};
+        this.canvas.style.width = box.x + 'px';
+        this.canvas.style.height = box.y + 'px';
     }
 
     //The uniforms already point at the camera's position and facing.
@@ -118,14 +131,15 @@ class PathTracer{
         this.noteMotion();
     }
 
-    //read the 3D surface point under a canvas click from the tracer's alpha
+    //read the 3D surface point under a canvas click from the film's alpha
     //channel (first-hit world distance, 0 for sky)
     pickPoint(clientX, clientY){
         let rect = this.canvas.getBoundingClientRect();
         if(rect.width <= 0 || rect.height <= 0) return {hit: false, dist: 0, planeDist: 0, point: null};
         let u    = (clientX - rect.left) / rect.width;
         let v    = 1 - (clientY - rect.top) / rect.height;
-        let px   = this.tracer.readPixel(u, v);
+        const source = this.display.source;
+        const px = source?.samples ? source.image.readPixel(u, v) : null;
         let dist = px ? px[3] : 0;
         if(!(dist > 0) || !Number.isFinite(dist)) return {hit: false, dist: 0, planeDist: 0, point: null};
 
@@ -152,80 +166,148 @@ class PathTracer{
         return {now, frameMs};
     }
 
-    get samplesPerSec(){ return this.batch.rate; }
+    get samplesPerSec(){ return this.paused ? 0 : this.batch.rate; }
 
-    //One pass through the tracer and accumulator per sample. The two
-    //shaders count from 1: the seed and the averaging weight agree.
-    renderSamples(count){
-        for(let i = 0; i < count; i++){
-            const n = this.frameCount + 1;
-            this.tracer.values.frameNumber = n;
-            this.accumulate.values.frameNumber = n;
-            this.tracer.render();
-            this.accumulate.updateUniforms({newTex: this.tracer.getData()});
-            this.accumulate.render();
-            this.accumulate.updateUniforms({accTex: this.accumulate.getData()});
-        }
-        this.display.updateUniforms({accTex: this.accumulate.getData()});
-        this.display.renderToScreen();
+    togglePause(){
+        if(this.denoiser.busy) return;
+        this.controls.releaseAll();
+        this.paused = !this.paused;
+        if(!this.paused) this.preferDenoised = false;
     }
 
-    //While moving, show one lit preview without adding it to the average.
-    _preview(){
-        this.tracer.values.uDebugMode = 1;
-        this.tracer.render();
-        this.tracer.values.uDebugMode = 0;
-        this.display.updateUniforms({accTex: this.tracer.getData()});
-        this.display.renderToScreen();
+    get canDenoise(){
+        return !!navigator.gpu && this.render.samples > 0 && !this.moving
+            && !this.resetPending && !this.gl.isContextLost();
     }
 
+    // Freeze the light at the click. Give the guides the whole frame
+    // budget, starting with the batch size we know this scene can handle.
+    denoise(highQuality = false){
+        if(!this.canDenoise || this.denoiser.busy) return;
+        this.paused = true;
+        this.batch.reset(this.batch.size);
+        this.denoiser.request(highQuality);
+    }
+
+    // The camera can borrow a preview without changing the selected view.
     newFrame(maxSamples = Infinity){
-        const {now, frameMs} = this.handleInput();
+        if(!this.skyReady || this.gl.isContextLost()) return;
+        const time = this.handleInput();
         if(this.paused){
-            this.batch.reset();
-            this.display.renderToScreen();   //exposure still works
-            return;
+            if(this.denoiser.pending) this.prepareDenoise(time);
+            else this.batch.reset();
+            return this.show(this.selectedView);
         }
-        if(this.scalePending){
-            this._applyScale();
-            this.reset();
-        }
+        if(this.pendingSize) this.resize(this.pendingSize);
+        if(this.resetPending) this.reset();
 
-        const tracing = this.tracer.values.uDebugMode === 0;
-        if(this.moving && tracing){
-            this.batch.reset();
-            this._preview();
-            return;
-        }
+        const navigating = this.moving && this.selectedView === View.RENDER;
+        const view = navigating ? this.motionView : this.selectedView;
+        const guide = this.guides.get(view);
 
-        //End the batch exactly at the next save or stop, whichever comes first.
-        const n = this.frameCount;
-        const nextSave = this.saveEvery > 0 ? n + this.saveEvery - n % this.saveEvery : Infinity;
+        // Finish a raw checkpoint before doing any optional work.
+        let saved = false;
+        if(view === View.RENDER || (guide && !this.moving)){
+            saved = this.advanceRender(time, maxSamples);
+        } else {
+            this.batch.reset();
+            if(!guide) this.preview.sample(view);
+        }
+        if(guide) this.updateGuides();
+        if(!saved || guide || this.preferDenoised) this.show(view);
+    }
+
+    nextCheckpoint(n){
+        const save = this.saveEvery > 0 ? n + this.saveEvery - n % this.saveEvery : Infinity;
         const stop = this.stopAt > n ? this.stopAt : Infinity;
-        const batch = tracing ? this.batch.next(now, frameMs, this.rendering) : 1;
-        const count = Math.min(batch, maxSamples, nextSave - n, stop - n);
-        this.renderSamples(count);
+        return Math.min(save, stop);
+    }
 
-        const saving = this.frameCount === nextSave || this.frameCount === stop;
-        if(tracing) this.batch.record(now, count, saving);
-        else this.batch.reset();
+    // Stop the batch exactly at the next checkpoint.
+    advanceRender({now, frameMs}, maxSamples){
+        const checkpoint = this.nextCheckpoint(this.render.samples);
+        const batch = this.batch.next(now, frameMs, this.rendering);
+        const count = Math.min(batch, maxSamples, checkpoint - this.render.samples);
+        this.render.sample(View.RENDER, count);
 
-        if(saving) this.saveImage();
-        if(this.frameCount === stop) this.paused = true;
+        const saving = this.render.samples === checkpoint;
+        this.batch.record(now, count, saving);
+        if(saving){
+            // toBlob captures this draw. show() can restore another view before paint.
+            if(this.render.samples === this.stopAt) this.paused = true;
+            this.display.show(this.render);
+            if(this.gl.getError() !== this.gl.NO_ERROR) throw Error('Could not draw the checkpoint');
+            this.saveImage();
+        }
+        return saving;
+    }
+
+    async prepareDenoise({now, frameMs}){
+        const remaining = this.guides.target - this.guides.samples;
+        if(remaining > 0){
+            // With the camera locked we can use the full frame budget.
+            const batch = this.batch.next(now, frameMs, true);
+            const count = Math.min(remaining, batch);
+            this.updateGuides(count);
+            this.batch.record(now, count, false);
+            if(this.guides.samples < this.guides.target) return;
+        }
+
+        this.batch.reset();
+        const result = await this.denoiser.start(this.render, this.guides);
+        if(result) this.preferDenoised = true;
+    }
+
+    updateGuides(count = 1){
+        try {
+            if(this.guides.samples < this.guides.target) this.guides.sample(count);
+        } catch(error){
+            this.denoiser.cancel();
+            this.guides.release();
+            if(this.guides.get(this.selectedView)) this.selectedView = View.RENDER;
+            showError('Guides unavailable', error.message);
+        }
+    }
+
+    // While paused we can only switch to images already sampled.
+    show(view){
+        let source;
+        if(view === View.RENDER) source = this.render;
+        else if(view === this.preview.view) source = this.preview;
+        else source = this.guides.get(view);
+
+        if(!source?.samples) source = this.display.source;
+        if(!source?.samples) source = this.render;
+        const filtered = source === this.render && this.preferDenoised;
+        if(source.samples) this.display.show(source, filtered ? this.denoiser.result : null);
     }
 
     reset(){
-        this.tracer.updateUniforms({frameNumber:0});
-        this.accumulate.updateUniforms({frameNumber:0});
+        if(this.paused){
+            this.denoiser.cancel();
+            this.resetPending = true;
+            return;
+        }
+        this.resetPending = false;
+        this.render.reset();
+        this.preview.reset();
+        this.guides.reset();
+        this.denoiser.reset();
+        this.preferDenoised = false;
         this.batch.reset();
     }
-
 
     //download the canvas as <label>.png (default: <scene>_<spp>spp_<W>x<H>.png).
     //returns a promise of the PNG
     saveImage(label){
         const scene = sceneName();
-        const name  = label || `${scene ? scene + '_' : ''}${Math.floor(this.frameCount)}spp_${this.canvas.width}x${this.canvas.height}`;
+        const {source, samples, denoised} = this.display;
+        if(!source?.samples || this.gl.isContextLost()) return Promise.resolve(null);
+        const view = source.view;
+        const suffix = view === View.RENDER
+            ? (denoised ? '_denoised' : '')
+            : '_' + view.label.replaceAll(' ', '_');
+        const name  = label || `${scene ? scene + '_' : ''}${samples}spp_${this.canvas.width}x${this.canvas.height}${suffix}`;
 
         return new Promise((resolve) => {
             this.canvas.toBlob((blob) => {
@@ -237,119 +319,110 @@ class PathTracer{
     }
 
 
-    //clamp a requested HD size to the GPU's max texture size, preserving aspect
-    hdSize(w, h){
-        w = Math.max(1, Math.round(w) || 1);
-        h = Math.max(1, Math.round(h) || 1);
-        let shrink = Math.min(1, this.maxTextureSize / Math.max(w, h));
+    matchesFilm({x, y}){
+        return x === this.tracer.res.x && y === this.tracer.res.y;
+    }
+
+    // Presets specify the long edge. Custom sizes specify one axis.
+    renderSize(resolution, pixels){
+        const {x, y} = this.tracer.res;
+        if(resolution === 'live') return {x, y};
+        // Use the chosen aspect before rounding to screen pixels.
+        const aspect = this.aspect ?? x/y;
+        if(typeof resolution === 'number'){
+            pixels = resolution;
+            resolution = aspect >= 1 ? 'width' : 'height';
+        }
+        const width = resolution === 'width' ? pixels : pixels * aspect;
+        const height = resolution === 'height' ? pixels : pixels / aspect;
+        if(Math.round(width) < x || Math.round(height) < y) return {x, y, minimum: true};
+        const scale = Math.min(1, this.maxTextureSize / Math.max(width, height));
         return {
-            w: Math.max(1, Math.floor(w * shrink)),
-            h: Math.max(1, Math.floor(h * shrink)),
-            clamped: shrink < 1,
+            x: Math.max(1, Math.round(width * scale)),
+            y: Math.max(1, Math.round(height * scale)),
+            clamped: scale < 1,
         };
     }
 
-    //lock to a custom resolution and keep rendering until paused or exited
-    startHD(w, h){
-        if(this.hd) return;
-        let s = this.hdSize(w, h);
-        this.hd     = {w: s.w, h: s.h, startTime: performance.now()};
+    startRender(res = this.tracer.res){
+        if(this.rendering || this.denoiser.busy || this.resetPending || this.pendingSize) return;
+        this.controls.releaseAll();
         this.paused = false;
         this.moving = false;
-        this.resize({x: s.w, y: s.h});
-    }
-
-    //leave HD mode and return to fitting the window
-    exitHD(){
-        if(!this.hd) return;
-        this.hd     = null;
-        this.paused = false;
-        this.resize(fitAspect(this.aspect));  //restore the view scale even at the same size
-    }
-
-    //live stats while in HD mode: samples done, rate, and ETA to stop/next save
-    hdProgress(){
-        if(!this.hd) return null;
-        let done = Math.floor(this.frameCount);
-        let secs = Math.max((performance.now() - this.hd.startTime) / 1000, 0.001);
-        let rate = done > 0 ? done / secs : 0;
-        let target = this.stopAt > 0
-            ? Math.max(0, this.stopAt - done)
-            : (this.saveEvery > 0 ? this.saveEvery - (done % this.saveEvery) : 0);
-        let eta = (rate > 0 && target > 0) ? target / rate : null;
-        return {w: this.hd.w, h: this.hd.h, done, rate, eta};
-    }
-
-
-    //res is the canvas size; the traced size follows from it (_applyScale)
-    resize(res){
-        this.size = res;
-        this._setCanvasSize(res);
-        this.display.setSize(res);
-        this._applyScale();
-        this.reset();
-    }
-
-    //size the tracer and accumulate buffers for the canvas. the view may trace
-    //at a fraction of it (the Render tab's Scale) and the display stretches it
-    //up. a big render always traces at full size.
-    _applyScale(){
-        //while paused, the finished image is what is on screen, and resizing the
-        //buffers would clear it. so wait: newFrame resizes when resumed
-        if(this.paused && !this.rendering){
-            this.scalePending = true;
-            return;
+        this.selectedView = View.RENDER;
+        this.preferDenoised = false;
+        this.rendering = true;
+        this.batch.reset(this.matchesFilm(res) ? this.batch.size : 1);
+        try {
+            this.applySize(res);
+        } catch(error){
+            this.returnToLive();
+            showError('Render could not start', error.message);
         }
-        this.scalePending = false;
-        let s = this.rendering ? 1 : this.viewScale;
-        let r = {x: Math.max(1, Math.floor(s * this.size.x)), y: Math.max(1, Math.floor(s * this.size.y))};
-        this.tracer.setSize(r);
-        this.accumulate.setSize(r);
     }
 
-    //the Render tab's Scale (1, 0.5, 0.25)
-    setViewScale(scale){
-        this.viewScale = scale;
-        this._applyScale();
+    returnToLive(){
+        if(!this.rendering || this.denoiser.busy) return;
+        this.controls.releaseAll();
+        this.rendering = false;
+        this.paused = false;
+        this.preferDenoised = false;
+        this.batch.reset();
+        this.resize(fitAspect(this.aspect));
+    }
+
+    // The canvas and film share one resolution. Only CSS scales the preview.
+    applySize(res){
+        if(this.canvas.width !== res.x || this.canvas.height !== res.y){
+            this._setCanvasSize(res);
+            this.display.setSize(res);
+        } else {
+            this.fitCanvas();
+        }
+        if(this.matchesFilm(res)) return;
+        this.render.release();
+        this.preview.release();
+        this.guides.release();
         this.reset();
+        this.tracer.resize(res);
     }
 
-    //the Render tab's Aspect (width/height, null = fill the window)
+    // A paused image keeps its original pixels and save dimensions.
+    resize(res){
+        if(this.rendering) return;
+        this.pendingSize = this.paused && !this.matchesFilm(res) ? res : null;
+        if(!this.paused) this.applySize(res);
+    }
+
     setAspect(aspect){
+        if(this.rendering) return;
         this.aspect = aspect;
         this.fitToWindow();
     }
 
-    //fit the canvas to the window at the current aspect. not during a big
-    //render, which has its own size. if nothing changes, the render keeps going
     fitToWindow(){
-        if(this.rendering) return;
-        let res = fitAspect(this.aspect);
-        if(res.x === this.size.x && res.y === this.size.y) return;
-        this.resize(res);
+        if(this.rendering) return this.fitCanvas();
+        this.resize(fitAspect(this.aspect));
     }
 
-    setPreviewWhileMoving(on){
-        this.previewWhileMoving = on;
-        if(!on) this.moving = false;
-        try { localStorage.setItem(PREVIEW_STORE, on ? '1' : '0'); }
+    setMotionView(view){
+        this.motionView = view;
+        if(!view) this.moving = false;
+        const value = view === View.OPTICAL_PREVIEW ? 'optics' : view ? '1' : '0';
+        try { localStorage.setItem(PREVIEW_STORE, value); }
         catch { /* storage unavailable */ }
     }
 
-    //the camera just moved: switch to Lit Preview until it settles
     noteMotion(){
         this.lastMotion = performance.now();
-        if(this.previewWhileMoving && !this.rendering){
+        if(this.motionView && !this.rendering){
             this.moving = true;
         }
     }
 
     //back to path tracing once the camera has been still for a moment
     _settleMotion(now){
-        if(this.moving && now - this.lastMotion > MOTION_SETTLE_MS){
-            this.moving = false;
-            this.reset();
-        }
+        if(now - this.lastMotion > MOTION_SETTLE_MS) this.moving = false;
     }
 }
 

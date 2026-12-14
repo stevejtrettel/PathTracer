@@ -16,6 +16,12 @@ struct Surface{
     float transmit;       // fraction of the light not reflected that passes through
 };
 
+// A view-independent estimate of the surface tint. A mirror uses
+// its reflection color, a matte surface its diffuse color.
+vec3 surfaceAlbedo(Surface s){
+    return clamp(mix(s.diffuse, s.specular, s.gloss), 0., 1.);
+}
+
 struct Medium{
     float ior;            // index of refraction
     vec3  absorb;         // absorption per unit length (beer's law)

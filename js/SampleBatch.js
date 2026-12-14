@@ -1,7 +1,7 @@
 //adaptive batching: pack multiple samples into each animation frame while the
 //GPU stays within budget, backing off immediately if a frame runs long
 const LIVE_BUDGET_MS = 22;     // ~50-60 fps in normal window view
-const HD_BUDGET_MS   = 150;    // ~6-10 UI updates/s in HD mode (max GPU fill)
+const FULL_BUDGET_MS = 150;    // locked rendering and manual guide preparation
 const MAX_BATCH      = 32;     // cap samples per frame
 const RAMP_FRAMES    = 3;      // consecutive under-budget frames before +1
 const COOLDOWN_MS    = 2000;   // hold steady this long after backing off
@@ -13,8 +13,8 @@ export default class SampleBatch{
         this.reset();
     }
 
-    reset(){
-        this.size = 1;
+    reset(size = 1){
+        this.size = size;
         this.goodFrames = 0;
         this.holdUntil = 0;
         this.measuring = false;
@@ -24,14 +24,14 @@ export default class SampleBatch{
     }
 
     //How many samples can we fit in the next frame?
-    next(now, frameMs, hd){
+    next(now, frameMs, fullSpeed){
         if(!this.measuring) return this.size;
         if(frameMs > 2000){
             this.reset();
             return this.size;
         }
 
-        const budget = hd ? HD_BUDGET_MS : LIVE_BUDGET_MS;
+        const budget = fullSpeed ? FULL_BUDGET_MS : LIVE_BUDGET_MS;
         if(frameMs > budget){
             const smaller = frameMs > 2 * budget ? Math.floor(this.size / 2) : this.size - 1;
             this.size = Math.max(1, smaller);
