@@ -3,7 +3,7 @@ import { createServer, defineConfig, normalizePath } from 'vite';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
-import {galleryHtml, galleryRoutes} from './scripts/gallery.mjs';
+import {frontImage, galleryHtml, galleryRoutes} from './scripts/gallery.mjs';
 
 const scene = process.env.SCENE;
 
@@ -101,6 +101,10 @@ function scenesPlugin(gallery){
                     .replaceAll(/(href|src)="\//g, '$1="' + prefix);
                 this.emitFile({type: 'asset', fileName: dir + 'index.html', source: html});
             }
+            this.emitFile({
+                type: 'asset', fileName: frontImage,
+                source: readFileSync(path.join(projectRoot, frontImage)),
+            });
             for(const name of pages.values()){
                 for(const ext of ['jpg', 'png']){
                     const fileName = `docs/gallery/${name}.${ext}`;

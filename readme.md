@@ -73,7 +73,7 @@ The other collections let you pick a topic directly.
 | --- | --- |
 | Shapes | Cut a hole through a block in the shape workshop. |
 | Materials | Compare basic finishes, vary one property, explore procedural patterns and combine materials. |
-| Math | Split a Cassini oval by changing its level. |
+| Math | Shrink the walnut spheres to reveal the nodes of the Barth sextic. |
 | Showcase | Explore selected finished renders. |
 
 **Archive** keeps the existing collection and any new scenes outside the lessons.

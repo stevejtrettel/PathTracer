@@ -93,10 +93,12 @@ const categories = [
         ],
     },
     {
-        id: 'math', label: 'Math', cover: 'cassini',
-        title: 'From equation to surface', summary: 'Change an equation and watch its surface split.',
-        entries: [
-            ['cassini', 'Cassini ovals', 'A point on this surface has a fixed product of distances to two foci. Lower Level through 1 to see the neck split into two lobes.'],
+        id: 'math', label: 'Math', cover: 'barthCloseup',
+        title: 'Mathematical objects', summary: 'Find the nodes of the Barth sextic.',
+        groups: [
+            {id: 'algebraic-surfaces', title: 'Algebraic surfaces', entries: [
+                ['barthCloseup', 'Barth sextic', 'Walnut spheres mark the 50 finite nodes of the sextic. Five frame the opening in the lapis. Set Node radius to zero to see where the tips meet.'],
+            ]},
         ],
     },
     {
@@ -114,6 +116,7 @@ const categories = [
 
 // Keep advanced studies searchable while they live in the archive.
 const archiveNotes = [
+    ['cassini', 'Cassini ovals', 'A point on this surface has a fixed product of distances to two foci. Lower Level through 1 to see the neck split into two lobes.'],
     ['alabasterLight', 'Alabaster lamps', 'The same veins tint the surface on the left and control absorption inside the shade on the right. Look for the fine branches between the dark bands. Lower Right tint depth to strengthen absorption.'],
     ['gradedLens', 'Index gradient', 'Both lenses match the air at the rim. The index rises toward the center. Set Index gradient to zero to straighten the lines on the right.'],
     ['walnutLayers', 'One grain, three finishes', 'The same grain gives all three boards their color. In the middle it also varies the polish. On the right it adds fine ridges to the reflection.'],
@@ -202,6 +205,44 @@ function courseHtml(names){
     </div>${content.join('\n')}`;
 }
 
+// An off-axis view of barthCloseup extends the frame to the left of the five nodes.
+export const frontImage = 'docs/gallery/barthCloseupWide.jpg';
+
+function galleryHeader(page, archiveCount, link){
+    const search = '<input type="search" aria-label="Search all scenes" placeholder="Search all scenes">';
+    const archive = {id: 'archive', label: 'Archive · ' + archiveCount};
+    if(page){
+        return `<header>
+            <h1><a href="/">PathTracer</a></h1>
+            ${link(archive)}
+            ${search}
+        </header>`;
+    }
+
+    const contents = [...categories, archive].map(link);
+    return `<header class="front">
+        <div class="opening">
+            <div class="preface">
+                <h1><a href="/"><em>a naive</em> Pathtracer</a></h1>
+                <p>A unidirectional path tracer written in GLSL between 2020 and 2025,
+                    primarily for mathematical art. The scenes use no external assets — no textures,
+                    no meshes, no sky maps. Every object is defined by a signed distance
+                    function and every material is procedural. Part of the art for me was
+                    that I could start with a blank text file and simulate an entire world.</p>
+            </div>
+            <a class="feature" href="/scenes/barthCloseup/">
+                <img src="/${frontImage}" alt="Walnut spheres at the nodes of a lapis surface"
+                     width="2500" height="1000" fetchpriority="high">
+                <span>Barth sextic <b aria-hidden="true">↗</b></span>
+            </a>
+        </div>
+        <div class="directory">
+            <nav aria-label="Table of contents">${contents.join('\n')}</nav>
+            ${search}
+        </div>
+    </header>`;
+}
+
 function homeHtml(){
     const covers = categories.map(({id, label, cover, summary}) =>
         `<a class="cover" href="/${id}/">
@@ -273,7 +314,7 @@ export function galleryPage(url = '/'){
     </section>` : homeHtml();
     return {
         title: page?.label ?? 'Scene gallery',
-        archiveLink: link({id: 'archive', label: 'Archive · ' + archive.length}),
+        header: galleryHeader(page, archive.length, link),
         html: `${page ? nav : ''}
             <div id="collection">${body}</div>
             <script type="application/json" id="scene-index">${JSON.stringify(index).replaceAll('<', '\\u003c')}</script>`,
@@ -286,6 +327,6 @@ export const galleryRoutes = ['', ...categories.map(c => c.id), 'archive', 'exam
 export function galleryHtml(template, url){
     const page = galleryPage(url);
     return template.replace('<!-- PAGE TITLE -->', page.title)
-        .replace('<!-- ARCHIVE -->', page.archiveLink)
+        .replace('<!-- HEADER -->', () => page.header)
         .replace('<!-- GALLERY -->', () => page.html);
 }
