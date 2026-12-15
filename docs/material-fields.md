@@ -14,7 +14,12 @@ Companions: [material-system.md](material-system.md) (the model),
 
 ## Materials workshop
 
-To compare the twelve opaque finishes, run `npm run dev materialPlates` or
+[Twelve trefoils](../scenes/materialPortrait/src/scene.js) shows all twelve
+finishes on the same knot. Run `npm run dev materialPortrait` and vary
+**Pattern scale**. The back row shows the four woods, the middle row the
+building stones and the front row the gems and ceramics.
+
+For the two archived comparisons, run `npm run dev materialPlates` or
 `npm run dev materialTrefoils`. Both [studies](../scenes/materialStudy.js)
 share the same lighting, sample positions and controls. Read each row from left to right.
 
@@ -346,7 +351,7 @@ Each condition is a GLSL boolean. A branch can have its own interior,
 including glass or subsurface scattering. A spatially varying index of
 refraction must apply to the entire region. Edits after `.where()` apply
 to every branch, including the base. For a generated list of alternatives,
-see [Material portrait](../scenes/materialPortrait/src/scene.js).
+see [Twelve trefoils](../scenes/materialPortrait/src/scene.js).
 
 ### Stochastic mixtures
 

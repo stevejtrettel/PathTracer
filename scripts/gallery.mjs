@@ -60,17 +60,6 @@ const categories = [
                     ['emissionStudy', 'Light and glow', 'The left ring emits at its surface. The right ring and the glass knot emit throughout their interiors. Turn Knot glow down to zero to see the tinted glass.'],
                 ],
             },
-            {id: 'properties', title: 'Material properties',
-                intro: 'Change one property at a time. Compare the brightness and sharpness of a reflection, then see how light travels through glass.',
-                entries: [
-                    ['lacquerGloss', 'Gloss strength', 'Change the strength of the center reflection. Roughness controls how sharply all three pebbles reflect the window.'],
-                    ['roughness', 'Roughness', 'Move Center roughness to match either neighbor. Watch the reflected window spread across the copper.'],
-                    ['slateRelief', 'Bump depth', 'Both tiles share their color and roughness. Bump depth bends the reflection on the right without changing the outline.'],
-                    ['refractiveIndex', 'Refractive index', 'The outer spheres have indices of 1.08 and 1.8. Vary the center index and follow the gold stripe as its image flips.'],
-                    ['gradedLens', 'Index gradient', 'Both lenses match the air at the rim. The index rises toward the center. Set Index gradient to zero to straighten the lines on the right.'],
-                    ['absorptionSteps', 'Absorption and thickness', 'The four blocks are 0.2, 0.5, 1 and 2 units thick. One tint colors all four. Increase Tint depth to let more light through.'],
-                ],
-            },
             {id: 'procedural', title: 'Procedural materials',
                 intro: 'Explore patterns in wood, stone and ceramics. Follow the grain through a cut or change the scale of a vein.',
                 entries: [
@@ -80,14 +69,24 @@ const categories = [
                     ['gemPair', 'Agate and lapis', 'Gold bezels frame two polished cabochons. Vary the band count in the agate and the size of the pyrite flecks in the lapis.'],
                     ['grainCut', 'Through the grain', 'Two scoops reveal the growth rings inside a walnut blank. Enlarge the cuts to expose a different cross section.'],
                     ['marbleScale', 'Scale of the veins', 'The same marble appears at three scales. Match the center sphere to either neighbor, then change the vein width across all three.'],
-                    ['materialPortrait', 'One knot, twelve finishes', 'Switch between stone, wood and ceramic presets on the same trefoil. Follow the pattern around the bends.'],
+                    ['materialPortrait', 'Twelve trefoils', 'Walnut, maple, oak and burl sit behind marble, concrete, granite and slate. The front row shows agate, lapis, celadon and stoneware. Vary Pattern scale across all twelve.'],
+                ],
+            },
+            {id: 'properties', title: 'Material properties',
+                intro: 'Change one property at a time. Compare the brightness and sharpness of a reflection, then see how light travels through glass.',
+                entries: [
+                    ['lacquerGloss', 'Gloss strength', 'Change the strength of the center reflection. Roughness controls how sharply all three pebbles reflect the window.'],
+                    ['roughness', 'Roughness', 'Move Center roughness to match either neighbor. Watch the reflected window spread across the copper.'],
+                    ['slateRelief', 'Bump depth', 'Both tiles share their color and roughness. Bump depth bends the reflection on the right without changing the outline.'],
+                    ['refractiveIndex', 'Refractive index', 'The outer spheres have indices of 1.08 and 1.8. Vary the center index and follow the gold stripe as its image flips.'],
+                    ['absorptionSteps', 'Absorption and thickness', 'The four blocks are 0.2, 0.5, 1 and 2 units thick. One tint colors all four. Increase Tint depth to let more light through.'],
                 ],
             },
             {id: 'composition', title: 'Combining materials',
-                intro: 'Where does one material end and another begin? What happens when light passes through the object?',
+                intro: 'Start with a familiar finish. Change how it catches light, let light through it or replace it in selected places.',
                 entries: [
+                    ['marbleFinishes', 'One marble, three finishes', 'The same vein crosses all three sculptures. Compare the sharp reflection on the left with the frosted center. Lower Right transmission to see the warm light fade from inside the last piece.'],
                     ['coloredPencils', 'Colored pencils', 'Sharpening exposes the maple beneath the lacquer and the pigment at the center. Increase Core radius to see more color at each tip.'],
-                    ['alabasterLight', 'Alabaster lamp', 'A bulb shines through a stone shade. The darker veins let less light through. Turn Bulb power down to see the lamp switched off.'],
                     ['porcelainTeacup', 'Gold-rimmed porcelain', 'All three cups have the same crackled glaze. Light passes through the last two. On the right, a band of gold wraps over the lip. Try changing Gold rim width.'],
                 ],
             },
@@ -115,6 +114,8 @@ const categories = [
 
 // Keep advanced studies searchable while they live in the archive.
 const archiveNotes = [
+    ['alabasterLight', 'Alabaster lamps', 'The same veins tint the surface on the left and control absorption inside the shade on the right. Look for the fine branches between the dark bands. Lower Right tint depth to strengthen absorption.'],
+    ['gradedLens', 'Index gradient', 'Both lenses match the air at the rim. The index rises toward the center. Set Index gradient to zero to straighten the lines on the right.'],
     ['walnutLayers', 'One grain, three finishes', 'The same grain gives all three boards their color. In the middle it also varies the polish. On the right it adds fine ridges to the reflection.'],
     ['frostedCrystal', 'Frosted crystal', 'Borrow the stripes from agate to decide where to frost the glass. Turn Frost down to zero and the stripes disappear.'],
     ['gildedWalnut', 'Gilded walnut', 'The grain decides where to switch from wood to gold. Raise Gold coverage and watch the inlay spread from the darkest fibers into lighter ones.'],
@@ -132,7 +133,9 @@ const archiveNotes = [
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function previewPath(name){
-    const files = [`docs/gallery/${name}.jpg`, `docs/gallery/${name}.png`, `render-tests/thumbnails/${name}.png`];
+    const files = [`docs/gallery/${name}.jpg`, `docs/gallery/${name}.png`];
+    // Local test renders are ignored by Git and never part of the published site.
+    if(process.env.NODE_ENV !== 'production') files.push(`render-tests/thumbnails/${name}.png`);
     return files.find(f => existsSync(path.join(root, f)));
 }
 
@@ -275,4 +278,14 @@ export function galleryPage(url = '/'){
             <div id="collection">${body}</div>
             <script type="application/json" id="scene-index">${JSON.stringify(index).replaceAll('<', '\\u003c')}</script>`,
     };
+}
+
+// Include old collection URLs so existing bookmarks still work.
+export const galleryRoutes = ['', ...categories.map(c => c.id), 'archive', 'examples', 'mathematics'];
+
+export function galleryHtml(template, url){
+    const page = galleryPage(url);
+    return template.replace('<!-- PAGE TITLE -->', page.title)
+        .replace('<!-- ARCHIVE -->', page.archiveLink)
+        .replace('<!-- GALLERY -->', () => page.html);
 }

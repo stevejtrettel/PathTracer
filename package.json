@@ -6,6 +6,8 @@
     "postinstall": "node scripts/oidn-weights.mjs",
     "dev": "node scripts/run-example.mjs dev",
     "build": "node scripts/run-example.mjs build",
+    "build:gallery": "vite build --mode gallery && node scripts/check-gallery.mjs",
+    "preview:gallery": "vite preview --mode gallery --host 127.0.0.1",
     "preview": "node scripts/run-example.mjs preview",
     "test": "node scripts/gen.mjs --checks && node scripts/gen.mjs --equations",
     "gen": "node scripts/gen.mjs",

@@ -25,10 +25,17 @@ The bulb is on in every image. Each render uses the [same lamp](../../scenes/ala
 | Start with polished marble | Light from the room reveals the veins. The bulb stays hidden. |
 | Add only `meanFreePath: 0.095` | The saved PNG matched the first one byte for byte. The marble still transmits no light. |
 | Give that marble a scattering interior | The bulb lights the shade. The veins remain crisp. This is the proposed `.subsurface()` default. |
-| Use the pattern only for absorption | The existing gallery lamp has softer veins. Darker parts of the pattern absorb light faster. |
+| Use the pattern only for absorption | The right lamp has softer veins. Darker parts of the pattern absorb light faster. |
 | Use the same pattern for both | The shade darkens and the veins grow heavier. Reusing the pattern twice has a visible cost. |
 
-**Recommendation.** Keep the pattern where the author put it. Calling `.subsurface()` on marble should preserve the marble finish and let light through it. The public call is `polished.subsurface({meanFreePath: 0.095})`. Authors who want the exact gallery lamp can still use `subsurface({tint: patterns.marble(cut), depth: 0.23, ...polish})` with the appropriate polish and flight length.
+**Archive comparison.** The [paired lamps](../../scenes/alabasterLight/src/scene.js) use one polished subsurface material and one marble pattern. The left shade is equivalent to applying `.subsurface()` to polished marble. The right shade keeps the original lamp’s absorption settings.
+
+```js
+const surface = stone.diffuse(veins);
+const interior = stone.absorption({tint: veins, depth});
+```
+
+Find the hairline veins between the dark bands. Lower **Right tint depth** to make the same tint take effect over a shorter distance. Change **Bulb power** to compare both shades with the bulbs off.
 
 The [surface shader](../../glsl/tracer/interact/scatter.glsl) multiplies **both** diffuse and transmitted light by the diffuse color. The [interior calculation](../../glsl/tracer/interact/updatePath.glsl) applies absorption over distance. The tracer evaluates a patterned absorption coefficient at entry and carries it through the flight. It does not march through a field of changing vein colors. Automatically copying the surface color into absorption would apply color twice.
 

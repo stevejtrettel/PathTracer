@@ -1,5 +1,5 @@
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {glass, studio} from '../../../js/presets/index.js';
+import {scene, solid, lib, knob, material} from '../../../js/scenegen/index.js';
+import {studio} from '../../../js/presets/index.js';
 
 const tint = knob('filterTint', {
     label: 'Tint',
@@ -12,7 +12,8 @@ const depth = knob('filterDepth', {
     max: 3,
     value: 1,
 });
-const filter = glass({tint, depth, ior: 1.49});
+// Let light enter the glass, then tint it over the distance it travels.
+const filter = material({transmit: 1, ior: 1.49, tint, depth});
 
 function sample(name, x, thickness) {
     return solid(name, {

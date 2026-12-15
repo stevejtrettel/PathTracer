@@ -142,26 +142,28 @@
     <div class="lesson"></div>
   </dialog>
   <script type="module">
+    // The same pages can live at / or in a GitHub Pages project directory.
+    const home = document.querySelector('h1 a').pathname;
     // Keep bookmarks made before the collections had their own URLs.
     function openBookmark(){
       const hash = location.hash.slice(1);
-      if(hash.startsWith('chapter-')) location.replace('/getting-started/#' + hash);
-      else if(hash === 'examples') location.replace('/materials/');
-      else if(hash === 'mathematics') location.replace('/math/');
-      else if([...document.querySelectorAll('.cover, header > a')].some(a => a.pathname === '/' + hash + '/')){
-        location.replace('/' + hash + '/');
+      if(hash.startsWith('chapter-')) location.replace(home + 'getting-started/#' + hash);
+      else if(hash === 'examples') location.replace(home + 'materials/');
+      else if(hash === 'mathematics') location.replace(home + 'math/');
+      else if([...document.querySelectorAll('.cover, header > a')].some(a => a.pathname === home + hash + '/')){
+        location.replace(home + hash + '/');
       }
     }
-    if(location.pathname === '/'){
+    if(location.pathname === home){
       window.addEventListener('hashchange', openBookmark);
       openBookmark();
     }
-    if(location.pathname.startsWith('/examples')){
+    if(location.pathname.startsWith(home + 'examples/')){
       const hash = location.hash.slice(1);
       const groups = {presets:'basic', samples:'properties', optics:'properties',
         families:'procedural', detail:'procedural', combinations:'composition', finishes:'composition'};
-      if(hash === 'lighting' || hash === 'shaders') location.replace('/archive/');
-      else if(Object.hasOwn(groups, hash)) location.replace('/materials/#' + groups[hash]);
+      if(hash === 'lighting' || hash === 'shaders') location.replace(home + 'archive/');
+      else if(Object.hasOwn(groups, hash)) location.replace(home + 'materials/#' + groups[hash]);
     }
 
     const search = document.querySelector('input');
@@ -180,12 +182,12 @@
       results.querySelector('ul').replaceChildren(...matches.map(([name, file]) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = '/scenes/' + name + '/';
+        link.href = home + 'scenes/' + name + '/';
         if(file){
           const image = new Image();
           image.alt = '';
           image.loading = 'lazy';
-          image.src = '/' + file;
+          image.src = home + file;
           link.append(image);
         }
         link.append(name);

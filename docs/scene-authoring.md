@@ -887,8 +887,12 @@ const tinted = clear.absorption({tint: [0.08, 0.73, 0.65], depth: 1});
 const frosted = tinted.roughness(0.38);
 ```
 
-See [Glass finishes](../scenes/glassFinishes/src/scene.js) and
-[Gold-rimmed porcelain](../scenes/porcelainTeacup/src/scene.js).
+[Gloss strength](../scenes/lacquerGloss/src/scene.js) builds a lacquer with
+`material()` and varies one property. [One marble, three finishes](../scenes/marbleFinishes/src/scene.js)
+uses `.with()` to polish a marble preset and shows two edits side by side.
+[Gold-rimmed porcelain](../scenes/porcelainTeacup/src/scene.js) adds a second
+material at the lip of the cup.
+
 Pass pattern controls like vein width and grain scale to the constructor.
 Set physical properties afterward with `.with({gloss: 0.2, roughness: 0.1})`
 or equivalently `.gloss(0.2).roughness(0.1)`. Each setter replaces the named
@@ -1065,12 +1069,13 @@ Use ordinary JavaScript to make a choice that is fixed when building a scene.
 The [inlay](../scenes/gildedWalnut/src/scene.js) and [lens chart](../scenes/gradedLens/src/scene.js)
 show a single mask and overlapping masks respectively.
 
-For a generated list, [Material portrait](../scenes/materialPortrait/src/scene.js)
-uses the last sample as the fallback and adds the others in reverse order.
+[Twelve trefoils](../scenes/materialPortrait/src/scene.js) numbers the cells of
+a repeated shape from 0 to 11. It selects the finish for each cell using the
+last sample as the fallback and adding the others in reverse order.
 
 ```js
-const selected = samples.reduceRight((base, sample, i) =>
-    base.where(glsl`${selection} == int(${i})`, sample));
+const material = samples.reduceRight((base, sample, i) =>
+    base.where(glsl`${index} == int(${i})`, sample));
 ```
 
 **A material may be written out by hand**, as the body of its GLSL function:

@@ -125,6 +125,27 @@ Vite generates the scene GLSL once during the build. The output includes
 the tracer, controls, scene and settings source files, OIDN models and third-party notices.
 The browser compiles the shader for its GPU when the page opens.
 
+## Publish the gallery on GitHub Pages
+
+In the repository’s **Settings → Pages**, choose **GitHub Actions** as the source.
+The [Pages workflow](.github/workflows/pages.yml) publishes the gallery on
+pushes to `main`. For a manual redeploy, open **Actions → Deploy gallery to
+GitHub Pages → Run workflow** and select `main`. The deployment job links to the site.
+
+To test the published version locally, run the following after `npm ci`.
+
+```sh
+npm run build:gallery
+npm run preview:gallery
+```
+
+The build checks navigation, scene links and search previews, then leaves a
+static site in `dist/gallery/`. It includes every scene, the lessons, the
+archive and the previews in `docs/gallery/`. Local test thumbnails stay on
+your machine. All scenes share the renderer and denoising models. The site
+works under a project directory such as `/PathTracer/` or at the domain root.
+Use `npm run dev` for local editing and **Save to Scene**.
+
 ## Architecture
 
 [PathTracer.newFrame](js/PathTracer.js) chooses what to sample and what

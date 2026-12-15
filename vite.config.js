@@ -1,9 +1,9 @@
 import glsl from 'vite-plugin-glsl';
-import { createServer, defineConfig } from 'vite';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createServer, defineConfig, normalizePath } from 'vite';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {root as projectRoot, hasScene, sceneSource} from './scripts/scenes.mjs';
-import {galleryPage} from './scripts/gallery.mjs';
+import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
+import {galleryHtml, galleryRoutes} from './scripts/gallery.mjs';
 
 const scene = process.env.SCENE;
 
@@ -20,36 +20,43 @@ const sceneHtml = (name) => `<!doctype html>
 </html>
 `;
 
-// Load the scene with Vite so GLSL imports and import.meta.glob work just
-// as they do in dev. The standalone viewer runs on the prepared data.
-async function compileScene(source, settingsFile){
-    const server = await createServer({
-        root: projectRoot, mode: 'production', configFile: false, plugins: [glsl()],
-        server: {middlewareMode: true, ws: false},
-        optimizeDeps: {noDiscovery: true},
-    });
-    try{
-        const {default: prepareScene} = await server.ssrLoadModule('/js/prepareScene.js');
-        const {default: description} = await server.ssrLoadModule(source);
-        const {default: settings} = await server.ssrLoadModule(settingsFile);
-        return {prepared: prepareScene(description, settings), settings};
-    }finally{
-        await server.close();
-    }
-}
-
-// Serves every scene folder (scenes/<name>/src/scene.js or scene.glsl, plus settings.js) without
-// per-scene main.js or index.html boilerplate, and populates the root gallery
-// dynamically in dev. With SCENE=<name> set (npm run build <name>), turns
-// index.html into that scene's standalone build entry.
-function scenesPlugin(){
+// A single SSR server evaluates scene sources for an entire build. Rollup
+// shares the viewer, shaders and denoising assets between the HTML entries.
+function scenesPlugin(gallery){
+    let compiler;
+    const pages = new Map();
     return {
         name: 'pathtracer-scenes',
+        config(){
+            if(!gallery) return;
+            for(const name of listScenes()){
+                const id = normalizePath(path.join(projectRoot, 'scenes', name, 'index.html'));
+                pages.set(id, name);
+            }
+            return {build: {rollupOptions: {input: [...pages.keys()]}}};
+        },
+        async buildStart(){
+            if(!scene && !gallery) return;
+            compiler = await createServer({
+                root: projectRoot, mode: 'production', configFile: false, plugins: [glsl()],
+                server: {middlewareMode: true, ws: false},
+                optimizeDeps: {noDiscovery: true},
+            });
+            this.emitFile({
+                type: 'asset', fileName: 'third-party-notices.txt',
+                source: readFileSync(path.join(projectRoot, 'public', 'third-party-notices.txt')),
+            });
+        },
+        async buildEnd(){
+            await compiler?.close();
+        },
         resolveId(id){
+            if(pages.has(id)) return id;
             const m = id.match(/^\/@scene\/([A-Za-z0-9_-]+)$/);
             return m ? `\0scene:${m[1]}` : null;
         },
         async load(id){
+            if(pages.has(id)) return sceneHtml(pages.get(id));
             const m = id.match(/^\0scene:([A-Za-z0-9_-]+)$/);
             if(!m) return null;
             const name = m[1];
@@ -62,7 +69,7 @@ function scenesPlugin(){
                 import sceneText from '${folder}/${source}?raw';
                 import settingsText from '${folder}/settings.js?raw';
                 const files = {'${source}': sceneText, 'settings.js': settingsText};`;
-            if(!scene){
+            if(!compiler){
                 return `${entry}
                     import prepareScene from '/js/prepareScene.js';
                     import description from '${folder}/${source}';
@@ -70,11 +77,10 @@ function scenesPlugin(){
                     createScene(prepareScene(description, settings), settings, files);`;
             }
 
-            const {prepared, settings} = await compileScene(`${folder}/${source}`, `${folder}/settings.js`);
-            this.emitFile({
-                type: 'asset', fileName: 'third-party-notices.txt',
-                source: readFileSync(path.join(projectRoot, 'public', 'third-party-notices.txt')),
-            });
+            const {default: prepareScene} = await compiler.ssrLoadModule('/js/prepareScene.js');
+            const {default: description} = await compiler.ssrLoadModule(`${folder}/${source}`);
+            const {default: settings} = await compiler.ssrLoadModule(`${folder}/settings.js`);
+            const prepared = prepareScene(description, settings);
             return `${entry}\ncreateScene(${JSON.stringify(prepared)}, ${JSON.stringify(settings)}, files);`;
         },
         transformIndexHtml: {
@@ -82,11 +88,28 @@ function scenesPlugin(){
             handler(html, ctx){
                 if(scene) return sceneHtml(scene);
                 if(!html.includes('<!-- GALLERY -->')) return html;
-                const page = galleryPage(ctx.originalUrl ?? ctx.path);
-                return html.replace('<!-- PAGE TITLE -->', page.title)
-                    .replace('<!-- ARCHIVE -->', page.archiveLink)
-                    .replace('<!-- GALLERY -->', () => page.html);
+                return galleryHtml(html, ctx.originalUrl ?? ctx.path);
             },
+        },
+        generateBundle(){
+            if(!gallery) return;
+            const template = readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
+            for(const route of galleryRoutes){
+                const dir = route ? route + '/' : '';
+                const prefix = route ? '../' : './';
+                const html = galleryHtml(template, '/' + dir)
+                    .replaceAll(/(href|src)="\//g, '$1="' + prefix);
+                this.emitFile({type: 'asset', fileName: dir + 'index.html', source: html});
+            }
+            for(const name of pages.values()){
+                for(const ext of ['jpg', 'png']){
+                    const fileName = `docs/gallery/${name}.${ext}`;
+                    const file = path.join(projectRoot, fileName);
+                    if(!existsSync(file)) continue;
+                    this.emitFile({type: 'asset', fileName, source: readFileSync(file)});
+                    break;
+                }
+            }
         },
         configureServer(server){
             server.middlewares.use(async (req, res, next) => {
@@ -159,11 +182,19 @@ function saveSettingsPlugin(){
 }
 
 
-export default defineConfig({
-    root:      projectRoot,
-    base:      scene ? './' : '/',
-    build:     scene ? { outDir: path.join(projectRoot, 'dist', scene), emptyOutDir: true, copyPublicDir: false } : {},
-    server:    { fs: { allow: [projectRoot] } },
-    optimizeDeps: { entries: ['index.html'] },
-    plugins:   [glsl(), scenesPlugin(), saveSettingsPlugin()],
+export default defineConfig(({mode}) => {
+    const gallery = mode === 'gallery';
+    const output = gallery ? 'gallery' : scene;
+    return {
+        root: projectRoot,
+        base: output ? './' : '/',
+        build: output ? {
+            outDir: path.join(projectRoot, 'dist', output),
+            emptyOutDir: true,
+            copyPublicDir: false,
+        } : {},
+        server: {fs: {allow: [projectRoot]}},
+        optimizeDeps: {entries: ['index.html']},
+        plugins: [glsl(), scenesPlugin(gallery), saveSettingsPlugin()],
+    };
 });

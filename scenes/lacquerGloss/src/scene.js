@@ -1,5 +1,5 @@
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {gloss, windowRoom, matte} from '../../../js/presets/index.js';
+import {scene, solid, lib, knob, material} from '../../../js/scenegen/index.js';
+import {windowRoom, matte} from '../../../js/presets/index.js';
 
 const diffuse = knob('pigment', {
     label: 'Pigment',
@@ -19,11 +19,13 @@ const shine = knob('shine', {
     value: 0.12,
 });
 
+const lacquer = material({diffuse, roughness});
+
 function pebble(name, x, reflectance) {
     return solid(name, {
         at: [x, 0.68, 0],
         shape: lib.ball({radius: 1}).scale([1, 0.68, 0.88]),
-        material: gloss({diffuse, roughness, gloss: reflectance}),
+        material: lacquer.gloss(reflectance),
     });
 }
 

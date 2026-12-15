@@ -16,7 +16,7 @@ export default scene({
         solid('smoothTile', {
             at: [-1.24, 0.205, 0],
             shape: tile,
-            material: {...stone, bump: null},
+            material: stone.bump(null),
         }),
         solid('raised', {
             at: [1.24, 0.205, 0],
