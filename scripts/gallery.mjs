@@ -47,7 +47,7 @@ const categories = [
         ],
     },
     {
-        id: 'materials', label: 'Materials', cover: 'coloredPencils',
+        id: 'materials', label: 'Materials', cover: 'materialPortrait',
         title: 'Materials', summary: 'Compare finishes, explore their properties and combine materials.',
         groups: [
             {id: 'basic', title: 'Basic materials',
