@@ -1,4 +1,4 @@
-import {scene, solid, shapes, honeycomb, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, honeycomb, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, metal, gloss} from '../../../js/presets/index.js';
 import source from './rose.glsl?raw';
 
@@ -16,9 +16,12 @@ export default scene({
     objects: [
         solid('tracery', {
             shape: rose({opening, petals, rim}),
-            material: choose([glsl`partData == 1`, gold], [glsl`partData == 0`, ivory], lapis),
+            material: lapis
+                .where(glsl`partData == 0`, ivory)
+                .where(glsl`partData == 1`, gold),
         }),
-        solid('floor', {shape: space.floor(), material: choose([glsl`tileData.z > 0.0 && tileData.z < 0.017`, gold], lapis)}),
+        solid('floor', {shape: space.floor(), material: lapis
+            .where(glsl`tileData.z > 0.0 && tileData.z < 0.017`, gold)}),
     ],
     lights: [
         sphereLight({at: [-4,0,5], radius: 1.7, power: 5, color: [1,0.82,0.62]}),

@@ -1,5 +1,5 @@
 // The same three unit balls and floor as scenes/threeBalls/src/scene.glsl.
-import {scene, solid, lib} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace} from '../../../js/scenegen/index.js';
 import {matte, metal, metals, glass} from '../../../js/presets/index.js';
 
 export default scene({
@@ -23,11 +23,11 @@ export default scene({
         }),
     ],
 
-    environment: solid('floor', {
+    environment: trace.halfSpace('floor', {
         at: [0, 0, 0],
-        shape: lib.halfSpace({normal: [0, 1, 0]}),
+        normal: [0, 1, 0],
         material: matte({diffuse: [0.55, 0.52, 0.47]}),
     }),
 
-    sky: {type: 'image', src: '/assets/monkstown_castle_2k.hdr'},
+    sky: {type: 'gradient', top: [0.94, 0.97, 1], bottom: [0.38, 0.29, 0.24]},
 });

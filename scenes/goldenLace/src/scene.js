@@ -1,5 +1,5 @@
 // A pierced brass screen. The distance to the wall sets the shadow offset.
-import {scene, solid, lib, knob, choose, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {hyperbolicTiling, gloss, metal, sphereLight} from '../../../js/presets/index.js';
 
 const wire = knob('wire', {label: 'Brass width', min: 0.012, max: 0.11, value: 0.044});
@@ -13,7 +13,7 @@ export default scene({
             shape: hyperbolicTiling([5,4], {
                 faces: false, edges: wire, vertices: studs, depth: 0.009, relief: 0.007,
             }),
-            material: choose([glsl`tileData.x == 2.0`, turquoise], brass),
+            material: brass.where(glsl`tileData.x == 2.0`, turquoise),
         }),
         solid('rim', {shape: lib.torus({ringRadius: 1, tubeRadius: 0.022}), material: brass}),
         solid('wall', {

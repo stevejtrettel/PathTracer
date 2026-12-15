@@ -12,6 +12,35 @@ import {Vector3, Matrix3} from "./math/index.js";
 const WORLD_UP  = new Vector3(0, 1, 0);
 const MAX_ELEV  = Math.PI / 2 - 0.08;    // stay just off the vertical poles
 
+// Frame a point with a level horizon. Angles are in degrees. Start on
+// +z, swing toward +x with azimuth and rise toward +y with elevation.
+export function orbitView({target = [0, 0, 0], distance, azimuth = 0, elevation = 0}){
+    if(!Array.isArray(target) || target.length !== 3 || !target.every(Number.isFinite)){
+        throw new Error('orbitView needs a target [x, y, z]');
+    }
+    if(!Number.isFinite(distance) || distance <= 0){
+        throw new Error('orbitView needs a positive distance');
+    }
+    if(!Number.isFinite(azimuth) || !Number.isFinite(elevation) || Math.abs(elevation) > 90){
+        throw new Error('orbitView needs angles in degrees with elevation between -90 and 90');
+    }
+
+    const a = azimuth * Math.PI / 180;
+    const e = elevation * Math.PI / 180;
+    const right = [Math.cos(a), 0, -Math.sin(a)];
+    const back = [Math.sin(a)*Math.cos(e), Math.sin(e), Math.cos(a)*Math.cos(e)];
+    const up = [-Math.sin(a)*Math.sin(e), Math.cos(e), -Math.cos(a)*Math.sin(e)];
+    return {
+        target: [...target],
+        position: target.map((x, i) => x + distance*back[i]),
+        facing: [
+            right[0], up[0], back[0],
+            right[1], up[1], back[1],
+            right[2], up[2], back[2],
+        ],
+    };
+}
+
 
 class Camera {
     constructor(pose){

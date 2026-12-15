@@ -28,7 +28,7 @@
 // self-hits) and the light lost inside frosted glass (Sep 2026).
 //-------------------------------------------------
 
-import {scene, solid, surface, lib, glsl, material, variety} from '../../js/scenegen/index.js';
+import {scene, solid, surface, lib, trace, glsl, material, variety} from '../../js/scenegen/index.js';
 import {complexDynamics, julia, mandelbrot, newtonCubic, curvature, matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
@@ -40,8 +40,8 @@ const whitePlastic = material({
     medium: {ior: 1.5},
 });
 
-//a unit ball the tracer MARCHES: lib.ball has a closed-form hit and would
-//never exercise the marcher's landings
+// A unit ellipsoid exercises a different SDF from the ball cases.
+// Keep the historical Analytic case names usable from the CLI.
 const ball  = () => lib.ellipsoid({radii: [1.0, 1.0, 1.0]});
 
 //a scene of `objects` (a function: nodes are built when the case loads) under
@@ -62,21 +62,24 @@ function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, helpers
 const one = (shape, mat, opts) => furnace(() => [solid('thing', {at: [0, 0, 0], shape: shape(), material: mat()})], opts);
 
 function whiteLamp(name, at, radius){
-    return solid(name, {at, shape: lib.ball({radius}),
-                         material: material({surface: {emit: WHITE, diffuse: CLEAR}})});
+    return trace.ball(name, {
+        at, radius,
+        material: material({surface: {emit: WHITE, diffuse: CLEAR}}),
+    });
 }
 
 // Two-sided white emitter. Its lower edge crosses the horizon of some
 // shading points, and the second half-edge skews the sampling footprint.
 function whitePanel(){
-    return solid('panel', {
+    return trace.quad('panel', {
         at: [1.6, 1.1, 0.8],
-        shape: lib.quad({u:[0, 1, 0], v:[0, 0.35, 0.8]}),
+        u:[0, 1, 0],
+        v:[0, 0.35, 0.8],
         material: material({surface: {emit: WHITE, diffuse: CLEAR}}),
     });
 }
 
-// Every ray hits the sheet head-on. Rotate the sphere to force marching.
+// Every ray hits the sheet head-on.
 function lampSheet(){
     // The camera is inside. Swapping the faces should turn the image black.
     return surface('lamp', {
@@ -165,8 +168,8 @@ export default {
         const dark = matte({diffuse: CLEAR});
         return [surface('screenSheet', {
             shape: variety('z-2-x*y'), keep: curvature.positive, front: dark, back: dark,
-        }), whiteLamp('lamp', [0,0,0], 1)];
-    }, {sky: CLEAR, ui: {fov: 5}}),
+        })];
+    }, {sky: CLEAR, ui: {fov: 5}, lights: [whiteLamp('lamp', [0,0,0], 1)]}),
     curvatureSaddle: geometryCheck(() => variety('z-x*y'), curvature.negative, glsl`
         float r = inversesqrt(1. + dot(q.xy, q.xy));
         float H = q.x*q.y*r*r*r;
@@ -176,8 +179,14 @@ export default {
 
     closeAnalytic: closeSurface(() => lib.ball({radius: 1})),
     closeMarched:  closeSurface(ball),
-    //The last 0.05 before maxDist still belongs to the scene.
-    distantLamp: furnace(() => [whiteLamp('lamp', [0, 0, 6], 99.95)], {sky: CLEAR}),
+    // A dark wall at the far limit must leave the lamp 0.05 in front visible.
+    distantLamp: furnace(() => [
+        solid('wall', {
+            at: [0, 0, -94],
+            shape: lib.halfSpace({normal: [0, 0, 1]}),
+            material: matte({diffuse: CLEAR}),
+        }),
+    ], {sky: CLEAR, lights: [whiteLamp('lamp', [0, 0, 6], 99.95)]}),
 
     //---- opaque surfaces ------------------------------------------------
     matte:         one(ball, () => matte({diffuse: WHITE})),
@@ -207,15 +216,15 @@ export default {
     //white: a dim gray path that survives is restored to unit weight.
     roulette: one(ball, () => glsl`
         Path test = initializePath(Ray(p, n));
-        test.light = vec3(0.0005);
+        test.throughput = vec3(0.0005);
         roulette(test, 1.0, 0.00025);
 
         Path dark = initializePath(Ray(p, n));
-        dark.light = vec3(0.0);
+        dark.throughput = vec3(0.0);
         roulette(dark, 1.0, 0.0);
 
         Material m = defaultMaterial();
-        m.surface.diffuse = test.keepGoing && !dark.keepGoing ? test.light : vec3(0.0);
+        m.surface.diffuse = test.keepGoing && !dark.keepGoing ? test.throughput : vec3(0.0);
         return m;
     `),
 
@@ -248,8 +257,8 @@ export default {
         for(int i = 0; i < 32; i++) applyMedium(pieces, 1.);
 
         vec3 expected = exp(-whole.medium.absorb * 32.);
-        bool oneStep = length(whole.light - expected) < 0.00001;
-        bool manySteps = length(pieces.light - expected) < 0.00001;
+        bool oneStep = length(whole.throughput - expected) < 0.00001;
+        bool manySteps = length(pieces.throughput - expected) < 0.00001;
         Material m = defaultMaterial();
         m.surface.diffuse = vec3(oneStep && manySteps ? 1. : 0.);
         return m;
@@ -267,19 +276,19 @@ export default {
 
         //Integrated glow at optical depths 0, 0.0016 and 1.
         vec3 expected = vec3(0.00096, 0.0009592324, 0.0006068357);
-        bool whole = length(test.pixel - expected) < 0.0000002;
-        bool split = length(pieces.pixel - expected) < 0.0000002;
+        bool whole = length(test.radiance - expected) < 0.0000002;
+        bool split = length(pieces.radiance - expected) < 0.0000002;
 
         test.hit.objectID = 0;
         test.hit.surface.emit = vec3(0.0001);
         emitFromSurface(test);
-        bool surface = length(test.pixel - expected - test.light * 0.0001) < 0.0000002;
+        bool surface = length(test.radiance - expected - test.throughput * 0.0001) < 0.0000002;
 
         //An unclaimed landing must not emit again from the previous surface.
-        vec3 before = test.pixel;
+        vec3 before = test.radiance;
         test.hit.objectID = ID_NONE;
         emitFromSurface(test);
-        bool unclaimed = test.pixel == before;
+        bool unclaimed = test.radiance == before;
 
         Material m = defaultMaterial();
         m.surface.diffuse = vec3(whole && split && surface && unclaimed ? 1. : 0.);
@@ -370,8 +379,9 @@ export default {
     //lamp, their weights must average back to exactly 1
     aimedLight:    furnace(() => [
         solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
+    ], {noisy: true, lights: [
         whiteLamp('lamp', [1.6, 1.1, 0.8], 0.5),
-    ], {noisy: true}),
+    ]}),
 
     aimedPanel: one(ball, () => matte({diffuse: WHITE}), {
         noisy: true, lights: [whitePanel()],
@@ -383,10 +393,11 @@ export default {
     //Two lights in the same direction and another on the far side of the ball.
     overlappingLights: furnace(() => [
         solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
+    ], {noisy: true, lights: [
         whiteLamp('nearLamp', [1.6, 1.1, 0.8], 0.5),
         whiteLamp('farLamp', [3.2, 2.2, 1.6], 1.0),
         whiteLamp('backLamp', [-2, 0, -1], 0.4),
-    ], {noisy: true}),
+    ]}),
 
     //At the origin the two tiny lamps cover the same cap, with sin(angle)
     //equal to 0.0001. Its cosine rounds to 1 in float32. Check the density
@@ -412,8 +423,9 @@ export default {
             m.surface.diffuse = vec3(valid && spread && overlap && below ? 1. : 0.);
             return m;
         `}),
+    ], {ui: {aimLights: false}, lights: [
         whiteLamp('nearLamp', [0, 0, 10], 0.001),
         whiteLamp('farLamp', [0, 0, 20], 0.002),
         whiteLamp('backLamp', [0, 0, -10], 1),
-    ], {ui: {aimLights: false}}),
+    ]}),
 };

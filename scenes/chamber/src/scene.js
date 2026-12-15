@@ -1,4 +1,4 @@
-import {scene, solid, shapes, honeycomb, knob, choose, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, honeycomb, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, sphereLight} from '../../../js/presets/index.js';
 import source from './chamber.glsl?raw';
 
@@ -58,7 +58,9 @@ export default scene({
                 radii: glsl`vec3(${bead}, ${bar}, ${tile})`,
                 bend, cut,
             }),
-            material: choose([glsl`partData == 0`, pearl], [glsl`partData == 1`, brass], enamel),
+            material: enamel
+                .where(glsl`partData == 1`, brass)
+                .where(glsl`partData == 0`, pearl),
         }),
         solid('floor', {
             shape: space.floor({squareInlay: original, bend: glsl`vec2(0, ${bend})`}),

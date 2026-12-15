@@ -1,5 +1,5 @@
 // The same phase lines on the Hopf link, trefoil and (2,4) link.
-import {scene, solid, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, glsl} from '../../../js/scenegen/index.js';
 import {milnor, isolines, metal, metals, gloss, sphereLight} from '../../../js/presets/index.js';
 
 const radius = knob('linkRadius', {label: 'Tube level', min: 0.05, max: 0.36, step: 0.005, value: 0.24});
@@ -15,7 +15,7 @@ function link(name, x, n, diffuse){
         // |F| <= .36 implies 2|z|² - 1 <= .36 since n >= 2.
         // Thus |z| <= sqrt(.68), giving projected radius < 1.18 after scaling.
         bound: glsl`length(q) - 1.18`,
-        material: choose([bands, gold], gloss({diffuse, gloss: 0.1, roughness: 0.11})),
+        material: gloss({diffuse, gloss: 0.1, roughness: 0.11}).where(bands, gold),
     });
 }
 

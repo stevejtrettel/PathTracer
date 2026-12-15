@@ -1,4 +1,4 @@
-import {scene, surface, knob, glsl, choose} from '../js/scenegen/index.js';
+import {scene, surface, knob, glsl} from '../js/scenegen/index.js';
 import {curvature, diverging, isolines, isoline, gloss, metal, metals, sphereLight} from '../js/presets/index.js';
 
 export function curvatureStudy(shape, clip = null){
@@ -15,13 +15,17 @@ export function curvatureStudy(shape, clip = null){
         ${mode} == 2 ? ${curvature.shapeIndex} : ${curvature.curvedness})`;
     const color = diverging(glsl`tanh(${gain} * ${value})`, {negative: [0.005,0.24,0.34], positive: [0.8,0.095,0.032]});
     const contour = isolines(glsl`float(${lines}) * ${value}`, {width: 0.04});
-    const paint = choose(
-        [glsl`!${curvature.regular}`, gloss({gloss: 0.1, roughness: 0.25, diffuse: [0.05,0.05,0.05]})],
-        [isoline(curvature.gaussian, {width}), metal({gloss: 0.65, specular: metals.gold, roughness: 0.25})],
-        [glsl`${mode} < 4 && ${lines} > 0 && ${contour}`, gloss({diffuse: [0.01,0.012,0.03], gloss: 0.07, roughness: 0.2})],
-        gloss({diffuse: glsl`(${mode} == 4 ? 0.45*(1.0 + ${curvature.normal}) :
-            ${mode} == 5 ? abs(${curvature.dirMax}) : ${color})`, gloss: 0.07, roughness: 0.2}),
-    );
+    const paint = gloss({diffuse: glsl`(${mode} == 4 ? 0.45*(1.0 + ${curvature.normal}) :
+            ${mode} == 5 ? abs(${curvature.dirMax}) : ${color})`, gloss: 0.07, roughness: 0.2})
+        .where(
+            glsl`${mode} < 4 && ${lines} > 0 && ${contour}`,
+            gloss({diffuse: [0.01,0.012,0.03], gloss: 0.07, roughness: 0.2}),
+        )
+        .where(
+            isoline(curvature.gaussian, {width}),
+            metal({gloss: 0.65, specular: metals.gold, roughness: 0.25}),
+        )
+        .where(glsl`!${curvature.regular}`, gloss({gloss: 0.1, roughness: 0.25, diffuse: [0.05,0.05,0.05]}));
     return scene({
         objects: [surface('study', {
             shape, clip, front: paint, back: paint,

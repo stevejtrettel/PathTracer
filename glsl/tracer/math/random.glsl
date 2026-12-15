@@ -26,10 +26,6 @@ float randomFloat(){
     return float(pcgOutput(seed) >> 8u) * (1. / 16777216.);
 }
 
-float randomFloat(float a, float b){
-    return a + (b - a)*randomFloat();
-}
-
 vec2 randomVec2(){
     float u = randomFloat();
     float v = randomFloat();
@@ -46,18 +42,6 @@ vec3 unitVec3From(vec2 u){
 
 vec3 randomUnitVec3(){
     return unitVec3From(randomVec2());
-}
-
-// Box-Muller turns two uniform draws into independent standard normals.
-vec2 randomGaussian2D(){
-    float u = randomFloat();
-    float v = randomFloat();
-    float r = sqrt(abs(2.*log(max(u, 1e-37))));
-    return vec2(r*cos(2.*PI*v), r*sin(2.*PI*v));
-}
-
-float randomGaussian(float mean, float stdev){
-    return stdev*randomGaussian2D().x + mean;
 }
 
 // Invert the exponential CDF, keeping the argument of log positive.

@@ -37,6 +37,71 @@ import {walnut} from '../../../js/presets/index.js';
 const board = walnut({ringsPerUnit: 8, figure: 0.4, roughness: 0.27});
 ```
 
+### Patterns and finishes
+
+Each of the twelve finishes has a matching pattern. Use the finish directly
+on a solid. Use the pattern to supply one or more values to another material.
+
+For a combination, start with the complete finish. In
+[Honey agate](../scenes/honeyAgate/src/scene.js), a single cut keeps the
+polished face and the tint at entry aligned. The agate preset supplies the
+surface. The scene adds scattering and absorption.
+
+```js
+import {agate, patterns} from '../../../js/presets/index.js';
+
+const cut = {bands: 11, scale: 1.35};
+const honey = agate({...cut, roughness: 0.075})
+    .subsurface({transmit: 0.62, meanFreePath: 0.22, ior: 1.48})
+    .absorption({tint: patterns.agate(cut).color, depth: 0.82});
+```
+
+The tracer samples the tint at the [boundary](#volume-fields).
+For a new finish built from individual channels, use a pattern directly.
+
+```js
+import {patterns, walnut, glass, metal} from '../../../js/presets/index.js';
+
+const timber = walnut();
+const tinted = glass({tint: patterns.walnut()});
+
+const wood = patterns.walnut({scale: 1.6, figure: 0.9});
+const brushed = metal({roughness: wood.roughness(0.08)});
+const embossed = metal({bump: {pattern: wood.height, depth: 0.002}});
+```
+
+The pattern itself is its RGB expression. Write `wood.color` when using
+several channels together. Give the pattern the coordinates, tint and
+recipe controls such as `figure` or `bands`. Give the material the optical
+settings and bump depth. All channels share the cut. Only the channels
+you use contribute calls and controls to the generated scene.
+
+| Channel | Available on | Meaning |
+|---|---|---|
+| `.color` | All twelve | Linear RGB pigment, including any tint multiplier |
+| `.height` | Walnut, maple, granite, slate, agate, lapis | Signed relief for bump mapping. Positive values recede at positive depth. |
+| `.grain` | The same six | Smooth mask from 0 to 1, strongest in the recesses |
+| `.roughness(base)` | The same six | The textured finish's variation added to a base roughness, capped at 1. Omit the base to use the preset default. |
+| `.texturedColor` | Walnut and maple | Pigment with the pores darkened as in the bumped wood preset |
+| `.pyrite` | Lapis | Boolean mask for the metallic flecks, usable in `.where()` |
+
+[One grain, three finishes](../scenes/walnutLayers/src/scene.js)
+holds pigment fixed while adding roughness variation and then relief.
+
+### Inside a preset
+
+Follow lapis through the three layers.
+
+1. [GLSL](../glsl/library/materials/lapis.glsl) computes the folded rock,
+   calcite veins and positions of pyrite grains.
+2. The [pattern](../js/presets/materialPatterns.js) binds the coordinates and
+   controls once, exposing color, height, grain, roughness and the pyrite mask.
+3. The [finished material](../js/presets/procedural.js) combines the polished
+   blue stone and gold reflector with `blue.where(stone.pyrite, pyrite)`. To change the metal, edit
+   `lapis()`. To move the flecks, edit `lapisPyrite()`.
+
+### Recipe controls
+
 Every shader can call the color functions directly, for example
 `oakColor(q, 9.0, 0.8)`. Each link opens the entire color function. The values are the defaults.
 
@@ -64,7 +129,82 @@ the bands a crease. Varying the deposition rate with depth changes their widths.
 The same coordinate can be evaluated anywhere in the solid, though the tracer
 currently samples absorption only at boundaries (see [volume fields](#volume-fields)).
 
+### Two ways to build a stone preset
+
+Run `npm run dev stoneSlab` and compare **Agate (smooth)** with **Agate (textured)**.
+Both show the same slice. Switch off **Stone color** to examine the window
+reflection. Set **Bump depth** to zero to see roughness alone, or set
+**Mineral roughness** to zero to see the bump alone. Watch the reflected window frame bend while the edge of the slab stays straight.
+
+For a polished stone, start with [marble.glsl](../glsl/library/materials/marble.glsl).
+One RGB function draws the veins. The shape stays smooth and the polish
+is uniform. A plain call to any of the stone presets works this way, with
+one extra detail for lapis, where the pyrite reflects like metal.
+
+For a textured stone, read [granite.glsl](../glsl/library/materials/granite.glsl).
+Follow the second component of `graniteMinerals`. It darkens the mica in
+`graniteColor` and sets the depth of a pit in `graniteHeight`. The
+[preset](../js/presets/procedural.js) uses that height to make the recess
+rougher. All three effects follow a change of scale or cut.
+
+```js
+import {lib, solid} from '../../../js/scenegen/index.js';
+import {marble, granite} from '../../../js/presets/index.js';
+
+const block = lib.box({halfSize: [1,0.2,0.7]}).round(0.04);
+const smooth = solid('marbleBlock', {at: [-1.2,0.24,0], shape: block, material: marble()});
+const textured = solid('graniteBlock', {
+    at: [1.2,0.24,0], shape: block,
+    material: granite({scale: 1.4, grains: 10, mica: 0.31, bump: 0.003}),
+});
+```
+
+The material samples the height at the hit and two nearby points to tilt
+the shading normal. This leaves the intersections, silhouette and shadow
+boundary alone. Omit `bump` or use a literal `0` to skip the height calculation
+entirely. A depth knob turned down to zero keeps the roughness variation
+so you can study it separately.
+
+| Preset | What drives the relief and roughness |
+|---|---|
+| [Granite](../glsl/library/materials/granite.glsl) | Mica pits and variations in the host rock |
+| [Slate](../glsl/library/materials/slate.glsl) | The sheets that set the color, with a continuous ledge between beds |
+| [Lapis](../glsl/library/materials/lapis.glsl) | Softer calcite seams that taper with vein width. Pyrite keeps its metallic finish. |
+| [Agate](../glsl/library/materials/agate.glsl) | Optional shallow relief following bands that fade into the core. Use `agate()` for a polished slice. |
+
+To add a textured preset, give its height function the same arguments
+as its color function and share the mineral calculation between them.
+In the [pattern library](../js/presets/materialPatterns.js), supply
+`{height: 'graniteHeight', base: 0.24, variation: 0.23}`. The pattern passes
+the same `point`, offset, scale and mineral parameters to both functions.
+The [finish](../js/presets/procedural.js) uses the base roughness on a smooth
+stone and adds the variation in recesses on a textured stone. Positive
+heights look recessed at positive depth. Smooth transitions between
+minerals keep the reflected highlights from breaking at sharp steps.
+
 ### Wood and ceramics
+
+In the [walnut slab study](../scenes/woodSlab/src/scene.js), turn off **Wood color**
+and set **Grain depth** and **Grain roughness** to zero. Raise **Grain roughness**
+alone to see the window reflection break into bands on a flat face. Set it back
+to zero and raise **Grain depth** to see the fine relief. **Grain distortion**
+bends the pattern for all three effects together.
+
+The [pepper mill and lid](../scenes/saltAndPepper/src/scene.js) use
+`walnut` and `maple` with a bump depth in local units. The open pores pick up
+a darker pigment and a rougher finish. The trunk follows local x. Rotate
+the solid to turn the grain, or supply a custom `point` to change the cut.
+
+```js
+const mill = solid('mill', {
+    at: [0,1,0], shape: blank,
+    material: walnut({scale: 1.27, figure: 0.56, roughness: 0.24, bump: 0.0018}),
+});
+```
+
+For a custom [bump pattern](scene-authoring.md#bump-mapping), see how the
+[sake glaze](../scenes/sakeSet/src/scene.js) uses one expression to vary
+the pigment, roughness and shading normal.
 
 Run `npm run dev finishWorkshop` to compare [five shallow dishes](../scenes/finishWorkshop/src/scene.js).
 Try **Slice depth** to move the cut through the material. The three woods sit above the two ceramics.
@@ -159,8 +299,9 @@ Material material_rock(vec3 p, inout vec3 n){
 }
 ```
 
-That is the whole mechanism. Nothing builds a material in GLSL: the generated
-function only ever sets the struct's own fields.
+With a bump pattern, the generated function also updates the shading
+normal `n`. The tracer has already found the hit and determined which
+side of the surface the ray came from.
 
 `q` is the object's own local frame, so a pattern rides the object when it is
 moved, rotated or scaled.
@@ -189,27 +330,23 @@ once per hit, not once per march step, so the cost is small; give it a name
 
 ## Choosing between materials
 
-When different parts of a surface are different *materials*, not one material
-with varying values, use `choose`:
+Start with a finished material and use `.where(mask, replacement)` to
+replace it at selected points. The last matching mask wins. Each call
+returns a new material. The original stays available for comparison.
 
 ```js
-material: choose(
-    [glsl`faceData == ROOM_CEILING`, light({emit: glsl`${roomLight}*vec3(1.0)`})],
-    [glsl`faceData == ROOM_FLOOR`,   matte({diffuse: floorColor})],
-    matte({diffuse: wallColor}),              //the last one: none of the above
-)
+const cut = {scale: 1.62, figure: 1.2};
+const wood = walnut({...cut, roughness: 0.22});
+const grain = patterns.walnut(cut);
+const darkFibers = glsl`(${grain.color}).r < 0.075`;
+const inlaid = wood.where(darkFibers, metal({specular: metals.gold}));
 ```
 
-Each condition is a GLSL bool expression; the first that holds picks its
-material. It is emitted as a plain `if` chain, each branch one ordinary block of
-assignments. A branch may itself be a `choose`, or a body written by hand,
-and may have an interior (glass, subsurface): the tracer reads an object's
-interior from this same function, so both follow the same conditions. A
-branch may not bend light: an `ior` that is an expression is refused there,
-since where light bends is decided for a whole region.
-
-To share properties across branches, pass the same values to the presets
-before calling `choose()`.
+Each condition is a GLSL boolean. A branch can have its own interior,
+including glass or subsurface scattering. A spatially varying index of
+refraction must apply to the entire region. Edits after `.where()` apply
+to every branch, including the base. For a generated list of alternatives,
+see [Material portrait](../scenes/materialPortrait/src/scene.js).
 
 ### Stochastic mixtures
 
@@ -218,7 +355,7 @@ For a stochastic mixture, use a random condition. For fixed inclusions like pyri
 ```js
 // At each hit, choose b with probability t and a otherwise.
 function mixMaterial(a, b, t){
-    return choose([glsl`randomFloat() < ${t}`, b], a);
+    return a.where(glsl`randomFloat() < ${t}`, b);
 }
 ```
 
@@ -230,16 +367,14 @@ different medium at exit than it sampled on entry.
 
 Import [patterns](../js/presets/patterns.js) from `js/presets/index.js`.
 The scene supplies a scalar or coordinate pair. It can come from the local
-point, a field, or the shape's data. Masks plug into `choose()`, so a
+point, a field, or the shape's data. Masks plug into `.where()`, so a
 stripe can change the whole material, including its reflectance.
 
 ```js
 const uv = glsl`4.0*q.xz`;
-const floorPaint = choose(
-    [grid(uv, {width: 0.03}), brass],
-    [checker(uv), ivory],
-    slate,
-);
+const floorPaint = slate()
+    .where(checker(uv), ivory)
+    .where(grid(uv, {width: 0.03}), brass);
 ```
 
 | Mask | Where it holds |
@@ -277,7 +412,7 @@ For a small, fixed set of points, declare a named distance field once.
 
 ```js
 const nearest = pointCloudDistance('nearestSite', [[0,0,1], [0,1,0]]);
-const speckled = choose([glsl`${nearest}(q) < 0.06`, brass], slate);
+const speckled = slate().where(glsl`${nearest}(q) < 0.06`, brass);
 ```
 
 The optional third argument `{count}` selects a prefix. An integer knob
@@ -303,10 +438,17 @@ The blue changes slowly along each layer and rapidly across it. `calcite` sets t
 of broken white veins and `flecks` scales the pyrite grains concentrated near
 them. Set either to zero to see the other in isolation.
 
-To copy this material, use `lapisColor(q, 0.055)` for the blue stone and
-`lapisPyrite(q, 1.35)` as a condition in `choose()`. The
-[preset](../js/presets/procedural.js) gives the pyrite a gold reflector as a
-visual approximation. Both branches share the same cut, scale and polish.
+The [preset](../js/presets/procedural.js) gives the pyrite a gold reflector.
+Use the same mask with another metal to change only the flecks.
+
+```js
+import {patterns, gloss, metal, metals} from '../../../js/presets/index.js';
+
+const rock = patterns.lapis({calcite: 0.055, flecks: 1.35});
+const silver = metal({specular: metals.silver, roughness: 0.12});
+const blue = gloss({diffuse: rock.color, roughness: 0.12});
+const inlaid = blue.where(rock.pyrite, silver);
+```
 
 ## Volume fields
 

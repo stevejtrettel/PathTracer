@@ -11,7 +11,7 @@ vec3 pathTrace(Path path, out float firstHit){
         if(!path.keepGoing) break;
 
         if(path.hit.isSky){
-            path.pixel += path.light * getSky(path.ray.dir);
+            path.radiance += path.throughput * getSky(path.ray.dir);
             break;
         }
         if(bounce == 0) firstHit = path.distance;
@@ -23,5 +23,5 @@ vec3 pathTrace(Path path, out float firstHit){
         if(!path.keepGoing) break;
     }
 
-    return path.pixel;
+    return path.radiance;
 }

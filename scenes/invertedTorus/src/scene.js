@@ -1,13 +1,13 @@
 // With R = 1 and r = 3/8, the inversion centre meets the torus at
 // offsets 5/8 and 11/8. The sphere cuts a window into the unbounded sheet.
-import {scene, surface, lib, varieties, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, surface, lib, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, metal, gloss} from '../../../js/presets/index.js';
 
 const offset = knob('torusOffset', {label: 'Offset', min: 0, max: 2, step: 0.005, value: 0.625});
 const cut = knob('cutRadius', {label: 'Window radius', min: 1.7, max: 4, step: 0.01, value: 2.35});
 const copper = metal({specular: [0.95,0.47,0.24], gloss: 0.61, roughness: 0.22});
-const face = diffuse => choose([glsl`length(q) > ${cut} - 0.05`, copper],
-    gloss({diffuse, gloss: 0.13, roughness: 0.16}));
+const face = diffuse => gloss({diffuse, gloss: 0.13, roughness: 0.16})
+    .where(glsl`length(q) > ${cut} - 0.05`, copper);
 
 export default scene({
     objects: [

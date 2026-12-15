@@ -54,7 +54,7 @@ export function knob(name, options){
     if(o.type === 'int' && !Number.isInteger(v)) fail(`knob '${name}': an int value must be a whole number.`);
     if(o.type === 'float' && !Number.isFinite(v)) fail(`knob '${name}': a float value must be a finite number.`);
     //an array is copied: one [r, g, b] may be given to several knobs, and their values must stay apart
-    const k = {__knob: true, name, ...o, value: Array.isArray(o.value) ? [...o.value] : o.value};
+    const k = {__knob: true, name, uniform: `ptKnob_${name}`, ...o, value: Array.isArray(o.value) ? [...o.value] : o.value};
     k[order] = nextOrder++;
     return k;
 }

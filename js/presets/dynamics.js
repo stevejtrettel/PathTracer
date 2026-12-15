@@ -1,6 +1,6 @@
 // Include complexDynamics in scene.glsl when using these expressions.
 // A juliaStack shape already includes it.
-import complexDynamics from '../../glsl/library/shapes/fractals/dynamics.glsl?raw';
+import complexDynamics from '../../glsl/library/shapes/sdf/fractals/dynamics.glsl?raw';
 import {glsl, lit, lib, fail, take, REQUIRED} from '../scenegen/index.js';
 
 export {complexDynamics};

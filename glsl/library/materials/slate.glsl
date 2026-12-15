@@ -1,10 +1,25 @@
 // Honed slate. The broad face skims the bedding, a cross cut reveals
 // closely spaced sheets. slateColor(q, 1.0, 18.0)
-vec3 slateColor(vec3 q, float contrast, float layers){
-    float drift = fbm(2.6*q)-0.47;
-    float cleft = fbm(13.*q)-0.47;
+float slateBed(vec3 q, float layers, out float drift, out float cleft){
+    drift = fbm(2.6*q)-0.47;
+    cleft = fbm(13.*q)-0.47;
     float depth = q.z + 0.24*q.y + 0.075*q.x + 0.16*drift + 0.035*cleft;
-    float bed = layers*depth;
+    return layers*depth;
+}
+
+float slateHeight(vec3 q, float contrast, float layers){
+    float drift, cleft;
+    float bed = slateBed(q,layers,drift,cleft);
+    // Color can jump at an integer bed. For a continuous bump height,
+    // interpolate the same two sheet values across a narrow ledge.
+    float ledge = floor(bed+0.5)-1. + clamp((fract(bed+0.5)-0.39)/0.22,0.,1.);
+    float sheet = valueNoise(vec3(ledge,2.,4.));
+    return clamp(contrast,0.,1.)*(0.53*(0.5-sheet)-0.22*drift-0.20*cleft);
+}
+
+vec3 slateColor(vec3 q, float contrast, float layers){
+    float drift, cleft;
+    float bed = slateBed(q,layers,drift,cleft);
 
     // A change of tone across each split, with a broken pale edge.
     float sheet = valueNoise(vec3(floor(bed),2.,4.));

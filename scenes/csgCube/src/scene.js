@@ -1,5 +1,5 @@
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {matte} from '../../../js/presets/index.js';
+import {windowRoom, matte} from '../../../js/presets/index.js';
 
 // The sphere reaches the faces at 1, the edges at sqrt(2) and the corners at sqrt(3).
 const radius = knob('cutRadius', {
@@ -18,11 +18,8 @@ export default scene({
         }),
     ],
 
-    environment: solid('floor', {
-        at: [0, 0, 0],
-        shape: lib.halfSpace({normal: [0, 1, 0]}),
-        material: matte({diffuse: [0.55, 0.52, 0.47]}),
+    ...windowRoom({
+        table: matte({diffuse: [0.55, 0.52, 0.47]}),
+        windowZ: 2.4,
     }),
-
-    sky: {type: 'image', src: '/assets/monkstown_castle_2k.hdr'},
 });

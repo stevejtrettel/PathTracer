@@ -16,6 +16,7 @@
 // genuinely refracts (and can TIR). mass = 0 → n = 1 everywhere → invisible cube.
 //=====================================================================
 
+import {opticalGrid} from '../../opticalGrid.js';
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
@@ -37,6 +38,5 @@ export default scene({
         }),
     ],
 
-    //the block floats in the image sky, so the lensing acts on the background
-    sky: {type: 'image', src: '/assets/office.jpg'},
+    environment: opticalGrid,
 });

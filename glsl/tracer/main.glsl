@@ -15,7 +15,7 @@ Path cameraPath(vec2 fragCoord){
     Camera camera = buildCamFromUniforms();
     Ray ray = cameraRay(camera, fragCoord);
     Path path = initializePath(ray);
-    if(dispersion > 0.) path.light = spectralWeight(waveLength);
+    if(dispersion > 0.) path.throughput = spectralWeight(waveLength);
 
     // The camera can start inside glass, fog or a scattering solid.
     path.region = regionAt(ray.pos);

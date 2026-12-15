@@ -11,7 +11,7 @@ function loadState(){
 
 //The header and render controls stay put. Only the active tab scrolls.
 export default class Panel{
-    constructor(title, meter){
+    constructor(title, meter, files){
         const saved = loadState();
         this.activeTab = saved.tab ?? 0;
         this.tabs = [];
@@ -28,7 +28,9 @@ export default class Panel{
         this.help = el('button', 'gui-icon gui-help', '?');
         this.help.title = 'Keyboard and mouse shortcuts';
         this.help.setAttribute('aria-label', 'Help');
-        header.append(icon('lens'), name, this.help, this.toggle);
+        header.append(icon('lens'), name);
+        if(files) header.append(...sourceViewer(title, files));
+        header.append(this.help, this.toggle);
 
         this.strip = el('nav', 'gui-tabs');
         this.content = el('div', 'gui-content');
@@ -89,4 +91,36 @@ export default class Panel{
         });
         this.save();
     }
+}
+
+// A native dialog keeps focus in the reader and restores it on close.
+function sourceViewer(title, files){
+    const dialog = el('dialog', 'gui-source');
+    dialog.setAttribute('aria-label', title + ' source');
+    // Keep camera and render shortcuts out of the reader.
+    dialog.addEventListener('keydown', e => e.stopPropagation());
+
+    const bar = el('div', 'gui-tabs');
+    const code = el('pre');
+    code.tabIndex = 0;
+    const names = Object.keys(files);
+    const choices = names.map((name, i) => button(name, () => show(i)));
+    function show(index){
+        choices.forEach((choice, i) => choice.setAttribute('aria-pressed', i === index));
+        code.textContent = files[names[index]];
+        code.scrollTo(0, 0);
+    }
+    bar.append(...choices, button('Close', () => dialog.close()));
+    dialog.append(bar, code);
+
+    const open = button('', () => {
+        show(0);
+        dialog.showModal();
+    });
+    open.className = 'gui-icon';
+    open.title = 'View source';
+    open.setAttribute('aria-label', open.title);
+    open.setAttribute('aria-haspopup', 'dialog');
+    open.append(icon('code'));
+    return [open, dialog];
 }

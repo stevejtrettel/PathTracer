@@ -8,9 +8,10 @@
 // hand-written loop; now it is one expression, and two DIFFERENT holes in one
 // scene would just be two medium objects.)
 //
-// mass = 0 turns them all off (flat, undistorted sky) — a clean A/B baseline.
+// mass = 0 turns them all off (undistorted grid) — a clean A/B baseline.
 //=====================================================================
 
+import {opticalGrid} from '../../opticalGrid.js';
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
@@ -35,5 +36,5 @@ export default scene({
         }),
     ],
 
-    sky: {type: 'image', src: '/assets/office.jpg'},
+    environment: opticalGrid,
 });

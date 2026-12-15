@@ -1,6 +1,6 @@
 // Hyperbolic translations preserve tube thickness in H³, while the
 // Euclidean image gets finer towards the boundary of the unit ball.
-import {scene, solid, lib, choose, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 const shift = knob('shift', {label: 'Move in the ball', min: -0.52, max: 0.52, value: 0});
@@ -19,7 +19,7 @@ export default scene({
     objects: [
         solid('octahedron', {
             shape: octahedron.rotate([0, 1, 0], 38).rotate([1, 0, 0], 28),
-            material: choose([glsl`partData == OCT_HOROBALL`, jade], gold),
+            material: gold.where(glsl`partData == OCT_HOROBALL`, jade),
         }),
     ],
     sky: {type: 'gradient', top: [0.162, 0.201, 0.26], bottom: [0.046, 0.054, 0.076]},

@@ -1,5 +1,5 @@
 import {dish} from '../../dishStudy.js';
-import {scene, lib, solid, knob} from '../../../js/scenegen/index.js';
+import {scene, lib, trace, solid, knob} from '../../../js/scenegen/index.js';
 import {procedural, matte, sphereLight} from '../../../js/presets/index.js';
 import source from './porcelain.glsl?raw';
 
@@ -13,7 +13,7 @@ export default scene({
         solid('plate',{at:[-0.8,0,0.19],shape:dish,material}),
         solid('knot',{at:[0.78,0,0.30],shape:knot,material}),
     ],
-    environment:solid('paper',{shape:lib.halfSpace({normal:[0,0,1]}),material:matte({diffuse:[0.10,0.098,0.11]})}),
+    environment:trace.halfSpace('paper',{normal:[0,0,1],material:matte({diffuse:[0.10,0.098,0.11]})}),
     lights:[
         sphereLight({name:'key',at:[-4,-2,4],radius:1.35,power:7,color:[1,0.93,0.83]}),
         sphereLight({name:'rim',at:[4,3,3],radius:1.15,power:5,color:[0.77,0.88,1]}),

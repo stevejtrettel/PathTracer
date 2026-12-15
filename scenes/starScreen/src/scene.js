@@ -1,4 +1,4 @@
-import {scene, solid, lib, knob, shapes, choose, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, shapes, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, sphereLight} from '../../../js/presets/index.js';
 import source from './star.glsl?raw';
 
@@ -13,7 +13,7 @@ export default scene({
     objects: [
         solid('stars', {
             shape: star({points, valley, width}),
-            material: choose([glsl`trimData > 0.68`, brass], ivory),
+            material: ivory.where(glsl`trimData > 0.68`, brass),
         }),
         solid('rim', {shape: lib.torus({ringRadius: 1, tubeRadius: 0.034}), material: brass}),
         solid('wall', {

@@ -3,7 +3,7 @@ import Panel from "./gui/Panel.js";
 import {icon} from "./gui/icons.js";
 import {fitAspect, isTypingTarget} from "./browser.js";
 import {el, control, toggle, button, numberField, select, section} from "./gui/widgets.js";
-import {toUniformValue} from "./shaderData/knobs.js";
+import {toUniformValue, uniformName} from "./shaderData/knobs.js";
 import {cameraText, sceneName, saveToScene, downloadSettings} from "./saveSettings.js";
 
 
@@ -13,7 +13,7 @@ import {cameraText, sceneName, saveToScene, downloadSettings} from "./saveSettin
 // buildPanel makes the panel: four tabs and Help, each built by its own function below.
 
 
-function buildPanel(pathtracer, knobs, meter){
+function buildPanel(pathtracer, knobs, meter, files){
 
     //X saves an image, P pauses and resumes (not while typing in a field)
     window.addEventListener('keydown', (e) => {
@@ -38,10 +38,10 @@ function buildPanel(pathtracer, knobs, meter){
         if(pathtracer.rendering && knob.pass !== 'display' && !view) return;
         knob.value = value;
         if(knob.pass === 'display'){
-            pathtracer.display.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
+            pathtracer.display.updateUniforms({ [uniformName(knob)]: toUniformValue(knob, value) });
             return;
         }
-        pathtracer.tracer.updateUniforms({ [knob.name]: toUniformValue(knob, value) });
+        pathtracer.tracer.updateUniforms({ [uniformName(knob)]: toUniformValue(knob, value) });
         if(view){
             if(pathtracer.preview.view === view) pathtracer.preview.dirty = true;
         }
@@ -50,7 +50,7 @@ function buildPanel(pathtracer, knobs, meter){
 
     const title = sceneName() ?? document.title.split(' · ').pop();
     const name = title.replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
-    const panel = new Panel(name[0].toUpperCase() + name.slice(1), meter);
+    const panel = new Panel(name[0].toUpperCase() + name.slice(1), meter, files);
     const ui = {pathtracer, knobs, wire, selectView};
     const scene = panel.tab('Scene');
     const camera = panel.tab('Camera');
@@ -134,7 +134,7 @@ function renderControls(panel, {pathtracer: pt, knobs, wire}, settings){
             panel.el.classList.toggle('paused', paused);
         }
         pause.disabled = d.busy;
-        lock.disabled = d.busy || pt.resetPending || !!pt.pendingSize || !pt.skyReady || pt.gl.isContextLost();
+        lock.disabled = d.busy || pt.resetPending || !!pt.pendingSize || pt.gl.isContextLost();
         lock.classList.toggle('gui-primary', !rendering);
         save.classList.toggle('gui-primary', rendering);
         save.disabled = !display.source?.samples || pt.gl.isContextLost();
@@ -276,7 +276,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
 
     //copy the camera's position and facing, to paste into a settings.js
     const copyBtn = button('Copy Pose', () => {
-        navigator.clipboard.writeText(cameraText(pathtracer.camera.pose())).then(
+        navigator.clipboard.writeText(cameraText(pathtracer.controls.pose())).then(
             () => flash(copyBtn, 'Copied!'),
             () => flash(copyBtn, 'Copy failed'),
         );

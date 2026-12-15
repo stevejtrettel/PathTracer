@@ -1,5 +1,5 @@
 // Keep the cut, lighting and order fixed between the two photographs.
-import {scene, solid, lib, glsl, knob} from '../js/scenegen/index.js';
+import {trace, scene, solid, glsl, knob} from '../js/scenegen/index.js';
 import {
     marble, concrete, agate, lapis, granite, slate, celadon, stoneware,
     walnut, maple, oak, burl, matte, sphereLight,
@@ -20,7 +20,7 @@ export function materialStudy(shape, height){
             at:[(i-(row.length-1)/2)*1.53,(1-j)*1.55,height],
             shape, material:finish(cut),
         }))),
-        environment: solid('paper', {shape:lib.halfSpace({normal:[0,0,1]}),
+        environment: trace.halfSpace('paper', {normal:[0,0,1],
             material:matte({diffuse:[0.139,0.131,0.125]})}),
         lights: [
             sphereLight({name:'key',at:[-6,-3,6],radius:2.3,power:7,color:[1,0.93,0.83]}),

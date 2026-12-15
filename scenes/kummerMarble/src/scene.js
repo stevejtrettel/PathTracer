@@ -1,4 +1,4 @@
-import {scene, surface, solid, lib, varieties} from '../../../js/scenegen/index.js';
+import {scene, surface, solid, lib, trace, varieties} from '../../../js/scenegen/index.js';
 import {metal, metals, glass, matte, sphereLight} from '../../../js/presets/index.js';
 
 const gold = metal({specular: metals.gold});
@@ -24,9 +24,9 @@ export default scene({
         sphereLight({name: 'rim', at: [5, 2, -5], radius: 1.1, power: 12, color: [1, 0.82, 0.57]}),
     ],
 
-    environment: solid('floor', {
+    environment: trace.halfSpace('floor', {
         at: [0, -2, 0],
-        shape: lib.halfSpace({normal: [0, 1, 0]}),
+        normal: [0, 1, 0],
         material: matte({diffuse: [0.023, 0.052, 0.065]}),
     }),
 

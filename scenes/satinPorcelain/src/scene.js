@@ -1,5 +1,5 @@
 // Same glaze and light. Left is opaque, right scatters inside the wall.
-import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {trace, scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, subsurface, sphereLight, matte} from '../../../js/presets/index.js';
 import source from './bowl.glsl?raw';
 
@@ -24,7 +24,7 @@ export default scene({
         sphereLight({name:'back', at:[0,4.8,-4.6], radius:2.25, power:5, color:[1,0.91,0.8]}),
         sphereLight({name:'fill', at:[0,5.4,4], radius:2.3, power:3.2, color:[0.81,0.9,1]}),
     ],
-    environment:solid('table',{shape:lib.halfSpace({normal:[0,1,0]}),
+    environment:trace.halfSpace('table',{normal:[0,1,0],
         material:matte({diffuse:[0.058,0.069,0.088]})}),
     sky:{type:'gradient',top:[0.34,0.41,0.51],bottom:[0.12,0.11,0.1]},
     march:{epsilon:0.00008},

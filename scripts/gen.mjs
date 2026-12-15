@@ -59,20 +59,19 @@ const server = await createServer({
     optimizeDeps: {noDiscovery: true},
 });
 
-async function emitScene(name){
+async function emitScene(name, settings){
     const description = (await server.ssrLoadModule(`/scenes/${name}/src/scene.js`)).default;
-    const {emit}      = await server.ssrLoadModule('/js/scenegen/index.js');
-    return emit(description);
+    const {default: prepareScene} = await server.ssrLoadModule('/js/prepareScene.js');
+    return prepareScene(description, settings);
 }
 
 // Export the complete scene so the GLSL can use the same uniforms and camera.
-async function exportScene(name, destination, scene){
+function exportScene(destination, scene, settings){
     const folder = path.join(root, 'scenes', destination);
     if(existsSync(folder)) throw new Error(`Scene folder already exists: ${destination}`);
-    const settings = (await server.ssrLoadModule(`/scenes/${name}/src/settings.js`)).default;
     const {sky, march, target} = scene;
     const knobs = scene.knobs.map(({__knob, ...knob}) => knob);
-    const text = settingsText({...settings, scene: {sky, march, target, knobs}});
+    const text = settingsText({...settings, camera: {...settings.camera, target}, scene: {sky, march, knobs}});
 
     mkdirSync(folder);
     const src = path.join(folder, 'src');
@@ -95,8 +94,9 @@ try{
         const presets        = await server.ssrLoadModule('/js/presets/materials.js');
         console.log(materialInfo());
         console.log('\nnamed materials (js/presets/materials.js):\n  ' + Object.keys(presets).join(', '));
-        const recipes = await server.ssrLoadModule('/js/presets/procedural.js');
+        const {patterns, ...recipes} = await server.ssrLoadModule('/js/presets/procedural.js');
         console.log('\nprocedural finishes (docs/material-fields.md):\n  ' + Object.keys(recipes).join(', '));
+        console.log('\npatterns (use patterns.walnut().color, for example):\n  ' + Object.keys(patterns).join(', '));
     }
     else if(wantEquations){
         //every formula, translated and run against its original
@@ -110,15 +110,15 @@ try{
     else{
         if(!hasScene(sceneName)) throw new Error(`Unknown scene '${sceneName}'`);
         const handwritten = sceneSource(sceneName) === 'scene.glsl';
-        const scene = handwritten ? null : await emitScene(sceneName);
         if(exportName){
             if(handwritten) throw new Error('Already handwritten. Copy its scene folder to make a new version.');
-            await exportScene(sceneName, exportName, scene);
+            const settings = (await server.ssrLoadModule(`/scenes/${sceneName}/src/settings.js`)).default;
+            exportScene(exportName, await emitScene(sceneName, settings), settings);
         }
         else{
             const chunk = handwritten
                 ? readFileSync(path.join(root, 'scenes', sceneName, 'src/scene.glsl'), 'utf8')
-                : scene.glsl;
+                : (await emitScene(sceneName, {})).glsl;
             if(outFile){
                 writeFileSync(outFile, chunk, 'utf8');
                 console.log(`${sceneName}: wrote ${outFile}`);

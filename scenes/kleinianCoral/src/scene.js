@@ -1,7 +1,7 @@
 // The 80-step Kleinian from September 2, 2023 (60b276a).
 // The glass has one absorption colour throughout. Short paths through
 // the fine curls stay pale, while the large spheres fill with colour.
-import {scene, solid, knob, glsl, lib, choose} from '../../../js/scenegen/index.js';
+import {trace, scene, solid, knob, glsl} from '../../../js/scenegen/index.js';
 import {kleinianSeahorse, subsurface, light, matte, gloss} from '../../../js/presets/index.js';
 
 const jade = knob('jade', {label: 'Jade', type: 'bool', value: false});
@@ -21,16 +21,18 @@ const coral = subsurface({
 });
 
 // The white ceiling was the only light in the 2023 room.
-const room = solid('room', {
-    at: [-7, 5.45, 12.5],
-    shape: lib.room({halfSize: [13, 8.55, 17.5]}),
-    material: choose(
-        [glsl`faceData == ROOM_CEILING`, light({emit: [1.5, 1.5, 1.5]})],
-        [glsl`faceData == ROOM_LEFT`, matte({diffuse: [250, 229, 147].map(c => 0.5*c/255)})],
-        [glsl`faceData == ROOM_BACK`, matte({diffuse: [107, 152, 250].map(c => 0.5*c/255)})],
-        [glsl`faceData == ROOM_FLOOR`, gloss({diffuse: [0.1, 0.1, 0.1], gloss: 0.05, roughness: 0.01})],
-        matte({diffuse: [0.1, 0.1, 0.1]}),
-    ),
+const bounds = {at: [-7, 5.45, 12.5], halfSize: [13, 8.55, 17.5]};
+const ceiling = trace.roomPanel('ceiling', {
+    ...bounds,
+    outward: [0, 1, 0],
+    material: light({emit: [1.5, 1.5, 1.5]}),
+});
+const room = trace.room('room', {
+    ...bounds,
+    material: matte({diffuse: [0.1, 0.1, 0.1]})
+        .where(glsl`faceData == ROOM_FLOOR`, gloss({diffuse: [0.1, 0.1, 0.1], gloss: 0.05, roughness: 0.01}))
+        .where(glsl`faceData == ROOM_BACK`, matte({diffuse: [107, 152, 250].map(c => 0.5*c/255)}))
+        .where(glsl`faceData == ROOM_LEFT`, matte({diffuse: [250, 229, 147].map(c => 0.5*c/255)})),
 });
 
 export default scene({
@@ -41,6 +43,7 @@ export default scene({
             material: coral,
         }),
     ],
+    lights: [ceiling],
     environment: room,
     march: {epsilon: 0.00018},
 });

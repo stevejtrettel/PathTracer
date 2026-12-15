@@ -1,4 +1,4 @@
-import {scene, solid, lib, knob, choose, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 const wire = knob('wire', {label: 'Wire radius', min: 0, max: 0.18, step: 0.001, value: 0.035});
@@ -14,7 +14,7 @@ export default scene({
             shape: lib.lattice({spacing: [2, 2, 2], wire, bead})
                 .translate([shift, 0, 0])
                 .invert(),
-            material: choose([glsl`partData == LATTICE_VERTEX`, jade], gold),
+            material: gold.where(glsl`partData == LATTICE_VERTEX`, jade),
         }),
     ],
     sky: {type: 'gradient', top: [0.19, 0.25, 0.34], bottom: [0.012, 0.022, 0.045]},

@@ -1,10 +1,8 @@
 // Uniforms
 
 uniform vec2 iResolution;
-uniform sampler2D sky;
-uniform int skyMode;      //0 image · 1 solid · 2 gradient
-uniform vec3 skyColor1;   // solid color / gradient top (linear RGB)
-uniform vec3 skyColor2;   // gradient bottom (linear RGB)
+uniform vec3 skyTop;
+uniform vec3 skyBottom;
 uniform mat3 facing;
 uniform vec3 location;
 

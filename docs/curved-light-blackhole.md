@@ -121,8 +121,8 @@ now it follows the one contract like everything else.
 
 | scene | medium | boundary | backdrop |
 |---|---|---|---|
-| `blackhole` | `n=(1+M/r)²` global | none (no seam possible) | image sky, lensed into an Einstein ring |
-| `blackholeCube` | `n=(1+M/r)²` in a cube | glass, dynamic-IOR wall + TIR | image sky through the block |
+| `blackhole` | `n=(1+M/r)²` global | none (no seam possible) | illuminated grid lensed into an Einstein ring |
+| `blackholeCube` | `n=(1+M/r)²` in a cube | glass, dynamic-IOR wall + TIR | illuminated grid through the block |
 | `luneburg` | `n=√(2−(r/R)²)` in a sphere | IOR-1, seamless | back-lit room |
 
 `mass` is a per-scene knob (black-hole scenes cap it at 0.5 — beyond that the field is

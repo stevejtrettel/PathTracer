@@ -11,6 +11,13 @@ struct QuadLight {
     vec3 v;
 };
 
+// A room panel covers one whole face. Permuting the unit axis gives
+// the two perpendicular half-edges, including for a non-cubic room.
+QuadLight roomPanelLight(vec3 centre, vec3 halfSize, vec3 outward){
+    return QuadLight(centre + halfSize*outward,
+                     halfSize*abs(outward.yzx), halfSize*abs(outward.zxy));
+}
+
 // The part of the unit sphere covered by a light is a spherical cap.
 // Its height is 1 - cos(angle) and its solid angle is 2*pi*height.
 struct LightCone {

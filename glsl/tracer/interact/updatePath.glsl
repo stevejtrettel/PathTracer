@@ -1,6 +1,3 @@
-// UPDATING THE PATH COLOR
-// Light collected along a segment and at its endpoint.
-
 // Integrate emit * exp(-absorb * t) along the ray.
 vec3 volumeEmission(vec3 emit, vec3 absorb, float dist){
     vec3 x = absorb * dist;  // optical depth
@@ -20,17 +17,16 @@ void applyMedium(inout Path path, float dist){
 
     // Collect the light emitted along this segment.
     if(emit != vec3(0.)){
-        path.pixel += path.light * volumeEmission(emit, absorb, dist);
+        path.radiance += path.throughput * volumeEmission(emit, absorb, dist);
     }
 
     // Light from farther away travels through the whole segment.
-    path.light *= exp(-absorb * dist);
+    path.throughput *= exp(-absorb * dist);
 }
 
-// light given off by the surface just hit. added before scatter(), so the
-// scatter cannot change what the surface itself sends toward us.
+// If no object claimed the landing, hit.surface still holds the old finish.
 void emitFromSurface(inout Path path){
     if(path.hit.objectID != ID_NONE){
-        path.pixel += path.light * path.hit.surface.emit;
+        path.radiance += path.throughput * path.hit.surface.emit;
     }
 }

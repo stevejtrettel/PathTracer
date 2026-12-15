@@ -41,10 +41,14 @@ function toUniformValue(k, value){
 }
 
 
+// Generated controls keep their public settings key and a separate GLSL
+// symbol. Handwritten scenes and engine controls use their original names.
+export const uniformName = k => k.uniform ?? k.name;
+
 // 1. the `uniform float name;` lines
 function knobUniformDecls(knobs){
     return knobs
-        .map(k => `uniform ${GLSL_TYPE[k.type]} ${k.name};`)
+        .map(k => `uniform ${GLSL_TYPE[k.type]} ${uniformName(k)};`)
         .join('\n');
 }
 
@@ -53,7 +57,7 @@ function knobUniformDecls(knobs){
 function knobUniforms(knobs){
     let uniforms = {};
     for(const k of knobs){
-        uniforms[k.name] = toUniformValue(k, k.value);
+        uniforms[uniformName(k)] = toUniformValue(k, k.value);
     }
     return uniforms;
 }
@@ -78,7 +82,7 @@ export function sceneKnobs(knobs, saved = {}){
         }
     }
     return knobs.map(({__knob, ...k}) => {
-        const v = saved[k.name];
+        const v = Object.hasOwn(saved, k.name) ? saved[k.name] : undefined;
         if(v === undefined) return {...k};
         if(!fits(k, v)){
             console.warn(`settings.js has ${JSON.stringify(v)} for the ${k.type} knob '${k.name}': the wrong kind of value, so the knob starts at the value it was declared with.`);

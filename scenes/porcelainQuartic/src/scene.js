@@ -1,5 +1,5 @@
 // A Goursat quartic. Six openings appear between the eight rounded lobes.
-import {scene, solid, variety, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, variety, knob, glsl} from '../../../js/scenegen/index.js';
 import {curvature as geo, diverging, isolines, gloss, metal, metals, studio} from '../../../js/presets/index.js';
 
 const opening = knob('opening', {label: 'Piercing', min: 0.4, max: 0.77, value: 0.62});
@@ -8,11 +8,11 @@ const bands = knob('bands', {label: 'Bands', type: 'int', min: 1, max: 10, value
 const glaze = diverging(geo.shapeIndex, {
     negative: [0.003,0.018,0.08], zero: [0.008,0.095,0.28], positive: [0.91,0.85,0.69],
 });
-const paint = choose(
-    [isolines(glsl`float(${bands})*${geo.shapeIndex}`, {width}),
-        metal({specular: metals.gold, gloss: 0.68, roughness: 0.18})],
-    gloss({diffuse: glaze, gloss: 0.11, roughness: 0.14}),
-);
+const paint = gloss({diffuse: glaze, gloss: 0.11, roughness: 0.14})
+    .where(
+        isolines(glsl`float(${bands})*${geo.shapeIndex}`, {width}),
+        metal({specular: metals.gold, gloss: 0.68, roughness: 0.18}),
+    );
 
 export default scene({
     objects: [solid('porcelain', {

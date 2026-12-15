@@ -209,7 +209,7 @@ small `select` widget to `js/gui/widgets.js`, or (v1) a labeled int stepper. A
       `stepForward()` — the real raytrace + raymarch first hit — so they show every
       object with real materials/normals.
     - **March-internals modes** (cost heatmap, DE quality, overstep) use `dbgMarch()`,
-      which takes the analytic hit (`trace_Scene`) as a stop distance and marches
+      which takes the environment hit (`traceStop`) as a stop distance and marches
       `sdf_Scene` up to it — so analytic surfaces appear too, at their true cost (a
       clear analytic hit is reached on the first step → ~1 step, converged, exact).
       `dbgMarch()` mirrors the real `raymarch()` (over-relaxed sphere tracing +

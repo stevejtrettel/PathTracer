@@ -1,5 +1,5 @@
 // Shallow dish shared by the finish workshop and the porcelain study.
-import {scene, solid, lib} from '../js/scenegen/index.js';
+import {scene, solid, lib, trace} from '../js/scenegen/index.js';
 import {matte, sphereLight} from '../js/presets/index.js';
 
 const bowl = lib.ball({radius:0.68}).translate([0,0,0.67]);
@@ -9,7 +9,7 @@ export function dishStudy(samples){
         objects: samples.map((material,i) => solid('dish'+i,{
             at:[(i<3 ? i-1 : i-(samples.length+2)/2)*1.49, i<3 ? 0.745 : -0.745,0.19], shape:dish, material,
         })),
-        environment: solid('paper', {shape:lib.halfSpace({normal:[0,0,1]}),
+        environment: trace.halfSpace('paper', {normal:[0,0,1],
             material:matte({diffuse:[0.068,0.061,0.055]})}),
         lights: [
             sphereLight({name:'key',at:[-4,-2,4],radius:1.5,power:7,color:[1,0.93,0.83]}),

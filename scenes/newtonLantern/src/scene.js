@@ -1,6 +1,6 @@
 // A pendant pierced by slow orbits or a single basin of Newton’s method for z³ − 1.
 // The light inside casts the warm pattern on the plaster.
-import {scene, surface, solid, knob, glsl, choose, lib} from '../../../js/scenegen/index.js';
+import {scene, surface, solid, knob, glsl, lib} from '../../../js/scenegen/index.js';
 import {complexDynamics, newtonCubic, gloss, metal, metals, matte, sphereLight} from '../../../js/presets/index.js';
 
 const turn = knob('shadeTurn', {label: 'Turn shade (degrees)', min: -180, max: 180, step: 1, value: -22});
@@ -16,7 +16,7 @@ const blue = gloss({diffuse: [0.023,0.15,0.17], gloss: 0.18, roughness: 0.26});
 const inside = matte({diffuse: [0.42,0.145,0.023]});
 const orbit = newtonCubic(glsl`${zoom}*shadeMap(q)`, 36);
 const cap = (name, z, radius, height, material) => solid(name, {
-    at: [0,0,z], shape: lib.cylinder({radius, height, rounded: 0}).rotate([1,0,0],90), material,
+    at: [0,0,z], shape: lib.cylinder({radius, halfHeight: height, rounding: 0}).rotate([1,0,0],90), material,
 });
 
 export default scene({
@@ -34,7 +34,7 @@ export default scene({
         surface('shade', {
             shape: lib.ball({radius: 0.92}), rotate: {axis: [0,0,1], angle: turn},
             keep: glsl`abs(q.z) > 0.895 || onShade(${orbit})`,
-            front: choose([glsl`abs(q.z) > 0.876 || abs(abs(q.z)-0.835) < 0.006`, brass], blue), back: inside,
+            front: blue.where(glsl`abs(q.z) > 0.876 || abs(abs(q.z)-0.835) < 0.006`, brass), back: inside,
         }),
         cap('collar',0.963,0.145,0.043,brass),
         cap('socket',1.085,0.09,0.078,blue),

@@ -1,18 +1,14 @@
-// MATERIALS  (docs/material-system.md)
-//
-// a Material is a SURFACE plus the MEDIUM inside it:
-//   Surface — what happens where a ray hits: colors, roughness, how much
-//             reflects or passes through. scatter() reads only this.
-//   Medium  — what happens along a ray inside: the index of refraction,
-//             absorption, glow, and scattering.
+// A material pairs a surface finish with the medium inside a solid.
+// At a boundary, scatter uses the finish and the refractive indices
+// on both sides. See docs/material-system.md.
 
 struct Surface{
-    vec3  diffuse;        // tint of diffuse bounces, and of transmitted rays on sheets
-                          // (leave white for solids, whose absorb gives the color)
-    vec3  specular;       // tint of reflections: a metal's color, white otherwise
+    vec3  diffuse;        // tint of diffuse and transmitted rays
+                          // For glass colored by absorption, leave this white.
+    vec3  specular;       // tint of reflections, usually white except for metals
     vec3  emit;           // surface emission
-    float roughness;      // blur of the reflected / refracted direction: 0 mirror, 1 matte
-    float gloss;          // a floor on how much reflects (0 = fresnel alone)
+    float roughness;      // blur of reflected and refracted directions
+    float gloss;          // minimum reflectance (0 = Fresnel alone)
     float transmit;       // fraction of the light not reflected that passes through
 };
 
@@ -24,7 +20,7 @@ vec3 surfaceAlbedo(Surface s){
 
 struct Medium{
     float ior;            // index of refraction
-    vec3  absorb;         // absorption per unit length (beer's law)
+    vec3  absorb;         // absorption per unit length (Beer's law)
     vec3  emit;           // glow per unit length
     float meanFreePath;   // average flight length. Zero disables scattering.
     float scatter;        // how much each scatter turns the ray: 0 none, 1 any direction
@@ -35,10 +31,8 @@ struct Material{
     Medium  medium;
 };
 
-// the defaults, in the order of the fields above.
-// (built with constructors: writing to the fields of a struct inside an
-// uninitialized struct goes wrong on some graphics drivers)
-
+// Some drivers mishandle field assignments inside uninitialized nested
+// structs. Use constructors to initialize the whole material.
 Surface defaultSurface(){
     return Surface(
         vec3(1.),   // diffuse
@@ -60,15 +54,11 @@ Medium defaultMedium(){
     );
 }
 
-// what every scene material starts from, before setting its own fields
 Material defaultMaterial(){
     return Material(defaultSurface(), defaultMedium());
 }
 
-// HELPERS
-
-// the absorption that shows `tint` after traveling `depth` through the medium:
-// absorbFor(vec3(0.2,0.7,0.8), 0.5) = "this color at half a unit"
+// Choose absorption so white light has this tint after traveling depth units.
 vec3 absorbFor(vec3 tint, float depth){
     return -log(max(tint, vec3(0.0001)))/depth;
 }

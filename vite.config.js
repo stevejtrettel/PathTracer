@@ -1,8 +1,9 @@
 import glsl from 'vite-plugin-glsl';
 import { createServer, defineConfig } from 'vite';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
+import {root as projectRoot, hasScene, sceneSource} from './scripts/scenes.mjs';
+import {galleryPage} from './scripts/gallery.mjs';
 
 const scene = process.env.SCENE;
 
@@ -20,7 +21,7 @@ const sceneHtml = (name) => `<!doctype html>
 `;
 
 // Load the scene with Vite so GLSL imports and import.meta.glob work just
-// as they do in dev. Only the resulting data crosses into the browser.
+// as they do in dev. The standalone viewer runs on the prepared data.
 async function compileScene(source, settingsFile){
     const server = await createServer({
         root: projectRoot, mode: 'production', configFile: false, plugins: [glsl()],
@@ -31,9 +32,7 @@ async function compileScene(source, settingsFile){
         const {default: prepareScene} = await server.ssrLoadModule('/js/prepareScene.js');
         const {default: description} = await server.ssrLoadModule(source);
         const {default: settings} = await server.ssrLoadModule(settingsFile);
-        const {buildSky} = await server.ssrLoadModule('/js/shaderData/buildShaders.js');
-        const prepared = prepareScene(description, settings);
-        return {prepared, settings, image: buildSky(prepared.sky).src};
+        return {prepared: prepareScene(description, settings), settings};
     }finally{
         await server.close();
     }
@@ -57,42 +56,36 @@ function scenesPlugin(){
             const source = sceneSource(name);
             if(!source) throw new Error(`Unknown scene '${name}'`);
             const folder = `/scenes/${name}/src`;
-            const entry = "import createScene from '/js/createScene.js';";
+            // Keep the two authored files readable even in a minified standalone build.
+            const entry = `
+                import createScene from '/js/createScene.js';
+                import sceneText from '${folder}/${source}?raw';
+                import settingsText from '${folder}/settings.js?raw';
+                const files = {'${source}': sceneText, 'settings.js': settingsText};`;
             if(!scene){
                 return `${entry}
                     import prepareScene from '/js/prepareScene.js';
                     import description from '${folder}/${source}';
                     import settings from '${folder}/settings.js';
-                    createScene(prepareScene(description, settings), settings);`;
+                    createScene(prepareScene(description, settings), settings, files);`;
             }
 
-            const {prepared, settings, image} = await compileScene(`${folder}/${source}`, `${folder}/settings.js`);
-            const include = fileName => this.emitFile({
-                type: 'asset', fileName, source: readFileSync(path.join(projectRoot, 'public', fileName)),
+            const {prepared, settings} = await compileScene(`${folder}/${source}`, `${folder}/settings.js`);
+            this.emitFile({
+                type: 'asset', fileName: 'third-party-notices.txt',
+                source: readFileSync(path.join(projectRoot, 'public', 'third-party-notices.txt')),
             });
-            include('third-party-notices.txt');
-            if(image && !/^(?:[a-z]+:|\/\/)/i.test(image)){
-                const url = new URL(image, 'http://localhost/');
-                const file = decodeURIComponent(url.pathname.slice(1));
-                if(file.includes('\\') || file.split('/').includes('..')) throw new Error(`Invalid sky path: ${image}`);
-                include(file);
-                prepared.sky = '.' + url.pathname + url.search + url.hash;
-            }
-            return `${entry}\ncreateScene(${JSON.stringify(prepared)}, ${JSON.stringify(settings)});`;
+            return `${entry}\ncreateScene(${JSON.stringify(prepared)}, ${JSON.stringify(settings)}, files);`;
         },
         transformIndexHtml: {
             order: 'pre',
-            handler(html){
+            handler(html, ctx){
                 if(scene) return sceneHtml(scene);
-                const items = listScenes()
-                    .map(n => {
-                        const file = `render-tests/thumbnails/${n}.png`;
-                        const image = existsSync(path.join(projectRoot, file))
-                            ? `<img src="/${file}" loading="lazy" alt="">` : '';
-                        return `      <li><a href="./scenes/${n}/">${image}${n}</a></li>`;
-                    })
-                    .join('\n');
-                return html.replace('<!-- SCENES -->', items);
+                if(!html.includes('<!-- GALLERY -->')) return html;
+                const page = galleryPage(ctx.originalUrl ?? ctx.path);
+                return html.replace('<!-- PAGE TITLE -->', page.title)
+                    .replace('<!-- ARCHIVE -->', page.archiveLink)
+                    .replace('<!-- GALLERY -->', () => page.html);
             },
         },
         configureServer(server){

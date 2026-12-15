@@ -1,4 +1,4 @@
-import {scene, solid, shapes, lib, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
 import source from './cities.glsl?raw';
 
@@ -19,8 +19,10 @@ export default scene({
     objects: [
         solid('walls', {
             shape: cities({squares, pentagons, wire, towers, bend, cut}),
-            material: choose([glsl`partData == 0`, slate], [glsl`partData == 1`, ivory],
-                             [glsl`partData == 2`, gold], copper),
+            material: copper
+                .where(glsl`partData == 2`, gold)
+                .where(glsl`partData == 1`, ivory)
+                .where(glsl`partData == 0`, slate),
         }),
         solid('floor', {
             shape: lib.halfSpace({normal: [0,0,1]}),

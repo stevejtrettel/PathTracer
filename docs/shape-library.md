@@ -18,10 +18,38 @@ of 2026. The plan for that move, stage by stage, is
 and material functions ahead of every scene. The GLSL compiler can eliminate
 unused functions. Handwritten GLSL and generated scenes see the same names.
 
+### Why we include the whole library
+
+We compared the old per-scene selection of GLSL functions with including
+the shared library in full. On an Apple M5 using ANGLE's Metal backend,
+the larger input translated to almost the same amount of shader code.
+The median extra compile time was **5.6 ms** across 31 paired scenes.
+That was small enough to remove dependency scanning from the generator.
+
+| Measurement | Selected functions, median | Full library, median | Median change within a scene |
+|---|---:|---:|---:|
+| GLSL source length, characters | 53,294 | 183,041 | +130,494 |
+| Translated shader length, characters | 87,302 | 87,356 | +37 |
+| Compile time, ms | 136.9 | 140.4 | +5.6 |
+
+The last column takes each scene's difference first. The
+[paired measurements](history/glsl-library-benchmark.csv) come from the
+December 2026 experiment behind commit `dc1cf466` (variants 0 and 5).
+Only scenes with both measurements are included. Individual timing changes
+ranged from −27.2 to +28.8 ms, so treat the timings as approximate.
+
+Translated source length is evidence that the compiler discarded unused
+code. It doesn't measure GPU instructions or rendering speed. Recheck
+compile time if the library grows substantially or another backend makes
+shader startup slow.
+
+### Adding functions
+
 A shape can use any function defined earlier in the list. To add a shared
 file, put its `#include` after its dependencies and before its callers.
 Run `npm test` to catch missing and duplicate entries. The catalogue reads
-the shape signatures to build `lib` for JavaScript.
+the signatures in `sdf/` to build `lib` and the pairs in `trace/` to
+build `trace`. Each catalogue has its own constructors.
 
 For one scene, put a file beside `scene.js` and pass its text to
 `shapes(source)`. The generator includes that source once when you use a
@@ -48,9 +76,10 @@ glsl/library/math/        available in every scene
 glsl/library/shapes/
   profiles.glsl   plane curves and filled shapes, always compiled
 
-  primitives/     exact closed forms
-                  box ball halfSpace cylinder cone torus triangle capsule
-                  ellipsoid boxFrame line doubleCone
+  trace/          exact ray hits and direct normals for lights and environments
+                  ball box halfSpace room roomPanel cove quad
+  varieties/      equations for the variety compiler
+  variety.glsl    the distance estimate every variety uses
 
   ops/            always compiled; holds no shapes: the operators
                   smooth.glsl   opSmoothUnion / Intersect / Subtract, opSubtract, opOnion, opRound, opExtrusion
@@ -58,32 +87,32 @@ glsl/library/shapes/
                   inversion.glsl opInvert opInvertDistance
                   curve.glsl    opCurveTube
 
-  objects/        gem bottle bottleTorus cocktailGlass pint bunny
+  sdf/            subject distance fields
+    primitives/   box ball halfSpace cylinder cone torus triangle capsule
+                  ellipsoid boxFrame line doubleCone
+    objects/      gem bottle bottleTorus cocktailGlass pint
                   filledBottle filledCocktailGlass filledPint
-  topology/       kleinBottle mobiusBand hopfFiber milnorBinding milnorPages
+    topology/     kleinBottle mobiusBand hopfFiber milnorBinding milnorPages
                   torusKnot ribbonKnot cabledKnot
-  polytopes/      tetrahedron octahedron dodecahedron icosahedron
+    polytopes/    tetrahedron octahedron dodecahedron icosahedron
                   reflectionPolyhedron polytope4D
-  hyperbolic/     hypPolyhedron idealOctahedron hypDod hypCoxCube
+    hyperbolic/   hypPolyhedron idealOctahedron hypDod hypCoxCube
                   hypBall hypTube hypCapsule hypIdealTube horoball hypHalfSpace
-  fractals/       apollonian dynamics kleinian menger tangentPacking
+    fractals/     apollonian dynamics kleinian menger tangentPacking
                   descartes soddy soddyLimit
-  tilings/        lattice planeTiling coxeter
-  environments/   room cove (distance fields)
-  trace/          ball box halfSpace room cove quad (ray intersections and normals)
-  varieties/      formulas, not shapes: see varieties.md
-  variety.glsl      the distance estimate every variety uses
+    tilings/      lattice planeTiling coxeter
 ```
 
-Look in `objects/` for physical objects and `topology/` for knots, surfaces
+Within `sdf/`, look in `objects/` for physical objects and `topology/` for knots, surfaces
 and fibrations. The four dedicated Platonic solids live with the reflection
 construction in `polytopes/`. For a cube use `lib.box` with equal half sizes.
 Individual Poincaré ball shapes live in `hyperbolic/`. Look in `tilings/` for
 the Euclidean lattice, hyperbolic plane tilings and Coxeter honeycombs.
 
-A shape's name is its own everywhere, so a scene writes `lib.torus` whatever
-folder the file is in. Two shapes with one name are refused when the library
-loads.
+Names must be unique within each catalogue. The same name in both is fine.
+For example, [the subject ball](../glsl/library/shapes/sdf/primitives/ball.glsl)
+provides `lib.ball`. [The lamp ball](../glsl/library/shapes/trace/ball.glsl)
+provides `trace.ball`. They have independent signatures and implementations.
 
 ---
 
@@ -132,7 +161,7 @@ float gemDistance(vec3 p, float size){ ... }
 // optional: something cheaper that never overestimates the distance
 float gemBound(vec3 p, float size){ ... }
 
-// optional: an exact ray intersection, in world coordinates
+// in trace/ only, a required pair for each primitive
 float ballTrace(Ray ray, vec3 centre, float radius){ ... }
 vec3 ballNormal(vec3 p){ return normalize(p); }
 
@@ -155,13 +184,15 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 | `sd<Name>2D(...)` | a plane profile in `profiles.glsl` |
 | `<name>_helper(...)` | a helper prefixed to avoid name collisions |
 
-- The generator reads `trace/<file>.glsl` together with the SDF file of
-  the same name. A standalone `Trace` and `Normal` pair works without an
-  SDF in `environment` and `lights`. [quad.glsl](../glsl/library/shapes/trace/quad.glsl)
-  is one such shape. See the [panel example](scene-authoring.md#a-custom-traced-environment).
-- Named shape parameters come from `Distance`, or from `Trace` when
-  there is no distance field. Helpers may take a subset in any order.
-  Names and types must match.
+- For a subject, add `<name>Distance` under `sdf/`. Scene-local
+  `shapes(source)` also reads distance fields.
+- To extend the lighting library, add `<name>Trace` and `<name>Normal`
+  together under `trace/` and include the file in `library.glsl`. Compute
+  the unit normal directly at the local hit point. See [quad.glsl](../glsl/library/shapes/trace/quad.glsl)
+  and [the studio presets](../js/presets/studio.js).
+- Each entry point defines its own named parameters. Helpers may take a
+  subset in any order. Names and types must match.
+
 - The regions of a shape are listed inner to outer, like the objects of a
   scene. The first owns a wall two of them share.
 - A file may hold several shapes. `bottle.glsl` offers `bottle` and
@@ -175,7 +206,25 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 the rotations and the noise. A shape file may call the tracer. The tracer
 never calls a shape file.
 
-**`cylinderSlab` is not the cylinder.** It returns `max(radial, axial)`,
+### Primitive dimensions
+
+Measure a centered solid from its center to the outside. Use a radius
+for a circular cross-section, `halfSize` for a box and `halfHeight` or
+`halfDepth` along one axis. Rounding a primitive cuts into its corners
+and preserves the outside dimensions. The separate shape operation
+`.round(r)` offsets a field outward.
+
+| Primitive | Converting an older scene |
+|---|---|
+| `cylinder` | Set `halfHeight` to the old `height + rounded`, and rename `rounded` to `rounding`. In GLSL add the old fourth argument to the third. |
+| `cone`, `doubleCone` | Rename `height` to `halfHeight`. The ends are at ±halfHeight on y. |
+| `triangle` | Rename `side` to `radius` (centroid to vertex) and `thickness` to `halfDepth` on z. |
+| `boxFrame` | Rename `edge` to `halfThickness`. The strut is twice that width. |
+
+Use a cylinder rounding radius between zero and the smaller of its radius
+and half-height. Existing composite glassware keeps its own proportions.
+
+`cylinderSlab` returns `max(radial, axial)`,
 which is exact inside and an underestimate outside the rim; `cylinderDistance`
 is the exact rounded cylinder. Both are safe as bounds, but they give
 different numbers, and the glassware's bounds are built on the slab.
@@ -220,7 +269,7 @@ Give each shape a scene so it gets render-tested.
 The Möbius band uses a strip. The [square trefoil](../scenes/trefoil/src/trefoil.glsl)
 uses two opposite squares that trade places after one lap.
 
-**[Torus knots and cables](../glsl/library/shapes/topology/torusKnot.glsl)** start
+**[Torus knots and cables](../glsl/library/shapes/sdf/topology/torusKnot.glsl)** start
 with two circles in the 3-sphere. Wind around both at constant speeds and
 project stereographically. The curve crosses the torus meridians at the
 same angle on the inner and outer bends.
@@ -257,7 +306,7 @@ allow for `bundleRadius + wireRadius` and keep
 The distance is approximate. The march steps are tuned to these examples,
 so check tight bends when increasing the radii or winding counts.
 
-**[`lib.hopfFiber`](../glsl/library/shapes/topology/hopfFiber.glsl)** takes a unit
+**[`lib.hopfFiber`](../glsl/library/shapes/sdf/topology/hopfFiber.glsl)** takes a unit
 vector `point` on S² and an angular `radius` in S³. Inverse stereographic
 projection lifts the sample to S³. Half the angle from its Hopf image to
 `point` is the spherical distance to the fiber. Subtract the radius there,
@@ -275,7 +324,7 @@ distance between the lifts of p and q is d, then
 Newton basins and the implicit `juliaStack` shape. Its `parameterData`
 gives the complex parameter at the hit height.
 
-**[Milnor open books](../glsl/library/shapes/topology/milnor.glsl)** use a single
+**[Milnor open books](../glsl/library/shapes/sdf/topology/milnor.glsl)** use a single
 complex polynomial for the binding, pages and their colours. Import
 [`milnor`](../js/presets/milnor.js) from the presets.
 
@@ -324,11 +373,6 @@ Consequently the distance in the complex plane divided by max(m,n)
 bounds the chord to the target from below. Convert this chord to a
 Euclidean step with the same stereographic inequality as for Hopf fibers.
 
-**`bunny`** has both a bounding sphere of radius `0.85*size` and a guard
-inside its distance function. The network is only valid inside the unit
-ball in model coordinates. The guard handles direct calls to the distance
-function outside that ball, even when the caller skips the bound.
-
 [Breathe](../scenes/breathe/src/breathe.glsl) lives alongside its scene.
 Its folds and rotations preserve length. The offsets shrink by a factor of
 1.5 at each level in the original coordinates, so their lengths sum to at
@@ -373,10 +417,6 @@ to what the code does. By file:
   which is exact.
 - **`doubleCone.glsl`.** The old file fixed a 45° half-angle and a height of 2,
   with the waist at y = 1. It now has parameters and is centred.
-- **`cylinder.glsl`.** The rounding adds to the height but not the radius. That
-  is inherited and kept because the glassware is built on it. `cylinderSlab`
-  and `cylinderDistance` stay separate because merging them would change every
-  bound that uses the slab.
 - **[Glass gasket](../scenes/apollonianGasket/src/gasket.glsl).** The old scene saved `foldOffset` 0.877,
   where 98% of the ball reads as solid, so the port rendered a smooth sphere.
   Two earlier diagnoses blamed the epsilon and then the estimate; the cause
@@ -415,8 +455,6 @@ to what the code does. By file:
 - **`scenes/trefoil/src/trefoil.glsl`.** The knot now lives beside its demo.
   It reached `0.677*size` in 4M samples, so its bound shrank from `1.9*size`
   to `0.80*size`. A rotation matrix became the equivalent axis swizzle.
-- **`objects/bunny.glsl`.** The guard's distance is scaled by `size`; without
-  that it overstepped for size < 1.
 - **`varieties/`.** `barthDecic`: the earlier hand-written version squared the
   (2 - φ) coefficient in the last factor and rendered wrongly; the published
   form does not. `sarti`: the dodecic was once its own file, `sarti12.glsl`.

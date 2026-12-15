@@ -7,7 +7,6 @@ import SampleBatch from "./SampleBatch.js";
 import {showError} from "./gui/ErrorOverlay.js";
 import Controls from "./Controls.js";
 import {fitAspect, downloadBlob} from "./browser.js";
-import {makeSkyTexture} from "./sky.js";
 import {sceneName} from "./saveSettings.js";
 
 
@@ -48,7 +47,6 @@ class PathTracer{
         // Keep the original pixels until Resume, even if the window changes.
         this.paused = false;
         this.resetPending = false;
-        this.skyReady = false;
         this.pendingSize = null;
 
         //when the last frame was, so flying goes by seconds and not by frames
@@ -87,9 +85,6 @@ class PathTracer{
         this.preferDenoised = false;
         this.display = new Display(shaders.display, this.gl, res);
 
-        // Never accumulate or save the placeholder sky.
-        const sky = makeSkyTexture(this.gl, shaders.sky, () => { this.skyReady = true; });
-        this.tracer.updateUniforms({sky});
         this.canvas.addEventListener('webglcontextlost', () => {
             this.paused = true;
             this.denoiser.reset();
@@ -191,7 +186,7 @@ class PathTracer{
 
     // The camera can borrow a preview without changing the selected view.
     newFrame(maxSamples = Infinity){
-        if(!this.skyReady || this.gl.isContextLost()) return;
+        if(this.gl.isContextLost()) return;
         const time = this.handleInput();
         if(this.paused){
             if(this.denoiser.pending) this.prepareDenoise(time);

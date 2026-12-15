@@ -25,29 +25,31 @@ Two standing rules:
 
 ## The model
 
-**Subjects** have signed distance fields. Each solid region has a
+**Subjects** have signed distance fields. Built-in subject shapes come
+from `shapes/sdf/`. Each solid region has a
 negative interior, a positive exterior and a zero boundary. Sheets
 use the zero set alone.
 
-**Environment surfaces** supply an intersection and a normal. A room
+**Environment surfaces** come from `shapes/trace/`. They supply an
+intersection and a direct normal. A room
 can choose a different material for each wall. Lamps can emit light.
 Neither needs a slot in the distance array. A surface that encloses a
 medium still uses the solid region machinery.
+
+**Emission and aiming are independent.** A lamp filament can be an SDF
+with a luminous surface. Only emitters in `lights` with a sampling
+distribution enter the aiming tables. A straight ray tests both `lights`
+and `environment` before marching `objects`.
 
 **Objects are declared inner-to-outer.** Declaration order is containment priority
 and also breaks the tie at a wall two objects share (the earlier one owns it).
 
 **An SDF can represent a solid or a sheet.**
 
-- **volume** — march `s`. `{s<0}` is solid; the ray refracts/absorbs through it.
-- **surface** — march `abs(s)`. The ray stops on `{s=0}` and passes through
-  `{s<0}`: the zero set as an infinitely thin two-sided membrane.
-
-The critical invariant: **`abs()` lives only where the ray is marched (a
-sheet's `march_` function). The object's own `sdf` stays signed.** So its gradient is a real normal and its sign
-is the side, and front/back materials work with no special case in either mode.
-A "sheet" is just an object traced as a surface; `isSheet` additionally means "no
-interior" (excluded from containment, both sides index-matched).
+Both march the unsigned gap to the boundary. A solid keeps its signed
+distance in `gSDF` for containment. A sheet keeps an unsigned gap there.
+Both use the signed field in `sdfOf` for the normal.
+A sheet has no interior, so the ray stays in the same medium on either side.
 
 **Interfaces are classified, not authored.** A surface is the boundary between two
 media; which two is worked out at the hit by the engine, from the sdfs. Scenes
@@ -61,9 +63,12 @@ never write interface case-analysis.
   environment hit. For a subject hit it samples each region with `sdfAll`.
   `surfaceID` finds the first boundary within `HIT_TOLERANCE`. `otherRegion`
   looks for a shared wall, then an enclosing solid, then open air.
-- **`interact/path.glsl`** defines `Path` and `Hit`. The ray travels through
-  `path.medium` in `path.region`. At a boundary, `path.hit.front` is the
-  medium it came from and `path.hit.back` is the medium it can enter.
+- **`interact/path.glsl`** stores the current region ID in `path.region`
+  and its optical properties in `path.medium`. At a boundary, `frontID`
+  and `backID` identify the regions we came from and can enter.
+  `path.hit.front` and `path.hit.back` hold their respective media.
+  Both are sampled at the boundary. A graded lens can have a different
+  index at the exit than at the entry.
 - **`trace/stepForward.glsl`** follows the ray to its next surface. A ray
   through wax takes a random walk, a ray in a varying refractive index bends,
   and an ordinary ray travels straight. Each leg picks up absorption and glow.
@@ -82,21 +87,19 @@ never write interface case-analysis.
 
 ## What a scene supplies
 
-Each object gets, all taking a **world** point (its position is inside):
+For a single subject, the generator writes functions that take a point
+in **world coordinates**. Each function handles the object's placement.
 
 ```glsl
-float    sdf_<name>     (vec3 p);                        // signed. always
-Material material_<name>(vec3 p, inout Vector n);        // an object
-Material material_<name>(vec3 p, inout Vector n, bool front);  // a sheet: two faces
-float    bound_<name>   (vec3 p);                        // when it is marched and has one
-float    trace_<name>   (Ray ray);                     // when it is intersected exactly
-float    march_<name>   (vec3 p);                        // a marched sheet: where the ray stops
+float    sdf_<name>(vec3 p);                            // signed field
+Material material_<name>(vec3 p, inout vec3 n);         // solid
+Material material_<name>(vec3 p, inout vec3 n, bool front);  // sheet
+float    bound_<name>(vec3 p);                          // optional bound
+float    march_<name>(vec3 p);                          // clipped sheet only
 ```
 
-and the scene as a whole gets the lists `sdfAll`, `sdfOf`, `materialOf`,
-`isSheet` (and `insideOf` when light scatters inside something), and whichever intersection
-functions it provides: `sdf_Scene` (nearest unsigned distance, using bounds) and
-`trace_Scene` (exact subject hits). Traced backdrops and lamps supply
+The scene as a whole supplies `sdfAll`, `sdfOf`, `materialOf`,
+`isSheet` (and `insideOf` when light scatters inside something), and `sdf_Scene` (nearest unsigned distance, using bounds). Traced backdrops and lamps supply
 `trace_Environment` and `environmentSurface`. The normal of an SDF object and
 the medium inside it are worked out by the tracer, from `sdfOf` and
 `materialOf`. [generator.md](generator.md) §2 has all of it.
@@ -113,8 +116,7 @@ Two facts about the structure:
   by a bound there would stop an object being recognised at its own surface.
 
 The generator works out what an author would forget: the divisor for a
-displacement, how far each change pushes a bound, which objects are marched
-and which intersected exactly, and the switches for transport and light aiming.
+displacement, how far each change pushes a bound, and the switches for transport and light aiming.
 Each switch appears in the GLSL beside the functions it enables.
 [Scene defaults](../glsl/tracer/sceneDefaults.glsl) supply omitted intersection
 and light functions.
@@ -126,8 +128,7 @@ and light functions.
 The tracer includes [the shared library](../glsl/library/library.glsl)
 before inserting the scene. Both handwritten and generated GLSL can call
 its functions directly. The equation compiler generates evaluators for the
-formulas a scene uses. [shape-library.md](shape-library.md) is the authority. The old struct-based
-`glsl/objects/` library is gone; what was not ported lives in `legacy/`.
+formulas a scene uses. See [shape-library.md](shape-library.md).
 
 Varieties are the one other kind: written as an equation in plain float
 GLSL, from which the generator writes code giving the value and the gradient
@@ -136,23 +137,17 @@ together; `varietyDistance` turns those into a distance
 
 ---
 
-## The spec: eight scenes
+## Examples
 
-Each pins down one thing. All are generated from `src/scene.js`; the variety
-case is `scenes/variety-barth`.
+Run `npm run gen -- rock` to see the GLSL for the rock scene.
 
-| scene | pins down |
+| Scene | What to look for |
 |---|---|
-| `glassball` | the floor: everything analytic, nothing marches |
-| `cocktail` | one shape → two regions; a shared wall; one bound for both |
-| `proto` | many objects; marched + analytic mixed; material as a field of position |
-| `rock` | displacement in the sdf; one height field driving geometry AND colour; Lipschitz divisor; bound inflation |
-| `subsurface` | the medium walk; nested regions; non-air/non-air interface; `SCENE_SUBSURFACE` |
-| `transform` | rotation + non-uniform scale with no normal fixup (chain rule); a lattice as one object |
-| `sheet` | surface trace; front/back materials; index-matched crossing; image sky |
-| `variety-barth` | equation → sdf; the signed-sdf / abs-at-marcher idiom; surface vs volume as one flag |
-
-All eight run. `transform` and `glassball` confirmed ~120 fps; `cocktail` matches
-its legacy twin once lighting is equalised (wall albedo drives path length).
-
----
+| [glassball](../scenes/glassball/src/scene.js) | A marched glass sphere in a traced room |
+| [cocktail](../scenes/cocktail/src/scene.js) | Glass and liquid share a wall and a single bound |
+| [proto](../scenes/proto/src/scene.js) | A local tumbler shape and a marble whose finish varies with position |
+| [rock](../scenes/rock/src/scene.js) | One height field controls displacement and color |
+| [subsurface](../scenes/subsurface/src/scene.js) | A random walk inside a scattering core enclosed in glass |
+| [transform](../scenes/transform/src/scene.js) | Nonuniform scaling and a lattice of beads in one region |
+| [sheet](../scenes/sheet/src/scene.js) | A sheet tints the grid without bending it. A solid glass ball bends it. |
+| [variety-barth](../scenes/variety-barth/src/scene.js) | A polynomial defines a sheet clipped to a ball |

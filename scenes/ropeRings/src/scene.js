@@ -1,5 +1,5 @@
 // A custom cut stays with its scene. The same ring, wound in opposite hands.
-import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
 import {metal, metals, gloss, slate, sphereLight} from '../../../js/presets/index.js';
 import rope from './rope.glsl?raw';
 
@@ -21,7 +21,7 @@ export default scene({
         solid('bronze', {shape:ring(-1), at:[0.72,-0.1,0.196],
             material:metal({specular:metals.bronze, roughness:0.225})}),
     ],
-    environment:solid('table', {shape:lib.halfSpace({normal:[0,0,1]}), material:slate()}),
+    environment:trace.halfSpace('table', {normal:[0,0,1], material:slate()}),
     lights:[
         sphereLight({name:'key', at:[-3,2,3], radius:1.25, power:6, color:[1,0.93,0.83]}),
         sphereLight({name:'fill', at:[3,-2,2], radius:1, power:3, color:[0.75,0.88,1]}),

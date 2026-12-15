@@ -5,36 +5,27 @@ import {View, Quantity} from "../views.js";
 import displaySource from "../../glsl/display/display.glsl";
 
 
-//the sky a ray sees when it leaves the scene, from scene.sky
-//(default: a dark solid colour):
-//  '/path.jpg'                                     image (shorthand)
-//  { type:'image',    src:'/path.jpg' }            image
-//  { type:'solid',    color:[r,g,b] }              flat color
-//  { type:'gradient', top:[r,g,b], bottom:[r,g,b] } vertical gradient
-const SKY_MODE = {image: 0, solid: 1, gradient: 2};
+// Scene authors specify sky colors in sRGB. Convert those two literals
+// once so interpolation and illumination both happen in linear light.
+function skyColor(rgb){
+    if(!Array.isArray(rgb) || rgb.length !== 3 || !rgb.every(Number.isFinite)){
+        throw new Error('Sky colors need three RGB components');
+    }
+    return new Vector3(...rgb.map(c => {
+        c = Math.min(1, Math.max(0, c));
+        return c < 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }));
+}
 
-const srgbToLinear = (c) => {
-    c = Math.min(1, Math.max(0, c));
-    return c < 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-};
-
-//only a description: PathTracer makes the actual texture later, once
-//there is a WebGL context
-export function buildSky(sky){
-    if(sky === undefined) sky = {type: 'solid', color: [0.05, 0.05, 0.07]};
-    if(typeof sky === 'string') sky = {type: 'image', src: sky};
-
-    let mode = SKY_MODE[sky.type] ?? 0;
-
-    let color1 = (sky.color ?? sky.top ?? [1,1,1]).map(srgbToLinear);       //solid / gradient top
-    let color2 = (sky.bottom ?? sky.color ?? [1,1,1]).map(srgbToLinear);    //gradient bottom
-
-    return {
-        mode: mode,
-        src:  (mode === 0) ? (sky.src ?? '/assets/office.jpg') : null,
-        color1: new Vector3(color1[0], color1[1], color1[2]),
-        color2: new Vector3(color2[0], color2[1], color2[2]),
-    };
+export function skyUniforms(sky = {type: 'solid', color: [0.05, 0.05, 0.07]}){
+    if(sky?.type === 'solid'){
+        const color = skyColor(sky.color);
+        return {skyTop: color, skyBottom: color};
+    }
+    if(sky?.type === 'gradient'){
+        return {skyTop: skyColor(sky.top), skyBottom: skyColor(sky.bottom)};
+    }
+    throw new Error("Scene sky must be {type: 'solid', color} or {type: 'gradient', top, bottom}");
 }
 
 
@@ -94,19 +85,14 @@ export default function buildShaders(scene, camera, knobs){
         }
     }
 
-    const sky = buildSky(scene.sky);
     const uniforms = {
         facing: camera.facing,
         location: camera.position,
-        sky: null,  //the texture needs a WebGL context
-        skyMode: sky.mode,
-        skyColor1: sky.color1,
-        skyColor2: sky.color2,
+        ...skyUniforms(scene.sky),
         ...knobUniforms(tracer),
     };
 
     return {
-        sky,
         tracer: {shader: traceSource(scene, tracer), uniforms},
         display: {
             shader: fillIn(displaySource, 'generated', constants('SHOW', Quantity)),

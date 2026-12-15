@@ -1,5 +1,5 @@
 // The trefoil is the common edge of every page of z² + w³.
-import {scene, solid, surface, lib, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, surface, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {milnor, metal, metals, gloss, sphereLight} from '../../../js/presets/index.js';
 
 const book = milnor(2, 3);
@@ -9,14 +9,12 @@ const phase = knob('firstPage', {label: 'First page (turns)', max: 1, step: 0.00
 const reach = knob('pageReach', {label: 'Page extent', min: 0.015, max: 1, step: 0.005, value: 0.65});
 
 const gem = diffuse => gloss({diffuse, gloss: 0.12, roughness: 0.135});
-const paint = choose(
-    [glsl`pageData == 0`, gem([0.015,0.26,0.30])],
-    [glsl`pageData == 1`, gem([0.58,0.048,0.085])],
-    [glsl`pageData == 2`, gem([0.065,0.135,0.52])],
-    [glsl`pageData == 3`, gem([0.62,0.24,0.043])],
-    [glsl`pageData == 4`, gem([0.26,0.041,0.26])],
-    gem([0.93,0.78,0.47]),
-);
+const paint = gem([0.93,0.78,0.47])
+    .where(glsl`pageData == 4`, gem([0.26,0.041,0.26]))
+    .where(glsl`pageData == 3`, gem([0.62,0.24,0.043]))
+    .where(glsl`pageData == 2`, gem([0.065,0.135,0.52]))
+    .where(glsl`pageData == 1`, gem([0.58,0.048,0.085]))
+    .where(glsl`pageData == 0`, gem([0.015,0.26,0.30]));
 
 export default scene({
     objects: [

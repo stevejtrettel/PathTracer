@@ -1,5 +1,5 @@
 // The January 2024 gyroid from 96fafd7 on variableMat.
-import {scene, solid, lib, varieties, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, varieties, glsl} from '../../../js/scenegen/index.js';
 import {subsurface, matte, light, sphereLight} from '../../../js/presets/index.js';
 
 // The original pigment depends on the direction from the world origin.
@@ -37,16 +37,14 @@ export default scene({
     ],
 
     // Here the entire left wall is a soft light.
-    environment: solid('room', {
+    environment: trace.room('room', {
         at: [-5, 6.325, 9],
-        shape: lib.room({halfSize: [15, 7.675, 21]}),
-        material: choose(
-            [glsl`faceData == ROOM_LEFT`, light({emit: [2.5, 2.5, 2.5]})],
-            [glsl`faceData == ROOM_CEILING`, matte({diffuse: [1, 1, 1]})],
-            [glsl`faceData == ROOM_FLOOR`, matte({diffuse: [0.095, 0.095, 0.095]})],
-            [glsl`faceData == ROOM_BACK`, matte({diffuse: [1, 0.9, 0.7]})],
-            matte({diffuse: [0.10, 0.10, 0.12]}),
-        ),
+        halfSize: [15, 7.675, 21],
+        material: matte({diffuse: [0.10, 0.10, 0.12]})
+            .where(glsl`faceData == ROOM_BACK`, matte({diffuse: [1, 0.9, 0.7]}))
+            .where(glsl`faceData == ROOM_FLOOR`, matte({diffuse: [0.095, 0.095, 0.095]}))
+            .where(glsl`faceData == ROOM_CEILING`, matte({diffuse: [1, 1, 1]}))
+            .where(glsl`faceData == ROOM_LEFT`, light({emit: [2.5, 2.5, 2.5]})),
     }),
     march: {epsilon: 0.0005},
 });

@@ -23,12 +23,14 @@ createScene(scene, settings) applies saved values and builds the shaders
 | `glsl.js` | a value as GLSL text, and the `` glsl`...` `` tag |
 | `declare.js` | `knob()` and `field()` |
 | `catalogue.js` | reading the shape files in `glsl/library/shapes/` |
-| `shapes.js` | a shape, and the methods that change one |
+| `shapes.js` | subject distance fields and the methods that change them |
+| `trace.js` | traced lamps and backdrops with direct normals |
 | `profiles.js` | 2D profiles, revolution and extrusion |
 | `variety.js` | a shape from an equation |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | materials and their GLSL assignments |
 | `honeycomb.js` | builds a shape and its bound from a hyperbolic reflection chamber |
+| `transforms.js` | shared rotations, placement and `group()` instances |
 | `scene.js` | builds the description with `solid()`, `surface()` and `scene()` |
 | `emit.js` | writes the scene’s GLSL |
 

@@ -1,130 +1,72 @@
-# Shape data outputs: geometry-produced data for material coloring
+# Using shape data in a material
 
-A shape can expose **data outputs** — named functions of the local point, beyond
-its distance — and a material colors by reading them. The generator supplies each
-one to the material function with the object's own parameters filled in, exactly
-the way it supplies `q`. The palette that maps the data to a colour stays authored (it
-is art); only the *channel* is mechanised.
+A material can use information the shape already knows how to compute.
+For example, the [room](../glsl/library/shapes/trace/room.glsl) can tell
+which wall a ray hit. The [studio preset](../js/presets/studio.js) uses
+that answer to choose a finish.
 
-This is not a new *kind* of thing — the room already did it ad-hoc (`roomFace`
-picks the wall, the material switches on it). This formalises that pattern and
-kills its one rough edge (the material re-passing the shape's parameters).
-
-## The one rule
-
-**A data output is a shape function named `<stem><Name>Data(vec3 q, …params)`;
-a material that reads `<name>Data` is given it.**
-
-- The **`Data` suffix** marks it — self-identifying, so the catalogue
-  auto-detects it (no annotation), and a private helper never becomes one by
-  accident.
-- **params ⊆ the Distance parameters** (checked, like `<stem>Bound`), so the
-  generator can fill the object's own numbers into the call — the data can never
-  drift from the geometry.
-- The injected variable name is the suffix with the stem stripped, first letter
-  lowered: `kleinianSpiralOrbitTrapData → orbitTrapData`, `roomFaceData → faceData`.
-
-## What the author writes
-
-Shape file (`glsl/library/shapes/`):
-```glsl
-float <stem>Distance(vec3 p, int iterations, …){ … }         // required, as always
-//                                                            no annotation needed:
-vec4  <stem>OrbitTrapData(vec3 q, int iterations){ … }        // the Data suffix IS the marker
+```js
+material: matte({diffuse: wallColor})
+    .where(glsl`faceData == ROOM_RIGHT`, matte({diffuse: coolColor}))
+    .where(glsl`faceData == ROOM_LEFT`, matte({diffuse: warmColor}))
+    .where(glsl`faceData == ROOM_FLOOR`, matte({diffuse: floorColor})),
 ```
 
-Scene material — a value names it, and maps it however it likes. The palette
-is a small function in the scene; the material's value calls it:
-```js
-glsl: [glsl`
-    vec3 trapColor(vec3 trap){
-        float t = clamp(0.5 + 0.5*trap.y, 0.0, 1.0);
-        return 0.5 + 0.5*cos(6.2831*(t + vec3(0.0, 0.33, 0.67)));
+The room defines `int roomFaceData(vec3 p, vec3 halfSize)`. When the
+generator sees `faceData` in the material, it supplies the point in room
+coordinates and the same half-size used for the intersection. Changing
+the room size in one place keeps the walls and their colors together.
+
+Here is the start of the function from `npm run gen -- rock`.
+
+```glsl
+Material material_room(vec3 p, inout vec3 n){
+    vec3 q = p - ROOM_P;
+    int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
+    if(faceData == ROOM_FLOOR){
+        Material m = defaultMaterial();  //matte
+        m.surface.diffuse = ptKnob_floorColor;
+        return m;
     }
-`],
-...
-material: gloss({diffuse: glsl`trapColor(orbitTrapData)`, gloss: 0.15, roughness: 0.1}),
+    // ...
 ```
 
-Generated:
-```glsl
-Material material_klein(vec3 p, inout Vector n){
-    vec3 q = p - KLEIN_P;
-    vec3 orbitTrapData = kleinianOrbitTrapData(q, kleinR, kleinI, detail, vec3(0.9, 0.8, 0.0), …);  // supplied
-    Material m = defaultMaterial();  //gloss
-    m.surface.diffuse   = trapColor(orbitTrapData);
-    m.surface.roughness = 0.1;
-    m.surface.gloss     = 0.15;
-    return m;
-}
-```
+## Defining a data function
 
-It is supplied only when the material's text names it, the same way `q` is.
+Put the function beside the shape's `Distance` or `Trace` function.
+Start its name with the shape name and end it with `Data`. The first
+argument is a local point. The remaining arguments can be any subset of
+the shape's parameters, with the same names and types.
 
-**Under a method.** A shape keeps its data through the methods that move the
-point or change the distance. After `.repeat()`, `.mirror()` or `.radial()`
-the data is asked at the moved point, so each copy answers for itself. A
-`.union()` has none: with two shapes there is no single one to ask. A shape
-with several regions offers none either.
+The generator drops the shape name and lowercases the first remaining
+letter. It calls the function only when a material value or a condition
+in `choose` reads the result.
 
-## The `int` / region-id variant is the same channel
+| Shape function | Material variable | What it gives you |
+|---|---|---|
+| [roomFaceData](../glsl/library/shapes/trace/room.glsl) | `int faceData` | The nearest wall |
+| [kleinianOrbitTrapData](../glsl/library/shapes/sdf/fractals/kleinian.glsl) | `vec3 orbitTrapData` | Orbit measurements for coloring the fractal |
+| [coxeterPartData](../glsl/library/shapes/sdf/tilings/coxeter.glsl) | `int partData` | The nearest honeycomb feature |
+| [juliaStackParameterData](../glsl/library/shapes/sdf/fractals/dynamics.glsl) | `vec2 parameterData` | The Julia parameter at this slice |
 
-The Coxeter skeleton exposes the nearest feature through `partData`
-(`int coxeterPartData(vec3 q, …)`). An integer can select a color within
-one finish or choose an entire material.
+For example, the [Kleinian scene](../scenes/kleinian/src/scene.js) uses
+one component of the orbit trap to pick a color from a palette.
 
 ```js
-// Give the honeycomb vertices a contrasting color.
-material: gloss({diffuse: glsl`partData == HONEY_VERTEX ? vec3(0.9, 0.6, 0.2) : vec3(0.1, 0.3, 0.4)`}),
-
-//the id picks the MATERIAL (the room)
-material: choose(
-    [glsl`faceData == ROOM_CEILING`, light({...})],
-    [glsl`faceData == ROOM_FLOOR`,   matte({...})],
-    matte({...}),
-),
+material: gloss({
+    diffuse: cosinePalette(glsl`clamp(0.5 + 0.5*orbitTrapData.y, 0.0, 1.0)`),
+    gloss: 0.15,
+    roughness: 0.01,
+}),
 ```
 
-## The room is the model case
+## Which point does the shape see?
 
-`glsl/library/shapes/environments/room.glsl` has `roomFaceData`, and the `room()`
-preset's material reads `faceData` to pick a wall. Before this existed the
-room's material called a function of the shape by hand and passed the room's
-size to it a second time, which is the one thing that could drift.
+The material's `q` is the point in the object's coordinate system.
+After `.repeat()`, `.mirror()` or `.radial()`, the data function sees the
+point transformed into the local coordinates of the copy. Each copy
+can therefore identify its own features.
 
-## The data output family (why this earns a mechanism)
-
-Not a fractal one-off — the space is broad and leans toward the variety bucket:
-
-| output | shapes |
-|---|---|
-| `orbitTrapData` (vec4/vec3/float) | Kleinian / Apollonian fractals |
-| `partData` (int) | Coxeter honeycombs and the rectangular lattice |
-| `faceData` (int) | room |
-| `uvData` (surface coordinates) | textured surfaces — the **variety** scenes |
-| `curvatureData` (Gaussian/mean) | mathematical surfaces — the **variety** scenes |
-| `aoData` / interior depth | crevice shading, subsurface depth |
-
-## Consistency (it composes patterns we already trust)
-
-| this design | the pattern it mirrors |
-|---|---|
-| supply `…Data` when the body reads it | `q`, supplied the same way |
-| fill the object's numbers into the call | `indexField_<name>(p − LENS_P)` (curved media) |
-| catalogue parses the fn, params ⊆ Distance | `<stem>Bound` parsing |
-| palette authored, data supplied | a material value calling a scene function or a `field()` |
-
-## What is NOT touched
-
-**Only the generator is involved** — the shape file is read for `…Data`
-names, and the material function is given what it reads. **No change to the
-tracer.** (The Kleinian `maxDist`/`EPSILON` override is a separate,
-spiral-only question, deferred.) The ad-hoc path still works too: a material may
-always call a shape function directly; the channel just adds param-baking and the
-clean injected name.
-
-## As built
-
-December 2026. `…Data` names are read in a material's values and in the
-conditions of a `choose`, which is how every scene uses them. The orbit-trap
-fractals and the hyperbolic honeycombs colour this way.
+A union has two source shapes, so it has no single set of data functions.
+Shapes with several regions also omit these variables. A material can
+always call a GLSL helper directly.

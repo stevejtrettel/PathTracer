@@ -41,40 +41,40 @@ derivative does not repeat the work of computing the value.
 
 ## 2 · What a scene's GLSL is
 
-One block for each object, then the lists, then the scene functions. From
-`scenes/rock`:
+The generator writes one block per object, then the lookup functions.
+Run `npm run gen -- rock` to see the full scene. This excerpt skips the
+definitions of `rockHeight` and `rockTone`. Only the rock needs an SDF slot.
 
 ```glsl
-//--- the objects, inner to outer
 const int ID_ROCK = 0;
 const int ID_LAMP = 1;
-const int ID_ROOM = 2;
+const int ID_CEILING = 2;
+const int ID_ROOM = 3;
 
-const int N_OBJ = 1;  // only the rock has an SDF slot
+const int N_OBJ = 1;
 float gSDF[N_OBJ];
 
-
-//--- rock --------------------------------------------------------------
+// ...
 
 const vec3 ROCK_P = vec3(0.0, 2.3, 0.0);
 
 float sdf_rock(vec3 p){
     vec3 q = p - ROCK_P;
     float d = ballDistance(q, 2.0);
-    return (d + rockAmp*rockHeight(q))/(1.0 + rockAmp*(2.01*rockFreq));
+    return (ptKnob_rockAmp == 0.0 ? d : (d + ptKnob_rockAmp*rockHeight(q))/(1.0 + abs(ptKnob_rockAmp)*(max(2.33*abs(ptKnob_rockFreq), 1e-6))));
 }
 
 float bound_rock(vec3 p){
     vec3 q = p - ROCK_P;
     float d = ballDistance(q, 2.0);
-    return d - 0.5*rockAmp;
+    return d - 0.5*abs(ptKnob_rockAmp);
 }
 
 Material material_rock(vec3 p, inout vec3 n){
     vec3 q = p - ROCK_P;
     Material m = defaultMaterial();  //gloss
     m.surface.diffuse   = mix(vec3(0.40, 0.13, 0.07), vec3(0.80, 0.76, 0.70), rockTone(q));
-    m.surface.roughness = mix(0.70, 0.32, rockTone(q));
+    m.surface.roughness = sq(mix(0.70, 0.32, rockTone(q)));
     m.surface.gloss     = 0.02;
     return m;
 }
@@ -96,7 +96,6 @@ Material materialOf(int id, vec3 p, inout vec3 n, bool front);
 
 // Optional groups, with defaults in glsl/tracer/sceneDefaults.glsl
 float    sdf_Scene(vec3 p);         // what a ray marches
-float    trace_Scene(Ray ray);      // exact subject intersections
 int      numSphereLights(); SphereLight lightSphere(int i);
 int      numQuadLights();   QuadLight   lightQuad(int i);
 
@@ -135,17 +134,21 @@ A bound must not appear in `sdfAll`. The classifier tests
 `abs(gSDF[i]) < HIT_TOLERANCE`; a distance cut short by a bound there would stop
 an object being recognised at its own surface.
 
-A subject intersected exactly is absent from `sdf_Scene` and present in
-`sdfAll`: the intersection finds the hit, the distance says what was hit.
+Every subject contributes to both functions. Traced lamps and backdrops
+contribute to neither.
 
 ```glsl
 float sdf_Scene(vec3 p){
     float d = maxDist;
     float b_rock = bound_rock(p);
-    d = min(d, (b_rock > BOUND_MARGIN) ? b_rock : abs(sdf_rock(p)));
+    d = min(d, (b_rock > HIT_TOLERANCE) ? b_rock : abs(sdf_rock(p)));
     return d;
 }
 ```
+
+When displacement is the last operation, its own bound already accounts
+for the full height range. The marcher can use that cheap bound down to
+`HIT_TOLERANCE`. Other bounds keep the larger `BOUND_MARGIN`.
 
 ### 2.3 A shape with several regions
 
@@ -158,7 +161,11 @@ void sdf_cocktail(vec3 p, out float cocktail_glass, out float cocktail_liquid){
     filledCocktailGlassDistance(q, 1.0, 1.0, 0.1, 0.3, 0.33333333, cocktail_glass, cocktail_liquid);
 }
 
-float sdf_cocktail_glass(vec3 p){ float cocktail_glass, cocktail_liquid; sdf_cocktail(p, cocktail_glass, cocktail_liquid); return cocktail_glass; }
+float sdf_cocktail_glass(vec3 p){
+    float cocktail_glass, cocktail_liquid;
+    sdf_cocktail(p, cocktail_glass, cocktail_liquid);
+    return cocktail_glass;
+}
 ```
 
 `sdfAll` and `sdf_Scene` make the one call. The single-region functions
@@ -178,9 +185,9 @@ Barth scene limits the sheet to a ball of radius 1.9.
 ```glsl
 float march_barth(vec3 p){
     vec3 q = p - BARTH_P;
-    vec3 q2 = q/varScale;
+    vec3 q2 = q/ptKnob_varScale;
     float d = varietyDistance(data_barth(q2));
-    float d2 = d*varScale;
+    float d2 = d*ptKnob_varScale;
     return max(abs(d2), ballDistance(q, 1.9));
 }
 ```
@@ -190,8 +197,7 @@ For a surface with defining function f and clip g, marching uses
 sharp and the normal comes from f alone. A solid instead uses `max(f, g)`,
 which includes the cut face.
 
-For surfaces, `sdfAll` uses the march distance or, for an analytic hit,
-the absolute value of the signed distance. This keeps `regionAt` from
+For surfaces, `sdfAll` uses the unsigned march distance. This keeps `regionAt` from
 mistaking the back side for an interior. Normals always use the signed
 function through `sdfOf`.
 
@@ -216,7 +222,6 @@ function through `sdfOf`.
   | switch | functions supplied by the scene |
   |---|---|
   | `SCENE_MARCH` | `sdf_Scene` |
-  | `SCENE_EXACT` | `trace_Scene` |
   | `SCENE_ENVIRONMENT` | `trace_Environment`, `environmentSurface` |
   | `SCENE_SPHERES` | `numSphereLights`, `lightSphere` |
   | `SCENE_QUADS` | `numQuadLights`, `lightQuad` |
@@ -224,11 +229,11 @@ function through `sdfOf`.
   | `SCENE_HAS_MEDIA` | `isMedium`, `indexFieldOf` |
   | `SCENE_AMBIENT_MEDIUM` | `ambientMedium` |
 
-- **Routing.** An object is intersected exactly only if its shape is a bare
-  library shape with a `Trace`, it is not turned or scaled, and light does
-  not bend inside it. Everything else is marched.
-- **Lights.** The sampler picks uniformly among all exact emitting spheres
-  and quads. The first indices select spheres, the remaining ones quads.
+- **Routing.** Every subject has an SDF and is marched. Lamps and backdrops
+  require an exact hit and normal. Older GLSL exports using `SCENE_EXACT`
+  retain their compatibility path. The generator never emits it.
+- **Lights.** The sampler picks uniformly among the emitting spheres,
+  quads and room panels in `lights`. The first indices select spheres, the remaining ones quads.
   Each lookup function receives an index local to its own table.
   The tracer adds the counts. `sceneDefaults.glsl` adapts older exports
   that used `SCENE_LIGHTS`, a combined count and two output parameters.
@@ -292,7 +297,6 @@ A shape is an object that writes its own GLSL.
 | `dist(b, p)` | the text of the signed distance at the point `p` |
 | `bound(b, p)` | the text of something cheaper that never overestimates it, or nothing |
 | `data` | what a material may ask the shape (`faceData`, ...), each with `call(q)` |
-| `trace(P)` | the text of an exact intersection. Only a bare library shape has one |
 | `regions`, `fill(b, p, into)` | for a shape with several regions, in place of `dist` |
 
 `p` is the *name* of a `vec3` variable, and `b` is the function being
@@ -422,19 +426,23 @@ the end caps. Neither method arbitrarily deforms an existing 3D shape.
 
 ## 5 · Where shapes come from
 
-**A file.** `catalogue.js` reads a shape definition from each GLSL function
-named `<name>Distance` whose first argument is a point. A standalone
-`<name>Trace` and `<name>Normal` pair defines an environment shape. In `shapes.js`,
-`makeLibrary` gives each definition a constructor using `makeShape`.
-The built-in `lib` and a scene's own `shapes(source)` are both ordinary
-JavaScript objects built this way.
+[The catalogue](../js/scenegen/catalogue.js) reads two independent sets of
+GLSL files. Names may repeat across the two sets.
 
-For example, `ballDistance(vec3 p, float radius)` gives us `lib.ball`.
-Calling `lib.ball({radius: 1.2})` checks the arguments and returns a shape
-whose `dist` writes `ballDistance(q, 1.2)`. Its `trace` calls `ballTrace`.
+- **Subjects** come from `shapes/sdf/`. In [shapes.js](../js/scenegen/shapes.js),
+  `lib.ball({radius: 1.2})` returns a `Shape` whose `dist` writes
+  `ballDistance(q, 1.2)`. Scene-local `shapes(source)` uses the same SDF reader.
+- **Lamps and backdrops** come from `shapes/trace/`. In [trace.js](../js/scenegen/trace.js),
+  `trace.ball('lamp', {at, radius, material})` returns a complete `Traced`
+  entry with calls to `ballTrace` and `ballNormal`. It has no distance field
+  or shape methods. The normal is evaluated only for the winning hit.
+
+`scene()` unpacks presets and checks the two lists before collecting controls.
+`emit()` sends subjects to `writeObject` and traced entries to `writeTraced`.
 
 The tracer includes [library.glsl](../glsl/library/library.glsl) before
-the scene. The generator collects local shape sources alongside knobs and
+the scene. We [measured the cost of including unused functions](shape-library.md#why-we-include-the-whole-library)
+before removing dependency scanning. The generator collects local shape sources alongside knobs and
 fields, writing each source once even if several objects use it.
 
 **An equation** (`variety.js`): [varieties.md](varieties.md).
@@ -443,17 +451,21 @@ fields, writing each source once even if several objects use it.
 
 ## 6 · A material
 
-The fields of a JavaScript material match the two GLSL members
-`m.surface` and `m.medium`. A preset such as `glass` fills in a few fields.
+`material({...})` and `.with({...})` route a flat list of properties to
+the GLSL records `m.surface` and `m.medium`. The flat key `emit` sets
+`surface.emit` and `glow` sets `medium.emit`. A preset such as `glass` fills in a few fields.
 The optional `name` becomes a comment. At an object, `materialOf` reads
 this description and `materialBody` writes the assignments in struct order,
 starting from `defaultMaterial()`.
 
 - Setting `medium.meanFreePath` enables the scattering code.
-- Setting `surface.emit` on an analytically traced ball or quad makes it a candidate
-  for light aiming.
+- Any surface can emit. A sphere, quad or room panel in `lights` contributes
+  a sampling target when its material can emit. An SDF bulb in `objects`
+  contributes emission whenever a path hits it.
 - A surface with two faces accepts only materials with an empty medium.
-- A `choose()` writes an if for each branch. Any branch can require
+- Each `.where(mask, material)` prepends a case to the same first-match list
+  used by `choose()`. The most recent mask has priority and the generated
+  shader has one flat sequence of early returns. Any branch can require
   scattering. A spatial index belongs to a whole region, so a branch
   cannot specify one.
 - A handwritten GLSL body goes straight into the function. The generator
@@ -475,23 +487,31 @@ the bending march finds the exit when `sdfOf(region, p)` reaches zero
 
 ## 7 · Writing the scene
 
-`emit()` makes one pass over the objects and one over what they returned.
+`expandObjects()` in [transforms.js](../js/scenegen/transforms.js) walks
+the group tree in scene order. It gives each instance a unique name, resolves
+`nestedIn` in the nearest enclosing name scope and appends the enclosing
+transforms to each leaf. Groups contribute no extra regions. Repeated leaves
+share their knob declarations and have independent IDs.
 
-For each object, `writeObject`:
+For each leaf, `writeObject` does the following.
 
-1. works out where it sits (`placement`). Three texts come from
-   `{at, rotate, scale}`: `P`, its position; `here`, the world point seen
-   from its position only (`p - ROCK_P`); and `local`, the point in its own
-   coordinates. With no `rotate` or `scale` the last two are the same;
-   otherwise `local` is a call to a function `toLocal_<name>(p)`.
+1. Computes the inverse placement from world `p`. Undo the outermost group
+   first, then the inner groups and chained object methods in reverse order.
+   Subtract the initial `at` to get `relative`. Undo the initial `rotate` and
+   `scale` to get `local`. Each scale contributes its smallest stretch to
+   the distance multiplier. A custom bound includes the initial rotation
+   and scale already, so only chained and group scales affect its multiplier.
 2. writes `sdf_<name>`, by starting a function with `vec3 q = <local>;` and
    asking the shape for `dist`.
-3. decides whether it is intersected exactly (§2.5), and writes
-   `trace_<name>` or, for a clipped sheet, `march_<name>`.
+3. writes a separate march function for a clipped sheet.
 4. writes `bound_<name>`: the `bound:` written in the scene, with `q` as
-   `here`; else the shape's own, with `q` as `local`.
-5. returns that text and a few facts: its regions, whether it is marched,
-   whether it has a bound, whether it is a light.
+   `relative`, or the shape's own, with `q` as `local`.
+5. returns the regions, bound status, lookup code and march step.
+
+`writeTraced` emits exact hits and direct normals for lamps and scenery.
+`writeLights` receives only the lamps. An illuminated room panel shares
+the far crossing of the room. Lamps are traced first and win ties, so the
+panel supplies the material and normal there.
 
 A shape with several regions goes through `writeSeveral`, which writes the
 one function with an `out float` each, and the single-region functions.
@@ -503,7 +523,7 @@ or something the shape says about the point (`faceData`), is given it:
 Material material_room(vec3 p, inout vec3 n){
     vec3 q = p - ROOM_P;
     int faceData = roomFaceData(q, vec3(10.0, 6.0, 10.0));
-    if(faceData == ROOM_CEILING){
+    if(faceData == ROOM_FLOOR){
 ```
 
 This is found by looking for the word in the text. It follows from letting a
@@ -517,6 +537,8 @@ When both faces of a sheet produce the same material code, the generator
 writes it once. Otherwise it uses `front` to select the face.
 
 Last come the lists and the scene functions of §2.
+
+Generated knobs use `ptKnob_` plus the settings key as their uniform name. The panel and saved settings retain the key.
 
 `emit()` also returns what the harness needs beside the GLSL: the knob
 declarations, orbit target, sky and marching numbers.

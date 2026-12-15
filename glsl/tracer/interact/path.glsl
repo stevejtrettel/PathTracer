@@ -20,20 +20,20 @@ float iorRatio(Hit hit){
     return iorAt(hit.front.ior) / iorAt(hit.back.ior);
 }
 
-// The ray and its medium carry over from one bounce to the next.
-// Each call to stepForward updates the distance and hit.
+// After stepForward, check keepGoing first, then hit.isSky.
+// Only a landing claimed by an object has a surface, normal and two sides.
 struct Path{
     Ray ray;
-    vec3 pixel;     // light collected so far
-    vec3 light;     // weight applied to light we find farther along the path
+    vec3 radiance;   // light collected so far
+    vec3 throughput; // weight applied to light we find farther along the path
 
     Medium medium;
     int region;     // object containing the ray, or ID_NONE for open air
 
     float distance;
     Hit hit;
-    bool keepGoing;
-    bool useRoulette;   // allow dim paths to end early
+    bool keepGoing;     // a path can end mid-flight, before it reaches a surface
+    bool useRoulette;   // traceSurface disables roulette to follow mirrors and glass
 };
 
 // A walk needs a solid boundary. Open air can scatter too, through fog.
@@ -45,8 +45,8 @@ bool inScatteringMedium(Path path){
 Path initializePath(Ray ray){
     Path path;
     path.ray = ray;
-    path.pixel = vec3(0.);
-    path.light = vec3(1.);
+    path.radiance = vec3(0.);
+    path.throughput = vec3(1.);
     path.medium = defaultMedium();
     path.region = ID_NONE;
     path.distance = 0.;

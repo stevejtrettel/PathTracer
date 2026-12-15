@@ -1,16 +1,14 @@
 // Three choices of parts. Each figure is one solid, even at the joins.
-import {scene, solid, choose, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, glsl, knob} from '../../../js/scenegen/index.js';
 import {polyhedron, wythoff, sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 const wire = knob('wire', {label: 'Edge radius', min: 0.008, max: 0.05, step: 0.001, value: 0.023});
 const teal = gloss({diffuse: [0.025, 0.26, 0.30], gloss: 0.12, roughness: 0.14});
 const gold = metal({specular: [0.94, 0.61, 0.23], roughness: 0.23, gloss: 0.76});
 const pearl = gloss({diffuse: [0.85, 0.75, 0.55], gloss: 0.16, roughness: 0.12});
-const enamel = choose(
-    [glsl`partData == POLY_VERTEX`, pearl],
-    [glsl`partData == POLY_EDGE`, gold],
-    teal,
-);
+const enamel = teal
+    .where(glsl`partData == POLY_EDGE`, gold)
+    .where(glsl`partData == POLY_VERTEX`, pearl);
 
 const solidBody = polyhedron('truncatedTetrahedron');
 const decorated = polyhedron('rhombicuboctahedron', {edges: wire, vertices: 0.055});

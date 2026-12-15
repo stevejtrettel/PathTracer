@@ -1,4 +1,4 @@
-import {scene, solid, shapes, knob, lib, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, knob, lib, glsl} from '../../../js/scenegen/index.js';
 import {apollonianPacking, gloss, metal, sphereLight} from '../../../js/presets/index.js';
 import source from './relief.glsl?raw';
 
@@ -27,7 +27,8 @@ export default scene({
     objects: [
         solid('relief', {
             shape: packing,
-            material: choose([glsl`${showRings} || -packingData.gap < 0.025*packingData.radius`, gold], enamel),
+            material: enamel
+                .where(glsl`${showRings} || -packingData.gap < 0.025*packingData.radius`, gold),
         }),
         solid('table', {
             at: [0,0,glsl`${showRings} ? -0.092 : -0.002`],

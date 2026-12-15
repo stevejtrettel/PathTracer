@@ -1,4 +1,4 @@
-import {scene, solid, knob, lib, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, lib, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, sphereLight} from '../../../js/presets/index.js';
 
 const steps = knob('steps', {label: 'Replacements', type: 'int', min: 0, max: 60, value: 9});
@@ -11,7 +11,7 @@ export default scene({
     objects: [
         solid('section', {
             shape: lib.soddyLimit({steps,cut}),
-            material: choose([glsl`q.z > ${cut}-0.0001`, gold], porcelain),
+            material: porcelain.where(glsl`q.z > ${cut}-0.0001`, gold),
         }),
         solid('wall', {at: [0,0,-1.12], shape: lib.halfSpace({normal: [0,0,1]}), material: ink}),
     ],

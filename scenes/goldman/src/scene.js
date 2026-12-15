@@ -1,6 +1,6 @@
 // The four knobs are traces of the boundary loops, not coefficients
 // of the cubic. Set them all to zero for the reflected Markoff level 4.
-import {scene, varieties, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {isoline, isolines} from '../../../js/presets/index.js';
 import {studio, enamel, gold, traceSurface} from '../../characterStudy.js';
 
@@ -12,7 +12,7 @@ const section = knob('sectionTrace', {label: 'Trace of AB', min: -3, max: 3, ste
 const repeat = knob('repeatSections', {label: 'Repeat sections', type: 'bool', value: false});
 const single = isoline(glsl`q.x`, {level: section, width: 0.035});
 const series = isolines(glsl`q.x - ${section}`, {width: 0.035});
-const slice = face => choose([glsl`${repeat} ? ${series} : ${single}`, gold], enamel(face));
+const slice = face => enamel(face).where(glsl`${repeat} ? ${series} : ${single}`, gold);
 
 export default scene({
     objects: [

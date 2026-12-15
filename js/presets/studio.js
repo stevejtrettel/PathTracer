@@ -6,7 +6,7 @@
 // generator never imports a preset.
 //-------------------------------------------------
 
-import {solid, knob, glsl, lib, choose, take, REQUIRED} from '../scenegen/index.js';
+import {trace, knob, glsl, take, REQUIRED, fail} from '../scenegen/index.js';
 import {light, matte, gloss} from './materials.js';
 
 
@@ -18,21 +18,24 @@ export function fog(spec){
 }
 
 
-//a sphere that emits light, with no knobs
-export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, name = 'light'} = {}){
-    return solid(name, {
+// Put these in lights to guide diffuse bounces. For a bulb that belongs
+// to a sculpture, an ordinary solid with light({emit}) is enough.
+export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, name = 'light', enabled} = {}){
+    return trace.ball(name, {
         at,
-        shape: lib.ball({radius}),
+        radius,
+        enabled,
         material: light({emit: glsl`${power}*${color}`}),
     });
 }
 
 
 // A two-sided softbox. u and v point from the centre to the edge midpoints.
-export function quadLight({at, u, v, color = [1, 1, 1], power = 100, name = 'light'} = {}){
-    return solid(name, {
+export function quadLight({at, u, v, color = [1, 1, 1], power = 100, name = 'light', enabled} = {}){
+    return trace.quad(name, {
         at,
-        shape: lib.quad({u, v}),
+        u, v,
+        enabled,
         material: light({emit: glsl`${power}*${color}`}),
     });
 }
@@ -62,22 +65,70 @@ export function room({center, half, knobs = {}} = {}){
     //there is no roughness knob: the walls are matte, so they have no
     //reflection for roughness to blur
 
-    return solid('room', {
-        at: center,
-        shape: lib.room({halfSize: half}),
-        //faceData says which wall was hit. It is data the room shape reports
-        //(room.glsl, docs/shape-data.md). The ceiling is the light and the
-        //other walls are matte.
-        material: choose(
-            [glsl`faceData == ROOM_CEILING`, light({emit: glsl`${roomLight}*vec3(1.0)`})],
-            [glsl`faceData == ROOM_FLOOR`,   matte({diffuse: floorColor})],
-            [glsl`faceData == ROOM_LEFT`,    matte({diffuse: warmColor})],
-            [glsl`faceData == ROOM_RIGHT`,   matte({diffuse: coolColor})],
-            matte({diffuse: wallColor}),
-        ),
+    const bounds = {at: center, halfSize: half};
+    const ceiling = trace.roomPanel('ceiling', {
+        ...bounds,
+        outward: [0, 1, 0],
+        material: light({emit: glsl`${roomLight}*vec3(1.0)`}),
     });
+    const walls = trace.room('room', {
+        ...bounds,
+        material: matte({diffuse: wallColor})
+            .where(glsl`faceData == ROOM_RIGHT`, matte({diffuse: coolColor}))
+            .where(glsl`faceData == ROOM_LEFT`, matte({diffuse: warmColor}))
+            .where(glsl`faceData == ROOM_FLOOR`, matte({diffuse: floorColor})),
+    });
+    return {environment: walls, lights: [ceiling]};
 }
 
+
+// A long reflected strip reveals small changes in roughness and normal.
+export function rakingLight(){
+    return {
+        environment: trace.halfSpace('ground', {
+            normal: [0, 1, 0],
+            material: matte({diffuse: [0.04, 0.035, 0.03]}),
+        }),
+        lights: [
+            quadLight({
+                name: 'strip', at: [0, 2.65, -6],
+                u: [4, 0, 0], v: [0, 0.54, 0], power: 2.5,
+            }),
+            quadLight({
+                name: 'key', at: [-4, 4, 3],
+                u: [2, 0, 2], v: [0, 2, 0], power: 2,
+            }),
+        ],
+        sky: {type: 'gradient', top: [0.32, 0.36, 0.42], bottom: [0.08, 0.07, 0.06]},
+    };
+}
+
+// A broad window above and behind the table shines through thin objects.
+export function backlitTable(){
+    return {
+        environment: trace.halfSpace('table', {
+            normal: [0, 1, 0],
+            material: matte({diffuse: [0.046, 0.036, 0.038]}),
+        }),
+        lights: [
+            quadLight({
+                name: 'window', at: [0, 4.8, -4],
+                u: [6, 0, 0], v: [0, 1.5, 1.5],
+                power: 9, color: [1, 0.88, 0.68],
+            }),
+            quadLight({
+                name: 'fill', at: [-6, 3, 5],
+                u: [1.2, 0, 1.2], v: [0, 2.5, 0],
+                power: 2, color: [0.81, 0.91, 1],
+            }),
+            quadLight({
+                name: 'strip', at: [7, 2.5, 4],
+                u: [0, 2.4, 0], v: [0, 0, 0.55], power: 3,
+            }),
+        ],
+        sky: {type: 'gradient', top: [0.14, 0.17, 0.24], bottom: [0.04, 0.03, 0.02]},
+    };
+}
 
 // A tabletop studio. Look toward -z, with the subject at x = z = 0.
 // size is the radius of a typical object. Scale the lights with the room
@@ -94,9 +145,10 @@ export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
 
     const at = (x, y, z) => [size*x, floor + size*y, size*z];
 
-    const backdrop = solid('backdrop', {
+    const backdrop = trace.cove('backdrop', {
         at: at(0, 6, 3),
-        shape: lib.cove({halfSize: [10*size, 6*size, 11*size], radius: 3*size}),
+        halfSize: [10*size, 6*size, 11*size],
+        radius: 3*size,
         material: gloss({diffuse: paper, gloss: 0.018, roughness: 0.35}),
     });
 
@@ -118,33 +170,46 @@ export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
     };
 }
 
-// Open display with low circular plinths. The top of each is y = 0.
-// Return the objects separately so authors can add their own exhibits.
-export function gallery({positions = [0], size = 1, color = [0.048,0.044,0.04]} = {}){
-    const power = (name, label, value) => knob(name, {
-        group: 'Gallery lighting', label, min: 0, max: 18, step: 0.1, value,
+// Daylight on a tabletop at y = 0, viewed from +z. The two windows
+// are each a single light for sampling. Thin quads just inside the
+// bright pane cast shadows and split its reflection in curved glass.
+export function windowRoom(options){
+    const {table, size, power, fill, windowZ} = take('windowRoom()', options, {
+        table: REQUIRED, size: 1, power: 6, fill: 2.5, windowZ: -1.5,
     });
-    const key = power('galleryKey', 'Warm key', 5);
-    const rim = power('galleryRim', 'Edge light', 8);
-    const fill = power('galleryFill', 'Cool fill', 2);
-    const stone = gloss({diffuse: color, gloss: 0.055, roughness: 0.29});
-    const objects = positions.map((x, i) => solid('plinth'+i, {
-        at: [x,-0.19*size,0],
-        shape: lib.cylinder({radius: 1.12*size, height: 0.17*size, rounded: 0.02*size}),
-        material: stone,
-    }));
-    const at = (x,y,z) => [size*x,size*y,size*z];
+    if(!Number.isFinite(size) || size <= 0) fail('windowRoom(): size must be positive');
+    if(!Number.isFinite(windowZ)) fail('windowRoom(): windowZ must be a number');
+    if(![power,fill].every(x => Number.isFinite(x) && x >= 0 && x <= 16)){
+        fail('windowRoom(): power and fill must be between 0 and 16');
+    }
+    const scale = v => v.map(x => x*size);
+    const panel = (name,at,u,v,material) => trace.quad(name, {
+        at: scale(at), u: scale(u), v: scale(v), material,
+    });
+    const brightness = (name,label,value) => knob(name, {
+        label, value, group: 'Daylight', min: 0, max: 16, step: 0.05,
+    });
+    const frame = matte({diffuse: [0.056,0.042,0.03]});
+    const plaster = matte({diffuse: [0.67,0.59,0.49]});
     return {
-        objects,
-        environment: solid('floor', {
-            at: at(0,-0.38,0), shape: lib.halfSpace({normal: [0,1,0]}),
-            material: matte({diffuse: [0.025,0.034,0.05]}),
-        }),
         lights: [
-            sphereLight({name: 'key', at: at(-4,6,4), radius: 2.6*size, power: key, color: [1,0.87,0.7]}),
-            sphereLight({name: 'rim', at: at(1,5,-4), radius: 1.75*size, power: rim, color: [1,0.91,0.81]}),
-            sphereLight({name: 'fill', at: at(5,3,3), radius: 2*size, power: fill, color: [0.58,0.78,1]}),
+            quadLight({name: 'window', at: scale([-6.2,3.4,windowZ]),
+                u: scale([0,2.8,0]), v: scale([0,0,2.52]), color: [1,0.863,0.698],
+                power: brightness('daylight','Window',power)}),
+            quadLight({name: 'skylight', at: scale([6.2,3.8,-2.7]),
+                u: scale([0,2.75,0]), v: scale([0,0,1.22]), color: [0.7,0.835,1],
+                power: brightness('skyFill','Cool fill',fill)}),
         ],
-        sky: {type: 'gradient', top: [0.34,0.42,0.55], bottom: [0.018,0.024,0.036]},
+        environment: [
+            trace.halfSpace('table', {normal: [0,1,0], material: table}),
+            panel('mullion',[-6.14,3.4,windowZ],[0,2.83,0],[0,0,0.122],frame),
+            panel('rail',[-6.13,3.02,windowZ],[0,0.112,0],[0,0,2.54],frame),
+            panel('reveal',[-6.17,3.45,windowZ+4.35],[0,3.45,0],[0,0,1.83],plaster),
+            panel('bounce',[6.2,4,2.55],[0,4,0],[0,0,3.96],plaster),
+            panel('farWall',[0,4.5,13],[8,0,0],[0,4.5,0],plaster),
+            // A dark upper cabinet breaks up broad reflections on polished metal.
+            panel('cabinet',[3.45,5.6,-5.2],[2.13,0,0],[0,2.4,0],frame),
+        ],
+        sky: {type: 'gradient', top: [0.47,0.51,0.595], bottom: [0.108,0.09,0.079]},
     };
 }

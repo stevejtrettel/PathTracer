@@ -1,13 +1,13 @@
 // Shared studio for trace coordinates. One world unit per trace unit.
 // The gold rim marks the spherical cut, which is independent of the equation.
-import {surface, lib, glsl, choose} from '../js/scenegen/index.js';
+import {surface, lib, glsl} from '../js/scenegen/index.js';
 import {gloss, metal, metals, sphereLight} from '../js/presets/index.js';
 
 export const gold = metal({specular: metals.gold, gloss: 0.69, roughness: 0.19});
 export const enamel = diffuse => gloss({diffuse, gloss: 0.095, roughness: 0.14});
 
 export function traceSurface(name, shape, radius, front, back, rotate = null){
-    const trim = face => choose([glsl`length(q) > ${radius} - 0.095`, gold], face);
+    const trim = face => face.where(glsl`length(q) > ${radius} - 0.095`, gold);
     return surface(name, {
         shape, rotate, clip: lib.ball({radius}),
         front: trim(front), back: trim(back),

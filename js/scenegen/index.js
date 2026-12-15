@@ -15,12 +15,14 @@
 //   glsl.js         a value as GLSL text, and glsl`...`
 //   declare.js      knob() and field(): what a scene declares by name
 //   catalogue.js    reading the shape files in glsl/library/shapes/
-//   shapes.js       a shape, and the methods that change one
+//   shapes.js       an SDF, and the methods that change it
+//   trace.js        traced lamps and backdrops with direct normals
 //   honeycomb.js    Coxeter cells and repeated shapes in two views of H³
 //   profiles.js     plane profiles, revolution and extrusion
 //   variety.js      a shape from an equation
 //   equations.js    an equation as GLSL that gives its value and gradient
 //   materials.js    materials and their GLSL assignments
+//   transforms.js   object placement, group() and repeated instances
 //   scene.js        solid(), surface(), and scene() build the description
 //   emit.js         writing the scene's GLSL
 //
@@ -29,11 +31,13 @@
 //-------------------------------------------------
 
 export {scene, solid, surface} from './scene.js';
+export {group} from './transforms.js';
 export {emit} from './emit.js';
 
 export {honeycomb} from './honeycomb.js';
 export {profile} from './profiles.js';
 export {lib, shapes} from './shapes.js';
+export {trace} from './trace.js';
 export {variety, varieties, formulas} from './variety.js';
 export {material, choose, absorbFor} from './materials.js';
 

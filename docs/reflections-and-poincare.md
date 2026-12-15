@@ -24,16 +24,14 @@ const decorated = polyhedron('cube', {faces: true, edges: true, vertices: true})
   tubes. The figure has one bounding sphere including the decorations.
 
 ```js
-const finish = choose(
-    [glsl`partData == POLY_VERTEX`, pearl],
-    [glsl`partData == POLY_EDGE`, gold],
-    enamel,
-);
+const finish = enamel
+    .where(glsl`partData == POLY_EDGE`, gold)
+    .where(glsl`partData == POLY_VERTEX`, pearl);
 ```
 
 ### Moving the seed
 
-The [shader](../glsl/library/shapes/polytopes/reflectionPolyhedron.glsl) reflects the
+The [shader](../glsl/library/shapes/sdf/polytopes/reflectionPolyhedron.glsl) reflects the
 query into a triangular chamber. The seed is one vertex. Its reflection
 across each mirror it misses gives a neighbour. In the chamber only the
 first half of each such edge is visible. The three chamber rays give the
@@ -103,7 +101,7 @@ The [shared chamber](../glsl/library/math/polyhedra.glsl) identifies the
 nearest vertex, edge and face. In the Klein ball, the face is a plane at
 distance tanh(inradius) from the origin. Divide this by the dot product
 of the vertex direction and the face normal to find the vertex radius.
-The ideal limit occurs when this radius reaches one. The [shader](../glsl/library/shapes/hyperbolic/hypPolyhedron.glsl)
+The ideal limit occurs when this radius reaches one. The [shader](../glsl/library/shapes/sdf/hyperbolic/hypPolyhedron.glsl)
 converts finite vertices back to Poincaré coordinates and measures the
 segment between two neighbours. For ideal vertices it uses their directions.
 
@@ -114,7 +112,7 @@ The older cube control also supports corners beyond the ideal limit.
 
 ### Ready-made shapes
 
-Use [these primitives](../glsl/library/shapes/hyperbolic/poincare.glsl) directly from
+Use [these primitives](../glsl/library/shapes/sdf/hyperbolic/poincare.glsl) directly from
 `lib`. The points a and b lie inside the ball. The directions u and v
 name ideal points and are normalized by the JS-facing shapes.
 
@@ -175,13 +173,13 @@ conservative signed estimate whenever d is one in the hyperbolic metric.
 | `hypHorosphereDistance(p,u,depth)` | Negative inside the horoball at unit direction u. Positive depth shrinks it |
 | `hypToEuclidean(p,d)` | Signed march step in ball coordinates |
 
-See [idealOctahedron.glsl](../glsl/library/shapes/hyperbolic/idealOctahedron.glsl)
-for a single decorated cell and [hypDod.glsl](../glsl/library/shapes/hyperbolic/hypDod.glsl)
+See [idealOctahedron.glsl](../glsl/library/shapes/sdf/hyperbolic/idealOctahedron.glsl)
+for a single decorated cell and [hypDod.glsl](../glsl/library/shapes/sdf/hyperbolic/hypDod.glsl)
 for repeated mirror reflections in the right-angled dodecahedral honeycomb.
 
 ## Repeating shapes in hyperbolic space
 
-The [JS builder](../js/scenegen/honeycomb.js) and [Coxeter shader](../glsl/library/shapes/tilings/coxeter.glsl)
+The [JS builder](../js/scenegen/honeycomb.js) and [Coxeter shader](../glsl/library/shapes/sdf/tilings/coxeter.glsl)
 share one construction between two views. Import `honeycomb` from
 `js/scenegen/index.js`. The three integers in [p,q,r] describe cells
 with p-sided faces, q faces at each vertex of a cell, and r cells
@@ -383,7 +381,7 @@ tracer's resolution.
 
 ## The hyperbolic plane
 
-[planeTiling.glsl](../glsl/library/shapes/tilings/planeTiling.glsl) is independent
+[planeTiling.glsl](../glsl/library/shapes/sdf/tilings/planeTiling.glsl) is independent
 of the H³ honeycombs. Its [JS preset](../js/presets/tilings.js) makes a
 solid in the local xy plane. Rotate, scale or combine it like a primitive.
 
@@ -452,7 +450,7 @@ To draw your own mirror through distinct points P and Q, use
 `vec3 n = h2Line(P,Q);`. Then `h2Reflect(p,n)` reflects p across it.
 For two distinct mirrors meeting inside the disk, `h2Intersection(a,b)`
 returns their intersection. All distances are hyperbolic. See
-[planeStep](../glsl/library/shapes/tilings/planeTiling.glsl) for converting a
+[planeStep](../glsl/library/shapes/sdf/tilings/planeTiling.glsl) for converting a
 clearance to a safe Euclidean ray step.
 
 ### Drawing a motif inside one triangle

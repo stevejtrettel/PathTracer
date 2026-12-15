@@ -29,7 +29,7 @@ inside the lens.
 Both presets fill the same `Material`. In a custom `material()`, a GLSL
 expression for `medium.ior` selects curved light. The generator uses that
 expression at the boundary and along the ray. It needs one field for the
-whole region, so a `choose()` branch or a face of a `surface()` cannot
+whole region, so a `.where()` branch or a face of a `surface()` cannot
 supply it. A handwritten material body runs only at the boundary.
 
 ## Why per-region, not a global field

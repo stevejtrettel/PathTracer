@@ -1,4 +1,4 @@
-import {scene, solid, knob, shapes, lib, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, shapes, lib, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, sphereLight} from '../../../js/presets/index.js';
 import source from './lotus.glsl?raw';
 
@@ -11,12 +11,11 @@ export default scene({
     objects: [
         solid('flowers', {
             shape: lotus({arcRadius}),
-            material: choose(
-                [glsl`partData == 1`, enamel([0.99,0.4,0.04])],
-                [glsl`partData == 2`, gold],
-                [glsl`partData == 3`, enamel([0.95,0.19,0.15])],
-                [glsl`partData == 4`, enamel([0.45,0.015,0.043])],
-                enamel([0.007,0.052,0.085])),
+            material: enamel([0.007,0.052,0.085])
+                .where(glsl`partData == 4`, enamel([0.45,0.015,0.043]))
+                .where(glsl`partData == 3`, enamel([0.95,0.19,0.15]))
+                .where(glsl`partData == 2`, gold)
+                .where(glsl`partData == 1`, enamel([0.99,0.4,0.04])),
         }),
         solid('rim', {shape: lib.torus({ringRadius: 1.005, tubeRadius: 0.027}), material: gold}),
         solid('cloth', {

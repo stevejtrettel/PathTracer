@@ -133,7 +133,7 @@ the shader. Measured across the ~24k lines of concatenated GLSL: `d`=829, `a`=71
 `c`=363 standalone uses (uppercase `A..D` are used too). Multi-char names (`scratch1`,
 `fov`) are collision-free. Named params get real names and the author owns collision
 avoidance (same as naming any variable today); a startup warning should list reserved
-engine names (`fov`, `aperture`, `location`, `sky`, `frameNumber`, …) and flag clashes.
+engine names (`fov`, `aperture`, `location`, `skyIntensity`, `frameNumber`, …) and flag clashes.
 
 ## Riding along in the same settings pass
 
@@ -141,7 +141,7 @@ engine names (`fov`, `aperture`, `location`, `sky`, `frameNumber`, …) and flag
   folder becomes just `src/{environment.glsl, objects.glsl, settings.js}`. The only
   meaningful `main.js` variant today is `cubic-portrait`/`cubic-landscape` (custom √2 aspect
   ratio); that moves into `settings` as a Render control, so they stop being special.
-- **Per-scene sky** — hardcoded `/assets/office.jpg` → `settings.sky ?? default`.
+- **Per-scene sky** — a solid color or a vertical gradient.
 - **Download** — regenerates `settings.js` (knob values + camera location) in the new
   format. Just settings, no GLSL, no zip.
 
@@ -181,7 +181,7 @@ coupled workflow; splitting its geometry into Render isn't worth the cross-tab f
   single source, `uniforms.glsl` drops the hardcoded knob block. Added `int` knob type.
 - **A3** shared `js/createScene.js`; every `main.js` is a 5-line stub; `settings.aspect`
   dissolves cubic-portrait/landscape.
-- **A4** per-scene `settings.sky`: image / solid / gradient (`buildSky` + `getSky`).
+- **A4** per-scene sky with `skyUniforms` and `getSky`.
 - **B** renamed the scratch dials `extra/extra2/extra3/extra4` → `scratch1..4` everywhere
   (engineKnobs list, ~130 scene GLSL + settings files, and two library files —
   the variety formulas, since split out of the old `algVariety.glsl`, and

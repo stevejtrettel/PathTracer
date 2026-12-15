@@ -5,7 +5,7 @@
 // .displace() moves the surface by it, the material body colours by it — so
 // the pale peaks and rusty valleys line up by construction. The emitter
 // derives what an author would forget: the Lipschitz divisor from the field's
-// gradient bound (fbm2: 2.01*freq), the bound inflation from its range, and
+// gradient bound (fbm2: 2.33*abs(freq)), the bound inflation from its range, and
 // the trace routing (displaced -> marched).
 //=====================================================================
 

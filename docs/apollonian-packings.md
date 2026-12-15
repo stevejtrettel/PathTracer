@@ -76,10 +76,9 @@ the closest circle visited. Use `packingData.gap > 0.0` to colour the
 background separately.
 
 ```js
-material: choose(
-    [glsl`packingData.gap > 0.0`, ink],
-    [glsl`round(packingData.curvature) == 5.0`, gold],
-    enamel)
+material: enamel
+    .where(glsl`round(packingData.curvature) == 5.0`, gold)
+    .where(glsl`packingData.gap > 0.0`, ink)
 ```
 
 To change the relief, edit `columnHeight` in
@@ -157,7 +156,7 @@ loose pieces use the same [stone and brass materials](../scenes/apollonianEnamel
 
 ## One replacement
 
-The [shader](../glsl/library/shapes/fractals/tangentPacking.glsl) stores a sphere
+The [shader](../glsl/library/shapes/sdf/fractals/tangentPacking.glsl) stores a sphere
 with centre c and radius r as `vec4(c/r,1/r)`. The last coordinate is
 its bend. The enclosing sphere has negative bend. If the circumradius
 of the seed centres is k times the small radius, tangency with the unit
@@ -213,7 +212,7 @@ area. Raise the replacement count to watch smaller holes appear.
 [Apollonian](../scenes/apollonian/src/scene.js) and
 [Apollonian Gold](../scenes/apollonianGold/src/scene.js) colour the
 same orbit trap in different ways. [The glass gasket](../scenes/apollonianGasket/src/gasket.glsl)
-uses the same [cube fold and sphere inversion](../glsl/library/shapes/fractals/apollonian.glsl)
+uses the same [cube fold and sphere inversion](../glsl/library/shapes/sdf/fractals/apollonian.glsl)
 with a shifted fold and a unit-ball clip. These distance estimators
 work on a point's orbit. Use the Descartes constructor when you need
 individual circle centres, radii or bends.

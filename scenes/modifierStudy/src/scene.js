@@ -1,4 +1,4 @@
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, knob} from '../../../js/scenegen/index.js';
 import {metal, metals, matte, sphereLight, gloss} from '../../../js/presets/index.js';
 import {dish} from '../../dishStudy.js';
 
@@ -22,7 +22,7 @@ export default scene({
     objects: [dish,knot].flatMap((s,j) => cuts(s,j ? 0.28 : 1).map((shape,i) =>
         solid('sample'+j+'_'+i, {at:[(i-1.5)*1.5, j ? -0.78 : 0.78, j ? 0.30 : 0.19], shape,
             material:j ? gloss({diffuse:[0.18,0.46,0.45],roughness:0.14}) : metal({specular:metals.bronze,roughness:0.28})}))),
-    environment: solid('paper', {shape:lib.halfSpace({normal:[0,0,1]}),
+    environment: trace.halfSpace('paper', {normal:[0,0,1],
         material:matte({diffuse:[0.10,0.092,0.085]})}),
     lights: [
         sphereLight({name:'key',at:[-5,-2.5,4.6],radius:1.95,power:6.8,color:[1,0.91,0.81]}),

@@ -1,5 +1,5 @@
 // Three honeycombs in the Poincaré ball.
-import {scene, solid, honeycomb, lib, choose, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, honeycomb, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 const cut = knob('cut', {label: 'Ball radius', min: 0.55, max: 0.93, value: 0.84, step: 0.005});
@@ -18,7 +18,7 @@ export default scene({
     objects: [
         solid('wires', {
             at: [-2, 0, 0], shape: dodeca.skeleton({edges: 0.038, vertices: 0.078}),
-            material: choose([glsl`partData == HONEY_VERTEX`, pearl], gold),
+            material: gold.where(glsl`partData == HONEY_VERTEX`, pearl),
         }),
         solid('cells', {
             shape: cubes.repeat(ring, {at: 'cell'}),
@@ -26,7 +26,7 @@ export default scene({
         }),
         solid('beads', {
             at: [2, 0, 0], shape: icosa.skeleton({vertices: 0.22, edges: 0.026}),
-            material: choose([glsl`partData == HONEY_VERTEX`, jade], pearl),
+            material: pearl.where(glsl`partData == HONEY_VERTEX`, jade),
         }),
     ],
     sky: {type: 'gradient', top: [0.162, 0.201, 0.26], bottom: [0.046, 0.054, 0.076]},

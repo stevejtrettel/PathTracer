@@ -12,6 +12,6 @@ export default {
         aperture: 0,
         focalLength: 14.92,
         exposure: 1,
-        fov: 50,
+        fov: 54,
     },
 };

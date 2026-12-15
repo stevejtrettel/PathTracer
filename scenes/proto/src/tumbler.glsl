@@ -6,9 +6,9 @@
 
 
 const float CUP_R   = 1.1;             //outer radius
-const float CUP_H   = 1.3;             //outer half-height
+const float CUP_H   = 1.38;             //outer half-height
 const float CAV_R   = 0.95;            //cavity radius  -> 0.15 wall
-const float CAV_H   = 1.15;            //cavity half-height
+const float CAV_H   = 1.2;            //cavity half-height
 const float CAV_Y   = 0.3;             //cavity centre, raised to leave a base
 const float WATER_Y = 0.5;             //waterline, in cup-local y
 
@@ -23,5 +23,5 @@ void tumblerDistance(vec3 p, out float cup, out float drink){
 
 
 float tumblerBound(vec3 p){
-    return cylinderSlab(p, CUP_R + 0.15, CUP_H + 0.15);
+    return cylinderSlab(p, CUP_R + 0.15, CUP_H + 0.07);
 }

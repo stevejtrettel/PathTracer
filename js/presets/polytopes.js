@@ -1,7 +1,7 @@
 //-------------------------------------------------
 // The six regular 4-polytopes
 //
-// glsl/library/shapes/polytopes/polytope4D.glsl is one distance estimator for all of
+// glsl/library/shapes/sdf/polytopes/polytope4D.glsl is one distance estimator for all of
 // them: the reflections are the same, and only (type, coords) say which
 // figure comes out. So the six are named here over the one shape, as the
 // Kleinian boxes are in fractals.js.

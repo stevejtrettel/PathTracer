@@ -1,5 +1,5 @@
 // Same blank and cut through the grain across each row.
-import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, knob} from '../../../js/scenegen/index.js';
 import {walnut, celadon, matte, sphereLight} from '../../../js/presets/index.js';
 
 const depth = knob('cutDepth', {label:'Shallow cut limit', min:0, max:0.09, step:0.001, value:0.024});
@@ -7,7 +7,7 @@ const erosion = knob('erosion', {label:'Lattice erosion', min:0.1, max:1, value:
 const scale = knob('cellSize', {label:'Lattice spacing', min:0.08, max:0.5, value:0.33});
 const lattice = {scale, octaves:3, erosion, seed:3.7, blend:0.13};
 
-const blank = lib.cylinder({radius:0.62, height:0.064, rounded:0.094}).rotate([1,0,0],90)
+const blank = lib.cylinder({radius:0.62, halfHeight:0.158, rounding:0.094}).rotate([1,0,0],90)
     .subtract(lib.ball({radius:0.47}).translate([0,0,0.48]), {blend:0.07});
 const samples = [
     blank,
@@ -19,7 +19,7 @@ const samples = [
 export default scene({
     objects: [celadon(), walnut()].flatMap((material,j) => samples.map((shape,i) =>
         solid('sample'+j+'_'+i, {at:[(i-1.5)*1.48, j ? -0.76 : 0.76, 0.159], shape, material}))),
-    environment: solid('paper', {shape:lib.halfSpace({normal:[0,0,1]}),
+    environment: trace.halfSpace('paper', {normal:[0,0,1],
         material:matte({diffuse:[0.10,0.092,0.085]})}),
     lights: [
         sphereLight({name:'key',at:[-5,-2.5,4.6],radius:1.95,power:6.8,color:[1,0.91,0.81]}),

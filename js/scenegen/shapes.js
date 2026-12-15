@@ -19,8 +19,6 @@
 //     bound(b, p)    text of something cheaper that never overestimates it,
 //                    or null when the shape has nothing cheaper than itself
 //     data           what a material may ask the shape (which face, which cell)
-//     trace(P)       exact intersection of a bare shape
-//     normal(q)      unit normal at a local environment hit
 //     args           constructor inputs to scan for knobs and fields
 //
 // a shape with several regions has `regions` (their names) and, in place of
@@ -31,6 +29,7 @@
 // a method asks the shape it was called on first, and uses the answer.
 //-------------------------------------------------
 
+import {Rotatable} from './transforms.js';
 import {dependencies, inputs} from './declare.js';
 import {bareCode} from './readGLSL.js';
 import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
@@ -64,7 +63,22 @@ export function combine(left, right, operation, blend = 0){
 
 //Check the full travel of a control, including its starting value.
 function inRange(x, valid){
-    return (x?.__knob ? [x.min, x.value, x.max] : [x]).every(v => Number.isFinite(v) && valid(v));
+    return (x?.__knob ? [x.min, x.value, x.max] : [x]).every(v => Number.isFinite(v) && (!valid || valid(v)));
+}
+
+function checkDisplacement(where, field, depth){
+    if(!field?.__field || field.type !== 'float') fail(where + ': expected a scalar field');
+    if(depth === 0) return;
+    if(!inRange(depth)){
+        fail(where + ': depth must be a number or numeric knob');
+    }
+    const {gradBound, range} = field;
+    if(!(gradBound?.__glsl || inRange(gradBound, x => x > 0))){
+        fail(`${where}: give '${field.name}' a positive gradBound to say how steep it can be`);
+    }
+    if(!Array.isArray(range) || range.length !== 2 || !range.every(Number.isFinite) || range[0] > range[1]){
+        fail(`${where}: give '${field.name}' a finite range [low, high] for displacement`);
+    }
 }
 
 function unitDirection(where, direction){
@@ -82,8 +96,9 @@ function grooveSize(where, width, depth){
     return `${F(width)}, ${F(depth)}`;
 }
 
-export class Shape{
+export class Shape extends Rotatable{
     constructor({args, ...parts}){
+        super();
         this[inputs] = dependencies(args);
         Object.assign(this, parts);
     }
@@ -91,7 +106,6 @@ export class Shape{
     //a shape with several regions (glass and liquid from one call) is placed
     //by its object and takes no methods: there is no one distance to change
     single(where){
-        if(!this.dist && !this.regions) fail(where + ': a trace-only shape has no distance field');
         if(!this.regions) return this;
         fail(`${where}: a shape with several regions (${this.regions.join(', ')}) cannot be changed or combined`);
     }
@@ -287,15 +301,19 @@ export class Shape{
     //add amp times a height field (declare.js). the sum is not a distance any
     //more, so it is divided by how fast it can change: 1 + amp*(the field's largest gradient)
     displace(field, amp){
-        if(!field || !field.__field || amp === undefined) fail(`.displace(): needs a field and how much, e.g. .displace(bumps, 0.2)`);
-        if(!field.gradBound || !field.range){
-            fail(`.displace(): the field '${field.name}' does not say how steep and how tall it is. `
-               + `Give it {gradBound, range} (js/presets/fields.js has ready-made ones).`);
-        }
-        const size  = (amp && amp.__knob) ? (amp.min < 0 ? `abs(${F(amp)})` : F(amp)) : F(Math.abs(amp));
+        if(amp === undefined) fail('.displace(): needs a depth, e.g. .displace(bumps, 0.2)');
+        checkDisplacement('.displace()', field, amp);
+        if(amp === 0) return this;
+        const depth = lit('float', amp);
+        const size = amp.__knob ? `abs(${depth})` : F(Math.abs(amp));
         const reach = Math.max(Math.abs(field.range[0]), Math.abs(field.range[1]));
-        return this.#changed('.displace()', [field, amp], (d, p) => `(${d} + ${F(amp)}*${field.name}(${p}))/(1.0 + ${size}*(${resolveGlsl(field.gradBound)}))`,
-                             offset(this, `${fnum(reach)}*${size}`));
+        const result = this.#changed('.displace()', [field, amp], (d, p) => {
+            const cut = `(${d} + ${depth}*${field.name}(${p}))/(1.0 + ${size}*(${F(field.gradBound)}))`;
+            // A live slider at zero should skip the field on every march step.
+            return amp.__knob ? `(${depth} == 0.0 ? ${d} : ${cut})` : cut;
+        }, offset(this, `${fnum(reach)}*${size}`));
+        result.displaced = true;
+        return result;
     }
 
     //a change written in the scene: a glsl`` expression of d (the distance)
@@ -381,12 +399,6 @@ function makeShape(def){
             args[name] = lit(type, values[name]);
         }
 
-        if(stem === 'quad' && Array.isArray(values.u) && Array.isArray(values.v)){
-            const {u, v} = values;
-            const area = Math.hypot(u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]);
-            if(!area) fail('quad: u and v must be nonzero, nonparallel half-edges');
-        }
-
         // Each GLSL function takes its own subset of the shape's parameters.
         function call(fn, first, inputs, outputs = []){
             const list = [first, ...inputs.map(name => args[name]), ...outputs];
@@ -401,15 +413,10 @@ function makeShape(def){
 
         return new Shape({
             args: [values, local], bound,
-            dist: def.traceOnly ? null : (b, p) => call(`${stem}Distance`, p, names),
-            normal: def.normal ? q => call(`${stem}Normal`, q, def.normal) : null,
+            dist: (b, p) => call(`${stem}Distance`, p, names),
             data: def.dataOutputs.map(d => ({
                 name: d.inject, type: d.type, call: q => call(d.fn, q, d.params),
             })),
-            trace: def.trace ? P => call(`${stem}Trace`, `ray, ${P}`, def.trace) : null,
-            light: stem === 'ball' ? center => ({sphere: `SphereLight(${center}, ${args.radius})`})
-                 : stem === 'quad' ? center => ({quad: `QuadLight(${center}, ${args.u}, ${args.v})`})
-                 : null,
         });
     };
 }

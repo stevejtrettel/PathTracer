@@ -1,5 +1,5 @@
 // A common spherical window and two-sided glaze for each comparison.
-import {scene, surface, lib, knob, glsl, choose} from '../js/scenegen/index.js';
+import {scene, surface, lib, knob, glsl} from '../js/scenegen/index.js';
 import {ade, metal, metals, gloss, sphereLight} from '../js/presets/index.js';
 
 export function adeStudy(examples, pigment){
@@ -11,10 +11,8 @@ export function adeStudy(examples, pigment){
         inward: glsl`(${links} ? ${width} : 2.0*${radius})`, outward: 0,
     });
     const gold = metal({specular: metals.gold, gloss: 0.63, roughness: 0.2});
-    const face = diffuse => choose(
-        [glsl`${links} || length(q) >= ${radius} - ${width}`, gold],
-        gloss({diffuse, gloss: 0.12, roughness: 0.145}),
-    );
+    const face = diffuse => gloss({diffuse, gloss: 0.12, roughness: 0.145})
+        .where(glsl`${links} || length(q) >= ${radius} - ${width}`, gold);
 
     return scene({
         objects: examples.map(({type, signs, fixedLevel, tilt, yaw, height = 0}, i) =>

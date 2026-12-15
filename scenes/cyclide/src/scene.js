@@ -1,5 +1,5 @@
 // A ring cyclide with both families of principal circles in gold.
-import {scene, solid, varieties, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, sphereLight, grid, checker} from '../../../js/presets/index.js';
 
 // Keep c < mu < a so the two circle coordinates are regular.
@@ -42,10 +42,8 @@ export default scene({
             rotate: {axis: [1,0,0], angle: 49},
             shape: varieties.dupinCyclide({params: {a: 1, c, mu}}),
             bound: glsl`length(q) - (1.01 + ${mu} + ${c})`,
-            material: choose(
-                [glsl`gilded(cyclideTile(q))`, metal({specular: metals.gold, gloss: 0.67, roughness: 0.19})],
-                gloss({diffuse: glsl`glaze(cyclideTile(q))`, gloss: 0.09, roughness: 0.11}),
-            ),
+            material: gloss({diffuse: glsl`glaze(cyclideTile(q))`, gloss: 0.09, roughness: 0.11})
+                .where(glsl`gilded(cyclideTile(q))`, metal({specular: metals.gold, gloss: 0.67, roughness: 0.19})),
         }),
     ],
     sky: {type: 'gradient', top: [0.21,0.3,0.39], bottom: [0.014,0.024,0.046]},

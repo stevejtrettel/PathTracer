@@ -1,6 +1,6 @@
 // Start on the compact component. Each Vieta involution replaces one
 // coordinate by the other root of the Markoff equation in that coordinate.
-import {scene, surface, lib, varieties, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, surface, lib, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {pointCloudDistance} from '../../../js/presets/index.js';
 import {studio, enamel, gold} from '../../characterStudy.js';
 
@@ -26,11 +26,9 @@ const orbitDistance = pointCloudDistance('orbitDistance', orbit.map(entry => ent
     count: glsl`3*(1 << ${depth}) - 2`,
 });
 
-const paint = choose(
-    [glsl`distance(q, ${seed}) < 1.6*${radius}`, enamel([0.95,0.09,0.03])],
-    [glsl`${orbitDistance}(q) < ${radius}`, gold],
-    enamel(glsl`mix(vec3(0.008,0.025,0.11), vec3(0.018,0.29,0.37), 0.5+0.25*q.y)`),
-);
+const paint = enamel(glsl`mix(vec3(0.008,0.025,0.11), vec3(0.018,0.29,0.37), 0.5+0.25*q.y)`)
+    .where(glsl`${orbitDistance}(q) < ${radius}`, gold)
+    .where(glsl`distance(q, ${seed}) < 1.6*${radius}`, enamel([0.95,0.09,0.03]));
 
 export default scene({
     objects: [

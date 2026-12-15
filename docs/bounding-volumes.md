@@ -207,7 +207,7 @@ After each stage, re-render the same set and diff.
 - **Underestimate of WHAT — the true distance, not the sdf.** The invariant is
   `bound(p) <= dist(p, surface)`. It is NOT `bound(p) <= sdf(p)`, and testing the
   latter will report false alarms, because many sdfs are themselves underestimates
-  in some directions. Concretely: the platonic solids in `glsl/library/shapes/primitives/`
+  in some directions. Concretely: the platonic solids in `glsl/library/shapes/sdf/primitives/`
   are an intersection of face slabs, which is exact ON a face but underestimates
   near a vertex — so their circumsphere bound legitimately EXCEEDS their own sdf
   out along the vertex directions while still being a true lower bound on distance.

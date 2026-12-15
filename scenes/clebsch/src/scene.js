@@ -1,8 +1,15 @@
 // The thickened Clebsch cubic from the May 2024 scene (17dbd4a).
-import {scene, solid, lib, varieties, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, varieties} from '../../../js/scenegen/index.js';
 import {matte, light, subsurface} from '../../../js/presets/index.js';
 
 const cubic = varieties.clebschCubic().scale(1/1.8);
+
+const bounds = {at: [-6.75, 6.45, 9], halfSize: [13.25, 7.55, 21]};
+const panel = (name, outward) => trace.roomPanel(name, {
+    ...bounds,
+    outward,
+    material: light({emit: [1.7, 1.7, 1.7]}),
+});
 
 export default scene({
     objects: [
@@ -20,13 +27,10 @@ export default scene({
         }),
     ],
 
-    environment: solid('room', {
-        at: [-6.75, 6.45, 9],
-        shape: lib.room({halfSize: [13.25, 7.55, 21]}),
-        material: choose(
-            [glsl`faceData == ROOM_LEFT || faceData == ROOM_CEILING`, light({emit: [1.7, 1.7, 1.7]})],
-            matte({diffuse: [0.24, 0.275, 0.31]}),
-        ),
+    lights: [panel('ceiling', [0, 1, 0]), panel('left', [-1, 0, 0])],
+    environment: trace.room('room', {
+        ...bounds,
+        material: matte({diffuse: [0.24, 0.275, 0.31]}),
     }),
     march: {epsilon: 0.00012},
 });

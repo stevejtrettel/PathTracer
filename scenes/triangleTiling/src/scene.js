@@ -1,6 +1,6 @@
 // A hyperbolic triangle with angles pi/2, pi/3 and pi/7.
 // Each kind of vertex gets its own finish. The faces start open.
-import {scene, solid, knob, glsl, choose, lib} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, glsl, lib} from '../../../js/scenegen/index.js';
 import {hyperbolicTiling, gloss, metal, sphereLight} from '../../../js/presets/index.js';
 
 const order = knob('order', {label: 'Third order', type: 'int', min: 7, max: 14, value: 7});
@@ -19,12 +19,12 @@ export default scene({
     objects: [
         solid('lattice', {
             shape: hyperbolicTiling([2,3,order], {faces, edges, vertices, slide, depth: 0.01, relief: 0.008}),
-            material: choose(
-                [glsl`tileData.x == 2.0 && chamberData.corners.z < ${vertices}`, ruby],
-                [glsl`tileData.x == 2.0 && chamberData.corners.y < ${vertices}`, jade],
-                [glsl`tileData.x == 2.0`, ivory],
-                [glsl`tileData.x == 1.0`, copper],
-                [glsl`tileData.y == 1.0`, jade], ink),
+            material: ink
+                .where(glsl`tileData.y == 1.0`, jade)
+                .where(glsl`tileData.x == 1.0`, copper)
+                .where(glsl`tileData.x == 2.0`, ivory)
+                .where(glsl`tileData.x == 2.0 && chamberData.corners.y < ${vertices}`, jade)
+                .where(glsl`tileData.x == 2.0 && chamberData.corners.z < ${vertices}`, ruby),
         }),
         solid('backing', {at: [0,0,-0.15], shape: lib.halfSpace({normal: [0,0,1]}), material: ink}),
     ],

@@ -1,6 +1,6 @@
 // The plane z = 0 is the ideal boundary. The first two coordinates
 // run along the floor. Everything gets smaller as it approaches z = 0.
-import {scene, solid, honeycomb, glsl, choose, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, honeycomb, glsl, knob} from '../../../js/scenegen/index.js';
 import {polyhedron, gloss, metal, sphereLight} from '../../../js/presets/index.js';
 
 const cut = knob('cut', {label: 'Lowest height', min: 0.012, max: 0.18, step: 0.002, value: 0.065});
@@ -20,11 +20,11 @@ export default scene({
         }),
         solid('floor', {
             shape: space.floor(),
-            material: choose(
-                [glsl`tileData.x >= 0.0 && tileData.z < ${width}`,
-                    metal({specular: [0.94, 0.61, 0.23], roughness: 0.25, gloss: 0.8})],
-                gloss({diffuse: [0.022, 0.034, 0.055], gloss: 0.025, roughness: 0.28}),
-            ),
+            material: gloss({diffuse: [0.022, 0.034, 0.055], gloss: 0.025, roughness: 0.28})
+                .where(
+                    glsl`tileData.x >= 0.0 && tileData.z < ${width}`,
+                    metal({specular: [0.94, 0.61, 0.23], roughness: 0.25, gloss: 0.8}),
+                ),
         }),
     ],
     lights: [

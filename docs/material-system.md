@@ -7,12 +7,17 @@ The code is the source of truth; **the section just below says where the code
 now differs from the plan.**
 
 Companions: [material-fields.md](material-fields.md) (materials that vary over
-a surface), [generator.md](generator.md) §5 (how a scene's material becomes
+a surface), [generator.md](generator.md) §6 (how a scene's material becomes
 GLSL), [curved-light-blackhole.md](curved-light-blackhole.md).
 
 ## As built (December 2026)
 
-What a reader needs to know before the plan below:
+Scene authors can [create a material](scene-authoring.md#creating-a-material)
+with a single object of properties or start from a preset. The generator
+maps those keys to the two records below. In particular, `emit` sets
+`surface.emit` and `glow` sets `medium.emit`. See the
+[property table](scene-authoring.md#material-properties) for defaults and
+the [design study](material-api-study/README.md) for the lamp comparison.
 
 - **The model is two structs**, in `glsl/tracer/interact/material.glsl`:
 
@@ -24,7 +29,9 @@ What a reader needs to know before the plan below:
   struct Material{ Surface surface; Medium medium; };
   ```
 
-  That file holds the structs, their defaults and `absorbFor`, and nothing else.
+  That file also defines the defaults, `surfaceAlbedo` and `absorbFor`.
+  Both diffuse and transmitted rays pick up `surface.diffuse` at the
+  boundary. For glass colored by absorption, leave that tint white.
 - **Generated materials are defined in JS**, as bundles of values for those fields,
   and emitted as `defaultMaterial()` + assignments (generator.md §6). The GLSL
   constructors (`makeMatte` … `makeLight`, `withCoat`), the GLSL named looks

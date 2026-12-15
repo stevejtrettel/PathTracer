@@ -43,15 +43,6 @@ needs to restart the count. The tracer keeps first-hit depth in its own alpha.
 - A fit to the window that changes nothing does not restart the render: some
   resize events keep the size.
 
-## sky.js
-
-- **An `.hdr` is uploaded as full 32-bit floats when the browser can filter
-  them.** A sun that is not clipped is brighter than the largest half-float
-  (65,504). Half floats store that as infinity, the accumulator counts such
-  samples as black, and the sun went black and lit nothing. Without the extension the
-  values are clamped into range instead.
-- An ordinary image gets mipmaps; the shader reads level 0 of an `.hdr` only.
-
 ## Controls.js — keyboard
 
 - **⌘ on macOS.** No keyup arrives for a key released while ⌘ is held. A

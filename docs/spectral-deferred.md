@@ -58,7 +58,7 @@ void resolveWavelength(inout Path path){
     if(!spectral || waveResolved){ return; }
     waveLength   = randomFloat();
     waveResolved = true;
-    path.light  *= spectralWeight(waveLength);
+    path.throughput  *= spectralWeight(waveLength);
 }
 ```
 
@@ -136,7 +136,7 @@ Small and additive; no knobs, no GUI, no scene changes.
    rewrite the header's GATE paragraph.
 4. **`main.glsl` `newFrame`** — `waveLength = 0.5; waveResolved = false;`
    unconditionally; **delete** the upfront draw and the upfront
-   `path.light = spectralWeight(...)` tint. (One consumed random disappears
+   `path.throughput = spectralWeight(...)` tint. (One consumed random disappears
    from the spectral-on stream; spectral-off consumed none before and none now.)
 5. **`scatterPath.glsl`** — the guarded resolve + ratio recompute in the
    refract branch (the snippet above). Nothing else in `scatter()` moves.
@@ -160,7 +160,7 @@ are exact.
   reweights in scatter()" (see the 1/prob removal note in scatterPath.glsl),
   and omitting it errs smoothly, not with fireflies. If dispersive glass ever
   looks measurably off at grazing angles, this is the one line to add:
-  `path.light *= (1.-F_resolved)/(1.-F_mid);`.
+  `path.throughput *= (1.-F_resolved)/(1.-F_mid);`.
 
 ## Edge cases
 

@@ -1,13 +1,13 @@
 // Compare two or three level sets in the same light. The colour change
 // follows the sign of the equation. A thin gold band marks the spherical cut.
-import {scene, surface, lib, knob, glsl, choose} from '../js/scenegen/index.js';
+import {scene, surface, lib, knob, glsl} from '../js/scenegen/index.js';
 import {sphereLight, gloss, metal, metals} from '../js/presets/index.js';
 
 export function minimalStudy(studies, color){
     const trim = knob('goldBand', {label: 'Gold band', max: 0.08, step: 0.001, value: 0.031});
     const gold = metal({specular: metals.gold, gloss: 0.78, roughness: 0.22});
-    const face = diffuse => choose([glsl`length(q) > 1.0 - ${trim}`, gold],
-        gloss({diffuse, gloss: 0.12, roughness: 0.16}));
+    const face = diffuse => gloss({diffuse, gloss: 0.12, roughness: 0.16})
+        .where(glsl`length(q) > 1.0 - ${trim}`, gold);
     return scene({
         objects: studies.map(({formula, scale, level, tilt, yaw = 0}, i) =>
             surface('study'+i, {

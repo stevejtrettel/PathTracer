@@ -1,6 +1,6 @@
 // Dinner for one. In each drawing [x, y] means [radius, height].
 // The table is at y = 0. Spin a finished drawing around y with .revolve().
-import {scene, solid, lib, profile, choose, glsl} from '../../../js/scenegen/index.js';
+import {trace, scene, solid, profile, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, glass, metal, metals} from '../../../js/presets/index.js';
 
 // We use the same two strokes throughout. Each stroke extends 'thickness'
@@ -65,11 +65,11 @@ export default scene({
     objects: [
         solid('plate', {
             shape: plate, at: [-0.64, tableGap, 0.23],
-            material: choose([glsl`length(q.xz) > 1.355`, gold], teal),
+            material: teal.where(glsl`length(q.xz) > 1.355`, gold),
         }),
         solid('bowl', {
             shape: bowl, at: [-0.64, bowlHeight, 0.23],
-            material: choose([glsl`q.y > 1.04`, gold], ivory),
+            material: ivory.where(glsl`q.y > 1.04`, gold),
         }),
         solid('goblet', {
             shape: goblet, at: [0.86, tableGap, -1.16],
@@ -84,8 +84,8 @@ export default scene({
             material: gold,
         }),
     ],
-    environment: solid('table', {
-        shape: lib.halfSpace({normal: [0, 1, 0]}),
+    environment: trace.halfSpace('table', {
+        normal: [0, 1, 0],
         material: gloss({diffuse: [0.22, 0.18, 0.145], gloss: 0.025, roughness: 0.25}),
     }),
     sky: {type: 'gradient', top: [0.42, 0.49, 0.60], bottom: [0.045, 0.04, 0.03]},

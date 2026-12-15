@@ -27,14 +27,14 @@ SurfaceTrace traceSurface(inout Path path, int steps){
     bool foundFirst = false;
 
     // Keep dispersion in the ray. Its weight measures only the tint along the way.
-    path.light = vec3(1.);
+    path.throughput = vec3(1.);
     path.useRoulette = false;
 
     for(int i = 0; i < steps; i++){
         stepForward(path);
         if(!path.keepGoing) return trace;
         if(path.hit.isSky){
-            if(trace.optical) trace.albedo = path.light;
+            if(trace.optical) trace.albedo = path.throughput;
             return trace;
         }
         if(i == 0) trace.firstHit = path.distance;
@@ -48,7 +48,7 @@ SurfaceTrace traceSurface(inout Path path, int steps){
             }
             if(!delta){
                 trace.visibleNormal = path.hit.normal;
-                trace.albedo = path.light * surfaceAlbedo(path.hit.surface);
+                trace.albedo = path.throughput * surfaceAlbedo(path.hit.surface);
                 return trace;
             }
         }
@@ -60,6 +60,6 @@ SurfaceTrace traceSurface(inout Path path, int steps){
 
     // There is a tint but no final normal when the walk runs out of steps.
     trace.capped = true;
-    trace.albedo = path.light;
+    trace.albedo = path.throughput;
     return trace;
 }

@@ -11,7 +11,7 @@ floating-point render targets (`EXT_color_buffer_float`).
 
 ```sh
 npm ci
-npm run dev glassball
+npm run dev firstSphere
 ```
 
 Both `npm ci` and `npm install` download four OIDN models (about 24 MiB)
@@ -19,7 +19,7 @@ from a pinned revision on GitHub. Setup verifies SHA-256 checksums and
 reuses valid files in the ignored `weights/` directory. If you disable
 install scripts, run `node scripts/oidn-weights.mjs` before starting Vite.
 
-This opens [a glass sphere in a room](scenes/glassball/src/scene.js).
+This opens [a sphere in the studio](scenes/firstSphere/src/scene.js).
 Drag to orbit and double-click the sphere to focus. Press **P** to pause
 and **X** to save a PNG. Run `npm run dev` to browse all scenes at the
 server's root URL.
@@ -45,7 +45,43 @@ Rendering and guide inspection work with WebGL2 alone.
 
 ## Browse the gallery
 
-The two featured renders ship with the source. To add local thumbnails
+Run `npm run dev` and open **Getting Started**. Click a picture to run a
+scene. Choose **Lesson & source** to see the code and an experiment to try.
+Use **Next** and **Previous** to read through the lessons. To make a change,
+edit the file shown above the code in your editor and save it.
+
+Inside any running demo, click **`</>` (View source)** in the panel header
+to read `scene.js` (or `scene.glsl`) and `settings.js`. Press **Esc** to
+return to the render. Standalone builds include both original files, comments
+and all.
+
+The [22 lessons](docs/gallery/lessons.jpg) use JavaScript and the public
+library. Each folder runs independently with `npm run dev <name>`.
+
+| Lessons | Chapter | Start here |
+| --- | --- | --- |
+| 01–04 | Your first scene | [Place a sphere](scenes/firstSphere/src/scene.js) and build up to a collection. |
+| 05–09 | Working with geometry | [Measure four shapes](scenes/basicShapes/src/scene.js), then build a fluted vase. |
+| 10–14 | Working with materials | [Paint a pebble](scenes/paintFinish/src/scene.js) and compare metal, glass, wood and stone. |
+| 15–18 | Building a world | [Start with a sky](scenes/skyLight/src/scene.js), add a floor and light a studio. |
+| 19–21 | Taking a photograph | [Frame the shot](scenes/cameraFrame/src/settings.js), set focus and save a render. |
+| 22 | Putting it together | [Make a still life](scenes/windowStillLife/src/scene.js) by a window. |
+
+The other collections let you pick a topic directly.
+
+| Collection | What to try |
+| --- | --- |
+| Shapes | Cut a hole through a block in the shape workshop. |
+| Materials | Compare basic finishes, vary one property, explore procedural patterns and combine materials. |
+| Math | Split a Cassini oval by changing its level. |
+| Showcase | Explore selected finished renders. |
+
+**Archive** keeps the existing collection and any new scenes outside the lessons.
+Search finds scenes across all collections. Add lessons to the
+[course outline](scripts/getting-started.mjs) and other selections to
+the [gallery list](scripts/gallery.mjs). Scene folders and CLI names stay the same.
+
+Lesson and showcase previews ship with the source. To add local thumbnails
 and a contact sheet (`contact.jpg`), run the
 following command with Chrome installed. Set `CHROME_BIN` to the executable
 if needed. Refresh the gallery after rendering.
@@ -61,17 +97,18 @@ stay local and separate from the comparison references.
 ## Make it yours
 
 ```sh
-cp -R scenes/glassball scenes/myScene
+cp -R scenes/firstSphere scenes/myScene
 npm run dev myScene
 ```
 
-Open `scenes/myScene/src/scene.js`. Change the ball's `ior` from `1.5` to
-`1.1` and watch how the room appears through the glass. Use **Save to Scene**
+Open `scenes/myScene/src/scene.js`. Change the ball's position from
+`[0, 1, 0]` to `[0, 1.2, 0]` and watch the shadow detach. Use **Save to Scene**
 to keep your camera and controls in `src/settings.js`.
 
 | Goal | Start here |
 | --- | --- |
 | Build a scene in JavaScript | [Scene authoring](docs/scene-authoring.md) |
+| Create or edit a material | [Start from scratch or a preset](docs/scene-authoring.md#creating-a-material) · [Property defaults](docs/scene-authoring.md#material-properties) |
 | Explore wood and ceramics | [Finish workshop](docs/material-fields.md#wood-and-ceramics) |
 | Customize wood and stone | [Materials workshop](docs/material-fields.md#materials-workshop) |
 | Write GLSL directly | [Handwritten ring and floor](scenes/handwritten/src/scene.glsl) |
@@ -85,9 +122,8 @@ with `npm run preview myScene` or serve the contents of `dist/myScene/`
 from any directory on a web server.
 
 Vite generates the scene GLSL once during the build. The output includes
-the tracer, controls, saved settings, OIDN models, third-party notices and the local
-sky image if the scene uses one. External sky URLs still need network
-access. The browser compiles the shader for its GPU when the page opens.
+the tracer, controls, scene and settings source files, OIDN models and third-party notices.
+The browser compiles the shader for its GPU when the page opens.
 
 ## Architecture
 
@@ -180,9 +216,12 @@ for how the pieces fit together.
 **`src/scene.js`** — the scene itself: a description built from `js/scenegen`
 (`scene({objects, lights, environment, ...})`, `solid()`, `surface()`, `lib.*` shapes and
 the methods on them, such as `.repeat()`, `.carve()`, `.intersect()`, `.union()`) and
-`js/presets` (named materials, `room()`, `sphereLight()`). `lights` and `environment` are
-optional organizational groups (single entry or array) flattened into the scene; `objects`
-defines the subjects used for the default orbit pivot. Controls are declared where they
+`js/presets` (named materials, `room()`, `sphereLight()`). Put subjects in `objects`. The tracer intersects
+`lights` and `environment` first, then marches the subject SDF up to that hit.
+Try `environment: studio()`. The preset uses [traced primitives](glsl/library/shapes/trace/)
+with direct normals. Build subjects from the [SDF library](glsl/library/shapes/sdf/).
+See the [gallery style guide](docs/gallery-style.md)
+for a complete example. Controls are declared where they
 are used with `knob()`:
 each is a GLSL uniform, a labelled slider in the panel, and a line in the saved
 settings. A shape of the scene's own is a `.glsl` file beside it; short pieces of
@@ -191,19 +230,22 @@ GLSL (a colour that depends on the point, a bound) are written in the scene file
 works is `docs/generator.md`.
 
 The scene also owns its sky and marching distances. Omit `sky` for a dark solid
-colour, or supply an image path (JPG or HDR), `{type: 'solid', color}` or
-`{type: 'gradient', top, bottom}`. The generator works out which shader
+colour, or supply `{type: 'solid', color}` or `{type: 'gradient', top, bottom}`.
+For windows and reflected room detail, use the
+[windowRoom preset](docs/scene-authoring.md#window-light). The generator works out which shader
 features the scene needs from its materials and media.
 
 **`src/settings.js`** saves a view as one default export. It holds the camera
-pose (`camera.position` and `camera.facing`), engine controls (`uiParams`),
+pose and orbit target (`camera`), engine controls (`uiParams`),
 scene knob overrides (`values`) and an optional width/height ratio (`aspect`).
 Omit `aspect` to fill the window. A knob without a saved value starts at its
 declaration in `scene.js` or, for handwritten scenes, `settings.scene.knobs`.
 
 In dev mode the UI's **Save to Scene** button writes the current camera/parameters
 straight back into the scene's `settings.js`; **Download Settings** downloads the
-same file, and **Copy Pose** puts just the camera pose on the clipboard.
+same file, and **Copy Pose** puts the camera and its pivot on the clipboard.
+To place a camera by hand, use [orbitView](scenes/cameraFrame/src/settings.js)
+with a target, distance and angles in degrees.
 
 ## Controls
 
@@ -214,7 +256,7 @@ same file, and **Copy Pose** puts just the camera pose on the clipboard.
   The preview accumulates at the new pose for 200 ms before path tracing
   resumes. Choose Lit Preview or Keep rendering under **Views → While moving**.
 - Mouse controls (toggle on the Camera tab): left-drag orbits a persistent pivot
-  (starting at the scene's subject center), right-drag or Shift-drag pans camera
+  (starting at the camera target when specified), right-drag or Shift-drag pans camera
   and pivot together, scroll wheel / trackpad pinch zooms toward the pivot, and
   Alt-click or double-click moves both the pivot and Focus Distance to the clicked
   surface.
@@ -309,5 +351,5 @@ side by side. Run `--bake` again when you want to replace the references.
 ## Third-party material
 
 See [third-party notices](public/third-party-notices.txt) for math code,
-the HDR environment, the WebGPU adapter and model weights. Each standalone build includes the full shared GLSL
-library. Review the library and the selected sky image before distribution.
+the WebGPU adapter and model weights. Each standalone build includes the full shared GLSL
+library. Review the library before distribution.

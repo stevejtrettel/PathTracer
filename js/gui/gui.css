@@ -83,6 +83,33 @@
 }
 .gui-tabs .gui-btn:hover { color: white; }
 .gui-tabs .gui-btn[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+
+.gui-source {
+  width: min(900px, 94vw);
+  max-width: 94vw;
+  max-height: 88dvh;
+  padding: 0;
+  background: #16191e;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.gui-source::backdrop { background: #06090d99; }
+.gui-source .gui-tabs { justify-content: start; gap: 18px; }
+.gui-source .gui-btn:last-child { margin-left: auto; }
+.gui-source pre {
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  max-height: calc(88dvh - 46px);
+  font: 14px/1.6 ui-monospace, monospace;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.gui-source :focus-visible { outline-offset: -2px; }
 .gui-content { display: contents; }
 .gui-body {
   min-height: 0;
@@ -268,13 +295,14 @@
   .gui-footer { max-height: calc(64dvh - 158px); }
 }
 
-/* Compact view keeps the sample count and one button to reopen. */
+/* Keep sample count, source and controls buttons in compact view. */
 .gui:not(.open) { flex-direction: row-reverse; width: auto; border-radius: 12px; align-items: center; }
-.gui:not(.open) :is(.gui-content,.gui-footer,.gui-tabs,.gui-name,.gui-help,.gui-header > svg) { display: none; }
+.gui:not(.open) :is(.gui-content,.gui-footer,nav.gui-tabs,.gui-name,.gui-help,.gui-header > svg) { display: none; }
 .gui:not(.open) .gui-header { padding: 5px; }
 .gui:not(.open) .gui-status { border: 0; padding: 0 8px 0 12px; }
 
 @media (max-width: 640px) {
+  .gui-source pre { padding: 12px; font-size: 12px; }
   .gui { --inset: 8px; top: auto; bottom: var(--inset); width: calc(100vw - 16px); max-height: 64dvh; }
   .gui-header { padding-top: 8px; }
   .knob { min-height: 42px; }

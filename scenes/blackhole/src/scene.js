@@ -6,13 +6,14 @@
 // centred on the hole. The sphere is large enough that n ≈ 1 at its wall
 // (index-matched, seamless) and it contains the camera, so every ray curves
 // from the eye. The shadow is the ODE marcher's own capture — pure dynamics, no
-// drawn sphere. Escaped rays sample the image sky in their bent direction,
-// lensing it into an Einstein ring. mass = 0 → n = 1 everywhere (flat sky).
+// drawn sphere. Escaped rays hit the luminous grid on the surrounding walls,
+// lensing it into an Einstein ring. mass = 0 → n = 1 everywhere (undistorted grid).
 //
 // No scene-level hooks, no flags: the field-valued `ior` is the whole signal
 // (docs/curved-light-scenegen.md). `q` is the object's own local frame.
 //=====================================================================
 
+import {opticalGrid} from '../../opticalGrid.js';
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
@@ -36,6 +37,5 @@ export default scene({
         }),
     ],
 
-    //a busy equirectangular sky so the lensing reads as an Einstein ring
-    sky: {type: 'image', src: '/assets/office.jpg'},
+    environment: opticalGrid,
 });

@@ -7,7 +7,7 @@
 // across the floor stay sharp while nearer and farther balls soften.
 //=====================================================================
 
-import {scene, solid, lib, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gloss, matte, checker} from '../../../js/presets/index.js';
 
 
@@ -42,9 +42,9 @@ export default scene({
 
     environment: [
         //the checker floor: a thin slab on the room's floor, one-unit squares
-        solid('floor', {
+        trace.box('floor', {
             at:       [0.0, -0.049, -6.0],
-            shape:    lib.box({halfSize: [16.0, 0.05, 22.0]}),
+            halfSize: [16.0, 0.05, 22.0],
             material: matte({diffuse: glsl`${checker(glsl`q.xz`)} ? vec3(0.7) : vec3(0.1)`}),
         }),
         room({center: [0.0, 8.0, -6.0], half: [16.0, 8.0, 22.0], knobs: {roomLight: {value: 0.4}}}),

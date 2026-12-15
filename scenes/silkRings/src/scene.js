@@ -1,4 +1,4 @@
-import {scene, solid, knob, shapes, lib, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, shapes, lib, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, sphereLight} from '../../../js/presets/index.js';
 import source from './rings.glsl?raw';
 
@@ -11,9 +11,8 @@ export default scene({
     objects: [
         solid('weave', {
             shape: rings({overlap, width}),
-            material: choose(
-                [glsl`weaveData.y > 0.73 && weaveData.y < 0.9`, gold],
-                gloss({diffuse: glsl`silkColor(weaveData)`, gloss: 0.018, roughness: 0.32})),
+            material: gloss({diffuse: glsl`silkColor(weaveData)`, gloss: 0.018, roughness: 0.32})
+                .where(glsl`weaveData.y > 0.73 && weaveData.y < 0.9`, gold),
         }),
         solid('rim', {shape: lib.torus({ringRadius: 1, tubeRadius: 0.022}), material: gold}),
         solid('cloth', {

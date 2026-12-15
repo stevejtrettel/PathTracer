@@ -37,12 +37,14 @@ export function take(where, given = {}, defaults){
     if(given === null || typeof given !== 'object' || Array.isArray(given) || given.__knob){
         fail(`${where}: expected {${takes.join(', ')}}`);
     }
+    // Read the same data keys we validate. A non-enumerable method such
+    // as material.bump() must never become an option when copying a record.
+    const all = {...defaults};
     for(const key of Object.keys(given)){
         if(!takes.includes(key)) fail(`${where}: no ${kind} '${key}' (it takes: ${takes.join(', ')})`);
-    }
-    const all = {...defaults};
-    for(const key of takes){
         if(given[key] !== undefined) all[key] = given[key];
+    }
+    for(const key of takes){
         if(all[key] === REQUIRED) fail(`${where}: needs ${key}`);
     }
     return all;
@@ -63,11 +65,13 @@ const TAKEN = new Set([
     'readonly', 'writeonly', 'lowp', 'mediump', 'highp', 'precision',
 ]);
 
-//a name must be a plain word, and one the generated code does not use itself
+// Object and control names are prefixed in GLSL. Field names appear verbatim.
 export function nameOK(kind, name){
     if(typeof name !== 'string' || !/^[A-Za-z]\w*$/.test(name)){
         fail(`${kind} ${JSON.stringify(name)}: a name is one word of letters, digits and _, starting with a letter`);
     }
+    if(kind !== 'field') return;
+    if(name.startsWith('ptKnob_')) fail("field: ptKnob_ is reserved for scene controls");
     if(/^[dq]\d*$/.test(name) || name.startsWith('b_')){
         fail(`${kind} '${name}': the generated code uses d, d2, q, q2, b_... for itself. Pick another name.`);
     }

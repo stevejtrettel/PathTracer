@@ -6,10 +6,6 @@
 float sdf_Scene(vec3 p){ return maxDist; }
 #endif
 
-#ifndef SCENE_EXACT
-float trace_Scene(Ray ray){ return maxDist; }
-#endif
-
 #ifndef SCENE_QUADS
 int numQuadLights(){ return 0; }
 QuadLight lightQuad(int i){ return QuadLight(vec3(0.), vec3(0.), vec3(0.)); }

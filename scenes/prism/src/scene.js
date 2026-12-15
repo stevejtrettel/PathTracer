@@ -23,7 +23,7 @@ export default scene({
         solid('prism', {
             at:       [0.0, 2.0, 0.0],
             rotate:   {axis: [0.0, 0.0, 1.0], angle: 12},
-            shape:    lib.triangle({side: 4.0, thickness: 2.5}),
+            shape:    lib.triangle({radius: 4.0, halfDepth: 2.5}),
             material: glass({absorb: glsl`vec3(0.0)`, ior}),
         }),
     ],

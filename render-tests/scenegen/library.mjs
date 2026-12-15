@@ -42,7 +42,7 @@ const cases = [
           ?? has(g, 'lapisColor(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.03)')),
     writes('custom recipe casts int control', () => one(ball2(), {material: procedural(testColor, {
         rings: knob('layers', {type:'int', min:1, max:8, value:3}),
-    })}), g => has(g,'float(layers)') ?? has(g, 'vec3 testColor(vec3 q, float rings)')),
+    })}), g => has(g,'float(ptKnob_layers)') ?? has(g, 'vec3 testColor(vec3 q, float rings)')),
 
     refuses('bad palette extent', () => diverging(curvature.mean, {extent: 0}), /extent must be positive/),
     refuses('missing menu label', () => knob('menu', {type:'int', choices:['A'], value:0}), /one label per integer/),
@@ -128,7 +128,7 @@ const cases = [
             clay(),
         );
         return scene({objects: [ball('first', {material: paint}), ball('second', {material: paint})]});
-    }, g => has(g, 'clamp(shownPoints, 1, 2)')
+    }, g => has(g, 'clamp(ptKnob_shownPoints, 1, 2)')
          ?? has(g, 'fract((2.0*q.z + q.y) + 0.5)')
          ?? has(g, 'smoothstep(0.0, 1.0, testCloud(q))')
          ?? (count(g, 'float testCloud(') === 1 ? null : 'expected one point field')),
@@ -259,7 +259,7 @@ const cases = [
             return one(net.floor(), {
                 material: choose([glsl`tileData.x < 0.0`, clay()], clay()),
             });
-        }, g => has(g, 'halfSpaceTrace(ray,')
+        }, g => has(g, 'halfSpaceDistance(')
              ?? has(g, symbol[1] === 4 ? 'vec3 tileData = coxeterBoundary(' : 'vec3 tileData = vec3(-1.0)'))),
     refuses('a boundary floor in the ball', () => honeycomb([4,4,5]).floor(), /halfSpace/),
     writes('folded square inlay', () => {
@@ -302,7 +302,7 @@ const cases = [
         const shift = knob('shift', {value: 0.5});
         const disk = profile.circle({radius: 1});
         return one(disk.intersect(disk.translate([shift, 0])).revolve());
-    }, g => has(g, 'q2 - vec2(shift, 0.0)') ?? has(g, 'max(d, sdCircle2D(')),
+    }, g => has(g, 'q2 - vec2(ptKnob_shift, 0.0)') ?? has(g, 'max(d, sdCircle2D(')),
     writes('a bend clips a revolution by the total angle', () =>
         one(profile.circle({radius: 0.1}).bend({radius: 2, angle: 270})),
         g => has(g, 'opRevolution(q, 2.0)') ?? has(g, 'opBend(sdCircle2D(q2, 0.1), q, radians(270.0))')),

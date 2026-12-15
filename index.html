@@ -3,73 +3,217 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PathTracer · Scene gallery</title>
+  <title>PathTracer · <!-- PAGE TITLE --></title>
   <style>
     * {box-sizing:border-box}
-    body {margin:0 auto; padding:clamp(16px,4vw,56px); max-width:1440px;
-          background:#101318; color:#f1eee5; font:15px/1.5 system-ui,sans-serif}
-    h1,h2,p {margin:0}
-    h1 {font:normal clamp(36px,5vw,64px) Georgia,serif; letter-spacing:-.04em}
-    h2 {font-size:19px; font-weight:500}
-    header,.toolbar {display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap}
-    header {margin-bottom:28px}
-    header span,small {color:#c6af80; letter-spacing:.14em; text-transform:uppercase; font-size:11px}
+    body {margin:0 auto; padding:clamp(18px,4vw,58px); max-width:1430px;
+          background:#101318; color:#f1eee5; font:15px/1.55 system-ui,sans-serif}
+    h1,h2,h3,p,ul {margin:0}
+    h1,h2,h3 {font:normal 27px Georgia,serif; letter-spacing:-.03em}
+    h1 {font-size:clamp(38px,5vw,60px)}
+    h2 {font-size:clamp(30px,3vw,43px); margin:42px 0 25px}
+    header,nav {display:flex; align-items:center; gap:12px 26px; flex-wrap:wrap}
+    header {margin-bottom:26px}
+    header h1 {margin-right:auto}
+    header > a {color:#b5bdc7}
+    nav {border-block:1px solid #363c42; padding:14px 0}
+    nav a {color:#b5bdc7}
+    [aria-current] {color:#e4c78d; text-decoration:underline; text-underline-offset:6px}
+    input {font:inherit; padding:9px 13px; color:inherit; background:#191d25;
+           border:1px solid #414753; border-radius:5px; width:min(100%,260px)}
+    ul {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px 24px; list-style:none; padding:0}
+    li {min-width:0; overflow-wrap:anywhere}
     a {color:inherit; text-decoration:none; display:block}
-    a:hover,a:focus-visible {color:#8cdbce}
-    .exhibits {display:grid; grid-template-columns:2.1fr 1fr; gap:20px}
-    img {width:100%; display:block; object-fit:contain; background:#090c12}
-    .exhibits img {aspect-ratio:2.35; margin-bottom:14px}
-    .exhibits a:last-child img {aspect-ratio:1.12}
-    strong {display:block; font:normal 26px Georgia,serif; margin:4px 0}
-    p {color:#afb7c4; max-width:68ch}
-    .toolbar {border-top:1px solid #37393d; padding-top:24px; margin:36px 0 22px}
-    input {font:inherit; padding:8px 12px; color:inherit; background:#191d25; border:1px solid #414753; border-radius:5px; max-width:100%}
-    ul {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr)); gap:20px 14px; list-style:none; padding:0}
-    li {overflow-wrap:anywhere}
-    li img {aspect-ratio:4/3; margin-bottom:6px}
-    @media(max-width:680px){.exhibits {grid-template-columns:1fr} ul {grid-template-columns:repeat(2,minmax(0,1fr))}}
+    a:hover,a:focus-visible,summary:hover {color:#8cdbce}
+    img {width:100%; display:block; object-fit:contain; background:#0a0d11; aspect-ratio:1.5; margin-bottom:15px}
+    h3 {margin:7px 0 9px}
+    h3 span {font:18px system-ui; color:#8cdbce}
+    small {color:#d8bd89; font:13px ui-monospace,monospace}
+    p {color:#afb7c4; max-width:60ch}
+    summary {cursor:pointer; width:max-content; color:#dfdfdc; margin-top:16px; font-size:14px}
+    pre {font:13px/1.6 ui-monospace,monospace; padding:16px; background:#1a2027; overflow:auto; color:#bbe3d9; white-space:pre-wrap}
+    .covers {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:32px 22px;
+             border-top:1px solid #363c42; padding-top:26px}
+    .cover {grid-column:span 2}
+    .cover:nth-child(n+4) {grid-column:span 3}
+    .cover img {object-fit:cover; margin-bottom:13px}
+    .cover:nth-child(n+4) img {aspect-ratio:2.15}
+    .cover h2 {display:flex; align-items:center; justify-content:space-between; margin:0 0 4px;
+               font-size:clamp(26px,2.4vw,34px)}
+    .cover span {font:21px system-ui; color:#8cdbce}
+    .cover:hover img,.cover:focus-visible img {outline:1px solid #8cdbce}
+    .thumbnails {grid-template-columns:repeat(auto-fill,minmax(min(174px,100%),1fr)); gap:22px 16px}
+    .thumbnails img {aspect-ratio:4/3; margin-bottom:6px}
+    #page-showcase ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #empty {margin-top:35px}
+    #page-getting-started > h2 {margin-bottom:12px}
+    .intro p {max-width:74ch}
+    .chapters {display:grid; grid-template-columns:repeat(3,1fr); gap:9px 20px; margin:24px 0 8px}
+    .group-links {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px}
+    .group-links img {aspect-ratio:2; object-fit:cover; margin-bottom:8px}
+    .group-links small {margin-left:4px}
+    .chapters a {display:flex; align-items:baseline}
+    .chapters small,article h2 small {margin-right:10px}
+    article {scroll-margin-top:24px}
+    article h2 {font:500 20px system-ui; letter-spacing:-.02em; border-top:1px solid #363c42; padding-top:24px}
+    #page-materials > h2 {margin-bottom:18px}
+    #page-materials article h2 {margin-bottom:5px}
+    #page-materials article > p {margin-bottom:22px; max-width:85ch}
+    #page-materials li img {aspect-ratio:2}
+    article li {display:flex; flex-direction:column}
+    [hidden] {display:none !important}
+    button {font:inherit; border:0; color:#8cdbce; background:none; cursor:pointer; padding:0}
+    button:hover,.run:hover {text-decoration:underline}
+    button:disabled {opacity:.35; cursor:default; text-decoration:none}
+    button.read {align-self:flex-start; padding-top:15px; font-size:14px; margin-top:auto}
+    body:has(dialog[open]) {overflow:hidden}
+    dialog {width:min(1200px,95vw); max-height:92dvh; padding:0; color:inherit; background:#151a21;
+            border:1px solid #414753; border-radius:8px}
+    dialog::backdrop {background:rgba(3,5,8,.8)}
+    .lesson-bar {background:#151a21; display:flex; position:sticky; top:0; gap:20px;
+                 padding:16px 24px; border-bottom:1px solid #363c42}
+    .lesson-bar button:last-child {margin-left:auto; color:#f1eee5}
+    .lesson {display:grid; grid-template-columns:2fr 3fr; gap:30px; padding:28px}
+    .lesson h2 {margin:10px 0 18px; font-size:clamp(28px,2.5vw,36px)}
+    .lesson img {width:min(100%,325px)}
+    .lesson h3 {font-size:23px; margin:22px 0 8px}
+    .lesson p {color:#c0c9d4}
+    .lesson code {font:13px/1.6 ui-monospace,monospace}
+    .lesson pre {background:#0e1217; padding:16px; border-radius:5px; overflow-wrap:anywhere; max-height:58vh}
+    .run {color:#8cdbce; margin:24px 0 6px}
+    .files {min-width:0}
+    @media(min-width:1080px){.row-4 {grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(min-width:841px){
+      #page-materials li > details {margin-top:auto}
+      #page-materials li:nth-child(3n+1):last-child {grid-column:1/-1; display:flow-root}
+      #page-materials li:nth-child(3n+1):last-child img {float:left; width:32%; aspect-ratio:auto; margin-right:4%}
+      #page-materials li:nth-child(3n+1):last-child p {display:flow-root}
+      #page-materials li:nth-child(3n+1):last-child summary {width:auto}
+      #page-shapes .chapters {display:flex; flex-wrap:wrap; gap:9px 32px}
+      #page-shapes :is(#primitives, #modifiers) ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+      li[data-name]:is(:only-child, .wide) {grid-column:1/-1; display:flow-root}
+      li[data-name]:is(:only-child, .wide) img {float:left; width:53%; margin-right:4%}
+      li[data-name]:is(:only-child, .wide) p {max-width:none}
+      li[data-name]:is(:only-child, .wide) summary {width:auto}
+      li.wide img {aspect-ratio:2.6; object-fit:cover}
+    }
+    @media(max-width:840px){
+      nav {gap:14px 22px}
+      header {gap:12px}
+      .cover {grid-column:span 3}
+      .cover:first-child {grid-column:span 6}
+      .cover:first-child img {aspect-ratio:2}
+      .cover:last-child img {aspect-ratio:1.5}
+      .cover:nth-child(4) img {aspect-ratio:1.5; object-fit:contain}
+      ul,#page-showcase ul {grid-template-columns:1fr}
+      .thumbnails {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .group-links {grid-template-columns:repeat(2,minmax(0,1fr)); font-size:14px}
+      .chapters {grid-template-columns:repeat(2,minmax(0,1fr)); font-size:14px}
+      .lesson {grid-template-columns:minmax(0,1fr); padding:18px}
+      .lesson-bar {font-size:14px; padding:14px}
+    }
+    @media(max-width:600px){
+      input {width:100%}
+      .covers {display:flex; flex-direction:column; gap:28px}
+      .cover:first-child img {aspect-ratio:1.5}
+      .cover:nth-child(4) img {aspect-ratio:2}
+    }
   </style>
 </head>
 <body>
-  <header><h1>PathTracer</h1><span>Studies in curvature</span></header>
-  <section class="exhibits" aria-label="Featured scenes">
-    <a href="./scenes/principalGallery/">
-      <img src="/docs/gallery/principalGallery.png" alt="Three jade cyclides with gold inlay">
-      <small>01 / Principal directions</small>
-      <strong>Three readings of a cyclide</strong>
-      <p>Tilt the pole to move the gold lines on the outer rings. The center ring follows shape index and stays fixed.</p>
-    </a>
-    <a href="./scenes/porcelainQuartic/">
-      <img src="/docs/gallery/porcelainQuartic.png" alt="Cobalt and ivory quartic with gold contours">
-      <small>02 / Shape index</small>
-      <strong>Porcelain quartic</strong>
-      <p>Change the piercing to open six windows through the glaze.</p>
-    </a>
-  </section>
-  <div class="toolbar">
-    <h2>Scene library <span id="count"></span></h2>
-    <input type="search" aria-label="Filter scenes" placeholder="Find a scene">
-  </div>
-  <ul>
-<!-- SCENES -->
-  </ul>
-  <p id="empty" hidden>No matching scenes.</p>
+  <header>
+    <h1><a href="/">PathTracer</a></h1>
+    <!-- ARCHIVE -->
+    <input type="search" aria-label="Search all scenes" placeholder="Search all scenes">
+  </header>
+  <main>
+    <!-- GALLERY -->
+    <section id="results" hidden>
+      <h2 aria-live="polite"></h2>
+      <ul class="thumbnails"></ul>
+    </section>
+  </main>
+  <dialog aria-labelledby="lesson-title">
+    <div class="lesson-bar">
+      <button id="previous">← Previous</button>
+      <button id="next">Next →</button>
+      <button id="close">Close ×</button>
+    </div>
+    <div class="lesson"></div>
+  </dialog>
   <script type="module">
+    // Keep bookmarks made before the collections had their own URLs.
+    function openBookmark(){
+      const hash = location.hash.slice(1);
+      if(hash.startsWith('chapter-')) location.replace('/getting-started/#' + hash);
+      else if(hash === 'examples') location.replace('/materials/');
+      else if(hash === 'mathematics') location.replace('/math/');
+      else if([...document.querySelectorAll('.cover, header > a')].some(a => a.pathname === '/' + hash + '/')){
+        location.replace('/' + hash + '/');
+      }
+    }
+    if(location.pathname === '/'){
+      window.addEventListener('hashchange', openBookmark);
+      openBookmark();
+    }
+    if(location.pathname.startsWith('/examples')){
+      const hash = location.hash.slice(1);
+      const groups = {presets:'basic', samples:'properties', optics:'properties',
+        families:'procedural', detail:'procedural', combinations:'composition', finishes:'composition'};
+      if(hash === 'lighting' || hash === 'shaders') location.replace('/archive/');
+      else if(Object.hasOwn(groups, hash)) location.replace('/materials/#' + groups[hash]);
+    }
+
     const search = document.querySelector('input');
-    const items = [...document.querySelectorAll('li')];
+    const collection = document.querySelector('#collection');
+    const results = document.querySelector('#results');
+    const scenes = JSON.parse(document.querySelector('#scene-index').textContent);
     function filter(){
       const term = search.value.trim().toLowerCase();
-      let matches = 0;
-      for(const item of items){
-        item.hidden = !item.textContent.toLowerCase().includes(term);
-        if(!item.hidden) matches++;
-      }
-      document.querySelector('#empty').hidden = matches !== 0;
-      document.querySelector('#count').textContent = '· ' + matches;
+      collection.hidden = !!term;
+      results.hidden = !term;
+      if(!term) return;
+      const matches = scenes.filter(([name, , description]) =>
+        (name + ' ' + description).toLowerCase().includes(term));
+      results.querySelector('h2').textContent = matches.length
+        ? matches.length + (matches.length === 1 ? ' scene' : ' scenes') : 'No matching scenes';
+      results.querySelector('ul').replaceChildren(...matches.map(([name, file]) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = '/scenes/' + name + '/';
+        if(file){
+          const image = new Image();
+          image.alt = '';
+          image.loading = 'lazy';
+          image.src = '/' + file;
+          link.append(image);
+        }
+        link.append(name);
+        item.append(link);
+        return item;
+      }));
     }
     search.addEventListener('input', filter);
     window.addEventListener('pageshow', filter);
-    filter();
+
+    const reader = document.querySelector('dialog');
+    const lessons = [...document.querySelectorAll('button.read')];
+    const previous = document.querySelector('#previous');
+    const next = document.querySelector('#next');
+    let currentLesson;
+    function read(index){
+      currentLesson = index;
+      const template = lessons[index].parentElement.querySelector('template');
+      reader.querySelector('.lesson').replaceChildren(template.content.cloneNode(true));
+      previous.disabled = index === 0;
+      next.disabled = index === lessons.length-1;
+      if(!reader.open) reader.showModal();
+      reader.scrollTop = 0;
+    }
+    lessons.forEach((button,i) => button.addEventListener('click', () => read(i)));
+    previous.addEventListener('click', () => read(currentLesson-1));
+    next.addEventListener('click', () => read(currentLesson+1));
+    document.querySelector('#close').addEventListener('click', () => reader.close());
   </script>
 </body>
 </html>

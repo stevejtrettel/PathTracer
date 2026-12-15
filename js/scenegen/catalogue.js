@@ -1,41 +1,13 @@
-//-------------------------------------------------
-// THE CATALOGUE — shape definitions read from GLSL
-//
-// a shape file is plain GLSL, in glsl/library/shapes/ or beside a scene. this reads
-// what a file offers off its function names (docs/shape-library.md):
-//
-//   float <name>Distance(vec3 p, ...)                a shape; p is in its own coordinates
-//   void  <name>Distance(vec3 p, ..., out float a,   a shape with several regions, one
-//                                     out float b)   `out float` each: one call gives all
-//   float <name>Bound(vec3 p, ...)                   optional: cheaper, never overestimates
-//   float <name>Trace(Ray ray, vec3 centre, ...)     optional: an exact intersection (world)
-//   <type> <name><Something>Data(vec3 q, ...)        optional: what a material may ask
-//
-//   vec3 <name>Normal(vec3 p, ...)                  local normal at an exact hit
-//
-// A Trace + Normal pair can stand alone for an environment or a light.
-// Distance defines the named inputs when present. Otherwise Trace does.
-// a file may hold several shapes, and any other function in it is a helper.
-// there are no companion JS files: the GLSL is the only description.
-//
-//   lib.ball({radius: 1.2})             a shape from glsl/library/shapes/
-//   shapes(source).filledBottle({...})    a shape from a file beside the scene
-//
-// two folders of glsl/library/shapes/ are not read here: ops/ (the operators, which
-// every shader has already) and varieties/ (the equations: variety.js).
-//-------------------------------------------------
+// Read the two shape libraries independently. File names never pair them.
+// SDFs describe subjects. Only trace/ supplies lamps and backdrops.
 
 import {definitions} from './readGLSL.js';
 import {fail} from './check.js';
 
-// Keep the glob positive so Vite notices new files during development.
-// Filter out the operators and equations below.
-const RAW = import.meta.glob('../../glsl/library/shapes/**/*.glsl',
+const SDF = import.meta.glob('../../glsl/library/shapes/sdf/**/*.glsl',
                              {query: '?raw', import: 'default', eager: true});
-
-//-------------------------------------------------
-// reading one file
-//-------------------------------------------------
+const TRACE = import.meta.glob('../../glsl/library/shapes/trace/**/*.glsl',
+                               {query: '?raw', import: 'default', eager: true});
 
 // Shape inputs are named. Only trailing out floats can define regions.
 function parameters(fn, file){
@@ -51,7 +23,7 @@ function parameters(fn, file){
     });
 }
 
-// A helper takes the same named inputs as Distance, in any order or subset.
+// A helper takes the same named inputs as the entry point, in any order or subset.
 function helper(fn, shape, prefix, result){
     if(!fn) return null;
     const where = `${shape.file}: ${fn.name}`;
@@ -68,77 +40,80 @@ function helper(fn, shape, prefix, result){
     });
 }
 
-function readFile(file, src){
+// A material can ask either kind of geometry for data at the hit point.
+function hitData(functions, shape){
+    const {stem} = shape;
+    return functions.filter(f => f.name.startsWith(stem) && f.name.endsWith('Data')).map(f => {
+        const suffix = f.name.slice(stem.length);
+        const inject = suffix[0].toLowerCase() + suffix.slice(1);
+        return {fn: f.name, type: f.type, params: helper(f, shape, ['vec3']), inject};
+    });
+}
+
+function readSdf(file, src){
     const functions = definitions(src);
     const shapes = [];
     for(const fn of functions){
-        const traceOnly = fn.name.endsWith('Trace') && fn.args[0]?.startsWith('Ray ');
-        const stem = fn.name.replace(/(Distance|Trace)$/, '');
-        const find = suffix => functions.find(f => f.name === stem + suffix);
-        if(traceOnly){
-            if(find('Distance')) continue;
-            if(!find('Normal')) fail(`${file}: ${fn.name} needs ${stem}Normal(vec3 p, ...)`);
-        }else{
-            if(!fn.name.endsWith('Distance') || !['float','void'].includes(fn.type)) continue;
-            if(!fn.args[0]?.startsWith('vec3 ')) continue;
-        }
-        const inputs = parameters(fn, file).slice(traceOnly ? 2 : 1);
+        if(fn.name.endsWith('Trace')) fail(`${file}: ${fn.name} belongs in shapes/trace/. Use Distance for a subject.`);
+        if(!fn.name.endsWith('Distance') || !['float','void'].includes(fn.type)) continue;
+        if(!fn.args[0]?.startsWith('vec3 ')) continue;
+        const stem = fn.name.slice(0, -'Distance'.length);
+        const inputs = parameters(fn, file).slice(1);
         const params = inputs.filter(p => !p.out);
         const outputs = inputs.slice(params.length);
         if((fn.type === 'void') !== !!outputs.length || outputs.some(p => !p.out || p.type !== 'float')){
             fail(`${file}: ${fn.name} must return float, or void with trailing out float regions`);
         }
-
         const regions = outputs.length ? outputs.map(p => p.name) : null;
-        const shape = {stem, file, signature: fn.name, traceOnly, params, regions, dataOutputs: []};
-        shape.bound = helper(find('Bound'), shape, ['vec3'], 'float');
-        shape.trace = helper(find('Trace'), shape, ['Ray', 'vec3'], 'float');
-        shape.normal = helper(find('Normal'), shape, ['vec3'], 'vec3');
-        for(const data of functions){
-            if(!data.name.startsWith(stem) || !data.name.endsWith('Data')) continue;
-            const suffix = data.name.slice(stem.length);
-            const inject = suffix[0].toLowerCase() + suffix.slice(1);
-            const params = helper(data, shape, ['vec3']);
-            shape.dataOutputs.push({fn: data.name, type: data.type, params, inject});
-        }
+        const shape = {stem, file, signature: fn.name, params, regions};
+        shape.bound = helper(functions.find(f => f.name === stem + 'Bound'), shape, ['vec3'], 'float');
+        shape.dataOutputs = hitData(functions, shape);
         shapes.push(shape);
     }
     return shapes;
 }
 
-//-------------------------------------------------
-// the library
-//-------------------------------------------------
-
-export const catalogue = new Map();   //shape name -> shape
-
-// Read each trace file alongside its SDF when the two share a filename.
-// A trace file with no matching SDF defines an environment shape on its own.
-const files = new Map(Object.entries(RAW));
-for(const [path, src] of files){
-    if(path.includes('/trace/')) continue;
-    const pair = '../../glsl/library/shapes/trace/' + path.split('/').pop();
-    if(files.has(pair)){
-        files.set(path, src + '\n' + files.get(pair));
-        files.delete(pair);
+function readTrace(file, src){
+    const functions = definitions(src);
+    const shapes = [];
+    for(const fn of functions){
+        if(fn.name.endsWith('Distance')) fail(`${file}: ${fn.name} belongs in shapes/sdf/.`);
+        if(!fn.name.endsWith('Trace')) continue;
+        const stem = fn.name.slice(0, -'Trace'.length);
+        const normal = functions.find(f => f.name === stem + 'Normal');
+        if(!normal) fail(`${file}: ${fn.name} needs ${stem}Normal(vec3 p, ...)`);
+        const params = parameters(fn, file).slice(2);
+        const shape = {stem, file, signature: fn.name, params};
+        helper(fn, shape, ['Ray', 'vec3'], 'float');
+        shape.normal = helper(normal, shape, ['vec3'], 'vec3');
+        shape.dataOutputs = hitData(functions, shape);
+        shapes.push(shape);
     }
+    return shapes;
 }
-for(const [path, src] of files){
-    const file = path.replace(/^(\.\.\/)+/, '');
-    if(/^glsl\/library\/shapes\/(?:_[^/]*$|ops\/|varieties\/)/.test(file)) continue;
-    for(const shape of readFile(file, src)){
-        const before = catalogue.get(shape.stem);
-        if(before) fail(`the shape '${shape.stem}' is in both ${before.file} and ${file}`);
-        catalogue.set(shape.stem, shape);
+
+function catalogueOf(files, read){
+    const result = new Map();
+    for(const [path, src] of Object.entries(files)){
+        const file = path.replace(/^(\.\.\/)+/, '');
+        for(const shape of read(file, src)){
+            const before = result.get(shape.stem);
+            if(before) fail(`the shape '${shape.stem}' is in both ${before.file} and ${file}`);
+            result.set(shape.stem, shape);
+        }
     }
+    return result;
 }
+
+export const catalogue = catalogueOf(SDF, readSdf);
+export const traceCatalogue = catalogueOf(TRACE, readTrace);
 
 //the shapes in a file kept beside a scene (imported with ?raw), by name.
 //A scene can use several shapes from the same source. Collect it once.
 export function readShapes(src){
     if(typeof src !== 'string') fail('shapes(source): import a GLSL file with ?raw.');
-    const shapes = readFile('(the scene)', src);
-    if(!shapes.length) fail('shapes(source): expected <name>Distance or a <name>Trace and <name>Normal pair.');
+    const shapes = readSdf('(the scene)', src);
+    if(!shapes.length) fail('shapes(source): expected <name>Distance.');
     const local = {__shapeSource: true, src, names: []};
     for(const shape of shapes){
         const existing = catalogue.get(shape.stem);
@@ -150,11 +125,14 @@ export function readShapes(src){
     return shapes;
 }
 
-//what the parser found, for `npm run gen -- --catalogue`
 export function catalogueInfo(){
-    return [...catalogue].map(([name, s]) =>
-        `${name}(${s.params.map(p => p.name).join(', ')})`
-        + (s.regions ? ` -> ${s.regions.join(', ')}` : '')
-        + (s.trace ? ' [trace]' : '') + (s.bound ? ' [bound]' : '')
-    ).join('\n');
+    const parameters = s => s.params.length ? `{${s.params.map(p => p.name).join(', ')}}` : '';
+    const subjects = [...catalogue].map(([name, s]) =>
+        `lib.${name}(${parameters(s)})`
+        + (s.regions ? ` -> ${s.regions.join(', ')}` : '') + (s.bound ? ' [bound]' : '')
+    );
+    const traced = [...traceCatalogue].map(([name, s]) =>
+        `trace.${name}(name, {at, ${s.params.map(p => p.name).join(', ')}, material})`
+    );
+    return ['Subjects (SDF)', ...subjects, '', 'Environment and lights', ...traced].join('\n');
 }

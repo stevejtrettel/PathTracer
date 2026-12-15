@@ -7,12 +7,12 @@ vec3 previewLight(Path path, SurfaceTrace trace, vec3 sun){
         float front = max(dot(trace.firstNormal, sun), 0.);
         return trace.albedo * (0.08 + 0.26 * front);
     }
-    if(path.hit.isSky) return path.light * getSky(path.ray.dir);
+    if(path.hit.isSky) return path.throughput * getSky(path.ray.dir);
 
     float daylight = max(0., dot(trace.visibleNormal, sun));
     float facing = max(0., dot(trace.visibleNormal, -path.ray.dir));
     vec3 lit = trace.albedo * (0.18 + 0.65*daylight + 0.28*facing);
-    vec3 lamp = path.light * min(path.hit.surface.emit, vec3(1.));
+    vec3 lamp = path.throughput * min(path.hit.surface.emit, vec3(1.));
     return lit + lamp;
 }
 
@@ -31,7 +31,7 @@ vec3 opticalPreview(Path path, out float firstHit){
     firstHit = trace.firstHit;
 
     vec3 sun = normalize(vec3(-0.6, 1., 0.4));
-    vec3 light = path.pixel + previewLight(path, trace, sun);
+    vec3 light = path.radiance + previewLight(path, trace, sun);
     if(trace.optical) light += frontHighlight(incoming, trace.firstNormal, sun);
     return light;
 }

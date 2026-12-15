@@ -1,5 +1,5 @@
 // A single joint, four geodesic rays, and the panel between B and D.
-import {scene, solid, shapes, glsl, knob, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, glass} from '../../../js/presets/index.js';
 import source from './vault.glsl?raw';
 
@@ -48,10 +48,8 @@ export default scene({
             shape: vault({bars, joint, panel, height}),
             materials: {
                 frame: gloss({diffuse: glsl`vaultColor(${paint})`, gloss: 0.2, roughness: 0.0225}),
-                glass: choose(
-                    [glsl`${glazed}`, glass({ior, absorb: glsl`${tint} * vec3(5.0, 9.0, 0.5)`})],
-                    gloss({diffuse: [0.40, 0.40, 0.65], gloss: 0.2, roughness: 0.0225}),
-                ),
+                glass: gloss({diffuse: [0.40, 0.40, 0.65], gloss: 0.2, roughness: 0.0225})
+                    .where(glsl`${glazed}`, glass({ior, absorb: glsl`${tint} * vec3(5.0, 9.0, 0.5)`})),
             },
         }),
     ],

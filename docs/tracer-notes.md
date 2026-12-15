@@ -32,13 +32,13 @@ material model in [material-system.md](material-system.md), curved light in
   its key-light hits were claimed by no object. For every scene whose
   `EPSILON` is above the floor, `GEO_EPS` is `EPSILON`.
 - Until December 2026 these constants were written by
-  `js/shaderData/buildShaders.js` as one generated block. Only the three a
-  scene may set are generated now.
+  `js/shaderData/buildShaders.js` as one generated block. It now generates
+  only the four scene settings `epsilon`, `normalEpsilon`, `maxDist` and `maxSteps`.
 
 ## trace/raymarch.glsl
 
 - **Separate distance from placement.** The marcher estimates the distance as
-  `t + signedRadius`, bounded by the ray origin and the nearest analytic hit.
+  `t + radius`, bounded by the ray origin and the nearest analytic hit.
   `stepForward` uses the full distance for absorption and emission. Subtracting
   an offset here could make a short distance negative and turn absorption into gain.
   `landOnSurface` reads the material and normal from the incoming side,
@@ -60,13 +60,20 @@ material model in [material-system.md](material-system.md), curved light in
 ## trace/pathTrace.glsl
 
 - **The roulette tail** (`RR_TAIL_LEN`, `RR_TAIL`). A hard stop at
-  `maxBounces` deletes the light of every path still alive there. Roulette
-  never kills a path through clear glass (no tint, so survival is 1), so
-  exactly the deep glass paths arrive at the cap at full weight, and glass
-  rendered visibly dark at low `maxBounces` (a glass Klein bottle at 6 against
-  32). With the tail, the mass thrown away falls from all of it to
-  0.75^12, about 3%, at an expected cost of about 3 extra bounces for the
-  paths that reach the cap. Survivors are boosted by at most about 31 times.
+  `maxBounces` visibly darkened the glass Klein bottle at 6 bounces
+  compared with 32. A path through clear glass can still carry full
+  weight when it reaches that limit.
+
+  The loop now allows 12 more steps. Each collects light before the
+  surface roulette test. For a path through untinted glass that keeps
+  hitting surfaces, the first extra step is certain and each subsequent
+  step has a 75% chance of following the last. That gives
+  `1 + 0.75 + … + 0.75^11 ≈ 3.87` extra steps on average.
+
+  Each survivor's weight increases by a factor of `1 / 0.75`. This
+  preserves the expected contribution of every step within the tail.
+  The loop still discards all light beyond the final step. How much
+  that matters depends on where the path finds light.
 - **A delayed start for roulette was tried and reverted (August 2026).**
   Skipping roulette for the first bounces smooths speckle on dark walls, but
   with walls of albedo 0.1 and expensive marching it tripled the cost of most
@@ -156,7 +163,10 @@ material model in [material-system.md](material-system.md), curved light in
 [lightSampling.glsl](../glsl/tracer/interact/lightSampling.glsl) holds the
 geometry of a single lamp. [aimLights.glsl](../glsl/tracer/interact/aimLights.glsl)
 chooses a lamp and computes the mixture weight. Each kind supplies its
-own count and a lookup returning a `SphereLight` or `QuadLight`.
+own count and a lookup returning a `SphereLight` or `QuadLight`. The generator
+builds these tables from `lights`. A room panel is sampled as a quad.
+The usual bulb or filament is an SDF in `objects` and emits on a hit,
+independently of the aiming tables.
 
 A diffuse bounce has an ordinary cosine-weighted direction available.
 `sampleDiffuse` returns one direction and its weight. With aiming off, or
@@ -239,12 +249,9 @@ kinds of lights under a white sky.
 
 ## interact/sky.glsl
 
-- **The sky image is read at full resolution.** It used to use the screen
-  derivatives of a different angle to dodge the seam. That chose a very
-  blurred copy of the image (level 7 at the centre, 9 after a bounce), so
-  lighting from an image sky collapsed toward its average colour. Derivatives
-  inside the bounce loop are also undefined, and one scene did not render the
-  same twice. Averaging jittered samples already smooths the image.
+The shader interpolates two linear RGB colors using the vertical component
+of the escaping ray. A solid sky has equal endpoints. Sky Intensity scales
+the light before it enters the path, so changing it restarts accumulation.
 
 ## math/random.glsl
 

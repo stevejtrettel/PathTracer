@@ -1,4 +1,4 @@
-import {scene, solid, lib, glsl, knob, choose} from '../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../js/scenegen/index.js';
 import {gloss, metal, metals, sphereLight, juliaCutout, mandelbrotCutout} from '../js/presets/index.js';
 
 export function cutoutStudy(parameterPlane){
@@ -17,10 +17,8 @@ export function cutoutStudy(parameterPlane){
         objects: [
             solid('cutout', {
                 shape,
-                material: choose(
-                    [glsl`abs(q.z) < ${halfDepth} - 0.00025`, edge],
-                    gloss({diffuse: enamel, gloss: 0.06, roughness: 0.17}),
-                ),
+                material: gloss({diffuse: enamel, gloss: 0.06, roughness: 0.17})
+                    .where(glsl`abs(q.z) < ${halfDepth} - 0.00025`, edge),
             }),
             solid('table', {
                 at: [0,0,glsl`-${halfDepth} - ${gap} - 0.0003`],

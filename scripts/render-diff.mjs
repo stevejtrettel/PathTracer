@@ -115,15 +115,11 @@ if (comparing) {
 if (!existsSync(chrome)) { console.error(`Chrome not found at ${chrome} (set CHROME_BIN)`); process.exit(1); }
 
 
-//Install before the page starts so we catch even a solid sky, which is
-//ready during construction. Limit the last batch to the remaining samples.
+// Install the test driver before scene creation. Limit the last batch
+// to the remaining samples.
 const pageSetup = (samples) => `(() => {
-  const skyReady = new Promise(resolve => {
-    window.addEventListener('pt-sky-ready', resolve, {once: true});
-  });
   window.runRenderTest = async (pt, updatePanel) => {
     if (${denoise}) window.testScene = {pt, updatePanel};
-    await skyReady;
     // A saved view can be a diagnostic or a guide with its own sample count.
     pt.guides.target = Math.max(pt.guides.target, ${samples});
     let done = 0;

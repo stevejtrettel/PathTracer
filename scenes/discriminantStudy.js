@@ -1,6 +1,6 @@
 // The gold stripe follows a plane of constant z in control space.
 // Isolate it to see the plane curve change as the control moves.
-import {scene, surface, lib, knob, glsl, choose} from '../js/scenegen/index.js';
+import {scene, surface, lib, knob, glsl} from '../js/scenegen/index.js';
 import {isoline, metal, metals, gloss, sphereLight} from '../js/presets/index.js';
 
 export function discriminantStudy(formula, pigment, height, realCut){
@@ -10,10 +10,8 @@ export function discriminantStudy(formula, pigment, height, realCut){
     const radius = knob('windowRadius', {label: 'Sphere radius', min: 0.65, max: 1.8, step: 0.01, value: 1.25});
     const stripe = isoline(glsl`q.z`, {level: section, width});
     const gold = metal({specular: metals.gold, gloss: 0.62, roughness: 0.21});
-    const glaze = diffuse => choose(
-        [glsl`${isolate} || ${stripe} || length(q) > ${radius} - 0.025`, gold],
-        gloss({diffuse, gloss: 0.105, roughness: 0.135}),
-    );
+    const glaze = diffuse => gloss({diffuse, gloss: 0.105, roughness: 0.135})
+        .where(glsl`${isolate} || ${stripe} || length(q) > ${radius} - 0.025`, gold);
     let clip = lib.ball({radius});
     if(realCut) clip = clip.modify(glsl`max(d, ${realCut})`);
     clip = clip.modify(glsl`(${isolate} ? max(d, abs(q.z - ${section}) - ${width}) : d)`);

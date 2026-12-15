@@ -1,6 +1,6 @@
 // Change these four signed curvatures to choose the whole packing.
 // Try [-1,2,2,3], [-2,3,6,7] or [-6,11,14,15].
-import {scene, solid, knob, lib, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, lib, glsl} from '../../../js/scenegen/index.js';
 import {apollonianPacking, descartesSeed, gloss, metal, sphereLight} from '../../../js/presets/index.js';
 
 const bends = [-3,5,8,8];
@@ -30,13 +30,12 @@ export default scene({
     objects: [
         solid('packing', {
             shape: packing,
-            material: choose(
-                [glsl`!${pearls} && packingData.gap > 0.0`, ink],
-                [glsl`!${pearls} && -packingData.gap < 0.027*packingData.radius`, gold],
-                [glsl`packingData.slot == 1`, enamel([0.012,0.13,0.18])],
-                [glsl`packingData.slot == 2`, enamel([0.72,0.11,0.038])],
-                [glsl`packingData.slot == 3`, enamel([0.94,0.77,0.46])],
-                enamel([0.018,0.41,0.35])),
+            material: enamel([0.018,0.41,0.35])
+                .where(glsl`packingData.slot == 3`, enamel([0.94,0.77,0.46]))
+                .where(glsl`packingData.slot == 2`, enamel([0.72,0.11,0.038]))
+                .where(glsl`packingData.slot == 1`, enamel([0.012,0.13,0.18]))
+                .where(glsl`!${pearls} && -packingData.gap < 0.027*packingData.radius`, gold)
+                .where(glsl`!${pearls} && packingData.gap > 0.0`, ink),
         }),
         solid('backdrop', {
             at: [0,0,-1.02], shape: lib.halfSpace({normal: [0,0,1]}), material: ink,

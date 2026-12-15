@@ -31,7 +31,7 @@ These are two independent levers:
   march loop ([glsl/tracer/trace/raymarch.glsl](../glsl/tracer/trace/raymarch.glsl)).
 
 For a straight ray, `traceStop()` takes the nearest exact hit among the
-subjects, lights and environment. It saves the environment ID if one wins. Then `raymarch()`
+lights and environment. It saves the environment ID if one wins. Then `raymarch()`
 searches the SDF up to that distance. If both miss, the result is `maxDist`.
 
 **The stop must only be taken off the SAFE sphere.** An over-relaxed step is a

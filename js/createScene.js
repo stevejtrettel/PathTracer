@@ -19,7 +19,7 @@ watchErrors();
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 
-async function createScene(scene, settings){
+async function createScene(scene, settings, files){
     const camera = new Camera(settings.camera);
     const knobs = prepareKnobs(scene.knobs, settings);
     const shaders = buildShaders(scene, camera, knobs);
@@ -38,7 +38,7 @@ async function createScene(scene, settings){
         target: scene.target,
         sceneOptions: settings.scene,
     });
-    const updatePanel = buildPanel(pathtracer, knobs, stats.dom);
+    const updatePanel = buildPanel(pathtracer, knobs, stats.dom, files);
     updatePanel();
     notice.remove();
 

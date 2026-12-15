@@ -48,19 +48,19 @@ export default scene({
         solid('wallRed', {
             at:       scale3(v2, -1.25),
             rotate:   faceNormal(v2),
-            shape:    lib.triangle({side: 4 * rad, thickness: 0.1}),
+            shape:    lib.triangle({radius: 4 * rad, halfDepth: 0.1}),
             material: wallMat([0.7, 0.2, 0.2]),
         }),
         solid('wallGreen', {
             at:       scale3(v3, -1.25),
             rotate:   faceNormal(v3),
-            shape:    lib.triangle({side: 4 * rad, thickness: 0.1}),
+            shape:    lib.triangle({radius: 4 * rad, halfDepth: 0.1}),
             material: wallMat([0.2, 0.7, 0.2]),
         }),
         solid('wallBlue', {
             at:       scale3(v4, -1.25),
             rotate:   faceNormal(v4),
-            shape:    lib.triangle({side: 4 * rad, thickness: 0.1}),
+            shape:    lib.triangle({radius: 4 * rad, halfDepth: 0.1}),
             material: wallMat([0.2, 0.2, 0.7]),
         }),
     ],

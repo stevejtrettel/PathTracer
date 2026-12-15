@@ -1,3 +1,27 @@
+const int ROOM_FLOOR   = 0;
+const int ROOM_CEILING = 1;
+const int ROOM_LEFT    = 2;
+const int ROOM_RIGHT   = 3;
+const int ROOM_FRONT   = 4;
+const int ROOM_BACK    = 5;
+
+
+// Which wall p is on, or nearest to. A material that reads `faceData` is given
+// this (docs/shape-data.md). d is negative inside the room, so its largest
+// component is the axis along which p is closest to a wall, and the sign of p
+// says which of that axis's two walls.
+int roomFaceData(vec3 p, vec3 halfSize){
+    vec3 d = abs(p) - halfSize;
+
+    if(d.y >= d.x && d.y >= d.z){
+        return (p.y > 0.) ? ROOM_CEILING : ROOM_FLOOR;
+    }
+    if(d.x >= d.z){
+        return (p.x > 0.) ? ROOM_RIGHT : ROOM_LEFT;
+    }
+    return (p.z > 0.) ? ROOM_BACK : ROOM_FRONT;
+}
+
 // Exact ray intersection, in world coordinates. From inside the box it is the
 // distance at which the ray leaves: the nearest of the three far crossings.
 // The camera may also be outside, behind the see-through fourth wall. Then the
@@ -16,4 +40,18 @@ float roomTrace(Ray ray, vec3 centre, vec3 halfSize){
 
 vec3 roomNormal(vec3 p, vec3 halfSize){
     return -boxNormal(p, halfSize);
+}
+
+// An illuminated face shares the room's far crossing. A camera outside
+// can still see through the near wall. The panel wins ties with its wall.
+float roomPanelTrace(Ray ray, vec3 centre, vec3 halfSize, vec3 outward){
+    if(dot(ray.dir, outward) <= 0.) return maxDist;
+    float t = roomTrace(ray, centre, halfSize);
+    if(t >= maxDist) return maxDist;
+    vec3 p = (ray.pos - centre) + t*ray.dir;
+    return dot(boxNormal(p, halfSize), outward) > 0. ? t : maxDist;
+}
+
+vec3 roomPanelNormal(vec3 p, vec3 outward){
+    return -outward;
 }

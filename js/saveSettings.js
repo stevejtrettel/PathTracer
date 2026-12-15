@@ -1,14 +1,15 @@
 import {downloadBlob} from "./browser.js";
 
 //Write the pose as a block you can also paste into another scene.
-export function cameraText({position, facing}){
+export function cameraText({position, facing, target}){
+    const pivot = target ? `        target: [${target.join(', ')}],\n` : '';
     const rows = [];
     for(let i = 0; i < 9; i += 3){
         rows.push('            ' + facing.slice(i, i + 3).join(', ') + ',');
     }
     return `    camera: {
         position: [${position.join(', ')}],
-        facing: [
+${pivot}        facing: [
 ${rows.join('\n')}
         ],
     },`;
@@ -41,8 +42,9 @@ function sceneBlock({knobs = [], ...options}){
 //One default export. Leave empty sections out so an unsaved knob keeps
 //following its declaration.
 export function settingsText({camera, uiParams = {}, values = {}, aspect, scene}){
-    const blocks = [cameraText(camera)];
-    if(scene) blocks.push(sceneBlock(scene));
+    const {target, ...options} = scene ?? {};
+    const blocks = [cameraText({target, ...camera})];
+    if(Object.keys(options).length) blocks.push(sceneBlock(options));
     if(aspect != null) blocks.push(`    aspect: ${aspect},`);
     if(Object.keys(uiParams).length) blocks.push(valueBlock('uiParams', uiParams));
     if(Object.keys(values).length) blocks.push(valueBlock('values', values));
@@ -54,7 +56,7 @@ function currentSettings(tracer, knobs){
     for(const k of [...knobs.camera, ...knobs.render, ...knobs.debug]) uiParams[k.name] = k.value;
     uiParams.uDebugMode = tracer.selectedView.id;
     for(const k of knobs.scene) values[k.name] = k.value;
-    return settingsText({camera: tracer.camera.pose(), aspect: tracer.aspect, scene: tracer.sceneOptions, uiParams, values});
+    return settingsText({camera: tracer.controls.pose(), aspect: tracer.aspect, scene: tracer.sceneOptions, uiParams, values});
 }
 
 

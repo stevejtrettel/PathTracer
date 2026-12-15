@@ -1,5 +1,5 @@
 // Regular polygons. Even valence lets us alternate two colours across edges.
-import {scene, solid, lib, knob, glsl, choose} from '../js/scenegen/index.js';
+import {scene, solid, lib, knob, glsl} from '../js/scenegen/index.js';
 import {hyperbolicTiling, gloss, metal, sphereLight} from '../js/presets/index.js';
 
 // Shared lighting and controls for the disk and band examples.
@@ -33,8 +33,9 @@ export function tilingStudy(model, sidesAtStart, first, second, accent){
         objects: [
             solid(model, {
                 shape: hyperbolicTiling([sides, valence], {model, slide, faces, edges, vertices, relief}),
-                material: choose([glsl`tileData.x == 2.0`, pearl], [glsl`tileData.x == 1.0`, gold],
-                    gloss({diffuse: glsl`enamel(tileData)`, gloss: 0.05, roughness: 0.18})),
+                material: gloss({diffuse: glsl`enamel(tileData)`, gloss: 0.05, roughness: 0.18})
+                    .where(glsl`tileData.x == 1.0`, gold)
+                    .where(glsl`tileData.x == 2.0`, pearl),
             }),
             solid('backing', {
                 at: [0,0,-0.08], shape: lib.halfSpace({normal: [0,0,1]}),

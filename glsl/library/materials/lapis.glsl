@@ -16,6 +16,17 @@ bool lapisPyrite(vec3 q, float flecks){
     return grain < flecks*size*(0.46+0.88*fracture);
 }
 
+float lapisWidth(vec3 q, float calcite){
+    return calcite*smoothstep(0.33,0.68,fbm(4.*q+3.));
+}
+
+float lapisHeight(vec3 q, float calcite){
+    float seam = abs(fract(lapisBed(q))-0.5);
+    // Thin calcite slivers cut more shallowly. A fixed transition keeps
+    // the slope finite where a vein pinches out to nothing.
+    return 0.36*smoothstep(0.,0.095,lapisWidth(q,calcite)-seam);
+}
+
 // lapisColor(q, 0.055) gives the stone alone.
 vec3 lapisColor(vec3 q, float calcite){
     float bed = lapisBed(q);
@@ -29,7 +40,7 @@ vec3 lapisColor(vec3 q, float calcite){
     vec3 stone = mix(ink,denim,smoothstep(0.27,0.66,mineral));
 
     // Pale slivers of the surrounding rock border the broken calcite.
-    float width = calcite*smoothstep(0.33,0.68,fbm(4.*q+3.));
+    float width = lapisWidth(q,calcite);
     float fringe = 1.-smoothstep(0.,0.09+width,seam);
     stone = mix(stone,vec3(0.31,0.37,0.46),fringe*fbm(5.*strata));
     if(width <= 0.) return stone;

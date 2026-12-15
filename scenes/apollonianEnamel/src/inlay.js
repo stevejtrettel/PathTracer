@@ -1,6 +1,6 @@
 // Lift the circles out of a dark bed. The original integer bends
 // determine the material before we allow for the cut between pieces.
-import {solid, knob, lib, glsl, choose} from '../../../js/scenegen/index.js';
+import {solid, knob, lib, glsl} from '../../../js/scenegen/index.js';
 import {apollonianPacking, gloss, metal, metals, sphereLight} from '../../../js/presets/index.js';
 
 export const bends = [-6,11,14,15];
@@ -16,15 +16,15 @@ const stone = (label, value) => {
 const brass = metal({specular: metals.brass, gloss: 0.66, roughness: 0.24});
 const slate = gloss({diffuse: [0.009,0.013,0.019], gloss: 0.026, roughness: 0.4});
 const kind = glsl`tileClass(tileData.curvature,${rule})`;
-export function tileFinish([one,two,three,extra]){
-    return choose(
-        [glsl`q.z < 0.30*tileHeight(tileData.radius,${stock},${lift})`, brass],
-        [glsl`${kind} == 0`, stone(...one)],
-        [glsl`${kind} == 1`, stone(...two)],
-        [glsl`${kind} == 2`, stone(...three)],
-        [glsl`${kind} == 3`, brass],
-        stone(...extra),
-    );
+export function tileFinish(colors){
+    // Declare the color controls in palette order before layering the masks.
+    const [one, two, three, extra] = colors.map(([label, value]) => stone(label, value));
+    return extra
+        .where(glsl`${kind} == 3`, brass)
+        .where(glsl`${kind} == 2`, three)
+        .where(glsl`${kind} == 1`, two)
+        .where(glsl`${kind} == 0`, one)
+        .where(glsl`q.z < 0.30*tileHeight(tileData.radius,${stock},${lift})`, brass);
 }
 const original = tileFinish([
     ['Malachite',[0.008,0.19,0.14]], ['Jasper',[0.55,0.084,0.037]],
@@ -32,11 +32,9 @@ const original = tileFinish([
 ]);
 const table = knob('tableFinish', {type: 'int', label: 'Table', choices: ['Slate', 'Walnut'], value: 0});
 export function inlay(tray, name, steps, at, angle, seed=bends, finish=original){
-    const paint = choose(
-        [glsl`length(q.xy) > 1.004`, brass],
-        [glsl`q.z < 0.0001`, slate],
-        finish,
-    );
+    const paint = finish
+        .where(glsl`q.z < 0.0001`, slate)
+        .where(glsl`length(q.xy) > 1.004`, brass);
     const shape = apollonianPacking(seed, {
         steps, geometry: circles => tray({...circles,stock,kerf,lift}),
     });
@@ -44,10 +42,12 @@ export function inlay(tray, name, steps, at, angle, seed=bends, finish=original)
 }
 
 export const tabletop = solid('table', {at: [0,0,-0.084], shape: lib.halfSpace({normal: [0,0,1]}),
-    material: choose(
-        [glsl`${table} == 0`, gloss({diffuse: glsl`honedSlate(q.xy)`, gloss: 0.018, roughness: 0.52})],
-        gloss({diffuse: glsl`walnut(q.xy)`, gloss: 0.014, roughness: 0.33}),
-    )});
+    material: gloss({diffuse: glsl`walnut(q.xy)`, gloss: 0.014, roughness: 0.33})
+        .where(
+            glsl`${table} == 0`,
+            gloss({diffuse: glsl`honedSlate(q.xy)`, gloss: 0.018, roughness: 0.52}),
+        ),
+});
 
 export const studio = {
     sky: {type: 'gradient', top: [0.52,0.63,0.79], bottom: [0.18,0.14,0.12]},

@@ -42,10 +42,10 @@ void scatter(inout Path path, float survivalScale){
 
     if(specular){
         // Reflections whiten toward grazing angles.
-        path.light *= mix(surface.specular, vec3(1.), pow(1. - cosI, 5.));
+        path.throughput *= mix(surface.specular, vec3(1.), pow(1. - cosI, 5.));
     }
     else{
-        path.light *= surface.diffuse;
+        path.throughput *= surface.diffuse;
     }
 
     roulette(path, survivalScale);
@@ -72,7 +72,7 @@ void scatter(inout Path path, float survivalScale){
             return;
         }
         dir = bounce.dir;
-        path.light *= bounce.weight;
+        path.throughput *= bounce.weight;
     }
 
     // Only transmission changes sides.

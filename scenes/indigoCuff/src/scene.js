@@ -1,4 +1,4 @@
-import {scene, solid, knob, lib, shapes, choose, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, knob, lib, shapes, glsl} from '../../../js/scenegen/index.js';
 import {metal, gloss, sphereLight} from '../../../js/presets/index.js';
 import source from './cuff.glsl?raw';
 
@@ -13,7 +13,9 @@ export default scene({
     objects: [
         solid('bracelet', {
             shape: cuff({repeats}),
-            material: choose([glsl`partData == 1`, silver], [glsl`partData == 2`, skyBlue], indigo),
+            material: indigo
+                .where(glsl`partData == 2`, skyBlue)
+                .where(glsl`partData == 1`, silver),
         }),
         solid('upper', {at: [0,0.345,0], shape: rim, material: silver}),
         solid('lower', {at: [0,-0.345,0], shape: rim, material: silver}),

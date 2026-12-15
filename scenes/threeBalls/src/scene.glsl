@@ -12,22 +12,6 @@ const vec3 matteCenter = vec3(-2.25, 1.,  0.);
 const vec3 metalCenter = vec3( 0.00, 1., -0.6);
 const vec3 glassCenter = vec3( 2.25, 1.,  0.);
 
-// Solve |p + t v|² = 1 with p measured from the center and v a unit vector.
-float hitBall(Ray ray, vec3 center){
-    vec3 p = ray.pos - center;
-    float b = dot(p, ray.dir);
-    float c = dot(p, p) - 1.;
-    float discriminant = b*b - c;
-    if(discriminant < 0.) return maxDist;
-
-    float s = sqrt(discriminant);
-    float nearHit = -b - s;
-    float farHit = -b + s;
-    if(nearHit > 0.) return nearHit;
-    if(farHit > 0.) return farHit;  // leaving the glass
-    return maxDist;
-}
-
 // The floor supplies a hit and a normal without a distance field.
 #define SCENE_ENVIRONMENT
 int trace_Environment(Ray ray, inout float stop){
@@ -44,21 +28,17 @@ Surface environmentSurface(int id, vec3 p, out vec3 n){
     return paint;
 }
 
-// Keep the closest hit.
-#define SCENE_EXACT
-float trace_Scene(Ray ray){
-    float t = maxDist;
-    t = min(t, hitBall(ray, matteCenter));
-    t = min(t, hitBall(ray, metalCenter));
-    t = min(t, hitBall(ray, glassCenter));
-    return t;
-}
-
 // The tracer uses distances to identify the surface and find its normal.
 float sdfOf(int id, vec3 p){
     if(id == MATTE) return length(p - matteCenter) - 1.;
     if(id == METAL) return length(p - metalCenter) - 1.;
     return length(p - glassCenter) - 1.;
+}
+
+// Use the unsigned gap to the nearest wall, including inside glass.
+#define SCENE_MARCH
+float sdf_Scene(vec3 p){
+    return min(abs(sdfOf(MATTE, p)), min(abs(sdfOf(METAL, p)), abs(sdfOf(GLASS, p))));
 }
 
 void sdfAll(vec3 p){

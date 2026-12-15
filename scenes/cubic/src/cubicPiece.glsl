@@ -141,7 +141,7 @@ float plateCheckerDist(vec3 p, float r, float halfH, float rnd, float yOff){
     float d = 1.0e6;
     for(int i = 0; i < 6; i++){
         vec3 c = p - vec3(POINTS[i].x, yOff, POINTS[i].y);
-        d = min(d, cylinderDistance(c, r, halfH - rnd, rnd));
+        d = min(d, cylinderDistance(c, r, halfH, rnd));
     }
     return d;
 }

@@ -6,23 +6,24 @@ holds the latest first hit distance for the camera controls.
 
 1. [cameraRay](rays/camera.glsl) samples a point in the pixel and a point
    on the lens, then turns the ray into world coordinates.
-2. [initializePath](interact/path.glsl) starts the pixel at black and the
-   path weight at one. The camera may be inside an object, so `cameraPath`
+2. [initializePath](interact/path.glsl) starts the radiance at zero
+   and the throughput at one. The camera may be inside an object, so `cameraPath`
    looks up its medium before the first step.
 3. [pathTrace](trace/pathTrace.glsl) runs the bounce loop. Each bounce
    starts with [stepForward](trace/stepForward.glsl). The ray picks up
    absorption and glow as it travels. If it reaches the sky, we add the
    sky color and finish.
-4. At a surface, [readSurface](trace/hit.glsl) fills `path.hit`. The front
-   is the side we came from. The back is the side we would enter by
-   transmission. A sheet has the same medium on both sides.
+4. At a boundary, [readSurface](trace/hit.glsl) fills `path.hit` for a
+   subject and `landOnEnvironment` does the same for a lamp or backdrop. The
+   `front` region is the one we came from. Transmission takes us into
+   the `back` region. A sheet has the same region on both sides.
 5. [emitFromSurface](interact/updatePath.glsl) adds the surface's own light.
    Then [scatter](interact/scatter.glsl) chooses reflection, transmission
    or a diffuse bounce. [Roulette](interact/roulette.glsl) gives dim paths
    a chance to stop and increases the weight of those that survive.
 
-Two colors are worth watching through the loop. `path.pixel` is the sum
-we will return. `path.light` is the weight applied to the next light we
+Two colors are worth watching through the loop. `path.radiance` is the sum
+we will return. `path.throughput` is the weight applied to the next light we
 find. A red filter changes the weight. It leaves light we already collected
 alone.
 
@@ -64,11 +65,12 @@ A scene declares each optional function with a `#define` in its GLSL.
 [sceneDefaults.glsl](sceneDefaults.glsl) fills in missing intersection
 and light sampling functions. See [scene authoring](../../docs/scene-authoring.md).
 
-There are two ways to find a distance. `trace_Scene(ray)` finds
-exact intersections and `sdf_Scene(p)` returns the nearest unsigned distance to a marched boundary.
-`trace_Environment` tests lamps and backdrops against the nearest exact
-subject and returns the winning ID. When the ray reaches that surface,
-`environmentSurface` supplies its normal and shading directly.
-At a subject landing, `sdfAll(p)` fills `gSDF` with individual object distances.
-`sdfOf(id, p)` samples just one object for the normal, and `materialOf`
-returns its surface and interior.
+For a straight ray, `trace_Environment` finds the nearest lamp or backdrop.
+The marcher checks `sdf_Scene` for a closer subject.
+
+- If the ray reaches the lamp or backdrop, `environmentSurface` supplies
+  its normal and finish directly.
+- If a subject is closer, the marcher clears the environment ID.
+  `readSurface` calls `sdfAll(p)` to identify the surface and the regions
+  on either side. `sdfOf(id, p)` samples one region for the normal, and
+  `materialOf` returns its surface and interior.

@@ -31,7 +31,14 @@ float fbm(vec3 p){
 }
 
 //2-octave fractal noise, roughly in [0,1]. cheaper and smoother than fbm():
-//|grad fbm(f*p)| <= 3.26*f, |grad fbm2(f*p)| <= 2.01*f.
+// For an axis with cubic weight u=t*t*(3-2*t), u'^2 <= 12*u*(1-u).
+// Think of the eight corner values as a random variable, with independent
+// axis choices of probability u. The three one-axis projections are
+// orthogonal, so sum(u*(1-u)*(difference of conditional means)^2) is
+// at most the variance, <= 1/4. Hence |grad valueNoise| <= sqrt(3).
+// Sum amplitude * frequency per octave, including fbm2's normalization:
+// |grad fbm| <= sqrt(3)*0.5*sum((2.03/2)^i, i=0..3) < 3.55
+// |grad fbm2| <= sqrt(3)*(0.5+0.25*2.03)/0.75 < 2.33
 // use this one to displace a surface, where a smaller gradient means bigger
 // march steps; fbm() is fine for color.
 float fbm2(vec3 p){

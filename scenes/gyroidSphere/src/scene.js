@@ -1,4 +1,4 @@
-import {scene, solid, lib, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
 import {glass, matte, sphereLight} from '../../../js/presets/index.js';
 
 const gyroidScale = knob('gyroidScale', {label: 'Gyroid scale', min: 0.2, max: 1, step: 0.001, value: 1/3.15});
@@ -20,9 +20,9 @@ export default scene({
         sphereLight({name: 'rim', at: [4, 3, -4], radius: 1.5, power: 12, color: [1, 0.79, 0.52]}),
     ],
 
-    environment: solid('floor', {
+    environment: trace.halfSpace('floor', {
         at: [0, -2, 0],
-        shape: lib.halfSpace({normal: [0, 1, 0]}),
+        normal: [0, 1, 0],
         material: matte({diffuse: [0.055, 0.083, 0.12]}),
     }),
 

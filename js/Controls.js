@@ -21,7 +21,7 @@ import {isTypingTarget} from "./browser.js";
 //     scroll / pinch         dolly toward / away from the pivot
 //     Alt-click / dblclick   snap pivot & Focus Distance to the clicked surface
 //
-// the pivot starts at the scene's subject centre (scene.target). keyboard
+// The pivot starts at the saved camera target or the subject center. Keyboard
 // strafing pans the pivot with you, keyboard turning aims it ahead of you,
 // and forward flying/scrolling pushes it ahead if you pass through it — so
 // grabbing the mouse after flying always orbits naturally around what you
@@ -123,6 +123,12 @@ class Controls {
         if(amount > dist - MIN_DIST){
             this.pivot.addScaledVector(this.camera.forward(), amount);
         }
+    }
+
+    // Save the pivot even if panning or picking moved it off the view axis.
+    pose(){
+        const {x, y, z} = this.pivot;
+        return {...this.camera.pose(), target: [x, y, z]};
     }
 
     reset(){

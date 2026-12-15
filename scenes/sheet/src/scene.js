@@ -1,16 +1,14 @@
 //=====================================================================
-// SHEET — a hollow sheet next to a solid region, against the sky.
+// SHEET — a hollow sheet next to a solid region, against a grid.
 //
 // The surface() node: a two-sided surface with NO interior, contributing two
-// Surfaces (front/back) and nothing else. The bubble leaves the image sky
+// Surfaces (front/back) and nothing else. The bubble leaves the grid
 // completely undistorted — just tinted, warm on the near face, cool through
 // the middle — while the control ball bends and darkens it. If the bubble
-// bends the sky, the sheet path is not firing.
-//
-// No room on purpose: the image sky IS the background, declared here (sky is
-// scene identity, not a setting).
+// bends the grid, the sheet path is not firing.
 //=====================================================================
 
+import {opticalGrid} from '../../opticalGrid.js';
 import {scene, solid, surface, lib, knob, material, absorbFor} from '../../../js/scenegen/index.js';
 import {glass} from '../../../js/presets/index.js';
 
@@ -23,9 +21,9 @@ const ballIOR    = knob('ballIOR',    {label: 'Ball IOR', min: 1, max: 2.4, step
 
 //one face of the sheet: transmit = 1 through an index-matched surface, so
 //light crosses unbent and just picks up the tint; the gloss floor adds a sheen
-const sheetFace = (tint) => material({surface: {
+const sheetFace = (tint) => material({
     diffuse: tint, transmit: 1.0, gloss: sheetGloss, roughness: 0.0016,
-}});
+});
 
 
 export default scene({
@@ -48,5 +46,5 @@ export default scene({
         }),
     ],
 
-    sky: {type: 'image', src: '/assets/office.jpg'},
+    environment: opticalGrid,
 });

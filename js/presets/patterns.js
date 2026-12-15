@@ -1,5 +1,5 @@
 // Material patterns. A scene supplies the coordinates (local, intrinsic,
-// or shape data). Masks plug into choose(), colours into material values.
+// or shape data). Masks plug into .where(), colours into material values.
 // Widths are half widths in the supplied coordinates.
 import {glsl, lit, field, isGlsl, take, fail, REQUIRED} from '../scenegen/index.js';
 
@@ -90,7 +90,7 @@ export function pointCloudDistance(name, points, options){
 }
 
 // Differential geometry of the underlying level set in variety coordinates.
-// Use the scalars with colorRamp/isoline and the predicates with choose/keep.
+// Use the scalars with colorRamp/isoline and the predicates with .where() or keep.
 export const curvature = {
     gaussian: glsl`geometryData.K`,
     mean: glsl`geometryData.H`,

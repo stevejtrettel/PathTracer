@@ -4,12 +4,15 @@
 import {isGlsl, bodyText} from './glsl.js';
 import {Profile} from './profiles.js';
 import {Shape} from './shapes.js';
+import {SceneObject, checkObjects} from './transforms.js';
+import {isTraced} from './trace.js';
 import {materialOf} from './materials.js';
 import {collect} from './declare.js';
 import {fail, take, nameOK, REQUIRED} from './check.js';
 
 
 function checkShape(name, {shape, clip}){
+    if(isTraced(shape)) fail(`'${name}': put traced entries directly in lights or environment. Use an SDF from lib for a subject.`);
     if(shape instanceof Profile) fail(`'${name}': give the 2D profile a third dimension with .revolve(), .extrude(halfDepth), .bend() or .twist()`);
     if(!(shape instanceof Shape)) fail(`'${name}': its shape is not a shape — use lib.<name>({...}) or variety(...), with or without methods applied`);
     if(clip !== null && (!(clip instanceof Shape) || !clip.dist || clip.regions)){
@@ -55,7 +58,8 @@ export function solid(name, spec){
         if(o.material === null) fail(`${where}: needs a material:` + (o.materials ? ' (materials: is for a shape with several regions)' : ''));
         o.material = materialOf(`${where}: material`, o.material);
     }
-    return {__node: 'solid', name, ...o};
+    const {rotate, scale, ...parts} = o;
+    return new SceneObject({__node: 'solid', name, ...parts, initial: {rotate, scale}});
 }
 
 //a surface with two faces and no inside
@@ -76,7 +80,41 @@ export function surface(name, spec){
     for(const [face, m] of [['front', front], ['back', back]]){
         if(m.hasMedium) fail(`surface '${name}': ${face} sets the inside of its material (ior, absorb, meanFreePath, ...), and a surface has no inside. Give it a material with no interior, or make this a solid().`);
     }
-    return {__node: 'surface', name, ...o, front, back};
+    const {rotate, scale, ...parts} = o;
+    return new SceneObject({__node: 'surface', name, ...parts, front, back, initial: {rotate, scale}});
+}
+
+// Presets group traced entries and an optional sky. Resolve them once,
+// before collecting controls or emitting any GLSL.
+function unpackEnvironment(description){
+    const list = x => x == null ? [] : Array.isArray(x) ? x : [x];
+    const backdrop = [];
+    const lights = [...list(description.lights)];
+    let sky;
+    for(const entry of list(description.environment)){
+        if(!entry || !Object.hasOwn(entry, 'environment')){
+            backdrop.push(entry);
+            continue;
+        }
+        const preset = take('scene environment', entry, {
+            environment: REQUIRED, lights: [], sky: undefined,
+        });
+        backdrop.push(...list(preset.environment));
+        lights.push(...list(preset.lights));
+        if(preset.sky !== undefined){
+            if(sky !== undefined) fail('scene: two environments supply a sky. Choose one.');
+            sky = preset.sky;
+        }
+    }
+    for(const [role, entries] of [['lights', lights], ['environment', backdrop]]){
+        if(!entries.every(isTraced)){
+            const example = role === 'lights' ? 'sphereLight()' : 'studio()';
+            fail(`scene: ${role} takes traced entries. Use a preset such as ${example} and put solid() and surface() in objects.`);
+        }
+    }
+    description.environment = backdrop;
+    description.lights = lights;
+    description.sky ??= sky;
 }
 
 export function scene(spec){
@@ -88,6 +126,8 @@ export function scene(spec){
         glsl: [],                             //the scene's own helper GLSL
         ambient: null,                        //fog: the medium of the open air
     });
+    checkObjects('scene', description.objects);
+    unpackEnvironment(description);
     if(!Array.isArray(description.glsl)) fail('scene: glsl needs a list of helper functions. Wrap the GLSL in [ ].');
     return {__scene: true, ...description, ...collect(description)};
 }

@@ -49,6 +49,8 @@ The other order would shell the clipping sphere too.
 
 Browse the [library by mathematical family](../glsl/library/shapes/varieties/README.md)
 or run `npm run gen -- --catalogue` for names and parameter defaults.
+For a custom formula, copy [tangle.glsl](../render-tests/equations/tangle.glsl)
+beside your scene and import it as raw GLSL.
 
 ```js
 import {varieties, formulas, variety} from '../../../js/scenegen/index.js';
@@ -466,7 +468,7 @@ equation. `view` does not apply to it.
 npm run gen -- --equations        (or: node render-tests/equations/check.mjs)
 ```
 
-For every formula in the library, and the ones kept beside scenes, it
+For every formula in the library and the standalone tangle cube, it
 translates the formula, then *runs the translated GLSL text*, with GLSL's own
 rules for `vec4` arithmetic, and compares with the float original at 200
 random points:
@@ -487,8 +489,8 @@ random points:
   before it was a second compiler: loops, branches, helper functions, and a
   JS interpreter of its own for checking. One formula file needed all that
   (the Chebyshev family, with a loop, a whole-number parameter and a shared
-  helper), and it was removed. The Chmutov surface that used it is now the
-  plain polynomial `8*x^4 - 8*x^2 + ... + 4` in `scenes/variety-pencil`.
+  helper), and it was removed. You can write the Chmutov quartic directly
+  as `variety('8*x^4 - 8*x^2 + 8*y^4 - 8*y^2 + 8*z^4 - 8*z^2 + 4')`.
 - **Dual numbers, not finite differences.** They are exact, and one
   evaluation gives the value and all three derivatives.
 - **Dual numbers, not a formula for the gradient worked out by algebra.** The

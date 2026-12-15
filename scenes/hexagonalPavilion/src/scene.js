@@ -1,4 +1,4 @@
-import {scene, solid, shapes, lib, knob, glsl, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
 import source from './pavilion.glsl?raw';
 
@@ -17,11 +17,13 @@ export default scene({
     objects: [
         solid('temple', {
             shape: pavilion({span, rise, post, ornate, bend}),
-            material: choose([glsl`partData == 1`, bronze], [glsl`partData == 0`, jade], coral),
+            material: coral
+                .where(glsl`partData == 0`, jade)
+                .where(glsl`partData == 1`, bronze),
         }),
         solid('mosaic', {
             shape: lib.halfSpace({normal: [0,0,1]}),
-            material: choose([glsl`pavilionInlay(q.xy, ${bend})`, bronze], jade),
+            material: jade.where(glsl`pavilionInlay(q.xy, ${bend})`, bronze),
         }),
     ],
     lights: [

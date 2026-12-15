@@ -9,16 +9,31 @@ float agateRadius(vec3 q, float distortion){
     return max(a,b) + 0.012*(fbm(14.*p)-0.47);
 }
 
-// agateColor(q, 12.0, 0.32)
-vec3 agateColor(vec3 q, float bands, float distortion){
-    float radius = agateRadius(q,distortion);
+float agateLayer(float radius, float bands){
     float layer = bands*radius;
     // A slowly varying deposition rate widens some bands and pinches others.
     layer += 0.61*(valueNoise(vec3(0.72*layer,4.,3.))-0.5);
-    // Pigment changes with depth alone. Broad washes enclose much finer
-    // ribbons of iron and occasional pale seams.
-    float wash = valueNoise(vec3(0.68*layer,1.,3.));
-    float ribbon = valueNoise(vec3(3.4*layer,5.,2.));
+    return layer;
+}
+
+// Broad washes and finer ribbons of iron. The pale ribbons stand proud
+// of the dark bands. Both fade out at the same boundary of the core.
+vec2 agateBands(float layer){
+    return vec2(valueNoise(vec3(0.68*layer,1.,3.)),valueNoise(vec3(3.4*layer,5.,2.)));
+}
+
+float agateHeight(vec3 q, float bands, float distortion){
+    float radius = agateRadius(q,distortion);
+    vec2 pigment = agateBands(agateLayer(radius,bands));
+    return dot(vec2(0.20,0.28),0.5-pigment)*smoothstep(0.15,0.18,radius);
+}
+
+// agateColor(q, 12.0, 0.32)
+vec3 agateColor(vec3 q, float bands, float distortion){
+    float radius = agateRadius(q,distortion);
+    float layer = agateLayer(radius,bands);
+    vec2 pigment = agateBands(layer);
+    float wash = pigment.x, ribbon = pigment.y;
     float seam = smoothstep(0.69,0.94,valueNoise(vec3(5.8*layer,2.,7.)));
     vec3 rust = mix(vec3(0.055,0.01,0.023),vec3(0.78,0.22,0.092),smoothstep(0.15,0.8,wash));
     vec3 ivory = vec3(0.96,0.77,0.55);

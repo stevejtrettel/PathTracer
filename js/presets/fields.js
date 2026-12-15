@@ -1,27 +1,26 @@
-//-------------------------------------------------
-// Field presets: noise height fields, with their bounds filled in
-//
-// A field has to declare a bound on its gradient and its range. For the
-// noise these are |grad fbm(f*q)| <= 3.26*f and |grad fbm2(f*q)| <= 2.01*f
-// (derived in glsl/tracer/math/noise.glsl), and this is the one place they
-// are written.
-//-------------------------------------------------
+// Height fields for displacement. Only constant frequencies and uniforms
+// have the same coordinate stretch everywhere. See noise.glsl for the bounds.
+import {field, glsl, lit, fail} from '../scenegen/index.js';
 
-import {field, glsl, lit} from '../scenegen/index.js';
-
-
-//noise height centred on zero, in [-0.5, 0.5], for displacing a surface. It
-//uses two octaves: a displacement is evaluated at every march step, and each
-//extra octave costs more hashes and a larger gradient bound, which shortens
-//the steps. freq is a knob or a number.
-export function fbm2Height(name, freq){
-    return field(`float ${name}(vec3 q){\n    return fbm2(${lit('float', freq)}*q) - 0.5;\n}`,
-                 {gradBound: glsl`2.01*${freq}`, range: [-0.5, 0.5]});
+function noiseHeight(name, freq, noise, slope){
+    if(!Number.isFinite(freq) && !freq?.__knob){
+        fail(noise+'Height(): frequency must be a number or numeric knob');
+    }
+    lit('float', freq);
+    const f = freq?.type === 'int' ? glsl`float(${freq})` : freq;
+    // A negative frequency mirrors the pattern. Engraving divides by the
+    // slope, so keep the bound positive even for a constant field.
+    return field(glsl`float ${glsl([name])}(vec3 q){
+        return ${glsl([noise])}(${f}*q) - 0.5;
+    }`, {name, gradBound: glsl`max(${slope}*abs(${f}), 1e-6)`, range: [-0.5, 0.5]});
 }
 
-//the four-octave version: finer detail and about 1.6 times the gradient.
-//Fine for colour; slower to march when used to displace.
+// Two octaves for cuts evaluated at every march step.
+export function fbm2Height(name, freq){
+    return noiseHeight(name, freq, 'fbm2', 2.33);
+}
+
+// Four octaves for finer detail at the cost of shorter march steps.
 export function fbmHeight(name, freq){
-    return field(`float ${name}(vec3 q){\n    return fbm(${lit('float', freq)}*q) - 0.5;\n}`,
-                 {gradBound: glsl`3.26*${freq}`, range: [-0.5, 0.5]});
+    return noiseHeight(name, freq, 'fbm', 3.55);
 }

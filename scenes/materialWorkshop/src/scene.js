@@ -1,5 +1,5 @@
 // Two rows of samples. All eight share the same dimensions, cut and lights.
-import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
 import {marble, concrete, agate, granite, walnut, maple, oak, slate, matte, sphereLight} from '../../../js/presets/index.js';
 
 const scale = knob('patternSize', {label: 'Pattern size', min: 0.25, max: 3, value: 1});
@@ -18,13 +18,13 @@ const samples = [
     marble({...common,width: veins}), concrete({...common,pores,aggregate}), agate({...common,bands,distortion}), granite(common),
     walnut({...common,figure}), maple({...common,figure}), oak(common), slate({...common,layers,contrast}),
 ];
-const hole = lib.cylinder({radius: drill, height: 0.35, rounded: 0}).rotate([1,0,0],90).translate([-0.46,0.46,0]);
+const hole = lib.cylinder({radius: drill, halfHeight: 0.35, rounding: 0}).rotate([1,0,0],90).translate([-0.46,0.46,0]);
 const block = lib.box({halfSize: [0.575,0.575,0.076]}).round(0.065).subtract(hole).round(0.009);
 export default scene({
     objects: samples.map((material,i) => solid('sample'+i,{
         at: [(i%4-1.5)*1.48,i<4 ? 0.76 : -0.76,0.15], shape: block, material,
     })),
-    environment: solid('paper', {shape: lib.halfSpace({normal: [0,0,1]}),
+    environment: trace.halfSpace('paper', {normal: [0,0,1],
         material: matte({diffuse: [0.066,0.065,0.071]})}),
     lights: [
         sphereLight({name: 'key',at: [-5,-2.5,4.6],radius: 1.95,power: 6.8,color: [1,0.91,0.81]}),

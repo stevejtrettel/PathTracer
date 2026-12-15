@@ -98,8 +98,8 @@ export function lit(type, v){
     }
     if(v && v.__knob){
         const kt = GLSL_TYPE[v.type];
-        if(!type || kt === type) return v.name;
-        if(type === 'float' && kt === 'int') return `float(${v.name})`;
+        if(!type || kt === type) return v.uniform;
+        if(type === 'float' && kt === 'int') return `float(${v.uniform})`;
         fail(`the ${v.type} knob '${v.name}' cannot fill a ${type} slot`);
     }
     if(v && v.__field) return v.name;
@@ -165,7 +165,7 @@ export function smallestScale(scale, where){
            !Number.isFinite(scale.value) || scale.value <= 0){
             fail(`${where}: scale knob '${scale.name}' needs type float and a positive minimum and value`);
         }
-        return scale.name;
+        return F(scale);
     }
     const axes = typeof scale === 'number' ? [scale, scale, scale] : scale;
     if(!Array.isArray(axes) || axes.length !== 3 || !axes.every(x => Number.isFinite(x) && x > 0)){

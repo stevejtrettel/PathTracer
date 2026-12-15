@@ -23,7 +23,7 @@ would extend).
 > be* the material, which is why light sampling bolts on with exactly one new
 > closed-form number: the solid angle of the light's cone. Diffuse bounces
 > sample the light directly (one shadow march, contribution
-> `path.light · Le · V · cosθ · 2(1−cosθmax)`), and diffuse rays stop seeing
+> `path.throughput · Le · V · cosθ · 2(1−cosθmax)`), and diffuse rays stop seeing
 > lights at hits — `path.type == 1` is already the double-count guard, no MIS,
 > no weights. Correct **for the diffuse lobe only**, in **open air only**.
 > Deferred because in our actual scenes (bottle/cocktail + small light for
@@ -38,7 +38,7 @@ weights anywhere — is not outside Monte Carlo; it is Monte Carlo with the pdf
 matched to the BRDF so `f/pdf` collapses to the tint. The diffuse lobe proves
 it: `normalize(normal + randomVector)` is exactly cosine-weighted sampling,
 Lambert is `albedo/π`, the pdf is `cosθ/π`, and the quotient is the single
-`path.light *= diffuse` in `updateFromSurface`. Light sampling does not break
+`path.throughput *= diffuse` in `updateFromSurface`. Light sampling does not break
 this story; it adds one alternative pdf whose quotient is *also* closed-form.
 
 That same observation draws the hard boundary:
@@ -73,12 +73,12 @@ shading surface, `V` = visibility):
              = (albedo/π) · cosθs · Le · V · Ω
              = albedo · Le · V · cosθs · 2(1 − cosθmax)
 
-Hooked in **after** `updateFromSurface`, `path.light` already carries the
+Hooked in **after** `updateFromSurface`, `path.throughput` already carries the
 albedo, so the whole thing is:
 
-    path.pixel += path.light * Le * V * cosθs * 2.*(1. - cosMax);
+    path.radiance += path.throughput * Le * V * cosθs * 2.*(1. - cosMax);
 
-One scalar, from geometry. It adds to `pixel` only — `path.light` is never
+One scalar, from geometry. It adds to `radiance` only — `path.throughput` is never
 touched, so the throughput ≤ 1 invariant (which the spectral roulette fix
 depends on) survives. The factor can exceed 1; that is fine, it is terminal
 radiance, not carried throughput.
@@ -148,7 +148,7 @@ void directLight(inout Path path){
     t       = raymarch(shadow, t);
     if(t < tLight - HIT_TOLERANCE){ return; }
 
-    path.pixel += float(NUM_LIGHTS) * path.light * L.emit
+    path.radiance += float(NUM_LIGHTS) * path.throughput * L.emit
                   * cosS * 2.*(1. - cosMax);
 }
 ```

@@ -1,6 +1,6 @@
 // Tidal charts. The longer the critical orbit stays inside radius 4,
 // the higher the terrace. A fine brass seam separates the enamel layers.
-import {scene, solid, lib, glsl, knob, choose} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, sphereLight} from '../../../js/presets/index.js';
 
 const rise = knob('terraceRise', {label: 'Terrace height', min: 0.025, max: 0.14, step: 0.005, value: 0.061});
@@ -30,15 +30,16 @@ const layers = [
     [26, [0.89,0.71,0.42]],
 ];
 
-const terraces = layers.map(([iterations,diffuse],i) => solid('tide'+i, {
-    at: [0,0,glsl`${i+0.5}*${rise}`],
-    shape: lib.mandelbrotCutout({iterations, halfDepth: glsl`0.5*${rise}-0.0002`}),
-    material: choose(
-        ...(i === layers.length-1 ? [[glsl`${chart} && onCoast(q.xy)`, brass]] : []),
-        [glsl`${inlay} && q.z < -0.23*${rise}`, brass],
-        gloss({diffuse, gloss: 0.04, roughness: 0.25}),
-    ),
-}));
+const terraces = layers.map(([iterations, diffuse], i) => {
+    const enamel = gloss({diffuse, gloss: 0.04, roughness: 0.25})
+        .where(glsl`${inlay} && q.z < -0.23*${rise}`, brass);
+    const top = i === layers.length - 1;
+    return solid('tide' + i, {
+        at: [0, 0, glsl`${i+0.5}*${rise}`],
+        shape: lib.mandelbrotCutout({iterations, halfDepth: glsl`0.5*${rise}-0.0002`}),
+        material: top ? enamel.where(glsl`${chart} && onCoast(q.xy)`, brass) : enamel,
+    });
+});
 
 export default scene({
     glsl: [coast],

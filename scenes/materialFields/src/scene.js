@@ -1,5 +1,5 @@
 // Jasper and malachite are local recipes. Lapis comes from the library.
-import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
 import {lapis, procedural, slate, sphereLight, metal, metals} from '../../../js/presets/index.js';
 import malachite from './malachite.glsl?raw';
 import jasper from './jasper.glsl?raw';
@@ -19,8 +19,8 @@ const stones = [
 // A shallow brass ring touches the unit sphere at its inner lip.
 const bore = 0.42;
 const height = 0.18;
-const seat = lib.cylinder({radius: 0.58, height: height/2-0.018, rounded: 0.018})
-    .subtract(lib.cylinder({radius: bore, height, rounded: 0}));
+const seat = lib.cylinder({radius: 0.58, halfHeight: height/2, rounding: 0.018})
+    .subtract(lib.cylinder({radius: bore, halfHeight: height, rounding: 0}));
 const center = height + Math.sqrt(1-bore*bore);
 
 export default scene({
@@ -32,7 +32,7 @@ export default scene({
                 material:metal({specular:metals.brass, roughness:0.26})}),
         ];
     }),
-    environment: solid('table', {shape:lib.halfSpace({normal:[0,1,0]}),
+    environment: trace.halfSpace('table', {normal:[0,1,0],
         material:slate({point:glsl`q.xzy`, scale:2.4, gloss:0.004, roughness:0.85})}),
     lights: [
         sphereLight({name:'key', at:[-5,7,4], radius:1.8, power:13, color:[1,0.93,0.85]}),
