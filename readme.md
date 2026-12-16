@@ -73,7 +73,7 @@ The other collections let you pick a topic directly.
 | --- | --- |
 | Shapes | Cut a hole through a block in the shape workshop. |
 | Materials | Compare basic finishes, vary one property, explore procedural patterns and combine materials. |
-| Math | Shrink the walnut spheres to reveal the nodes of the Barth sextic. |
+| Math | Explore [twelve classical surfaces and nine more groups](docs/math-gallery.md), from singularities to complex dynamics. |
 | Showcase | Explore selected finished renders. |
 
 **Archive** keeps the existing collection and any new scenes outside the lessons.

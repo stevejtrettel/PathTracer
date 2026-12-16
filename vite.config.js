@@ -1,6 +1,6 @@
 import glsl from 'vite-plugin-glsl';
 import { createServer, defineConfig, normalizePath } from 'vite';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
 import {frontImage, galleryHtml, galleryRoutes} from './scripts/gallery.mjs';
@@ -94,6 +94,12 @@ function scenesPlugin(gallery){
         generateBundle(){
             if(!gallery) return;
             const template = readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
+            // Gallery pages are emitted directly, outside Vite's HTML asset pipeline.
+            const styles = path.join(projectRoot, 'public/gallery-style');
+            for(const file of readdirSync(styles)){
+                this.emitFile({type: 'asset', fileName: 'gallery-style/' + file,
+                    source: readFileSync(path.join(styles, file))});
+            }
             for(const route of galleryRoutes){
                 const dir = route ? route + '/' : '';
                 const prefix = route ? '../' : './';

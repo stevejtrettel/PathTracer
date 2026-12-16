@@ -3,10 +3,11 @@ import './library.mjs';
 import assert from 'node:assert/strict';
 import {scene, solid, surface, group, emit, lib, trace, shapes, knob, glsl, field, material, absorbFor, choose,
         variety, varieties, formulas} from '../../js/scenegen/index.js';
-import {sphereLight, quadLight, windowRoom, studio, rakingLight, room, matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
+import {sphereLight, quadLight, windowRoom, studio, portraitStudio, rakingLight, room, matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
 import {fbm2Height, patterns, walnut, maple, marble, slate, granite, lapis, agate} from '../../js/presets/index.js';
 import * as finishes from '../../js/presets/procedural.js';
 import {sceneKnobs, knobUniforms, knobUniformDecls} from '../../js/shaderData/knobs.js';
+import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
 import {skyUniforms} from '../../js/shaderData/buildShaders.js';
 
 import prepareScene from '../../js/prepareScene.js';
@@ -470,6 +471,19 @@ assert.match(litScene(lamps), /int numSphereLights\(\)\{ return 2; \}/);
 assert.match(litScene(lamps), /int numQuadLights\(\)\{ return 1; \}/);
 assert.doesNotMatch(litScene(lamps), /int numLights/);
 
+// The renderer decides visibility at draw time. Lamps from both sources
+// belong to the same list, separate from the backdrop and its material.
+const lightVisibility = uiParams => knobUniforms(prepareKnobs([], {uiParams}).render).cameraVisibleLights;
+assert.equal(lightVisibility({}), true);
+assert.equal(lightVisibility({cameraVisibleLights: false}), false);
+const staged = emit(scene({objects: [ball('a')], lights: lamps[1],
+    environment: {environment: backdrop, lights: [lamps[0]]}})).glsl;
+const lightTrace = staged.split('int trace_Lights(')[1].split('int trace_Environment(')[0];
+assert.match(lightTrace, /quadTrace/);
+assert.match(lightTrace, /ballTrace/);
+assert.doesNotMatch(lightTrace, /ID_PAPER/);
+assert.match(staged.split('int trace_Environment(')[1], /id = ID_PAPER/);
+
 // A visible emitter becomes a sampling target only through the lights list.
 const background = emit(scene({objects: [ball('a')], environment: lamps})).glsl;
 assert.match(background, /ballTrace/);
@@ -499,9 +513,13 @@ assert.throws(() => windowRoom(), /needs table/);
 assert.throws(() => windowRoom({table: clay, size: 0}), /size must be positive/);
 assert.throws(() => windowRoom({table: clay, fill: -1}), /power and fill/);
 
+assert.throws(() => portraitStudio({size: 0}), /size must be positive/);
+assert.throws(() => portraitStudio({floor: 'table'}), /floor must be a number/);
+
 // The preset never supplies subjects. Adding lamps preserves the author's
 // lamps and keeps their names out of the subject namespace.
-for(const preset of [studio(), rakingLight(), windowRoom({table: clay}),
+for(const preset of [studio(), portraitStudio(), portraitStudio({floor: -2}),
+                     rakingLight(), windowRoom({table: clay}),
                      room({center:[0,0,0], half:[5,5,5]})]){
     const objects = [ball('key'), ball('backdrop')];
     assert.equal(preset.objects, undefined);

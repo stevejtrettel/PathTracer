@@ -7,7 +7,7 @@ vec3 pathTrace(Path path, out float firstHit){
     firstHit = 0.;
 
     for(int bounce = 0; bounce < maxBounces + RR_TAIL_LEN; ++bounce){
-        stepForward(path);
+        stepForward(path, bounce == 0);
         if(!path.keepGoing) break;
 
         if(path.hit.isSky){

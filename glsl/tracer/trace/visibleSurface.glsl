@@ -31,7 +31,7 @@ SurfaceTrace traceSurface(inout Path path, int steps){
     path.useRoulette = false;
 
     for(int i = 0; i < steps; i++){
-        stepForward(path);
+        stepForward(path, i == 0);
         if(!path.keepGoing) return trace;
         if(path.hit.isSky){
             if(trace.optical) trace.albedo = path.throughput;

@@ -213,3 +213,42 @@ export function windowRoom(options){
         sky: {type: 'gradient', top: [0.47,0.51,0.595], bottom: [0.108,0.09,0.079]},
     };
 }
+
+// A vertical window and two narrow softboxes for curved, polished subjects.
+// Size is the approximate subject radius. Omit floor for a suspended study.
+export function portraitStudio(options){
+    const {size, floor, color, key, rim, fill} = take('portraitStudio()', options, {
+        size: 1, floor: null, color: [0.04, 0.05, 0.07], key: 8, rim: 14, fill: 3,
+    });
+    if(!Number.isFinite(size) || size <= 0) fail('portraitStudio(): size must be positive');
+    if(floor !== null && !Number.isFinite(floor)) fail('portraitStudio(): floor must be a number');
+    const v = (x, y, z) => [x*size, y*size, z*size];
+    const paper = gloss({diffuse: color, gloss: 0.012, roughness: 0.42});
+    const environment = floor === null
+        ? trace.quad('paper', {
+            at: v(0, 0, -4), u: v(9, 0, 0), v: v(0, 9, 0), material: paper,
+        })
+        : trace.cove('sweep', {
+            at: [0, floor + 7*size, 4*size], halfSize: v(10, 7, 10),
+            radius: 2*size, material: paper,
+        });
+
+    return {
+        environment,
+        lights: [
+            quadLight({
+                name: 'window', at: v(-3, 2.6, 2.2), u: v(1, 0, 1.2), v: v(0, 2.1, 0),
+                power: key, color: [1, 0.87, 0.73],
+            }),
+            quadLight({
+                name: 'edge', at: v(4.25, 2.15, -2.3), u: v(0.45, 0, 0.72), v: v(0, 2, 0),
+                power: rim, color: [0.64, 0.81, 1],
+            }),
+            quadLight({
+                name: 'strip', at: v(2.7, 0.35, 2.9), u: v(0.27, 0, -0.27), v: v(0, 1.25, 0),
+                power: fill,
+            }),
+        ],
+        sky: {type: 'gradient', top: [0.24, 0.27, 0.33], bottom: [0.016, 0.012, 0.01]},
+    };
+}

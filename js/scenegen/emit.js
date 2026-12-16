@@ -6,7 +6,7 @@
 //
 //   for each object, in order    its position, SDF, bound and material
 //   then the lists               sdfAll, sdfOf, isSheet, materialOf
-//   then the scene               sdf_Scene for subjects, trace_Environment
+//   then the scene               sdf_Scene for subjects, trace_Lights and trace_Environment
 //                                for backdrops and lamps, and light sampling
 //
 // Shapes write their distance and bound. materials.js supplies the GLSL
@@ -400,7 +400,7 @@ function checkScene(objects, regions, fields){
     }
     // Field names are literal GLSL identifiers. Knobs have a private prefix.
     const globals = new Set(['ID_NONE', 'N_OBJ', 'gSDF', 'sdfAll', 'sdfOf', 'isSheet', 'materialOf',
-                             'sdf_Scene', 'trace_Scene', 'trace_Environment', 'environmentSurface', 'numLights', 'numSphereLights', 'lightSphere', 'numQuadLights', 'lightQuad']);
+                             'sdf_Scene', 'trace_Scene', 'trace_Lights', 'trace_Environment', 'environmentSurface', 'numLights', 'numSphereLights', 'lightSphere', 'numQuadLights', 'lightQuad']);
     for(const r of regions){
         globals.add(`ID_${r.NAME}`);
         globals.add(`material_${r.name}`);
@@ -479,31 +479,37 @@ ${objects.map(o => o.march).join('\n')}
 }`;
 }
 
-// Test distances first. Compute a normal and material only at the winning hit.
-function writeEnvironment(entries){
-    const traces = [], surfaces = [];
-    for(const {intersection, normal, enabled, regions: [r]} of entries){
+// Each list can shorten the same ray. ID_NONE means it found no closer hit.
+function writeTrace(name, entries){
+    const traces = entries.map(({intersection, enabled, regions: [r]}) => {
         const distance = enabled ? `${enabled} ? ${intersection} : maxDist` : intersection;
-        traces.push(`    t = ${distance};
-    if(t < stop){ stop = t; id = ID_${r.NAME}; }`);
-        surfaces.push(`    if(id == ID_${r.NAME}){
-        n = ${normal};
-        return material_${r.name}(p, n).surface;
-    }`);
-    }
-    return `#define SCENE_ENVIRONMENT
-int trace_Environment(Ray ray, inout float stop){
+        return `    t = ${distance};
+    if(t < stop){ stop = t; id = ID_${r.NAME}; }`;
+    });
+    return `int ${name}(Ray ray, inout float stop){
     int id = ID_NONE;
     float t;
 ${traces.join('\n')}
     return id;
+}`;
 }
 
-Surface environmentSurface(int id, vec3 p, out vec3 n){
+// Both lists share the material lookup for the winning hit.
+function writeEnvironment(lights, backdrops){
+    const surfaces = [...lights, ...backdrops].map(({normal, regions: [r]}) =>
+        `    if(id == ID_${r.NAME}){
+        n = ${normal};
+        return material_${r.name}(p, n).surface;
+    }`);
+    const sections = ['#define SCENE_ENVIRONMENT'];
+    if(lights.length) sections.push('#define SCENE_LIGHT_TRACE', writeTrace('trace_Lights', lights));
+    sections.push(writeTrace('trace_Environment', backdrops));
+    sections.push(`Surface environmentSurface(int id, vec3 p, out vec3 n){
 ${surfaces.join('\n')}
     n = vec3(0.);
     return defaultSurface();
-}`;
+}`);
+    return sections.join('\n');
 }
 
 // Each kind supplies just its own count and zero-based lookup.
@@ -564,7 +570,8 @@ export function emit(description){
     }
     // Both lists stop the march. Only explicit lamps guide diffuse bounces.
     const lights = lightEntries.map(traced);
-    const environment = [...lights, ...envEntries.map(traced)];
+    const backdrops = envEntries.map(traced);
+    const environment = [...lights, ...backdrops];
     const all = [...objects, ...environment];
     const regions = objects.flatMap(o => o.regions);
     const ids = regions.concat(environment.flatMap(o => o.regions));
@@ -600,7 +607,7 @@ export function emit(description){
     }
 
     out.push(writeLists(objects, regions, walk, media, ambient));
-    if(environment.length) out.push(writeEnvironment(environment));
+    if(environment.length) out.push(writeEnvironment(lights, backdrops));
     out.push(banner('Scene intersections'), marchScene(objects), writeLights(lights));
 
     //Orbit around the average of the subjects with known positions.

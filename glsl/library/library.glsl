@@ -68,6 +68,7 @@
 #include ./shapes/sdf/objects/gem.glsl
 #include ./shapes/sdf/objects/pint.glsl
 
+#include ./shapes/sdf/topology/costa.glsl
 #include ./shapes/sdf/topology/hopfFiber.glsl
 #include ./shapes/sdf/topology/kleinBottle.glsl
 #include ./shapes/sdf/topology/milnor.glsl

@@ -335,7 +335,7 @@ const pages = book.pages({count: 3, phase: 0.5});
 ```
 
 Use the binding as a solid and the pages as a two-sided `surface`.
-The [trefoil example](../scenes/openBook/src/scene.js) draws three trimmed
+The [trefoil example](../scenes/openBook/src/scene.js) draws 36 trimmed
 pages. To see one complete page up to the gold binding, set Pages to 1,
 First page to 0.5 and Page extent to 1. Drag First page to turn the book.
 Page extent cuts off the part with larger |F|. A ball also cuts the view at

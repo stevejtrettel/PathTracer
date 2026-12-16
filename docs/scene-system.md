@@ -99,8 +99,8 @@ float    march_<name>(vec3 p);                          // clipped sheet only
 ```
 
 The scene as a whole supplies `sdfAll`, `sdfOf`, `materialOf`,
-`isSheet` (and `insideOf` when light scatters inside something), and `sdf_Scene` (nearest unsigned distance, using bounds). Traced backdrops and lamps supply
-`trace_Environment` and `environmentSurface`. The normal of an SDF object and
+`isSheet` (and `insideOf` when light scatters inside something), and `sdf_Scene` (nearest unsigned distance, using bounds). Traced backdrops and lamps use
+`trace_Environment` and `trace_Lights` respectively, sharing `environmentSurface`. The normal of an SDF object and
 the medium inside it are worked out by the tracer, from `sdfOf` and
 `materialOf`. [generator.md](generator.md) §2 has all of it.
 

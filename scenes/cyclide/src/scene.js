@@ -1,6 +1,6 @@
 // A ring cyclide with both families of principal circles in gold.
 import {scene, solid, varieties, knob, glsl} from '../../../js/scenegen/index.js';
-import {gloss, metal, metals, sphereLight, grid, checker} from '../../../js/presets/index.js';
+import {gloss, metal, metals, windowRoom, grid, checker, marble} from '../../../js/presets/index.js';
 
 // Keep c < mu < a so the two circle coordinates are regular.
 const c = knob('focalDistance', {label: 'Focal distance', min: 0, max: 0.4, step: 0.005, value: 0.34});
@@ -38,19 +38,18 @@ export default scene({
     `],
     objects: [
         solid('porcelain', {
-            at: [c, 0, 0],
-            rotate: {axis: [1,0,0], angle: 49},
+            // The left tip x = -1 - μ - c becomes the point of contact.
+            at: [0, glsl`1.0 + ${mu} + ${c}`, 0],
+            rotate: {axis: [0, 0, 1], angle: 90},
             shape: varieties.dupinCyclide({params: {a: 1, c, mu}}),
             bound: glsl`length(q) - (1.01 + ${mu} + ${c})`,
             material: gloss({diffuse: glsl`glaze(cyclideTile(q))`, gloss: 0.09, roughness: 0.11})
                 .where(glsl`gilded(cyclideTile(q))`, metal({specular: metals.gold, gloss: 0.67, roughness: 0.19})),
         }),
     ],
-    sky: {type: 'gradient', top: [0.21,0.3,0.39], bottom: [0.014,0.024,0.046]},
-    lights: [
-        sphereLight({name: 'key', at: [-3,4,4], radius: 2.2, power: 5, color: [1,0.92,0.8]}),
-        sphereLight({name: 'rim', at: [2,5.8,-3], radius: 2, power: 10, color: [0.66,0.84,1]}),
-        sphereLight({name: 'fill', at: [3,-3.5,3], radius: 1.8, power: 2.2}),
-    ],
+    environment: windowRoom({
+        table: marble({scale: 2.2, roughness: 0.24}),
+        size: 1.65, windowZ: 1.7, power: 8,
+    }),
     march: {epsilon: 0.000045, maxSteps: 450},
 });

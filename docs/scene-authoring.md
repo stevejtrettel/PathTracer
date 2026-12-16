@@ -43,7 +43,11 @@ To add another SDF object, give it the next integer ID and increase
    distance to all subject boundaries, including plain spheres.
 4. For backdrops and lamps define `SCENE_ENVIRONMENT`, `trace_Environment`
    and `environmentSurface`. A traced hit shortens the march and has no
-   entry in `gSDF`.
+   entry in `gSDF`. For lamps controlled by **Show Lights to Camera**,
+   also define `SCENE_LIGHT_TRACE` and put their intersection tests in
+   `int trace_Lights(Ray ray, inout float stop)`. Use the same stopping
+   rule as the floor. Keep their shading in `environmentSurface`.
+   Lamps left in a handwritten `trace_Environment` stay visible.
 5. To aim at sphere lights, define `SCENE_SPHERES` and supply
    `numSphereLights()` and `SphereLight lightSphere(int i)`. For panels,
    define `SCENE_QUADS` and supply `numQuadLights()` and
@@ -1374,6 +1378,7 @@ materials, written once and imported anywhere. They are in `js/presets/`, one
 file per subject:
 
 - `studio()` (a seamless backdrop, two lamps and side panels)
+- `portraitStudio()` (three softboxes and a backdrop, with an optional floor)
 - `windowRoom({table})` (a tabletop, two windows and partial walls)
 - `backlitTable()` (a dark tabletop with a broad light above and behind it)
 - `room()` (the six-walled box and its knobs; change one with
@@ -1561,6 +1566,20 @@ the [rounded backdrop](../glsl/library/shapes/trace/cove.glsl)
 uses the far ray intersection, so an outside camera sees through the near wall.
 The normal points from the hit to the nearest point of the inner box. See [studio](../scenes/studio/src/scene.js) and
 [honeycombMarble](../scenes/honeycombMarble/src/scene.js).
+
+### Photographing a sculpture
+
+Use `environment: portraitStudio({size: 1.8})` for a suspended object at the
+origin. Set `size` to roughly the radius of the subject. A broad window on the
+left and two narrow reflections on the right describe its curvature. Start
+with the camera near the positive z axis. Adjust `key`, `rim` and `fill` to
+change the panel powers, and `color` to tint the paper behind the object.
+
+Supply `floor` to curve the backdrop under the sculpture. The floor is at
+that world y coordinate. Build any pedestal in `objects` as in the
+[Clebsch cubic](../scenes/clebschLines/src/scene.js). For a glass sphere
+on a tabletop, see the [Roman surface](../scenes/romanJade/src/scene.js)
+for how to seat the sphere on a ring and place a sheet inside it.
 
 ---
 

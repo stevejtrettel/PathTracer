@@ -28,6 +28,7 @@ const renderKnobs = [
     // aim diffuse bounces at the lights (glsl/tracer/interact/aimLights.glsl):
     // the same image with less noise. off, to compare
     { name: 'aimLights',  label: 'Aim at Lights', type: 'bool', value: true, group: 'render' },
+    { name: 'cameraVisibleLights', label: 'Show Lights to Camera', type: 'bool', value: true, group: 'render' },
     { name: 'skyIntensity', label: 'Sky Intensity', min: 0, max: 4,   step: 0.01, value: 1, group: 'render' },
     // spectral dispersion (glsl/tracer/rays/spectral.glsl): 0 = off (white rays)
     { name: 'dispersion', label: 'Dispersion', min: 0, max: 0.3, step: 0.005, value: 0, group: 'render' },

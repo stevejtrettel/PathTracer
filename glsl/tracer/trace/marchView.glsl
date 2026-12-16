@@ -18,7 +18,7 @@ vec3 dbgHeat(float t){
 // the first hit of a ray, using the real raymarch() so debug views stay in sync
 bool dbgMarch(Ray ray, out vec3 hitPos, out int steps, out float total, out bool analytic){
     int environment;
-    float stop = traceStop(ray, environment);
+    float stop = traceStop(ray, environment, true);
     bool marchedHit;
     raymarch(ray, stop, steps, marchedHit, total);
     analytic = !marchedHit && stop < maxDist && total >= stop;

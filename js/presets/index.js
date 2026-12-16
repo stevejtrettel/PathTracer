@@ -7,7 +7,7 @@
 // be written with the public vocabulary, the vocabulary is missing something.
 //-------------------------------------------------
 
-export {room, studio, windowRoom, rakingLight, backlitTable, sphereLight, quadLight, fog} from './studio.js';
+export {room, studio, portraitStudio, windowRoom, rakingLight, backlitTable, sphereLight, quadLight, fog} from './studio.js';
 export {fbmHeight, fbm2Height} from './fields.js';
 //the named Kleinian boxes
 export {kleinianStandardBox, kleinianSeahorse, kleinianSpiralBox} from './fractals.js';

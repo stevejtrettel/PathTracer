@@ -51,6 +51,33 @@ The strip root [0,0,1,1] gives parallel lines at y = ±1. By default
 the shader shows four periods between x = −4 and x = 4. A 4:1 camera aimed down
 the z axis fits the strip at distance 3 with a horizontal FOV of 112°.
 
+## Pappus chain
+
+Run `npm run dev pappusChain` for the full portrait or `npm run dev pappusDetail` for the close-up.
+Both lift the planar packing (−3, 4, 12, 13) to spheres with coplanar centers.
+The sapphire has center (1/4, 0) and radius 3/4. The inner edge of the gold rim is the unit circle.
+
+Number the largest gold sphere 0. Moving in either direction, the bend of member n
+is b = 12 + n². Its radius is 3/b, and its center is (1 − 21/b, 6n/b).
+Thus its signed height above the horizontal diameter is exactly n times its diameter.
+Both sequences approach the tangency at (1, 0).
+
+The [shader](../scenes/pappusChain/src/pappus.glsl) selects the chain by b(1 − x) = 21.
+For this linear quantity the enclosing circle contributes −3, the sapphire contributes
+3 and the two chain members contribute 21 each. Thus the next member again gives 21.
+Switch off **Porcelain in the gaps** to see the two sequences alone.
+
+### Inside the gaps
+
+The [diagonal study](../scenes/pappusLace/src/scene.js) and [detail of a single gap](../scenes/pappusGap/src/scene.js)
+use the same seed and lift, with a thinner enclosing wire and 34 replacements by default.
+Toggle **Fill the gaps** to isolate the principal chain. With the fill on, the first
+sphere between two successive gold spheres and the enclosing circle is ivory.
+It has b(1 − x) = 2(−3 + 21 + 21) − 3 = 75. The analogous sphere against the
+sapphire gives 2(3 + 21 + 21) + 3 = 93. The smaller spheres use turquoise
+and gold bands of this same quantity, so corresponding gaps repeat the colors
+as the chain shrinks.
+
 ## Drawing each circle
 
 [Packing Relief](../scenes/packingRelief/src/scene.js) draws a short
@@ -234,3 +261,24 @@ After ten steps we measure the L1 distance to the nearest coordinate
 axis. For the z-axis this is $|x|+|y|$. Divide the smallest of the three
 distances by the accumulated magnification, including the initial inversion.
 This gives a local estimate. The quarter step is a marching precaution.
+
+## Icosahedral circle packing on the sphere
+
+[Fivefold view](../scenes/icosahedralPacking/src/settings.js) · [Detail](../scenes/icosahedralPackingDetail/src/settings.js) · [Distance calculation](../scenes/icosahedralPacking/src/packing.glsl)
+
+For φ = (1+√5)/2 use the cyclic permutations of (0, ±1, ±φ) as
+vertices v. On the unit sphere take the caps v·u > φ. Neighbours meet
+in the direction of the midpoint of their edge. Each of the twenty
+triangular gaps receives its own Apollonian packing. This differs from
+a single tetrahedral Descartes configuration.
+
+Write a cap as (v,h) with |v|²−h² = 1. External tangency gives
+v·v′−hh′ = −1. The first cap in each gap has its axis along the face
+normal and h = 3φ + 2√(3φ²−1). Subsequent steps use Descartes
+replacement on all four coefficients. The shader folds a query into
+one of the triangles and follows only the branch needed there.
+
+Set Replacements to zero for the twelve seed caps or one for the
+twenty additional caps. Tube radius thickens the residual set in
+ambient space. The finite rendering stops at the selected depth or
+when the next circle is smaller than the tube radius.

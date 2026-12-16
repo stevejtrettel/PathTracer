@@ -100,12 +100,21 @@ int      numSphereLights(); SphereLight lightSphere(int i);
 int      numQuadLights();   QuadLight   lightQuad(int i);
 
 // only when the scene needs them
+int      trace_Lights(Ray ray, inout float stop);
 int      trace_Environment(Ray ray, inout float stop);
 Surface  environmentSurface(int id, vec3 p, out vec3 n);
 bool     insideOf(int id, vec3 p);                           // some region scatters light inside
 bool     isMedium(int id);  float indexFieldOf(int id, vec3 p);  // some region bends light
 Medium   ambientMedium();                                    // the scene has fog
 ```
+
+**Render → Sampling → Show Lights to Camera** controls whether camera
+rays intersect the scene's entire `lights` list. It defaults to on.
+For an unobstructed orbit, set `cameraVisibleLights: false` inside
+`settings.js` → `uiParams`. The switch also applies to picking and the
+first ray of each preview and denoising guide. Reflections, transmissions,
+scattered rays and the sampling tables still use all enabled lamps.
+Backdrops and emissive SDF subjects remain visible.
 
 The lists are chains of `if(id == ID_ROCK){ ... }`. GLSL has no way to hold a
 function in a table, so a table of functions is written as a chain of ifs,
@@ -115,8 +124,9 @@ At a subject hit, `hit.glsl` identifies the surface and its neighboring
 medium from the signed distances. It samples `sdfOf` four times for the
 world-space normal, which also works after displacement and scaling.
 
-For a traced lamp or backdrop, `trace_Environment` shortens the stopping
-distance and returns the winning ID. A closer subject cancels that ID.
+`trace_Lights` tests lamps first when visible. Then `trace_Environment`
+tests backdrops. Each function shortens the same stopping distance and
+returns `ID_NONE` if it finds nothing closer. The earlier hit wins a tie. A closer subject cancels that ID.
 Only a ray that reaches the environment evaluates `environmentSurface`.
 It supplies the analytic normal and the material at the hit point.
 The ray stays in its current medium. Environment IDs start at `N_OBJ`
@@ -222,6 +232,7 @@ function through `sdfOf`.
   | switch | functions supplied by the scene |
   |---|---|
   | `SCENE_MARCH` | `sdf_Scene` |
+  | `SCENE_LIGHT_TRACE` | `trace_Lights` |
   | `SCENE_ENVIRONMENT` | `trace_Environment`, `environmentSurface` |
   | `SCENE_SPHERES` | `numSphereLights`, `lightSphere` |
   | `SCENE_QUADS` | `numQuadLights`, `lightQuad` |

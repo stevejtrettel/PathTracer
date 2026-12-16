@@ -1,0 +1,207 @@
+/* Latin webfonts from Fontsource 5.3.1. Licenses are beside the fonts. */
+@font-face {
+  font-family:'IBM Plex Sans'; font-weight:100 700; font-display:swap;
+  src:url(ibm-plex-sans-latin-wght-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family:'EB Garamond'; font-display:swap;
+  src:url(eb-garamond-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family:'EB Garamond'; font-style:italic; font-display:swap;
+  src:url(eb-garamond-latin-400-italic.woff2) format('woff2');
+}
+@font-face {
+  font-family:'JetBrains Mono'; font-display:swap;
+  src:url(jetbrains-mono-latin-400-normal.woff2) format('woff2');
+}
+
+:root {
+  color-scheme:dark;
+  --sans:'IBM Plex Sans','Helvetica Neue',sans-serif;
+  --serif:'EB Garamond',Georgia,serif;
+  --mono:'JetBrains Mono',Menlo,monospace;
+  --bg:#1e1d1b; --panel:#272623; --border:#383735;
+  --text:#d5d3cf; --heading:#eeece8; --secondary:#b7b5b1;
+  --accent:#8cb0d3; --hover:#b1ccea;
+  --gutter:clamp(1.1rem,4vw,3rem);
+}
+* {box-sizing:border-box}
+::selection {background:rgba(122,154,187,.3)}
+body {
+  max-width:78rem; margin:0 auto; padding:0 var(--gutter) 4rem;
+  background:var(--bg); color:var(--text); font:1.175rem/1.55 var(--serif);
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,p,ul {margin:0}
+h1,h2,h3 {font:600 1.25rem/1.2 var(--sans); letter-spacing:-.02em; color:var(--heading)}
+h1 {font-size:clamp(2rem,4.8vw,2.8rem); font-weight:700}
+h2 {font-size:clamp(1.75rem,3vw,2.25rem); margin:2.5rem 0 1.5rem}
+h3 {margin:.4rem 0 .5rem}
+p {max-width:60ch}
+a {color:var(--accent); text-decoration:none; display:block}
+a:hover,a:focus-visible,summary:hover {color:var(--hover); text-decoration:underline; text-underline-offset:4px}
+a:is(:hover,:focus-visible) :is(h2,h3) {color:var(--hover)}
+:focus-visible {outline:2px solid var(--accent); outline-offset:3px}
+header,nav {display:flex; align-items:center; gap:12px 26px; flex-wrap:wrap; font:500 .95rem/1.4 var(--sans)}
+header {margin-bottom:1.5rem}
+header h1 {margin-right:auto}
+h1 a {color:inherit}
+nav {border-block:1px solid var(--border); padding:1.15rem 0}
+[aria-current] {color:var(--heading); text-decoration:underline; text-underline-offset:5px}
+input {
+  font:400 .95rem/1.4 var(--sans); padding:.5rem .8rem; color:var(--heading); background:var(--panel);
+  border:1px solid #514f4a; border-radius:5px; width:min(100%,260px);
+}
+input::placeholder {color:var(--secondary)}
+ul {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px 24px; list-style:none; padding:0}
+li {min-width:0; overflow-wrap:anywhere}
+img {width:100%; display:block; object-fit:contain; background:#151513; aspect-ratio:1.5; margin-bottom:15px; border-radius:6px}
+main a:is(:hover,:focus-visible) img {outline:1px solid var(--accent)}
+h3 span,.cover span {font:400 1.1rem var(--sans); color:var(--accent)}
+small {color:var(--secondary); font:.8rem var(--mono)}
+summary {cursor:pointer; width:max-content; color:var(--accent); margin-top:1rem; font:500 .94rem var(--sans)}
+pre,code {font:.875rem/1.65 var(--mono); color:#cbc9c5}
+pre {padding:1rem; background:var(--panel); border-radius:6px; overflow:auto; white-space:pre-wrap}
+
+.site-nav {border-top:0; padding:1.5rem 0; gap:12px 28px}
+.site-nav a:first-child {margin-right:auto; font-size:1.1rem; font-weight:600; color:var(--heading)}
+.site-nav + header:not(.front) {margin-top:2rem}
+@media(max-width:660px){
+  .site-nav {gap:12px 18px; font-size:.84rem; padding:1.1rem 0}
+  .site-nav a:first-child {width:100%}
+}
+
+/* Barth sextic and introduction */
+.front {display:block; margin:0}
+.opening {
+  position:relative; margin-inline:calc(-1 * var(--gutter)); padding-inline:var(--gutter);
+  display:grid; grid-template-columns:44% 56%; align-items:center; min-height:min(40vw,31rem);
+}
+.preface {padding:clamp(2rem,4vw,3.5rem) 0; position:relative; z-index:1}
+.preface h1 {font-size:clamp(3.5rem,7.55vw,6rem); line-height:1.05; letter-spacing:-.045em; margin-left:-.045em}
+.preface h1 a {width:fit-content}
+.preface em {display:block; font:italic clamp(1.5rem,2.5vw,2rem)/1.1 var(--serif);
+             letter-spacing:0; color:var(--text); margin-left:.18em}
+.preface p {margin-top:1.35rem; font:clamp(1.125rem,1.75vw,1.4rem)/1.45 var(--serif); text-wrap:pretty}
+.feature {position:absolute; inset:0; overflow:hidden}
+.feature img {height:100%; object-fit:cover; object-position:73% center; margin:0; border-radius:0}
+.feature::before {content:""; position:absolute; inset:0; background:var(--bg);
+                  backdrop-filter:blur(14px); mask-image:linear-gradient(90deg,#000 12%,#000f 28%,#000e 42%,transparent 64%)}
+.feature span {position:absolute; inset:auto 0 0; text-align:right; padding:4% 5% 2%;
+               background:linear-gradient(transparent,#090e1980); color:white; font:italic 1.1rem var(--serif);
+               text-shadow:0 1px 4px #101318}
+.feature b {font:1rem var(--sans); margin-left:4px; color:var(--hover)}
+.feature:hover span {text-decoration:underline; text-underline-offset:4px}
+.directory {display:flex; justify-content:space-between; align-items:center; gap:20px;
+            border-block:1px solid var(--border); padding:1rem 0}
+.directory nav {border:none; padding:0; flex:1; justify-content:space-between; gap:12px}
+.directory nav a {white-space:nowrap; padding:6px 0}
+.directory input {margin-left:2vw; width:clamp(175px,17vw,240px)}
+.covers {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2rem 1.4rem; padding-top:2rem}
+.cover {grid-column:span 2}
+.cover:nth-child(n+4) {grid-column:span 3}
+.cover img {object-fit:cover; margin-bottom:1rem}
+.cover:nth-child(n+4) img {aspect-ratio:2.15}
+.cover h2 {display:flex; align-items:center; justify-content:space-between; margin:0 0 .45rem; font-size:1.5rem}
+.cover p {color:var(--secondary)}
+.cover:hover,.cover:focus-visible {text-decoration:none}
+
+/* Collections and lessons */
+.thumbnails,.chapters,.group-links,button,.run {font:500 .95rem/1.4 var(--sans)}
+.thumbnails {grid-template-columns:repeat(auto-fill,minmax(min(174px,100%),1fr)); gap:22px 16px}
+.thumbnails img {aspect-ratio:4/3; margin-bottom:6px}
+#page-showcase ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+#empty {margin-top:35px}
+#page-getting-started > h2 {margin-bottom:12px}
+.intro p {max-width:74ch}
+.chapters {display:grid; grid-template-columns:repeat(3,1fr); gap:9px 20px; margin:24px 0 8px}
+.group-links {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px}
+.group-links img {aspect-ratio:2; object-fit:cover; margin-bottom:8px}
+.group-links small {margin-left:4px}
+.chapters a {display:flex; align-items:baseline}
+.chapters small,article h2 small {margin-right:10px}
+article {scroll-margin-top:24px}
+article h2 {font-size:1.5rem; border-top:1px solid var(--border); padding-top:24px}
+#page-materials > h2 {margin-bottom:18px}
+article:has(> p) h2 {margin-bottom:5px}
+article > p {margin-bottom:22px; max-width:85ch}
+#page-materials li img {aspect-ratio:2}
+#page-math li img {aspect-ratio:auto}
+article li {display:flex; flex-direction:column}
+[hidden] {display:none !important}
+button {border:0; color:var(--accent); background:none; cursor:pointer; padding:0}
+button:hover,.run:hover {text-decoration:underline}
+button:disabled {opacity:.35; cursor:default; text-decoration:none}
+button.read {align-self:flex-start; padding-top:15px; font-size:14px; margin-top:auto}
+body:has(dialog[open]) {overflow:hidden}
+dialog {width:min(1200px,95vw); max-height:92dvh; padding:0; color:inherit; background:var(--bg);
+        border:1px solid var(--border); border-radius:8px}
+dialog::backdrop {background:rgba(3,5,8,.8)}
+.lesson-bar {background:var(--bg); display:flex; position:sticky; top:0; gap:20px;
+             padding:16px 24px; border-bottom:1px solid var(--border)}
+.lesson-bar button:last-child {margin-left:auto; color:var(--heading)}
+.lesson {display:grid; grid-template-columns:2fr 3fr; gap:30px; padding:28px}
+.lesson h2 {margin:10px 0 18px; font-size:clamp(28px,2.5vw,36px)}
+.lesson img {width:min(100%,325px)}
+.lesson h3 {font-size:23px; margin:22px 0 8px}
+.lesson p {color:var(--text)}
+.lesson code {font:13px/1.6 var(--mono)}
+.lesson pre {background:var(--panel); padding:16px; border-radius:5px; overflow-wrap:anywhere; max-height:58vh}
+.run {color:var(--accent); margin:24px 0 6px}
+.files {min-width:0}
+@media(min-width:1080px){.row-4 {grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:841px){
+  #page-math .group-links {grid-template-columns:repeat(5,minmax(0,1fr))}
+  #page-materials li > details {margin-top:auto}
+  #page-materials li:nth-child(3n+1):last-child {grid-column:1/-1; display:flow-root}
+  #page-materials li:nth-child(3n+1):last-child img {float:left; width:32%; aspect-ratio:auto; margin-right:4%}
+  #page-materials li:nth-child(3n+1):last-child p {display:flow-root}
+  #page-materials li:nth-child(3n+1):last-child summary {width:auto}
+  #page-shapes .chapters {display:flex; flex-wrap:wrap; gap:9px 32px}
+  #page-shapes :is(#primitives, #modifiers) ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+  li[data-name]:is(:only-child, .wide) {grid-column:1/-1; display:flow-root}
+  li[data-name]:is(:only-child, .wide) img {float:left; width:53%; margin-right:4%}
+  li[data-name]:is(:only-child, .wide) p {max-width:none}
+  li[data-name]:is(:only-child, .wide) summary {width:auto}
+  li.wide img {aspect-ratio:2.6; object-fit:cover}
+}
+@media(min-width:78.01rem){
+  .feature {mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+}
+@media(max-width:900px){
+  .directory nav {display:grid; grid-template-columns:repeat(3,1fr); gap:2px 18px}
+}
+@media(max-width:840px){
+  nav {gap:14px 22px}
+  header {gap:12px}
+  .cover {grid-column:span 3}
+  .cover:first-child {grid-column:span 6}
+  .cover:first-child img {aspect-ratio:2}
+  .cover:last-child img {aspect-ratio:1.5}
+  .cover:nth-child(4) img {aspect-ratio:1.5; object-fit:contain}
+  ul,#page-showcase ul {grid-template-columns:1fr}
+  .thumbnails {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .group-links {grid-template-columns:repeat(2,minmax(0,1fr)); font-size:14px}
+  .chapters {grid-template-columns:repeat(2,minmax(0,1fr)); font-size:14px}
+  .lesson {grid-template-columns:minmax(0,1fr); padding:18px}
+  .lesson-bar {font-size:14px; padding:14px}
+}
+@media(max-width:760px){
+  .opening {display:block; padding:0}
+  .preface {padding:28px var(--gutter) 0}
+  .preface h1 {font-size:clamp(2.75rem,15vw,5rem)}
+  .feature {position:relative; height:84vw}
+  .feature img {object-position:87% center}
+  .feature::before {background:var(--bg); mask-image:linear-gradient(#000,transparent 30%)}
+  .feature span {font-size:15px; padding-block:10% 4%}
+  .directory {display:block}
+  .directory nav {grid-template-columns:repeat(2,1fr); font-size:14px}
+  .directory input {margin:12px 0 0; width:100%}
+}
+@media(max-width:600px){
+  input {width:100%}
+  .covers {display:flex; flex-direction:column; gap:28px}
+  .cover:first-child img {aspect-ratio:1.5}
+  .cover:nth-child(4) img {aspect-ratio:2}
+}

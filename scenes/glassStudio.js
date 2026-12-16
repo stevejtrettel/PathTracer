@@ -4,13 +4,15 @@ import {gloss, quadLight} from '../js/presets/index.js';
 export function glassStudio({glow, center}){
     const offset = glsl`(q.xy - ${center})`;
     const cool = glsl`(q.xy + vec2(3.0, 2.8))`;
-    const emit = glsl`vec3(0.008, 0.013, 0.024)
+    const paper = glsl`vec3(0.008, 0.013, 0.024)
         + vec3(0.018, 0.066, 0.105)*exp(-0.12*dot(${cool}, ${cool}))
         + ${glow}*exp(-0.165*dot(${offset}, ${offset}))`;
+    // Fade out the edge of the paper for side views of the studio.
+    const emit = glsl`mix(${paper}, getSky(normalize(p)), smoothstep(10.0, 32.0, length(q.xy)))`;
     return {
         environment: [
             trace.quad('backdrop', {
-                at: [0, 0, -9], u: [15, 0, 0], v: [0, 15, 0],
+                at: [0, 0, -9], u: [48, 0, 0], v: [0, 48, 0],
                 material: gloss({diffuse: [0, 0, 0], gloss: 0, emit}),
             }),
         ],

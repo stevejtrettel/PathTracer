@@ -65,7 +65,10 @@ A scene declares each optional function with a `#define` in its GLSL.
 [sceneDefaults.glsl](sceneDefaults.glsl) fills in missing intersection
 and light sampling functions. See [scene authoring](../../docs/scene-authoring.md).
 
-For a straight ray, `trace_Environment` finds the nearest lamp or backdrop.
+For a straight ray, `trace_Lights` and `trace_Environment` find the nearest
+lamp or backdrop. Camera rays skip the lamp list when `cameraVisibleLights`
+is off. Each view explicitly identifies the first ray. Rays after a surface
+bounce or a scattering event in fog always test the lamp list.
 The marcher checks `sdf_Scene` for a closer subject.
 
 - If the ray reaches the lamp or backdrop, `environmentSurface` supplies

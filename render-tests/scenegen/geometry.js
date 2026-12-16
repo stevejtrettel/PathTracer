@@ -4,6 +4,7 @@ import {patterns, procedural, proceduralMetal, slate, granite, lapis} from '../.
 import {room, studio, quadLight, sphereLight} from '../../js/presets/studio.js';
 import {glass, light, subsurface} from '../../js/presets/materials.js';
 import {fbmHeight, fbm2Height} from '../../js/presets/fields.js';
+import Camera, {orbitView} from '../../js/Camera.js';
 import FloatImage from '../../js/FloatImage.js';
 import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
@@ -16,11 +17,12 @@ export function checkGeometry(){
     if(!gl?.getExtension('EXT_color_buffer_float')) throw new Error('Geometry tests require float render targets');
 
     const pixel = new FloatImage(gl, {x: 1, y: 1});
+    const camera = new Camera(orbitView({distance:4}));
     let count = 0;
     function check(name, description, body, expected, updates = []){
         const generated = emit(description);
         const knobs = prepareKnobs(generated.knobs, {});
-        const {tracer} = buildShaders(generated, {}, knobs);
+        const {tracer} = buildShaders(generated, camera, knobs);
         tracer.shader = `#define main tracerMain
 ${tracer.shader}
 #undef main
@@ -91,6 +93,76 @@ void main(){
         fragColor = vec4(float(numLights()), lightSphere(0).radius,
                          lightSphere(numSphereLights()-1).radius, lightQuad(numQuadLights()-1).centre.x);
     `, [2,2,2,3], [[{ptKnob_switchLamp: true}, [4,1,2,4]]]);
+
+    // A softbox between the eye and a mirror. With the box hidden the
+    // eye sees its reflection. Picking and all guides must stop at the mirror.
+    const softbox = quadLight({name:'softbox', at:[0,0,2], u:[2,0,0], v:[0,2,0], power:4});
+    const mirror = material({surface:{gloss:1, roughness:0, specular:[0.5,1,1]}});
+    const reflected = scene({
+        objects:[object('mirror', sphere, {material:mirror})],
+        lights:[softbox], sky:{type:'solid',color:[0,0,0]},
+    });
+    check('camera visibility preserves mirror light and first-hit depth', reflected, `
+        initRandom(vec2(1), 1.);
+        Path eye = initializePath(Ray(vec3(0,0,4),vec3(0,0,-1)));
+        eye.useRoulette = false;
+        float depth, previewDepth;
+        vec3 rgb = pathTrace(eye, depth);
+        opticalPreview(eye, previewDepth);
+        SurfaceTrace guide = traceSurface(eye, GUIDE_STEPS);
+        fragColor = vec4(rgb.r, depth, previewDepth, guide.firstHit);
+    `, [4,2,2,2], [[{cameraVisibleLights:false}, [2,3,3,3]], [{cameraVisibleLights:true}, [4,2,2,2]]]);
+    check('surface and march views pick through the hidden light', reflected, `
+        Ray ray = Ray(vec3(0,0,4),vec3(0,0,-1));
+        float depth, marchDepth;
+        surfaceView(VIEW_ALBEDO, initializePath(ray), depth);
+        marchView(VIEW_HEATMAP, ray, marchDepth);
+        fragColor = vec4(depth, marchDepth, float(numLights()), raytrace(ray));
+    `, [2,2,1,2], [[{cameraVisibleLights:false}, [3,3,1,2]]]);
+
+    check('hidden light behind a clear sphere remains visible through it', scene({
+        objects:[object('glassBall', sphere, {material:glass({ior:1.5, roughness:0})})],
+        lights:[quadLight({at:[0,0,-2], u:[1,0,0], v:[0,1,0], power:3})],
+        sky:{type:'solid',color:[0,0,0]},
+    }), `
+        float energy = 0.;
+        for(int i=0;i<12;i++){
+            initRandom(vec2(1), float(i+1));
+            Path eye = initializePath(Ray(vec3(0,0,4), vec3(0,0,-1)));
+            float depth;
+            energy += pathTrace(eye,depth).r;
+        }
+        fragColor = vec4(float(energy > 0.),0.,0.,0.);
+    `, [1,0,0,0], [[{cameraVisibleLights:false}, [1,0,0,0]]]);
+
+    // A non-light in the environment still competes for the nearest stop.
+    check('camera light switch keeps the backdrop and secondary hits', scene({
+        objects:[object('a', sphere, {at:[40,40,40]})],
+        lights:[sphereLight({at:[0,0,2], radius:0.5})],
+        environment:trace.quad('paper', {at:[0,0,0],u:[4,0,0],v:[0,4,0],material:clay}),
+    }), `
+        Ray ray = Ray(vec3(0,0,4),vec3(0,0,-1));
+        int id, other;
+        float depth = traceStop(ray, id, true);
+        float bounce = traceStop(ray, other, false);
+        float reverse = traceStop(Ray(vec3(0,0,-1),vec3(0,0,1)),other,true);
+        fragColor = vec4(depth, float(id == ID_PAPER), bounce, reverse);
+    `, [1.5,0,1.5,1], [[{cameraVisibleLights:false}, [4,1,1.5,1]]]);
+
+    // Aim a diffuse bounce at a large lamp. A black sky isolates lamp energy.
+    check('hidden softbox still lights a diffuse subject', scene({
+        objects:[object('a',sphere)], lights:[softbox], sky:{type:'solid',color:[0,0,0]},
+    }), `
+        float energy = 0.;
+        for(int i=0;i<16;i++){
+            initRandom(vec2(1),float(i+1));
+            Path eye = initializePath(Ray(vec3(0,0,1.5),vec3(0,0,-1)));
+            eye.useRoulette = false;
+            float depth;
+            energy += pathTrace(eye,depth).r;
+        }
+        fragColor = vec4(float(energy > 0.),float(numQuadLights()),0.,0.);
+    `, [1,1,0,0], [[{cameraVisibleLights:false}, [1,1,0,0]]]);
 
     // The camera looks through the near wall to the far wall at z = -1.
     const enclosure = environment => scene({

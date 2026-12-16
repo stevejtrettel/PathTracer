@@ -13,7 +13,7 @@ vec3 focusPreview(vec3 lit, vec3 pos){
 // Inspect the first surface, including the front of a mirror or glass.
 vec3 surfaceView(int view, Path path, out float firstHit){
     Ray primaryRay = path.ray;
-    stepForward(path);
+    stepForward(path, true);
     bool hit = path.keepGoing && !path.hit.isSky;
     firstHit = hit ? path.distance : 0.;
 

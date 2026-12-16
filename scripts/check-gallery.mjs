@@ -17,12 +17,21 @@ function check(link, base = site){
     return file;
 }
 
+const externalLinks = new Set([
+    'https://stevejtrettel.site/',
+    'https://github.com/stevejtrettel/PathTracer',
+    'https://github.com/stevejtrettel/PathTracer/blob/main/docs/scene-authoring.md',
+]);
 const scenes = listScenes();
 const routes = [...galleryRoutes, ...scenes.map(name => 'scenes/' + name)];
 for(const route of routes){
     const page = new URL(route ? route + '/' : './', site);
     const html = readFileSync(check('index.html', page), 'utf8');
-    for(const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) check(link, page);
+    for(const [, attr, link] of html.matchAll(/(href|src)="([^"]+)"/g)){
+        if(attr === 'href' && externalLinks.has(link)) continue;
+        const file = check(link, page);
+        if(link.endsWith('#scenes')) assert(readFileSync(file, 'utf8').includes('id="scenes"'));
+    }
     if(route.startsWith('scenes/')){
         assert(html.includes('<script type="module"'), `Missing viewer on ${route}`);
     }else{

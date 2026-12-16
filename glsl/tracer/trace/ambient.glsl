@@ -18,7 +18,7 @@ float ambientTransport(inout Path path, float dist, inout int environment){
         roulette(path);
         if(!path.keepGoing) return 0.;
 
-        dist = raytrace(path.ray, environment);
+        dist = raytrace(path.ray, environment, false);
     }
 #endif
     return dist;

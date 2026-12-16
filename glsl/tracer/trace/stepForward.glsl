@@ -1,6 +1,6 @@
 // Travel to the next surface or the sky. Each leg picks up absorption
 // and emission exactly once, even when a particle changes the direction.
-void stepForward(inout Path path){
+void stepForward(inout Path path, bool primary){
 #ifdef SCENE_SUBSURFACE
     if(inScatteringMedium(path)){
         mediumWalk(path);
@@ -22,7 +22,7 @@ void stepForward(inout Path path){
 
     // Straight rays may scatter in fog. Finish the last leg here.
     int environment;
-    float dist = raytrace(path.ray, environment);
+    float dist = raytrace(path.ray, environment, primary);
     dist = ambientTransport(path, dist, environment);
     if(!path.keepGoing) return;
 
@@ -34,4 +34,9 @@ void stepForward(inout Path path){
     else if(environment != ID_NONE) landOnEnvironment(path, dist, environment);
 #endif
     else landOnSurface(path, dist, GEO_EPS);
+}
+
+// Standalone path queries, like standalone raytrace calls, include lamps.
+void stepForward(inout Path path){
+    stepForward(path, false);
 }
