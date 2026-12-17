@@ -1,0 +1,23 @@
+// Local reconstruction of 60b276a4, basicObjects.glsl, JosKleinian.
+// Retain its two-cycle initialization, cap and derivative floor.
+float printKleinDistance(vec3 p){
+    vec3 centre = vec3(0,1,1);
+    vec2 mu = vec2(-0.1,1.89);
+    vec3 prev = p+1.0, older = p-1.0;
+    float r = length(p-centre);
+    if(r == 0.0) return 0.0;
+    vec3 z = centre + (p-centre)*(0.64/(r*r));
+    float scale = 1.0;
+    for(int i=0; i<80; i++){
+        z = kleinianCell(z,mu,vec2(-0.8089,0.68));
+        if(z.y >= kleinianWall(z.x,mu,0.45)) z = vec3(mu,0)-z;
+        opInvert(z,scale,1.0);
+        z.yz = -z.yz;
+        z.xy += mu;
+        if(dot(z-older,z-older) < 1e-5) break;
+        older = prev;
+        prev = z;
+    }
+    float d = min(0.3,min(z.y,mu.y-z.y))/max(scale,2.0);
+    return d*r*r/(0.8+r*d);
+}
