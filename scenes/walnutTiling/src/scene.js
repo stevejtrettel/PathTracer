@@ -16,12 +16,6 @@ const width = knob('brassWidth', {
     max: 0.041,
     value: 0.027,
 });
-const contrast = knob('grainContrast', {
-    label: 'Grain contrast',
-    min: 0.5,
-    max: 2.5,
-    value: 1.65,
-});
 const strength = knob('grainBump', {
     label: 'Grain bump',
     min: 0,
@@ -30,23 +24,15 @@ const strength = knob('grainBump', {
     value: 10,
 });
 
-const grain = walnut({
+const wood = walnut({
     scale: 0.81,
     ringsPerUnit: 19,
     figure: 1.55,
     offset: [0.19, -0.08, 0.12],
     textured: true,
-    roughness: 0.32,
-    bump: 1,
-});
-
-// The contrast knob stretches the grain color about a mid brown.
-const wood = gloss({
-    diffuse: glsl`clamp((${grain.surface.diffuse} - vec3(0.14, 0.058, 0.023))*${contrast}
-        + vec3(0.15, 0.064, 0.025), vec3(0.02, 0.006, 0.002), vec3(0.6, 0.29, 0.11))`,
-    bump: {pattern: grain.bump.pattern, depth: glsl`0.00042*${strength}`},
     gloss: 0.045,
-    roughness: grain.surface.roughness,
+    roughness: 0.32,
+    bump: glsl`0.00042*${strength}`,
 });
 const brass = metal({specular: [0.98, 0.54, 0.16], roughness: 0.23, gloss: 0.82});
 

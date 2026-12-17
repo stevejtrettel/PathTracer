@@ -1,7 +1,6 @@
 import {scene, group, solid, lib, trace, knob} from '../../../js/scenegen/index.js';
 import {
     marble,
-    subsurface,
     metal,
     metals,
     slate,
@@ -30,24 +29,21 @@ const flight = knob('flight', {
     value: 0.095,
 });
 const depth = knob('tintDepth', {
-    label: 'Right tint depth',
+    label: 'Right color depth',
     min: 0.03,
     max: 0.8,
     step: 0.005,
     value: 0.23,
 });
 
-// Same polished stone and same cut. Only the use of the veins changes.
-const stone = subsurface({
+// The same translucent marble twice. On the right, light inside also fades
+// toward the color of the vein it entered through.
+const stone = marble({width, scale: 1.6, gloss: 0.17, roughness: 0.065}).with({
+    transmit: 1,
+    ior: 1.4,
     meanFreePath: flight,
-    gloss: 0.17,
-    roughness: 0.065,
+    scatter: 1,
 });
-const veins = marble({width, scale: 1.6}).surface.diffuse;
-// Left, tint light as it crosses the surface.
-const surface = stone.with({diffuse: veins});
-// Right, sample the tint at entry and absorb light over the distance traveled.
-const interior = stone.with({tint: veins, depth});
 
 const shade = lib.ball({radius: 1}).shell(0.07);
 const foot = lib
@@ -86,8 +82,8 @@ const spacing = 1.29;
 export default scene({
     march: {interior: 'march'},
     objects: [
-        lamp('left', -spacing, surface),
-        lamp('right', spacing, interior),
+        lamp('left', -spacing, stone),
+        lamp('right', spacing, stone.with({depth})),
     ],
     lights: [
         bulb('leftBulb', -spacing),

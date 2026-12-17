@@ -1,5 +1,5 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {agate, glass, studio} from '../../../js/presets/index.js';
+import {isolines, glass, studio} from '../../../js/presets/index.js';
 
 const frost = knob('frostAmount', {
     label: 'Frost',
@@ -13,10 +13,10 @@ const bands = knob('frostBands', {
     max: 16,
     value: 5,
 });
-const bandColor = agate({bands, scale: 2.4}).surface.diffuse;
 
-// The pale bands scatter reflections. The glass tint stays uniform.
-const roughness = glsl`${frost} * smoothstep(0.42, 0.55, (${bandColor}).r)`;
+// Frosted rings scatter reflections. The glass tint stays uniform.
+const rings = isolines(glsl`0.5*${bands}*q.y`, {width: 0.25});
+const roughness = glsl`${rings} ? ${frost} : 0.0`;
 const crystal = {ior: 1.48, tint: [0.18, 0.77, 0.91], depth: 1.4};
 const shape = lib.ball({radius: 1});
 

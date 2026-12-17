@@ -1,5 +1,5 @@
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {walnut, gloss, rakingLight} from '../../../js/presets/index.js';
+import {walnut, rakingLight} from '../../../js/presets/index.js';
 
 const depth = knob('grainDepth', {
     label: 'Bump depth',
@@ -7,19 +7,8 @@ const depth = knob('grainDepth', {
     step: 0.0001,
     value: 0.005,
 });
-// The full finish: grain in the color, in the polish and in the relief.
-const wood = walnut({
-    scale: 1.6,
-    offset: [0.4, -0.55, 1.9],
-    textured: true,
-    gloss: 0.11,
-    roughness: 0.08,
-    bump: depth,
-});
-
-// Hold the pigment fixed as the reflection changes across the three boards.
-const pigment = {diffuse: wood.surface.diffuse, gloss: 0.11, roughness: 0.08};
-const polish = {...pigment, roughness: wood.surface.roughness};
+// One cut of walnut, with the grain added a layer at a time.
+const cut = {scale: 1.6, offset: [0.4, -0.55, 1.9], gloss: 0.11, roughness: 0.08};
 
 const board = lib.box({halfSize: [0.89, 0.16, 1.5]}).round(0.035);
 
@@ -33,9 +22,9 @@ function sample(name, x, material) {
 
 export default scene({
     objects: [
-        sample('colorOnly', -1.96, gloss(pigment)),
-        sample('variedPolish', 0, gloss(polish)),
-        sample('fullGrain', 1.96, wood),
+        sample('colorOnly', -1.96, walnut(cut)),
+        sample('variedPolish', 0, walnut({...cut, textured: true})),
+        sample('fullGrain', 1.96, walnut({...cut, textured: true, bump: depth})),
     ],
     environment: rakingLight(),
 });
