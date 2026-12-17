@@ -1,4 +1,4 @@
-import {scene, solid, profile, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, profile, glsl, knob, material} from '../../../js/scenegen/index.js';
 import {celadon, metal, metals, backlitTable} from '../../../js/presets/index.js';
 
 const transmission = knob('transmission', {
@@ -15,7 +15,8 @@ const width = knob('rimWidth', {
 
 // Keep the crackled glaze as light starts to pass through the porcelain.
 const glaze = celadon({cells: 3.6, roughness: 0.12});
-const porcelain = glaze.subsurface({
+const porcelain = glaze.with({
+    ior: 1.4, scatter: 1,
     transmit: transmission,
     meanFreePath: 0.045,
 });
@@ -24,7 +25,8 @@ const porcelain = glaze.subsurface({
 const lip = 1.11;
 const rim = glsl`q.y > ${lip} - ${width}`;
 const gold = metal({specular: metals.gold, roughness: 0.13});
-const gilded = porcelain.where(rim, gold);
+const gilding = material({surface: gold.surface, medium: porcelain.medium});
+const gilded = porcelain.where(rim, gilding);
 
 const wall = profile.arc({radius: 1, halfAngle: 90})
     .rotate(-90)
@@ -48,6 +50,7 @@ function sample(name, x, material) {
 }
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
         sample('opaque', -2.57, glaze),
         sample('translucent', 0, porcelain),

@@ -1,18 +1,12 @@
-//----------------------------------------------------------------------------
-// boxFrame: the twelve edges of a box, as square struts. `halfSize` is the
-// outside half-widths. Each square strut is 2 * halfThickness across.
-//
-// Inigo Quilez's formula, exact: the union of three bundles of struts, one
-// along each axis.
-//----------------------------------------------------------------------------
-
-
-// p is in the frame's own coordinates, with the origin at the centre
+// The twelve edges of a box, grouped by direction (Inigo Quilez).
+// An x strut spans the full width in x and hugs a face in both y and z.
 float boxFrameDistance(vec3 p, vec3 halfSize, float halfThickness){
-    vec3 d = abs(p) - halfSize;
-    vec3 q = abs(d + halfThickness) - halfThickness;
-    return min(min(
-        length(max(vec3(d.x, q.y, q.z), 0.0)) + min(max(d.x, max(q.y, q.z)), 0.0),
-        length(max(vec3(q.x, d.y, q.z), 0.0)) + min(max(q.x, max(d.y, q.z)), 0.0)),
-        length(max(vec3(q.x, q.y, d.z), 0.0)) + min(max(q.x, max(q.y, d.z)), 0.0));
+    vec3 face = abs(p) - halfSize;
+    // Each strip extends from the face inward by twice halfThickness.
+    vec3 strip = abs(face + halfThickness) - halfThickness;
+
+    float x = boxFromFaces(vec3(face.x, strip.y, strip.z));
+    float y = boxFromFaces(vec3(strip.x, face.y, strip.z));
+    float z = boxFromFaces(vec3(strip.x, strip.y, face.z));
+    return min(x, min(y, z));
 }

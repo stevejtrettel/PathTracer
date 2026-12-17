@@ -75,7 +75,7 @@ export default scene({
         solid('clasp', {at: boxAt, shape: balls(knots,0.021).union(clasp), material: gilt}),
     ],
     ...windowRoom({
-        table: slate({scale: 1.24, tint: [0.63,0.58,0.62], gloss: 0.033, contrast: 0.71, roughness: 0.49}),
+        table: slate({scale: 1.24, pigment: [0.63,0.58,0.62], gloss: 0.033, contrast: 0.71, roughness: 0.49}),
         power: 5.8, fill: 1.85, windowZ: -1.86,
     }),
     march: {epsilon: 0.00007},

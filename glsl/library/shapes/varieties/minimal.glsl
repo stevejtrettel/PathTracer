@@ -1,7 +1,7 @@
 // Classical minimal surfaces. These equations describe the zero level.
 // Keep the hyperbolic functions within float range with a finite clip.
 
-// Unit waist, axis z. A zoom of 1/a gives waist radius a.
+// Unit waist, axis z. Scale the shape by a for waist radius a.
 float catenoid(float x, float y, float z){
     float r = cosh(z);
     return x*x + y*y - r*r;
@@ -23,7 +23,8 @@ float scherkSecond(float x, float y, float z){
     return sin(z) - sinh(x)*sinh(y);
 }
 
-//the enneper surface (a = 1). Does not thicken well near the xy plane.
+// Enneper's degree-nine equation. Its gradient vanishes on x = ±y, z = 0.
+// For rendering the sheet use lib.enneper instead.
 float enneper(float x, float y, float z){
     float x2 = x*x;
     float y2 = y*y;

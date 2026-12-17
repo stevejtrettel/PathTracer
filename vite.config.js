@@ -1,3 +1,4 @@
+import {sceneFiles} from './scripts/sceneFiles.mjs';
 import glsl from 'vite-plugin-glsl';
 import { createServer, defineConfig, normalizePath } from 'vite';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -63,12 +64,20 @@ function scenesPlugin(gallery){
             const source = sceneSource(name);
             if(!source) throw new Error(`Unknown scene '${name}'`);
             const folder = `/scenes/${name}/src`;
-            // Keep the two authored files readable even in a minified standalone build.
+            // Include the shared construction in View source, even in standalone builds.
+            const files = sceneFiles(name);
+            const imports = files.map((file, i) => {
+                this.addWatchFile(path.join(projectRoot, 'scenes', file));
+                return `import text${i} from ${JSON.stringify('/scenes/' + file + '?raw')};`;
+            });
+            const labels = files.map((file, i) => {
+                const label = file.replace(name + '/src/', '');
+                return `${JSON.stringify(label)}: text${i}`;
+            });
             const entry = `
                 import createScene from '/js/createScene.js';
-                import sceneText from '${folder}/${source}?raw';
-                import settingsText from '${folder}/settings.js?raw';
-                const files = {'${source}': sceneText, 'settings.js': settingsText};`;
+                ${imports.join('\n')}
+                const files = {${labels.join(', ')}};`;
             if(!compiler){
                 return `${entry}
                     import prepareScene from '/js/prepareScene.js';

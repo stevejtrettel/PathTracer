@@ -69,12 +69,12 @@ function knobUniforms(knobs){
 //it loses should not go without a word
 export function sceneKnobs(knobs, saved = {}){
     const fits = (k, v) => {
-        const numbers = (n) => Array.isArray(v) && v.length === n && v.every(x => typeof x === 'number');
-        if(k.choices) return Number.isInteger(v) && v >= k.min && v <= k.max;
+        const numbers = (n) => Array.isArray(v) && v.length === n && v.every(Number.isFinite);
+        if(k.type === 'int' && !Number.isInteger(v)) return false;
         if(k.type === 'bool') return typeof v === 'boolean';
         if(k.type === 'color') return numbers(3);
         if(k.type === 'vec2') return numbers(2);
-        return typeof v === 'number';
+        return Number.isFinite(v) && v >= k.min && v <= k.max;
     };
     for(const name of Object.keys(saved)){
         if(!knobs.some(k => k.name === name)){
@@ -85,7 +85,7 @@ export function sceneKnobs(knobs, saved = {}){
         const v = Object.hasOwn(saved, k.name) ? saved[k.name] : undefined;
         if(v === undefined) return {...k};
         if(!fits(k, v)){
-            console.warn(`settings.js has ${JSON.stringify(v)} for the ${k.type} knob '${k.name}': the wrong kind of value, so the knob starts at the value it was declared with.`);
+            console.warn(`settings.js has ${JSON.stringify(v)} for the ${k.type} knob '${k.name}': invalid type or range, so the knob starts at the value it was declared with.`);
             return {...k};
         }
         return {...k, value: Array.isArray(v) ? [...v] : v};

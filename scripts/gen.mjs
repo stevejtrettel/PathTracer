@@ -94,9 +94,11 @@ try{
         const presets        = await server.ssrLoadModule('/js/presets/materials.js');
         console.log(materialInfo());
         console.log('\nnamed materials (js/presets/materials.js):\n  ' + Object.keys(presets).join(', '));
-        const {patterns, ...recipes} = await server.ssrLoadModule('/js/presets/procedural.js');
-        console.log('\nprocedural finishes (docs/material-fields.md):\n  ' + Object.keys(recipes).join(', '));
-        console.log('\npatterns (use patterns.walnut().color, for example):\n  ' + Object.keys(patterns).join(', '));
+        const {patterns} = await server.ssrLoadModule('/js/presets/procedural.js');
+        console.log('\nprocedural finishes (docs/material-fields.md):\n  ' + Object.keys(patterns).join(', '));
+        console.log('  pigment multiplies pattern color. tint sets absorption in the material.');
+        console.log('  patterns.walnut().color gives one channel.');
+        console.log('  Use proceduralColor(source, options) for RGB or recipe(source, defaults) for a finish.');
     }
     else if(wantEquations){
         //every formula, translated and run against its original
@@ -104,6 +106,7 @@ try{
         await import('../render-tests/equations/check.mjs');
     }
     else if(wantChecks){
+        await import('../render-tests/scenegen/source.mjs');
         await server.ssrLoadModule('/render-tests/scenegen/checks.mjs');
         console.log('Scene API checks passed');
     }

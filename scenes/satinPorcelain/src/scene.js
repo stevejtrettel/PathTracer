@@ -27,5 +27,5 @@ export default scene({
     environment:trace.halfSpace('table',{normal:[0,1,0],
         material:matte({diffuse:[0.058,0.069,0.088]})}),
     sky:{type:'gradient',top:[0.34,0.41,0.51],bottom:[0.12,0.11,0.1]},
-    march:{epsilon:0.00008},
+    march: {interior: 'march', epsilon: 0.00008},
 });

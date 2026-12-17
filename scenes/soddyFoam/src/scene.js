@@ -26,8 +26,8 @@ export default scene({
         solid('packing', {
             rotate: {axis: [0,0,1], angle: -28},
             shape: lib.soddy({steps,cut,tilt}),
-            material: gloss({diffuse: glsl`soddyGlaze(ballData.y)`, gloss: 0.065, roughness: 0.27})
-                .where(glsl`ballData.y > 0.052 && ballData.y < 0.1`,
+            material: gloss({diffuse: glsl`soddyGlaze(ballData.radius)`, gloss: 0.065, roughness: 0.27})
+                .where(glsl`ballData.radius > 0.052 && ballData.radius < 0.1`,
                     metal({specular: [1,0.66,0.31], gloss: 0.8, roughness: 0.2})),
         }),
     ],

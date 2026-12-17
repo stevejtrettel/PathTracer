@@ -18,7 +18,7 @@ export default scene({
     objects: [
         solid('septic', {
             shape: varieties.Labs7({view: 'affine'}).scale(size)
-                .shell(0.005)
+                .shell(0.013)
                 .intersect(lib.ball({radius: 1.7})),
             rotate: {axis: [0, 0, 1], angle},
             material: paint,

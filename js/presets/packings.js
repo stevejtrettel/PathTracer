@@ -1,4 +1,4 @@
-import {lib, glsl, take, fail} from '../scenegen/index.js';
+import {lib, take, fail} from '../scenegen/index.js';
 
 // A Descartes reflection changes one circle but preserves the packing.
 // Replace the largest bend while this makes it smaller. Sorting makes
@@ -29,13 +29,16 @@ function rootBends(bends){
 // The shader stores (bend * centre, bend). The outer circle is the
 // unit circle, and the largest inner circle sits on the positive x axis.
 export function descartesSeed(bends){
-    return seedFromRoot(rootBends(bends));
+    return packingFromBends(bends).seed;
 }
 
-function seedFromRoot([outer,...inner]){
+// Keep the original bend scale for colouring and relief.
+function packingFromBends(bends){
+    const [outer, ...inner] = rootBends(bends);
     if(Math.abs(outer) < 1e-10*inner[2]){
         // Two parallel lines y = ±1 and two unit circles between them.
-        return [[0,1,0,0], [0,-1,0,0], [-1,0,0,1], [1,0,0,1]];
+        const seed = [[0,1,0,0], [0,-1,0,0], [-1,0,0,1], [1,0,0,1]];
+        return {seed, bendScale: inner[1]};
     }
     const [b,c,d] = inner.map(k => k / -outer);
     const x = b-1;
@@ -45,30 +48,29 @@ function seedFromRoot([outer,...inner]){
     // directly, even when the first two circles lie on a diameter.
     const height = (b+c-1-d)/x;
     const y = c === d ? 1 : Math.abs(height) < 1e-12 ? 0 : height;
-    return [
+    const seed = [
         [0, 0, 0, -1],
         [x, 0, 0, b],
         [c-1-2/x, y,   0, c],
         [d-1-2/x, y-2, 0, d],
     ];
+    return {seed, bendScale: -outer};
 }
 
 export function apollonianPacking(bends, options){
-    const {steps,pearls,geometry,depth,extent} = take('apollonianPacking()',options,{
+    const {steps, pearls, geometry, depth, extent} = take('apollonianPacking()',options,{
         steps: 26, pearls: false, geometry: null, depth: 0.018, extent: 4,
     });
-    const root = rootBends(bends);
-    const [a,b,c,d] = seedFromRoot(root);
-    // Undo the normalization only for the curvature read by the artist.
-    const bendScale = a[3] === 0 ? root[2] : -root[0];
+    const {seed, bendScale} = packingFromBends(bends);
     if(typeof pearls !== 'boolean' && !(pearls?.__knob && pearls.type === 'bool')){
         fail('apollonianPacking(): pearls must be true or false');
     }
-    if(!(steps?.__knob && steps.type === 'int' && steps.min >= 0 && steps.max <= 60)
-        && !(Number.isInteger(steps) && steps >= 0 && steps <= 60)){
+    const validSteps = steps?.__knob
+        ? steps.type === 'int' && steps.min >= 0 && steps.max <= 60
+        : Number.isInteger(steps) && steps >= 0 && steps <= 60;
+    if(!validSteps){
         fail('apollonianPacking(): steps must be an integer from 0 to 60');
     }
-    const seed = glsl`mat4(${a}, ${b}, ${c}, ${d})`;
     if(geometry !== null){
         if(typeof geometry !== 'function' || pearls !== false){
             fail('apollonianPacking(): supply a geometry function or use pearls');
@@ -79,6 +81,5 @@ export function apollonianPacking(bends, options){
         const min = size?.__knob && size.type === 'float' ? size.min : size;
         if(!Number.isFinite(min) || min <= 0) fail('apollonianPacking(): depth and extent must be positive');
     }
-    const lift = pearls?.__knob ? glsl`int(${pearls})` : Number(pearls);
-    return lib.descartes({seed, steps, bendScale, pearls: lift, depth, extent});
+    return lib.descartes({seed, steps, bendScale, pearls, depth, extent});
 }

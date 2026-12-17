@@ -78,6 +78,13 @@ coordinates. Lengths, offsets, tube radii and depths are hyperbolic.
 It truncates geometry before the ideal boundary. The path tracer sees
 these shapes along ordinary Euclidean rays.
 
+In the plane spanned by p and a, [translation](../glsl/library/math/poincare.glsl)
+is the complex quotient (p+a)/(1+conj(a)p). Keep the squared denominator
+as (1+a·p)² + |a×p|². Expanding it can lose every significant digit near
+the rim. For a = (0.9999,0,0), the ideal endpoint (−1,0,0) must stay fixed.
+The disk and ball share the radial step formula. For a single mirror,
+`hypPlaneGap` measures the Euclidean gap directly, including at the rim.
+
 ### Regular polyhedra
 
 Run `npm run dev hyperbolicPolyhedra` for the [five figures](../scenes/hyperbolicPolyhedra/src/scene.js).
@@ -162,12 +169,15 @@ conservative signed estimate whenever d is one in the hyperbolic metric.
 | Function | Meaning |
 | --- | --- |
 | `hypDistance(p,q)` | Point-to-point distance |
+| `hypLift(p)`, `hypProject(x)` | Ball point to unit hyperboloid and back |
+| `hypPolarProduct(x,v)` | Lorentz product with the unit polar normal of an exterior Klein pole v |
 | `hypTranslate(p,a)` | Translation sending the origin to a, inverted by −a |
 | `hypPlane(n,h)` | Oriented plane h units along n, negative at the origin for h > 0 |
 | `hypPlaneDistance(p,m)`, `hypPlaneSinh(p,m)` | Signed plane distance and its hyperbolic sine |
 | `hypPlaneSide(p,m)` | Same sign, without the positive denominator |
 | `hypReflect(p,m)` | Reflection in a plane, including planes through the origin |
 | `hypEdgeDistance(p,m,n)` | Distance to the common line of **perpendicular** planes |
+| `hypEdgeDistance(a,b,alpha)` | Distance to the common edge from two mirror products with consistent orientation and interior angle alpha |
 | `hypGeodesicDistance(p,a,b)`, `hypSegmentDistance(p,a,b)` | Complete line or segment through finite points |
 | `hypIdealLineDistance(p,u,v)` | Complete line between **unit** ideal directions |
 | `hypHorosphereDistance(p,u,depth)` | Negative inside the horoball at unit direction u. Positive depth shrinks it |
@@ -175,13 +185,21 @@ conservative signed estimate whenever d is one in the hyperbolic metric.
 
 See [idealOctahedron.glsl](../glsl/library/shapes/sdf/hyperbolic/idealOctahedron.glsl)
 for a single decorated cell and [hypDod.glsl](../glsl/library/shapes/sdf/hyperbolic/hypDod.glsl)
-for repeated mirror reflections in the right-angled dodecahedral honeycomb.
+for a single right-angled dodecahedron.
 
 ## Repeating shapes in hyperbolic space
 
-The [JS builder](../js/scenegen/honeycomb.js) and [Coxeter shader](../glsl/library/shapes/sdf/tilings/coxeter.glsl)
-share one construction between two views. Import `honeycomb` from
-`js/scenegen/index.js`. The three integers in [p,q,r] describe cells
+The [JS builder](../js/scenegen/honeycomb.js) supplies the finite sites.
+The [Coxeter calculation](../glsl/library/math/coxeter.glsl) folds a point
+into one chamber. The [shape](../glsl/library/shapes/sdf/tilings/honeycomb.glsl)
+sets the skeleton widths, clip and spacing of repeated objects.
+
+The GLSL prefixes follow the calculation. `hyp` handles hyperbolic geometry,
+`coxeter` handles reflection chambers, and `honeycomb` draws the result.
+For example, `coxeterSquareFold` folds the square grid. The floor and vault
+use `honeycombSquareInlay` to measure the lines they draw on that grid.
+
+Import `honeycomb` from `js/scenegen/index.js`. The three integers in [p,q,r] describe cells
 with p-sided faces, q faces at each vertex of a cell, and r cells
 around each edge.
 
@@ -221,10 +239,10 @@ lengths and can be knobs. All parts have a single interior. Use
 
 | Width | Geometry | Material selector |
 | --- | --- | --- |
-| `faces` | Half-thickness of the walls | `HONEY_FACE` |
-| `edges` | Radius of the edge tubes | `HONEY_EDGE` |
-| `vertices` | Radius of the balls at finite vertices | `HONEY_VERTEX` |
-| `cells` | Radius of the balls at finite cell centres | `HONEY_CELL` |
+| `faces` | Half-thickness of the walls | `HONEYCOMB_FACE` |
+| `edges` | Radius of the edge tubes | `HONEYCOMB_EDGE` |
+| `vertices` | Radius of the balls at finite vertices | `HONEYCOMB_VERTEX` |
+| `cells` | Radius of the balls at finite cell centres | `HONEYCOMB_CELL` |
 
 `net.repeat(shape, {at})` places a complete single-region shape at each
 site. Choose `'chamber'` (the default), `'cell'`, `'face'`, `'edge'` or
@@ -290,7 +308,7 @@ the drawing is one joint, four bars and a quarter of a tile. The
 
 **Bend view** applies two hemisphere inversions with a translation
 between them. Zero restores the straight grid. Use the original sample
-height in `honeyStep` because the ray marches in the original view.
+height in `hypHalfSpaceStep(p,d)` because the ray marches in the original view.
 
 For a second composition try Slice 0.35, Across 0.28, Along 0.80,
 Bead radius 0.078, Bar radius 0.028, Enamel depth 0, Bend view −0.35
@@ -300,7 +318,7 @@ and Lowest height 0.085.
 
 In half-space, `space.floor()` gives the plane z = 0 with an exact ray
 intersection. The material can read `tileData` at the hit. For a bent
-view pass the same horizontal vector to the floor and to `coxeterBend`
+view pass the same horizontal vector to the floor and to `hypHalfSpaceBend`
 as in [chamber](../scenes/chamber/src/scene.js).
 
 - `tileData.x` is reflection parity, 0 or 1. A negative value means
@@ -325,7 +343,7 @@ hyperbolic inlay. Both styles follow **Bend view**.
 
 ### Rebuilding the original honeycomb
 
-Run `npm run dev honeycombVault` for the [vault](../scenes/honeycombVault/src/vault.glsl)
+Run `npm run dev honeycombVault` for the [vault](../scenes/shared/honeycombs/vault.glsl)
 with the original camera, light and palette. Set **Panel thickness** to zero
 to see how the four struts meet. Each radius can go to zero independently.
 **Joint height** moves their common endpoint up the vertical line above
@@ -344,18 +362,18 @@ struts as the joint moves.
 
 ### Three chamber studies
 
-Run `npm run dev roseWindow` to see the [perforated face](../scenes/roseWindow/src/rose.glsl)
+Run `npm run dev roseWindow` to see the [perforated face](../scenes/shared/honeycombs/rose.glsl)
 of {4,4,5}. The first boost centres the face. A rotation brings the nearest
 petal into view, then a second boost centres its circular opening. Try 4,
 8 or 12 petals and watch the smaller windows through the centre.
 
-Run `npm run dev hexagonalPavilion` for the [triangular fold](../scenes/hexagonalPavilion/src/pavilion.glsl)
+Run `npm run dev hexagonalPavilion` for the [triangular fold](../scenes/shared/honeycombs/pavilion.glsl)
 of {3,6,4}. Pick the nearest hexagon centre from the two offsets of a
 rectangular grid. Fold into a 30 degree wedge and invert in a hemisphere
 at the threefold corner. The roof is part of a horosphere. Set Bend view
 to zero to see the straight grid, then try −0.15 to look into the courtyards.
 
-Run `npm run dev twinCities` to explore [both polar planes](../scenes/twinCities/src/cities.glsl)
+Run `npm run dev twinCities` to explore [both polar planes](../scenes/shared/tilings/cities.glsl)
 of {5,4,5}. The walls follow the duals of the two disk tilings. Slate
 pentagons surround the hyperideal vertices, and ivory squares surround
 the hyperideal cell centres. Vary the two rampart heights independently.
@@ -450,8 +468,8 @@ To draw your own mirror through distinct points P and Q, use
 `vec3 n = h2Line(P,Q);`. Then `h2Reflect(p,n)` reflects p across it.
 For two distinct mirrors meeting inside the disk, `h2Intersection(a,b)`
 returns their intersection. All distances are hyperbolic. See
-[planeStep](../glsl/library/shapes/sdf/tilings/planeTiling.glsl) for converting a
-clearance to a safe Euclidean ray step.
+[`h2DiskStep` and `h2BandStep`](../glsl/library/math/hyperbolicPlane.glsl)
+for converting a clearance to a Euclidean ray step in the original chart.
 
 ### Drawing a motif inside one triangle
 

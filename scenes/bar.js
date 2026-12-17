@@ -53,7 +53,7 @@ export const vermouth = {baseRadius: 0.6, baseHeight: 2.5, neckRadius: 0.2, neck
     smoothJoin: 1.25, fill: 0.6, absorb: brown.map(v => 5*v)};
 export const shot = {radius: 0.5, base: 0.4, ior: 1.3, absorb: [0.05, 0.02, 0]};
 
-const counter = walnut({point: glsl`p`, scale: 3.5, gloss: 0.14, roughness: polish, tint: [0.8,0.91,1]});
+const counter = walnut({point: glsl`p`, scale: 3.5, gloss: 0.14, roughness: polish, pigment: [0.8,0.91,1]});
 
 export function barRoom(power = 0.32, floor = counter){
     const ceiling = knob('roomLight', {label: 'Room light', min: 0, max: 2, step: 0.01, value: power});

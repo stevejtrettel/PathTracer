@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {balls,contacts} from '../scenes/wildTrefoil/src/necklace.js';
+import {balls,contacts} from '../scenes/shared/trefoils/necklace.js';
 
 const N=balls.length;
 const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);

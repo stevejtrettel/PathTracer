@@ -82,7 +82,7 @@ The radius slider stops just below α/4 to keep the tubes disjoint.
 
 ## E₇
 
-[Glass page](../scenes/e7Milnor/src/scene.js) · [Open book](../scenes/e7Book/src/scene.js) · [Polynomial](../scenes/e7Milnor/src/value.glsl)
+[Glass page](../scenes/e7Milnor/src/scene.js) · [Open book](../scenes/e7Book/src/scene.js) · [Polynomial](../scenes/shared/milnor/value.glsl)
 
 The two components of F = z(z²+w³) = 0 are the silver circle z = 0
 and the gold trefoil z²+w³ = 0. On the circle, the second factor is w³,
@@ -102,7 +102,7 @@ The [Math portrait](gallery/e7Book.jpg) shows eight short pages, amber near the 
 
 ### Archived study with one glass leaf
 
-[Scene](../scenes/e7GlassBook/src/scene.js) · [Distance](../scenes/e7Milnor/src/distance.glsl) · [Page selection](../scenes/e7GlassBook/src/book.glsl)
+[Scene](../scenes/e7GlassBook/src/scene.js) · [Distance](../scenes/shared/milnor/distance.glsl) · [Page selection](../scenes/e7GlassBook/src/book.glsl)
 
 Glass page chooses one of the eight equally spaced rays, numbered
 from the negative real ray. Only the other seven rays contribute to

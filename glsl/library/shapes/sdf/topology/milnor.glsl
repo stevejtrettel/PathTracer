@@ -1,19 +1,16 @@
 // Milnor open book of F(z,w) = z^m + w^n on the unit 3-sphere.
 // Project from (1,0) in C², away from the binding. m,n >= 2.
 vec2 milnor_value(vec3 p, int m, int n){
-    float r2 = dot(p,p);
-    vec2 z = vec2(r2 - 1.0, 2.0*p.z)/(1.0 + r2);
-    vec2 w = 2.0*p.xy/(1.0 + r2);
+    vec4 x = invStereo(p);
+    vec2 z = x.wz, w = x.xy;
     return cPow(z,m) + cPow(w,n);
 }
 
 // On the closed unit ball ||DF|| <= max(m,n), since
 // |z|^(2m-2) + |w|^(2n-2) <= 1. Divide the distance in C by
-// this bound, then pull the chord back as in hopfFiberDistance.
+// this bound to get a chord on S³.
 float milnor_step(vec3 p, float d, int m, int n){
-    float chord = d/float(max(m,n));
-    float s = 1.0 + dot(p,p);
-    return s*chord/(2.0 + sqrt(s)*abs(chord));
+    return stereoStep(p, d/float(max(m,n)));
 }
 
 // A solid neighbourhood of the link. Radius is measured in C.

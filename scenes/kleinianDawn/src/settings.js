@@ -1,8 +1,12 @@
-import seahorse from '../../kleinianSeahorse/src/settings.js';
-
 // Keep the original seahorse viewing direction. Shift the lens slightly
 // left and up to frame the leading curl and its distant echo in 16:9.
-const {position, facing} = seahorse.camera;
+const position = [-1.464951310420919, -0.1543830697572576, -0.582869175333679];
+const facing = [
+    -0.31091324722381924, 0.2169887915113987, -0.9253450394632206,
+    0.7573337390085378, 0.6448205826815526, -0.10327503187890734,
+    0.5742613718455742, -0.7329021499977287, -0.3648268629566131,
+];
+
 export default {
     camera: {
         facing,

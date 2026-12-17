@@ -17,6 +17,7 @@ const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0
 
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
 
         solid('bottle', {

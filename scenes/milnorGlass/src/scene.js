@@ -6,6 +6,10 @@ const {castPage} = shapes(source);
 const width = knob('wall', {label: 'Glass thickness (half-width in F)', min: 0.018, max: 0.1, step: 0.001, value: 0.082});
 const ior = knob('indexGlass', {label: 'Glass index', min: 1, max: 1.7, value: 1.47, step: 0.01});
 
+const offset = glsl`q.xy - vec2(3.9, -2.5)`;
+const glow = glsl`vec3(0.006, 0.009, 0.015)
+    + vec3(0.72, 0.34, 0.135)*exp(-0.09*dot(${offset}, ${offset}))`;
+
 export default scene({
     objects: [
         solid('casting', {
@@ -22,7 +26,7 @@ export default scene({
     environment: [
         trace.quad('backdrop', {
             at: [0, 0, -9], u: [15, 0, 0], v: [0, 15, 0],
-            material: gloss({diffuse: [0, 0, 0], gloss: 0, emit: glsl`vec3(0.006,0.009,0.015) + vec3(0.72,0.34,0.135)*exp(-0.09*dot(q.xy-vec2(3.9,-2.5),q.xy-vec2(3.9,-2.5)))`}),
+            material: gloss({diffuse: [0, 0, 0], gloss: 0, emit: glow}),
         }),
     ],
     sky: {type: 'gradient', top: [0.18, 0.23, 0.32], bottom: [0.003, 0.005, 0.009]},

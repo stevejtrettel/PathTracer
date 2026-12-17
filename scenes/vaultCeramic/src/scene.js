@@ -1,7 +1,7 @@
 // A single joint, four geodesic rays, and the panel between B and D.
 import {scene, solid, shapes, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, glass} from '../../../js/presets/index.js';
-import source from '../../honeycombVault/src/vault.glsl?raw';
+import source from '../../shared/honeycombs/vault.glsl?raw';
 
 const {vault} = shapes(source);
 const strut = (name, label) => knob(name, {

@@ -7,12 +7,10 @@ Yes. Start with a finished material, change a few properties, and get a new mate
 ```js
 const stone = marble({scale: 1.6});
 const polished = stone.with({gloss: 0.17, roughness: 0.065});
-const shade = polished.subsurface({meanFreePath: 0.095});
+const shade = polished.with({transmit: 1, ior: 1.4, meanFreePath: 0.095});
 ```
 
-**Current API.** [Create a material](../scene-authoring.md#creating-a-material) with `material({...})`, or start from a preset. The constructor and `.with({...})` accept the same [properties](../scene-authoring.md#material-properties). Each physical property also has a setter. The [grouped modifiers](../scene-authoring.md#grouped-modifiers) handle common combinations. See the [migration examples](../scene-authoring.md#updating-an-older-scene) for the removal of `finish` and the move to `.where()`.
-
-The original [prototype](prototype.js) is retained for comparison. In the current implementation, edits reach every branch of a conditional, including lapis. Gloss 1 still reflects all incoming light. Grouped subsurface edits turn previously disabled transmission or scattering back on unless explicitly given zero on this call.
+**Current API.** This study records the original proposal. The [authoring guide](../scene-authoring.md#editing-a-material) now uses only `.with()` for edits and `.where()` for masks. See the [migration examples](../scene-authoring.md#updating-an-older-scene) for the earlier spellings used below.
 
 ## The decision that changes the picture
 
@@ -106,7 +104,7 @@ Defaults come from the [live GLSL structs](../../glsl/tracer/interact/material.g
 | `scatter` | medium.scatter | 1 | 22 | How much a scattering event changes direction |
 | `bump` | generator input | none | 8 | Perturb the shading normal using a height pattern and depth |
 
-Two fields are called `emit` internally. In `material({...})`, use `emit` at the surface and `glow` for the interior. The standalone interior preset still takes `glow({emit})`. The record stores bump data in `bumpMap` so `.bump()` can be a method.
+Two fields are called `emit` internally. In `material({...})`, use `emit` at the surface and `glow` for the interior. The current API uses `material({transmit: 1, glow: emit})` for a glowing volume and stores bump data in `bump`.
 
 `material({tint, depth})`, `.with({tint, depth})` and `.absorption({tint, depth})` all compute `absorb`. Only the resulting coefficient is stored, so supply a new pair to change the depth. Pattern constructors use `tint` for a different job, multiplying their RGB output.
 

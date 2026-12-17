@@ -20,7 +20,7 @@ export default scene({
             shape: varieties.schwarzP({level}).scale(0.4/Math.PI)
                 .intersect(block, {blend: 0.008})
                 .intersect(plane, {blend: 0.005}),
-            material: stone.where(section, stone.roughness(0.1)),
+            material: stone.where(section, stone.with({roughness: 0.1})),
         }),
     ],
     environment: windowRoom({table: slate({scale: 1.4}), size: 1.6, power: 7, windowZ: 0.5}),

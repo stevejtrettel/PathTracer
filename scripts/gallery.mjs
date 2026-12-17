@@ -2,6 +2,7 @@
 // archive, including scenes selected for Showcase. No changes to scene paths.
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
+import {sceneFiles} from './sceneFiles.mjs';
 import {root, listScenes, sceneSource} from './scenes.mjs';
 import {chapters} from './getting-started.mjs';
 
@@ -102,8 +103,8 @@ const categories = [
                     ['clebschLines', 'Clebsch cubic', 'All 27 lines on this cubic are real. Set Inlay width to zero, then bring the gold back and follow a straight line across the curved porcelain.'],
                     ['clebschPortrait', 'Clebsch and its Hessian', 'The ivory sheet is the Clebsch cubic. Its Hessian quartic passes through the folds in blue glass. Turn the sculpture to see the glass cones meet at their tips.'],
                     ['cayleyNodes', 'Cayley cubic', 'Four gold beads mark the vertices of a tetrahedron. Reduce Gold radius to see where the lapis sheets meet.'],
-                    ['romanJade', 'Steiner’s Roman surface', 'Three gold lines meet at the triple point. Follow each line past the pinches in the jade all the way to the glass.'],
-                    ['kummerNodes', 'Kummer quartic', 'Sixteen pearls sit at the nodes of the blue quartic. Turn the surface to find the hidden pearls, then shrink them away.'],
+                    ['romanJade', 'Steiner’s Roman surface', 'Three gold lines meet at the triple point. Follow each line past the pinch points of the celadon surface to the glass sphere.'],
+                    ['kummerNodes', 'Kummer quartic', 'Sixteen champagne pearls mark the nodes of the deep teal quartic. Turn the surface to find the hidden pearls, then shrink them away.'],
                     ['porcelainQuartic', 'Goursat quartic', 'Eight rounded lobes share one porcelain glaze. Increase Piercing to open a window on each of the six sides.'],
                     ['cyclide', 'Dupin cyclide', 'Two families of circles cross at right angles. Reduce Focal distance to zero and follow the same grid around a torus.'],
                     ['togliattiWood', 'Togliatti quintic · Dervish', 'Small pewter spheres mark the 31 nodes of the Dervish form. Shrink Node radius to see where the tips of the solid walnut carving meet.'],
@@ -270,36 +271,11 @@ function source(name, file){
 
 function sceneListing(name){
     const main = source(name, sceneSource(name));
-    const shared = name === 'logarithm' ? ['logarithm/src/logarithm.glsl', 'glassStudio.js']
-        : name === 'logarithmDetail' ? ['logarithm/src/scene.js', 'logarithm/src/logarithm.glsl', 'glassStudio.js']
-        : name === 'pappusLace' ? ['pappusChain/src/scene.js', 'pappusChain/src/pappus.glsl', 'glassStudio.js']
-        : name === 'e7Book' ? ['e7Milnor/src/value.glsl', 'e7Milnor/src/distance.glsl', 'e7Milnor/src/pages.glsl', 'glassStudio.js']
-        : ['openBook', 'openBookPage'].includes(name) ? ['openBook/src/book.js']
-        : name === 'schottkyTide' ? ['schottkyTide/src/tide.glsl', 'glassStudio.js']
-        : ['schottkyRankTwo', 'schottkyRankTwoDetail'].includes(name) ? ['schottkyRankTwo/src/orbit.js', 'schottkyRankTwo/src/group.glsl', 'glassStudio.js']
-        : name === 'octahedralInversions' ? ['octahedralInversions/src/orbit.glsl']
-        : ['tetrahedralInversions', 'icosahedralInversions', 'trefoilInversions', 'inversions24'].includes(name) ? ['spatialOrbit.js', 'spatialOrbit.glsl']
-        : name === 'trefoilLimit' ? ['spatialOrbit.js', 'spatialOrbit.glsl']
-        : name === 'trefoilLimitDetail' ? ['trefoilLimit/src/scene.js', 'spatialOrbit.js', 'spatialOrbit.glsl']
-        : name === 'trefoilPearlDetail' ? ['trefoilPearls/src/scene.js', 'wildTrefoil/src/necklace.js', 'wildTrefoil/src/geometry.js', 'wildTrefoil/src/pearls.glsl', 'trefoilPearls/src/levels.glsl']
-        : name === 'polarDisks' ? ['polarDisks/src/disks.glsl']
-        : name === 'schottkySpiralDetail' || name === 'schottkySpirals' ? ['schottkySpirals/src/orbit.js', 'schottkySpirals/src/spiral.glsl', 'glassStudio.js']
-        : ['squareRoot', 'cubeRoot', 'ellipticRoot'].includes(name) ? ['complexSheets.js', 'complexSheets.glsl', 'glassStudio.js']
-        : name === 'threefoldWide' ? ['threefoldCover/src/scene.js', 'complexSheets.js', 'complexSheets.glsl', 'glassStudio.js']
-        : ['hopfPorcelain', 'hopfTangle'].includes(name) ? ['ceramicFibers.js']
-        : ['trefoilGlass', 'solomonGlass'].includes(name) ? ['linkGlass.js', 'linkGlass.glsl', 'glassStudio.js'] : [];
-    if(shared.length){
-        return main + shared.map(file =>
-            `<details><summary>scenes/${file}</summary><pre><code>${escape(readFileSync(path.join(root, 'scenes', file), 'utf8'))}</code></pre></details>`
-        ).join('');
-    }
-    if(name === 'milnorGlass') return main + source(name, 'glass.glsl');
-    const files = name === 'sixPoints'
-        ? [[name, 'blowup.glsl']]
-        : ['clebschLines', 'doubleSix'].includes(name) ? [[name, 'lines.js']] : [];
-    return main + files.map(([scene, file]) =>
-        `<details><summary>${scene}/src/${file}</summary>${source(scene, file)}</details>`
-    ).join('');
+    const helpers = sceneFiles(name).slice(2);
+    return main + helpers.map(file => {
+        const text = readFileSync(path.join(root, 'scenes', file), 'utf8');
+        return `<details><summary>scenes/${escape(file)}</summary><pre><code>${escape(text)}</code></pre></details>`;
+    }).join('');
 }
 
 function card([name, title, note, layout], index, extra){

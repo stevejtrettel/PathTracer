@@ -25,7 +25,7 @@ function pebble(name, x, reflectance) {
     return solid(name, {
         at: [x, 0.68, 0],
         shape: lib.ball({radius: 1}).scale([1, 0.68, 0.88]),
-        material: lacquer.gloss(reflectance),
+        material: lacquer.with({gloss: reflectance}),
     });
 }
 

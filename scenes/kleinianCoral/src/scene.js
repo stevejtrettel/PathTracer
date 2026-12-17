@@ -45,5 +45,5 @@ export default scene({
     ],
     lights: [ceiling],
     environment: room,
-    march: {epsilon: 0.00018},
+    march: {interior: 'march', epsilon: 0.00018},
 });

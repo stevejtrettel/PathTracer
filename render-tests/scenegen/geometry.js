@@ -1,8 +1,8 @@
 // Evaluate the tracer's scene functions directly. One float pixel holds
 // four measurements, with no camera, random samples or tone mapping.
-import {patterns, procedural, proceduralMetal, slate, granite, lapis} from '../../js/presets/procedural.js';
+import {patterns, recipe, proceduralColor, slate, granite, lapis} from '../../js/presets/procedural.js';
 import {room, studio, quadLight, sphereLight} from '../../js/presets/studio.js';
-import {glass, light, subsurface} from '../../js/presets/materials.js';
+import {gloss, metal, glass, gradedIndex, light, subsurface} from '../../js/presets/materials.js';
 import {fbmHeight, fbm2Height} from '../../js/presets/fields.js';
 import Camera, {orbitView} from '../../js/Camera.js';
 import FloatImage from '../../js/FloatImage.js';
@@ -10,7 +10,11 @@ import ComputeShader from '../../js/ComputeShader.js';
 import buildShaders from '../../js/shaderData/buildShaders.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
 import bulbSampling from '../../scenes/bulbSampling/src/scene.js';
-import {scene, shapes, trace, solid, surface, group, lib, material, choose, absorbFor, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
+import bangles from '../../scenes/jadeBangles/src/scene.js';
+import cups from '../../scenes/porcelainTeacup/src/scene.js';
+import trefoils from '../../scenes/materialPortrait/src/scene.js';
+import {checkMathematics} from './mathematics.js';
+import {scene, shapes, trace, solid, surface, group, lib, material, absorbFor, emit, field, knob, glsl, variety, varieties, profile} from '../../js/scenegen/index.js';
 
 export function checkGeometry(){
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -49,6 +53,107 @@ void main(){
     const clay = material({surface: {diffuse: [0.5, 0.5, 0.5]}});
     const object = (name, shape, options) => solid(name, {shape, material: clay, ...options});
     const one = shape => scene({objects: [object('a', shape)]});
+    checkMathematics(check, one);
+
+    // Just inside one grid cell, the *next* knot is closer. Its outer
+    // tip lies at z = -1.72 + (0.48 + 0.2 + 0.135) = -0.905.
+    check('first trefoil across a row boundary', trefoils, `
+        vec3 p = vec3(0.86, 0.335, -0.859);
+        Ray ray = Ray(p, vec3(0,0,-1));
+        float t = raymarch(ray, 0.1);
+        fragColor = vec4(float(sdf_Scene(p) <= 0.046), float(abs(t - 0.046) < 0.003),
+                         sdf_Scene(vec3(p.xy, -0.905)), 0.);
+    `, [1,1,0,0]);
+
+    check('capsule endpoints and frame struts', one(sphere), `
+        vec3 end = vec3(1,2,3);
+        fragColor = vec4(capsuleDistance(end, end, end, 0.5),
+                         capsuleDistance(vec3(2,2,3), vec3(0,2,3), end, 0.5),
+                         boxFrameDistance(vec3(0,0.9,-0.9), vec3(1), 0.1),
+                         boxFrameDistance(vec3(0), vec3(1), 0.1));
+    `, [-0.5,0.5,-0.1,0.8*Math.SQRT2]);
+
+    check('cone sides, caps and cylinder limit', one(sphere), `
+        vec3 p = vec3(1.3,1.4,0);
+        fragColor = vec4(coneDistance(vec3(0.5,0,0), 1., 1., 0.),
+                         coneDistance(vec3(0,-1.5,0), 1., 1., 0.),
+                         coneDistance(p, 1., 1., 1.) - cylinderDistance(p, 1., 1., 0.),
+                         doubleConeDistance(vec3(0.25,-0.5,0), 1., 1.));
+    `, [0,0.5,0,-0.25/Math.SQRT2]);
+
+    check('radial folds preserve the rotation axis', one(sphere), `
+        fragColor = vec4(length(opRadialX(vec3(3,0,2), 4.) - vec3(3,2,0)),
+                         length(opRadialY(vec3(0,3,2), 4.) - vec3(2,3,0)),
+                         length(opRadialZ(vec3(0,2,3), 4.) - vec3(2,0,3)),
+                         sdPolygon2D(vec2(0), 4, 1.));
+    `, [0,0,0,-Math.SQRT1_2]);
+
+    check('octagonal gem axis, table and alternating facets', one(lib.gem({size: 1})), `
+        vec3 crown = vec3(1.0,0.1,0.0);
+        vec3 base = vec3(0.8,-0.4,0.0);
+        fragColor = vec4(sdf_a(vec3(0)), sdf_a(vec3(0,0.38,0)), sdf_a(crown), sdf_a(base));
+    `, [-0.38,0,0.5547 + 0.08321 - 0.6213,0.6247*0.8*Math.cos(Math.PI/8) + 0.7809*0.4 - 0.6637]);
+
+    // A neck can be wider than the body. The march must see both outer walls.
+    const broadNeck = {
+        baseRadius: 0.5, baseHeight: 1, neckRadius: 1, neckHeight: 1,
+        thickness: 0.05, rounded: 0.05, smoothJoin: 0.2, bump: 0,
+    };
+    check('bottle bounds include the neck', scene({objects: [
+        object('vase', lib.bottle(broadNeck)),
+        object('ring', lib.bottleTorus({
+            outer: 1, inner: 0.25, height: 1, base: 2, flare: 1, smoothing: 0.1, thickness: 0.05,
+        }), {at: [10,0,0]}),
+    ]}), `
+        vec3 a = vec3(1.05,1.85,0);
+        vec3 b = vec3(12.05,2.25,0);
+        fragColor = vec4(sdf_vase(a), sdf_Scene(a), sdf_ring(b), sdf_Scene(b));
+    `, [0,0,0,0]);
+
+    const glassAndDrink = {glass: clay, liquid: clay};
+    check('filled vessels share the inner wall and stop at the waterline', scene({objects: [
+        solid('flask', {shape: lib.filledBottle({...broadNeck, fill: 0.3}), materials: glassAndDrink}),
+        solid('cup', {shape: lib.filledPint({height: 2, base: 1, flare: 1, thickness: 0.1, level: 0.5}),
+                      materials: glassAndDrink}),
+    ]}), `
+        vec3 inner = vec3(0.45,0,0);
+        fragColor = vec4(sdf_flask_glass(inner), sdf_flask_liquid(inner),
+                         sdf_flask_liquid(vec3(0,0.4,0)), sdf_cup_liquid(vec3(0,0.4,0)));
+    `, [0,0,0.1,-0.1]);
+
+    // Each expression is one distance, even when written as a sum.
+    const reach = glsl`0.1 + 0.2`;
+    check('offset expressions and asymmetric walls', scene({objects: [
+        object('rounded', sphere.round(reach)),
+        object('wall', sphere.shell({inward: reach, outward: 0.1})),
+        object('grown', sphere.modify(glsl`d - 0.3`, {grow: reach})),
+    ]}), `
+        vec3 p = vec3(1.3,0,0);
+        fragColor = vec4(sdf_rounded(p), sdf_wall(vec3(0.7,0,0)),
+                         sdf_wall(vec3(1.1,0,0)), bound_grown(p));
+    `, [0,0,0,0]);
+
+    // Near the long axis the first step must still fit inside the short axis.
+    check('ellipsoid interior and exit', one(lib.ellipsoid({radii: [3,1,1]})), `
+        Path path = initializePath(Ray(vec3(0.01,0,0), vec3(0,1,0)));
+        stepForward(path);
+        fragColor = vec4(sdfOf(ID_A, vec3(0)), float(regionAt(vec3(0)) == ID_A),
+                         float(path.hit.objectID == ID_A), float(abs(path.distance - 1.) < HIT_TOLERANCE));
+    `, [-1,1,1,1]);
+
+    // Along this diameter the gradient vanishes. Moving the whole lens
+    // beyond maxDist from the world origin must leave the exit unchanged.
+    const translatedLens = gradedIndex({ior: glsl`1.5 + q.y*q.y`});
+    check('translated graded lens', scene({objects: [
+        object('lens', sphere, {at: [120,0,0], material: translatedLens}),
+    ]}), `
+        Path path = initializePath(Ray(LENS_P, vec3(1,0,0)));
+        path.region = ID_LENS;
+        path.medium = mediumOf(ID_LENS, LENS_P);
+        stepForward(path);
+        fragColor = vec4(float(path.hit.isSky), float(path.hit.objectID == ID_LENS),
+                         float(abs(path.distance - 1.) < HIT_TOLERANCE), path.hit.front.ior);
+    `, [0,1,1,1.5]);
 
     // The rim can change without moving either the foot or the side.
     const rim = knob('rim', {value: 0, max: 0.5});
@@ -313,6 +418,31 @@ void main(){
         fragColor = vec4(float(path.hit.frontID - ID_CORE), path.hit.front.ior,
                          float(path.hit.backID - ID_SHELL), path.hit.back.ior);
     `, [0,1.7,0,1.4]);
+    // A mirror inside tinted glass reflects the ray back into the glass.
+    // Absorption was sampled at entry, not at the mirror.
+    check('reflection keeps the entry tint', scene({objects: [
+        object('mirror', sphere, {nestedIn: 'shell', material: material({gloss: 1})}),
+        object('shell', lib.ball({radius: 2}), {material: glass({absorb: glsl`vec3(abs(q.x))`})}),
+    ]}), `
+        seed = 123u;
+        waveLength = 0.5;
+        Path path = initializePath(Ray(vec3(1,0,0), vec3(-1,0,0)));
+        path.region = ID_SHELL;
+        path.medium = mediumOf(ID_SHELL, vec3(2,0,0));
+        readSurface(path, path.ray.pos);
+        scatter(path, 1.);
+        fragColor = vec4(path.hit.front.absorb.x, path.medium.absorb.x,
+                         float(path.region == ID_SHELL), path.ray.dir.x);
+    `, [1,2,1,1]);
+
+    check('gold finish over a porcelain wall', cups, `
+        vec3 rim = GILDED_P + vec3(-1, 1.11, 0);
+        Path path = initializePath(Ray(rim, vec3(0,1,0)));
+        readSurface(path, rim);
+        fragColor = vec4(path.hit.surface.gloss, path.hit.surface.transmit,
+                         path.hit.front.meanFreePath, path.hit.front.ior);
+    `, [1,0,0.045,1.4]);
+
     check('trace-only panel preserves the surrounding medium', scene({
         objects: [object('a', sphere, {at:[4,0,0]})],
         environment: trace.halfSpace('panel', {at:[0,-2,0], normal:[0,1,0], material: clay}),
@@ -326,6 +456,20 @@ void main(){
 
     const panelLight = quadLight({name:'softbox', at:[0,0,2], u:[1,0,0], v:[0.5,1,0], power:3});
     const away = object('subject', sphere, {at:[10,0,0]});
+    const watts = knob('watts', {type: 'int', min: 1, max: 5, value: 4});
+    const lampColor = glsl`true ? vec3(0.1, 0.2, 0.3) : vec3(0.)`;
+    check('lamp power multiplies the entire color expression', scene({
+        objects: [away],
+        lights: [
+            sphereLight({name: 'bulb', at: [0,0,4], radius: 1, power: glsl`1.0 + 2.0`, color: lampColor}),
+            quadLight({name: 'panel', at: [0,0,2], u: [1,0,0], v: [0,1,0], power: watts, color: lampColor}),
+        ],
+    }), `
+        vec3 n = vec3(0,0,-1);
+        Surface bulb = environmentSurface(ID_BULB, vec3(0,0,3), n);
+        Surface panel = environmentSurface(ID_PANEL, vec3(0,0,2), n);
+        fragColor = vec4(bulb.emit, panel.emit.g);
+    `, [0.3, 0.6, 0.9, 0.8]);
     const panelScene = scene({objects:[away], lights:panelLight});
     check('skew quad footprint, back face, parallel miss', panelScene, `
         vec3 d = vec3(0,0,1);
@@ -570,6 +714,16 @@ void main(){
                          materialOf(ID_SHADE_CAP,p,n,false).surface.diffuse.r);
     `, [0,2,1,0.5]);
 
+    // The enclosure contains the whole sheet, including the discarded half.
+    check('a loose bound cannot replace a clip', scene({objects: [
+        surface('dome', {shape: sphere, clip: plane, front: clay, back: clay,
+                         bound: glsl`length(q) - 1.5`}).scale(2),
+    ]}), `
+        vec3 p = vec3(0,2,0);
+        sdfAll(p);
+        fragColor = vec4(sdf_dome(p), gSDF[ID_DOME], sdf_Scene(p), sdf_Scene(-p));
+    `, [0,2,2,0]);
+
     // 0.1*(r-1) - 0.2 vanishes at radius 3. A stale unit bound misses it.
     check('growth after rescaling the field', one(sphere.modify(glsl`0.1*d`).round(0.2)), `
         fragColor = vec4(sdfOf(ID_A, vec3(1,0,0)), sdfOf(ID_A, vec3(3,0,0)),
@@ -577,6 +731,51 @@ void main(){
     `, [-0.2, 0, 0, 0.1]);
 
     const cloud = material({medium: {meanFreePath: 0.1}});
+    // A flight from x=.625 exits the unit ball after .375. Shorter
+    // flights must reach their particle with the sampled length intact.
+    for(const interior of ['endpoint', 'march']){
+        check('sphere flight: ' + interior, scene({
+            march: {interior, epsilon: 0.0001},
+            objects: [object('ball', sphere, {material: cloud})],
+        }), `
+            Ray ray = Ray(vec3(.625,0,0), vec3(1,0,0));
+            float farDist = .5, nearDist = .25;
+            bool farHit = firstBoundary(ray, ID_BALL, farDist);
+            bool nearHit = firstBoundary(ray, ID_BALL, nearDist);
+            fragColor = vec4(float(farHit), farDist, float(nearHit), nearDist);
+        `, [1, .375, 0, .25]);
+    }
+    // Cross an entire hole. One flight ends back in the material,
+    // the other beyond the opposite wall. Both must stop at the first exit.
+    check('first exit through a nested core', scene({
+        march: {interior:'march', epsilon:0.0001},
+        objects: [
+            object('core', sphere, {nestedIn:'shell'}),
+            object('shell', lib.ball({radius:2}), {material:cloud}),
+        ],
+    }), `
+        Ray ray = Ray(vec3(-1.5,0,0), vec3(1,0,0));
+        float a = 3., b = 6.;
+        bool hitA = firstBoundary(ray, ID_SHELL, a);
+        bool hitB = firstBoundary(ray, ID_SHELL, b);
+        fragColor = vec4(float(hitA), a, float(hitB), b);
+    `, [1, .5, 1, .5]);
+    check('jade bangle stops at the near side of the hole', bangles, `
+        Ray ray = Ray(TRANSLUCENT_P - vec3(0.87,0,0), vec3(1,0,0));
+        float distance = 1.74;
+        bool hit = firstBoundary(ray, ID_TRANSLUCENT, distance);
+        fragColor = vec4(float(hit), distance, 0., 0.);
+    `, [1,0.28,0,0]);
+    check('first exit across a torus', scene({
+        march: {interior:'march', epsilon:0.0001},
+        objects: [object('ring', lib.torus({ringRadius:2, tubeRadius:.5}), {material:cloud})],
+    }), `
+        Ray ray = Ray(vec3(-2,0,0), vec3(1,0,0));
+        float a = 4., b = 8.;
+        bool hitA = firstBoundary(ray, ID_RING, a);
+        bool hitB = firstBoundary(ray, ID_RING, b);
+        fragColor = vec4(float(hitA), a, float(hitB), b);
+    `, [1, .5, 1, .5]);
     const bead = group('bead', [
         object('core', sphere, {nestedIn:'shell'}),
         object('shell', lib.ball({radius:2}), {material:cloud}),
@@ -619,9 +818,26 @@ void main(){
                          exp(-waxBody.absorb.g), waxBody.meanFreePath);
     `, [0,0.25,0.5,0.1]);
 
-    const dye = procedural(glsl`vec3 dyeColor(vec3 q, float gain, vec3 pigment){ return gain*q*pigment; }`, {
-        gain: 0.5, pigment: [1,1,0.5], scale: 2, offset: [1,0,0], tint: [1,0.5,1], roughness: 0.25,
+    // Both cuts share one recipe. Each branch must use its own coordinates.
+    const striped = recipe(glsl`
+        float stripeHeight(vec3 p, float rate){ return rate*p.x; }
+        vec3 stripeColor(vec3 p, float rate){ return vec3(stripeHeight(p, rate)); }
+    `, {rate: 0.8, roughness: 0.1}, {height: 'stripeHeight', variation: 0.3});
+    const wide = striped({scale: 4, textured: true});
+    const narrow = striped({scale: 2, textured: true});
+    check('local recipe cuts and branch scope', scene({objects: [
+        object('striped', sphere, {material:wide.where(glsl`q.y > 0.`, narrow)}),
+    ]}), `
+        vec3 n = vec3(0,1,0);
+        Surface a = materialOf(ID_STRIPED, vec3(1,1,0), n, true).surface;
+        Surface b = materialOf(ID_STRIPED, vec3(1,-1,0), n, true).surface;
+        fragColor = vec4(a.diffuse.r, b.diffuse.r, a.roughness, b.roughness);
+    `, [0.4,0.2,0.4,0.1 + 0.3*0.95*0.95*1.1]);
+
+    const dyeColor = proceduralColor(glsl`vec3 dyeColor(vec3 q, float gain, vec3 dye){ return gain*q*dye; }`, {
+        gain: 0.5, dye: [1,1,0.5], scale: 2, offset: [1,0,0], pigment: [1,0.5,1],
     });
+    const dye = gloss({diffuse: dyeColor, roughness: 0.25});
     check('recipe coordinates and forward declaration', scene({
         glsl: [glsl`vec3 referenceDye(vec3 q){ return dyeColor(q, 1.0, vec3(1.)); }`],
         objects: [solid('dyed', {at:[2,1,0], shape:sphere, material:dye})],
@@ -641,7 +857,7 @@ void main(){
     `, [0,0,0,0.52]);
 
     // At the noise origin, mica darkens and roughens the face without moving it.
-    const mica = granite({offset:[0,1,0], scale:2, roughness:0.2, bump:0.002});
+    const mica = granite({offset:[0,1,0], scale:2, roughness:0.2, textured:true, bump:0.002});
     check('mica changes the finish and leaves the radius alone', scene({objects: [
         object('rock', sphere, {material:mica}),
     ]}), `
@@ -655,7 +871,7 @@ void main(){
     const polish = knob('micaPolish', {value: 0.2});
     check('borrow pigment, grain and polish independently', scene({objects: [
         object('stone', sphere, {material: glass({
-            tint: mineral, gloss: mineral.grain, roughness: mineral.roughness(polish),
+            tint: mineral.color, gloss: mineral.grain, roughness: mineral.roughness(polish),
         })}),
     ]}), `
         vec3 p = vec3(0,1,0), n = p;
@@ -673,9 +889,10 @@ void main(){
         fragColor = vec4(length(a-p),length(b-p),s.roughness,t.roughness);
     `, [0,0,0.52,0.12]);
 
-    const alloy = proceduralMetal(glsl`vec3 alloyColor(vec3 q, float red){
+    const dyeMetal = proceduralColor(glsl`vec3 alloyColor(vec3 q, float red){
         return vec3(red, 0.5, 0.75);
-    }`, {red: 0.25, tint: [1,1,0.5]});
+    }`, {red: 0.25, pigment: [1,1,0.5]});
+    const alloy = metal({specular: dyeMetal});
     check('a metallic recipe tints the reflection', scene({objects: [
         object('alloy', sphere, {material: alloy}),
     ]}), `
@@ -710,16 +927,39 @@ void main(){
                          sdfOf(ID_A, vec3(0,0,2)), sdfOf(ID_A, vec3(0)));
     `, [2, -2, 0, -2]);
 
-    // At each axis intercept the variety vanishes, so its shell is exactly
-    // 0.05 inside. Scaling the whole shell doubles that depth as well.
-    const level = variety('x^2 + y^2 + z^2 - 1');
+    // Measure the zero crossings. The step taken between the walls is
+    // deliberately shorter than the distance to either wall.
+    const sheet = variety('x');
     check('shell before and after scaling', scene({objects: [
-        object('outer', level.scale(2).shell(0.05)),
-        object('inner', level.shell(0.05).scale(2)),
+        object('fixed', sheet.scale(size).shell(0.05)),
+        object('scaled', sheet.shell(0.05).scale(size)),
     ]}), `
-        fragColor = vec4(sdfOf(ID_OUTER, vec3(2,0,0)), sdfOf(ID_INNER, vec3(2,0,0)),
-                         sdfOf(ID_OUTER, vec3(0,-2,0)), sdfOf(ID_INNER, vec3(0,-2,0)));
-    `, [-0.05, -0.1, -0.05, -0.1]);
+        vec3 p = vec3(0.075,0,0);
+        fragColor = vec4(sdf_fixed(vec3(-0.05,0,0)), sdf_scaled(vec3(0.05*ptKnob_size,0,0)),
+                         sign(sdf_fixed(p)), sign(sdf_scaled(p)));
+    `, [0,0,1,-1], [[{ptKnob_size: 1}, [0,0,1,1]]]);
+
+    // 7x = 3.5 becomes y = 2. The equation's coefficient must cancel out.
+    const width = knob('width', {min: 0, max: 0.5, value: 0.1});
+    const shifted = variety('7*x', {level: 3.5}).scale([2,2,2]).rotateZ(90).translate([0,1,0]);
+    check('asymmetric walls at a nonzero level', one(shifted.shell({inward: reach, outward: width})), `
+        fragColor = vec4(sdf_a(vec3(0,1.7,0)), sdf_a(vec3(0,2.0+ptKnob_width,0)),
+                         sign(sdf_a(vec3(0,2.15,0))), sign(sdf_a(vec3(0,2,0))));
+    `, [0,0,1,-1], [[{ptKnob_width: 0.2}, [0,0,-1,-1]]]);
+
+    // On a sphere the gradient changes across the wall. Solve
+    // r² - 1 = ±2rt for the two radii of the first-order offset.
+    check('curved variety wall', one(variety('x^2 + y^2 + z^2 - 1').shell(0.1)), `
+        float r = sqrt(1.01);
+        fragColor = vec4(sdf_a(vec3(r-0.1,0,0)), sdf_a(vec3(r+0.1,0,0)),
+                         sign(sdf_a(vec3(0))), sign(sdf_a(vec3(1,0,0))));
+    `, [0,0,1,-1]);
+
+    const tube = profile.circle({radius: 1}).shell({inward: width}).revolve(2);
+    check('one-sided profile wall', one(tube), `
+        fragColor = vec4(sdf_a(vec3(3,0,0)), sdf_a(vec3(2.9,0,0)),
+                         sdf_a(vec3(2.95,0,0)), sdf_a(vec3(3.1,0,0)));
+    `, [0,0,-0.05,0.1]);
 
     // Local x becomes world y. Uniform scaling preserves the slope of
     // the painted ramp and the surface stays at radius two.
@@ -750,10 +990,10 @@ void main(){
     `, [0.1,0.2,0.3,0.3], [[{ptKnob_cover:true},[0.4,0.4,0.4,0.4]]]);
 
     check('only the selected material bends the normal', scene({objects: [
-        object('split', sphere, {material:choose(
-            [glsl`q.z > 0.0`, material({bump:{pattern:ramp, depth:0.75}})],
-            material({bump:{pattern:glsl`q.y`, depth:0.75}}),
-        )}),
+        object('split', sphere, {
+            material: material({bump:{pattern:glsl`q.y`, depth:0.75}})
+                .where(glsl`q.z > 0.0`, material({bump:{pattern:ramp, depth:0.75}})),
+        }),
     ]}), `
         vec3 a = vec3(0,0,1), b = -a;
         Material top = materialOf(ID_SPLIT,vec3(0,0,1),a,true);
@@ -781,6 +1021,35 @@ void main(){
                          materialOf(ID_A,a,n,true).surface.diffuse.r,
                          materialOf(ID_A,b,n,true).surface.diffuse.r);
     `, [0, 0, 0.9, 0]);
+
+    check('value noise interpolates the lattice with cubic weights', one(sphere), `
+        vec3 cell = gl_FragCoord.x * vec3(-4, 6, 2);
+        float left = fieldHash(cell);
+        float right = fieldHash(cell + vec3(1,0,0));
+        float quarter = valueNoise(cell + vec3(0.25,0,0));
+        fragColor = vec4(valueNoise(cell) - left, quarter - mix(left, right, 0.15625),
+                         valueNoise(cell + vec3(1,0,0)) - right, length(fieldWarp(cell, 0.) - cell));
+    `, [0,0,0,0]);
+
+    check('cellular noise measures sites and gaps in cell units', one(sphere), `
+        // Keep both site calculations on the GPU. Constant-folded sin can
+        // round differently from sin evaluated inside the search loop.
+        vec3 q = gl_FragCoord.x * vec3(-0.5, 2.25, 1.5);
+        vec3 cell = floor(q);
+        float first = 8., second = 8.;
+        for(int i = 0; i < 27; ++i){
+            vec3 offset = vec3(i%3, (i/3)%3, i/9) - 1.;
+            float d = length(q - fieldCellPoint(cell + offset));
+            if(d < first){
+                second = first;
+                first = d;
+            }else if(d < second){
+                second = d;
+            }
+        }
+        fragColor = vec4(worley(q/2., 2.) - first, worleyEdge(q, 1.) - (second - first),
+                         worley(fieldCellPoint(cell), 1.), worleyEdge(q, 1.) - worleyEdge(q/2., 2.));
+    `, [0,0,0,0]);
 
     // At the origin both noises are zero before centering. Mirroring a
     // pattern must preserve its slope bound, including for integer knobs.
@@ -839,7 +1108,7 @@ void main(){
         vec3 p = vec3(-0.725870855,-0.105923816,0.634970522);
         vec3 q = vec3(-0.688537472,0.266378835,0.617330685);
         fragColor = vec4(sdfOf(ID_A,p), sdfOf(ID_A,q),
-            soddyBallData(p,5,0.4,12.).y, soddyBallData(q,5,0.4,12.).y);
+            soddyBallData(p,5,0.4,12.).radius, soddyBallData(q,5,0.4,12.).radius);
     `, [0.42*0.027958, 0.42*0.022455, 0.075486, 0.059096]);
 
     check('profile radius knob', one(profile.circle({radius: size}).extrude(0.5)), `

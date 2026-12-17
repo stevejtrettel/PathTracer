@@ -25,11 +25,9 @@ float trayDistance(vec3 p, mat4 seed, int steps, float bendScale, float stock, f
     float rim = sdBox2D(vec2(rho-1.03,p.z-0.026),vec2(0.025,0.042),0.006);
     float best = min(base,rim);
     if(p.z < -0.01 || rho > 1.06) return best;
-    vec4 balls[5];
-    int first = descartesStart(seed,balls);
-    for(int i=first; i<4+steps; i++){
-        PackingCircle disk;
-        if(!descartesNext(balls,i,vec3(p.xy,0),seed,bendScale,disk)) break;
+    DescartesWalk walk = descartesStart(vec3(p.xy,0), seed, steps, bendScale);
+    PackingCircle disk;
+    while(descartesNext(walk, disk)){
         float r = disk.radius;
         float cut = cutRadius(r,kerf);
         if(cut < 0.003 || disk.gap+r-cut > best) continue;
@@ -51,7 +49,7 @@ InlayTile movedTile(vec2 home, vec2 current, float radius, float curvature){
 }
 
 InlayTile trayTileData(vec3 q, mat4 seed, int steps, float bendScale){
-    PackingCircle c = descartesPackingData(q,seed,steps,bendScale);
+    PackingCircle c = descartesNearest(vec3(q.xy,0),seed,steps,bendScale);
     return movedTile(c.centre,c.centre,c.radius,c.curvature);
 }
 

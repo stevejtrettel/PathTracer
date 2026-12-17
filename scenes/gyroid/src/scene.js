@@ -4,7 +4,7 @@
 //
 // Light refracting through the interwoven glass channels casts lacy
 // caustics across the studio floor. `gyroidScale` sets the size of
-// each cell inside the cube; `thickness` controls the glass wall gauge.
+// each cell inside the cube. `thickness` is half the glass wall width.
 //=====================================================================
 
 import {scene, solid, lib, varieties, knob, absorbFor} from '../../../js/scenegen/index.js';
@@ -12,7 +12,7 @@ import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
 
 const gyroidScale = knob('gyroidScale', {label: 'Gyroid Scale', min: 1/6.0, max: 1.0, step: 0.001, value: 0.3125});
-const thickness   = knob('thickness',   {label: 'Thickness',    min: 0.01, max: 0.2, step: 0.001, value: 0.032});
+const thickness   = knob('thickness', {label: 'Wall half-width', min: 0.01, max: 0.25, step: 0.001, value: 0.18});
 const ior         = knob('ior',         {label: 'IOR',          min: 1.0,  max: 2.2, step: 0.01,  value: 1.5});
 
 

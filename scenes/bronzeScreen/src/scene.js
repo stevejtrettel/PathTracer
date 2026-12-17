@@ -19,7 +19,7 @@ const plaster = matte({
     diffuse: glsl`vec3(0.24,0.216,0.19)*(0.94+0.12*fbm(1.8*q))`,
 });
 const floor = slate({point: glsl`q.xzy`, scale: 1.65, contrast: 0.48, layers: 14,
-    bump: 0.00065, roughness: 0.21, gloss: 0.07});
+    textured: true, bump: 0.00065, roughness: 0.21, gloss: 0.07});
 
 export default scene({
     objects:[

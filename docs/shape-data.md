@@ -39,14 +39,18 @@ argument is a local point. The remaining arguments can be any subset of
 the shape's parameters, with the same names and types.
 
 The generator drops the shape name and lowercases the first remaining
-letter. It calls the function only when a material value or a condition
-in `choose` reads the result.
+letter. If two names match, the longest wins. For example,
+`soddyLimitCavityData` supplies `cavityData` to `soddyLimit` alone,
+even though `soddy` lives in the same file. The generator calls the helper
+only when the material or a predicate such as `.where()` reads its result.
 
 | Shape function | Material variable | What it gives you |
 |---|---|---|
 | [roomFaceData](../glsl/library/shapes/trace/room.glsl) | `int faceData` | The nearest wall |
+| [descartesPackingData](../glsl/library/shapes/sdf/fractals/descartes.glsl) | `PackingCircle packingData` | Projected disk, bend, gap, slot and generation |
+| [soddyBallData](../glsl/library/shapes/sdf/fractals/soddy.glsl) | `SoddyBall ballData` | Signed gap, radius and slot of a sphere |
 | [kleinianOrbitTrapData](../glsl/library/shapes/sdf/fractals/kleinian.glsl) | `vec3 orbitTrapData` | Orbit measurements for coloring the fractal |
-| [coxeterPartData](../glsl/library/shapes/sdf/tilings/coxeter.glsl) | `int partData` | The nearest honeycomb feature |
+| [honeycombPartData](../glsl/library/shapes/sdf/tilings/honeycomb.glsl) | `int partData` | The nearest honeycomb feature |
 | [juliaStackParameterData](../glsl/library/shapes/sdf/fractals/dynamics.glsl) | `vec2 parameterData` | The Julia parameter at this slice |
 
 For example, the [Kleinian scene](../scenes/kleinian/src/scene.js) uses

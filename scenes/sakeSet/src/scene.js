@@ -6,8 +6,8 @@ const crackle = knob('crackle', {label: 'Glaze crackle', min: 0, max: 1, value: 
 const polish = knob('polish', {label: 'Glaze roughness', min: 0.045, max: 0.4, value: 0.146});
 const depth = knob('glazeDepth', {label: 'Glaze relief', min: 0, max: 0.0018, step: 0.0001, value: 0.0015});
 const indigo = [0.067,0.225,0.39];
-const clay = stoneware({scale: 0.52, tint: [0.39,0.265,0.18]});
-const timber = walnut({bump: 0.0012, scale: 1.27, figure: 0.59, gloss: 0.073});
+const clay = stoneware({scale: 0.52, pigment: [0.39,0.265,0.18]});
+const timber = walnut({textured: true, bump: 0.0012, scale: 1.27, figure: 0.59, gloss: 0.073});
 
 // Glaze pools darker and glossier in the dimples. A lighter wash breaks
 // across the high spots, with a finer network of cracks over the wash.
@@ -15,7 +15,7 @@ const dimples = glsl`(fbm2(19.0*q) - 0.5)`;
 const glaze = (color, offset) => celadon({
     cells: 9, crackle, gloss: 0.076, offset,
     bump: {pattern: dimples, depth},
-    tint: glsl`${color} * (0.68 + 0.8 * fbm(6.0*q) - 0.85 * ${dimples})`,
+    pigment: glsl`${color} * (0.68 + 0.8 * fbm(6.0*q) - 0.85 * ${dimples})`,
     roughness: glsl`${polish} * (1.0 - 0.64 * ${dimples})`,
 });
 const blue = glaze(indigo, [0,0,0]);
@@ -67,7 +67,7 @@ export default scene({
         solid('sake', {shape: sake, at: near, material: glass({ior: 1.34, tint: [1,0.974,0.9]})}),
     ],
     ...windowRoom({
-        table: slate({scale: 1.3, tint: [1.14,1.08,0.95], contrast: 1.13, gloss: 0.038, roughness: 0.44}),
+        table: slate({scale: 1.3, pigment: [1.14,1.08,0.95], contrast: 1.13, gloss: 0.038, roughness: 0.44}),
         power: 6.8, fill: 3.3, windowZ: 0.42,
     }),
     march: {epsilon: 0.00008},

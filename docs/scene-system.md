@@ -72,10 +72,10 @@ never write interface case-analysis.
 - **`trace/stepForward.glsl`** follows the ray to its next surface. A ray
   through wax takes a random walk, a ray in a varying refractive index bends,
   and an ordinary ray travels straight. Each leg picks up absorption and glow.
-- **`trace/mediumWalk.glsl`** tests each proposed flight with `insideOf` for
-  the current region. If the endpoint lies outside, bisection finds the
-  boundary. The walk stops there. A particle changes the direction without
-  spending a surface bounce.
+- **`trace/mediumWalk.glsl`** asks `firstBoundary` how far each flight can
+  travel. Convex regions need only an endpoint test. For a flight that
+  can cross a gap, use [interior marching](marching.md#flights-inside-scattering-solids).
+  A particle changes the direction without spending a surface bounce.
 - **`trace/pathTrace.glsl`** handles every surface the same way. Collect its
   emission, then call `scatter` to choose the event, apply its tint, run
   roulette and sample the outgoing direction. An internal reflection uses

@@ -6,10 +6,42 @@ float hypDistance(vec3 p, vec3 q){
     return 2.0*asinh(length(p - q)/scale);
 }
 
-// Move the origin to a. The inverse uses -a.
+// A finite point on the upper sheet has Lorentz square -1.
+// Its projection from (0,0,0,-1) gives the Poincaré ball.
+vec4 hypLift(vec3 p){
+    return vec4(2.0*p, 1.0 + dot(p,p))/(1.0 - dot(p,p));
+}
+
+vec3 hypProject(vec4 x){
+    return x.xyz/(1.0 + x.w);
+}
+
+// In the plane of a and p, divide q by 1 + conjugate(a)*p.
+// The cross product carries the imaginary part along the plane normal.
+// Keep the squared modulus as a sum of squares near the pole.
+vec3 hypQuotient(vec3 q, vec3 a, vec3 p){
+    float real = 1.0 + dot(a,p);
+    vec3 imaginary = cross(a,p);
+    float norm2 = real*real + dot(imaginary,imaginary);
+    return (real*q + cross(q,imaginary))/max(norm2, 1e-20);
+}
+
+// Move the origin to a in the ball.
 vec3 hypTranslate(vec3 p, vec3 a){
-    float aa = dot(a,a), pp = dot(p,p), ap = dot(a,p);
-    return ((1.0 + 2.0*ap + pp)*a + (1.0 - aa)*p)/(1.0 + 2.0*ap + aa*pp);
+    return hypQuotient(p + a, a, p);
+}
+
+// In upper half-space invert, translate by -a along the floor, then
+// invert again. The quotient also works on the floor away from the pole.
+vec3 hypHalfSpaceBend(vec3 p, vec2 a){
+    return hypQuotient(p, -vec3(a,0), p);
+}
+
+// For a Klein pole v outside the ball, (v,1) is the normal to its
+// polar plane. This product is sinh(signed distance) for a finite x.
+// On an ideal ray it gives the scale used to project onto the plane.
+float hypPolarProduct(vec4 x, vec3 v){
+    return (dot(x.xyz,v) - x.w)/sqrt(dot(v,v) - 1.0);
 }
 
 // A plane is a unit spacelike normal (x,y,z,w), |xyz|² - w² = 1.
@@ -69,6 +101,14 @@ float hypEdgeDistance(vec3 p, vec4 a, vec4 b){
     return asinh(length(vec2(hypPlaneSinh(p, a), hypPlaneSinh(p, b))));
 }
 
+// For mirrors meeting at angle alpha, a and b are the signed products
+// with their unit normals (both inward or both outward). Resolve b along
+// the direction perpendicular to the first normal.
+float hypEdgeDistance(float a, float b, float alpha){
+    float perpendicular = (b + a*cos(alpha))/sin(alpha);
+    return asinh(length(vec2(a,perpendicular)));
+}
+
 // A horosphere centred at a point u on the ideal boundary. At depth zero
 // it passes through the origin. Positive depth shrinks the horoball.
 float hypHorosphereDistance(vec3 p, vec3 u, float depth){
@@ -82,6 +122,17 @@ float hypToEuclidean(vec3 p, float d){
     float r = length(p);
     float t = tanh(0.5*abs(d));
     return sign(d)*(1.0 - r*r)*t/(1.0 + r*t);
+}
+
+// In upper half-space the nearest point of a hyperbolic sphere lies
+// directly below p. Use the height before any bends or reflections.
+float hypHalfSpaceStep(vec3 p, float d){
+    return sign(d)*p.z*(1.0 - exp(-abs(d)));
+}
+
+// Model 0 is the ball, model 1 the upper half-space.
+float hypStep(vec3 p, int model, float d){
+    return model == 0 ? hypToEuclidean(p,d) : hypHalfSpaceStep(p,d);
 }
 
 // For a single plane we can measure the exact Euclidean gap directly,

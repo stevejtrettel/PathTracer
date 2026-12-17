@@ -1,10 +1,16 @@
 import {dish} from '../../dishStudy.js';
 import {scene, lib, trace, solid, knob} from '../../../js/scenegen/index.js';
-import {procedural, matte, sphereLight} from '../../../js/presets/index.js';
+import {recipe, matte, sphereLight} from '../../../js/presets/index.js';
 import source from './porcelain.glsl?raw';
 
 const density = knob('density', {label:'Pattern density', min:0.6, max:7, value:2.6});
-const material = procedural(source, {density, cobalt:[0.005,0.026,0.19], gloss:0.065, roughness:0.105});
+const porcelain = recipe(source, {
+    cobalt: [0.005, 0.026, 0.19],
+    gloss: 0.065,
+    roughness: 0.105,
+});
+const material = porcelain({density});
+
 const knot = lib.torusKnot({
     ringRadius:0.435, orbitRadius:0.184, tubeRadius:0.105, turns:2, twists:3,
 }).rotate([0,1,0],30).rotate([1,0,0],90);

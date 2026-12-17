@@ -10,7 +10,7 @@ export function sampleCoat(material, color, roughness, variation){
     const host = material.otherwise ?? material;
     const surface = host.surface;
     const coat = gloss({
-        bump: host.bumpMap,
+        bump: host.bump,
         gloss: surface.gloss,
         diffuse: glsl`${color} ? ${surface.diffuse} : vec3(0.12)`,
         roughness: glsl`mix(${roughness}, ${surface.roughness}, ${variation})`,

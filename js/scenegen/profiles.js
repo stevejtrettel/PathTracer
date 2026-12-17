@@ -1,6 +1,6 @@
 // A profile writes its distance at a vec2. Each lift supplies that
 // point from a vec3 and gives back an ordinary Shape.
-import {Shape, combine} from './shapes.js';
+import {Shape, combine, shellDistance} from './shapes.js';
 import {F, lit, factor} from './glsl.js';
 import {fail, take, REQUIRED} from './check.js';
 
@@ -65,28 +65,19 @@ export class Profile{
         return new Profile((b, p) => `${this.dist(b, p)} - ${r}`, [this, radius]);
     }
 
-    shell(thickness){
-        const t = factor(F(thickness));
-        return new Profile((b, p) => `abs(${this.dist(b, p)}) - ${t}`, [this, thickness]);
+    shell(width){
+        return new Profile(shellDistance(this, width), [this, width]);
     }
 
-    #combine(other, options, method, sharp, smooth){
+    #combine(other, options, method){
         if(!(other instanceof Profile)) fail(`.${method}(): expected another 2D profile`);
         const {blend} = take(`.${method}()`, options, {blend: 0});
-        return new Profile(combine(this.dist, other.dist, blend === 0 ? sharp : smooth, blend), [this, other, blend]);
+        return new Profile(combine(this.dist, other.dist, method, blend), [this, other, blend]);
     }
 
-    union(other, options){
-        return this.#combine(other, options, 'union', 'min', 'opSmoothUnion');
-    }
-
-    intersect(other, options){
-        return this.#combine(other, options, 'intersect', 'max', 'opSmoothIntersect');
-    }
-
-    subtract(other, options){
-        return this.#combine(other, options, 'subtract', 'opSubtract', 'opSmoothSubtract');
-    }
+    union(other, options){ return this.#combine(other, options, 'union'); }
+    intersect(other, options){ return this.#combine(other, options, 'intersect'); }
+    subtract(other, options){ return this.#combine(other, options, 'subtract'); }
 
     // x is radial distance from the y axis, y is height.
     revolve(radius = 0){

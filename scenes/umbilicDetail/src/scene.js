@@ -1,2 +1,2 @@
-import {ellipsoidPortrait} from '../../umbilics/src/scene.js';
+import {ellipsoidPortrait} from '../../shared/ellipsoids/portrait.js';
 export default ellipsoidPortrait(32,false,32);

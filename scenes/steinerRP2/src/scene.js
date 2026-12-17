@@ -15,11 +15,12 @@ const skyWall = [0.3*171/255, 0.3*203/255, 0.3*240/255];
 
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
         solid('steiner', {
             at:    [-2.0, 1.5, -2.0],
             shape: varieties.romanSurfaceVar()
-                .shell({inward: 0.0075, outward: 0.0})
+                .shell({inward: 0.022})
                 .intersect(lib.ball({radius: 5.0}), {blend: 0.065}),
             material: subsurface({
                 absorb: [7.5, 19.5, 21.0],

@@ -13,6 +13,7 @@ const sssMeanFreePath = knob('sssMeanFreePath', {label: 'Mean Free Path', min: 0
 const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0,    max: 1, step: 0.001, value: 0.769129});
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
 
         solid('klein', {

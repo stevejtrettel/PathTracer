@@ -64,13 +64,21 @@ and curvature helpers are shared by every shader.
 
 ## 2 · The tree
 
+For the division between shared calculations, a particular distance field
+and a family of views, see [where a formula belongs](geometry-audit.md#where-a-formula-belongs).
+
 ```
 glsl/library/math/        available in every scene
                   dualNumbers.glsl first derivatives
                   curvature.glsl second derivatives and surface geometry
-                  complex.glsl  cMul, cConj, cPow, cArg
-                  poincare.glsl hyperbolic geometry in the unit ball
+                  complex.glsl  cMul, cDiv, cConj, cPow, cArg
+                  surfaces.glsl conformal charts and stereographic projection
+                  poincare.glsl ball, upper half-space and hyperboloid
                   hyperbolicPlane.glsl disk, band, lines and reflection triangles
+                  coxeter.glsl  honeycomb chambers and boundary tilings
+                  descartes.glsl tangent circles and spheres, power and replacement
+                  apollonian.glsl cube folds, inversion orbit and axis distances
+                  cubicInversion.glsl depth in the image of a cube corner ball
                   polyhedra.glsl shared reflection chamber and part selection
 
 glsl/library/shapes/
@@ -82,7 +90,7 @@ glsl/library/shapes/
   variety.glsl    the distance estimate every variety uses
 
   ops/            always compiled; holds no shapes: the operators
-                  smooth.glsl   opSmoothUnion / Intersect / Subtract, opSubtract, opOnion, opRound, opExtrusion
+                  smooth.glsl   opSmoothUnion / Intersect / Subtract, opSubtract, opOnion, opExtrusion
                   fold.glsl     opSym* opRep opRepLim opRadial* opElongate opTwist opRevolution opBend opTwistedExtrusion
                   inversion.glsl opInvert opInvertDistance
                   curve.glsl    opCurveTube
@@ -92,15 +100,15 @@ glsl/library/shapes/
                   ellipsoid boxFrame line doubleCone
     objects/      gem bottle bottleTorus cocktailGlass pint
                   filledBottle filledCocktailGlass filledPint
-    topology/     kleinBottle mobiusBand hopfFiber milnorBinding milnorPages
-                  torusKnot ribbonKnot cabledKnot
+    topology/     costa enneper kleinBottle mobiusBand hopfFiber
+                  milnorBinding milnorPages torusKnot ribbonKnot cabledKnot
     polytopes/    tetrahedron octahedron dodecahedron icosahedron
                   reflectionPolyhedron polytope4D
     hyperbolic/   hypPolyhedron idealOctahedron hypDod hypCoxCube
                   hypBall hypTube hypCapsule hypIdealTube horoball hypHalfSpace
-    fractals/     apollonian dynamics kleinian menger tangentPacking
+    fractals/     apollonian dynamics kleinian menger
                   descartes soddy soddyLimit
-    tilings/      lattice planeTiling coxeter
+    tilings/      lattice planeTiling honeycomb
 ```
 
 Within `sdf/`, look in `objects/` for physical objects and `topology/` for knots, surfaces
@@ -146,8 +154,9 @@ float bowlDistance(vec3 p){
 | `sdPolygon2D(p, sides, radius)` | Regular polygon with a face toward +x, integer side count ≥ 3 and radius to the vertices |
 
 The four filled profiles are negative inside. Use `abs(d) - t` for a
-wall of thickness `2*t`, or pass `d` to `opExtrusion(d, p.z, halfDepth)`
-for a solid with rounded rims.
+wall of thickness `2*t`. Use `opExtrusion(d, p.z, halfDepth, rounding)` to
+make a solid. Set `rounding` to zero for sharp rims, as in the JavaScript
+default. The old three-argument GLSL overload rounds by 0.028.
 
 ## 3 · What a shape file holds
 
@@ -233,38 +242,49 @@ different numbers, and the glassware's bounds are built on the slab.
 
 ## 4 · Adding a shape
 
-Write one file:
+A biconvex lens is the overlap of two equal balls. Put their centres
+at ±offset on the z axis. In the upper half, the lower ball is always
+farther away. In the lower half the roles reverse. Folding z lets one
+sphere evaluation do the work of both.
 
 ```glsl
-//----------------------------------------------------------------------------
-// WIDGET: what it is, what the parameters mean, and any mathematics worth knowing.
-//----------------------------------------------------------------------------
-
-//helpers private to the file carry its name
-float widget_lobe(vec3 q, float k){ ... }
-
-// p is in the widget's own coordinates (origin at ...)
-float widgetDistance(vec3 p, float size, float twist){
-    return opSmoothUnion(widget_lobe(p, twist), cylinderDistance(p, size, 1.0, 0.05), 0.1);
+// Use 0 <= offset < radius. The equator lies in the xy plane.
+float lensDistance(vec3 p, float radius, float offset){
+    p.z = abs(p.z) + offset;
+    return length(p) - radius;
 }
-
-//optional: a bound. its parameters are among Distance's
-float widgetBound(vec3 p, float size){ return length(p) - 1.4*size; }
 ```
 
-Put it in the matching folder and include it in [library.glsl](../glsl/library/library.glsl).
-The catalogue reads the signature automatically.
-`lib.widget({size, twist})` exists, a misspelled parameter is refused with the
-real names, and any primitive or operator may be called with no declaration.
+Save that function as `lens.glsl` beside a scene and use it immediately.
 
-A shape for one scene is the same file in the scene's `src/` folder
-([scene-authoring.md](scene-authoring.md) §4).
+```js
+import {shapes} from '../../../js/scenegen/index.js';
+import source from './lens.glsl?raw';
 
-Give each shape a scene so it gets render-tested.
+const {lens} = shapes(source);
+const glassShape = lens({radius: 1.2, offset: 0.7});
+```
+
+To share the shape across the whole library, put the file in
+`glsl/library/shapes/sdf/` under its family and include it in
+[library.glsl](../glsl/library/library.glsl). The catalogue now supplies
+`lib.lens({radius, offset})` from the same signature.
+
+The lens is already as cheap to evaluate as a bounding sphere. Save
+`<name>Bound` for shapes where it skips work. For the lens, useful checks
+are the axial tip at `z = radius - offset` and the equatorial radius
+`sqrt(radius*radius - offset*offset)`. At the rim this field can
+underestimate the true exterior distance, which is safe for marching.
 
 ---
 
 ## 5 · Worth knowing about particular files
+
+**[Enneper](../glsl/library/shapes/sdf/topology/enneper.glsl)** gives a
+two-sided sheet. Use `lib.enneper({size: 1})` with a finite clip. For two
+finishes that follow the sheet across its double curves, see the
+[portrait](../scenes/enneper/src/scene.js) and the
+[construction](minimal-surfaces.md#3-enneper-surface).
 
 The Möbius band uses a strip. The [square trefoil](../scenes/trefoil/src/trefoil.glsl)
 uses two opposite squares that trade places after one lap.
@@ -293,7 +313,7 @@ inside that disk.
 - [`lib.cabledKnot`](../scenes/cabledTrefoil/src/scene.js) replaces
   `tubeRadius` with `bundleRadius`, `wireRadius`, `wires` and `advance`.
   A ring of `wires` disks in the section advances an integer number
-  of disk positions per lap about y. `opRadialZ` folds the ring onto one
+  of disk positions per lap about y. `opRadial` folds the ring onto one
   disk, so increasing the wire count adds no loop over wires.
   For a trefoil with 23 disks, `advance = 70` gives three full twists and
   one extra position per lap. After two laps a wire returns two positions
@@ -401,7 +421,8 @@ to what the code does. By file:
   declared with a Lipschitz constant. Wait for a second carving field.
 - **`variety.glsl`.** `varietyShell` once read `abs(dist + inner) - inner -
   outer`, which reached `2*inner + outer` inward, twice the stated inner
-  thickness. It now matches what the generator's `shell()` emits.
+  thickness. The generator now calls [`varietyShell`](varieties.md#wall-thickness)
+  with the gradient and value together, before the march step is shortened.
 - **The platonic solids.** `size` was the inradius until September 2026. A
   regular tetrahedron's circumradius is three inradii, so in a line-up it
   dwarfed the others; `size` became the circumradius for all four.
@@ -417,7 +438,7 @@ to what the code does. By file:
   which is exact.
 - **`doubleCone.glsl`.** The old file fixed a 45° half-angle and a height of 2,
   with the waist at y = 1. It now has parameters and is centred.
-- **[Glass gasket](../scenes/apollonianGasket/src/gasket.glsl).** The old scene saved `foldOffset` 0.877,
+- **[Glass gasket](../scenes/shared/packings/gasket.glsl).** The old scene saved `foldOffset` 0.877,
   where 98% of the ball reads as solid, so the port rendered a smooth sphere.
   Two earlier diagnoses blamed the epsilon and then the estimate; the cause
   was the value. The final distance was also missing a division by `radius`.

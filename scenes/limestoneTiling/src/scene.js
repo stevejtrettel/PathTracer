@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob, trace} from '../../../js/scenegen/index.js';
 import {concrete, gloss, sphereLight} from '../../../js/presets/index.js';
-import source from './relief.glsl?raw';
+import source from '../../shared/tilings/relief.glsl?raw';
 
 const {carving} = shapes(source);
 const depth = knob('depth', {label: 'Carving depth', min: 0.005, max: 0.1, value: 0.063});
@@ -8,7 +8,7 @@ const depth = knob('depth', {label: 'Carving depth', min: 0.005, max: 0.1, value
 export default scene({
     objects: [solid('limestone', {
         shape: carving({depth}),
-        material: concrete({scale: 7.5, tint:[1,0.81,0.57], pores:0.025, aggregate:0.13}),
+        material: concrete({scale: 7.5, pigment:[1,0.81,0.57], pores:0.025, aggregate:0.13}),
     })],
     environment: trace.halfSpace('floor', {at:[0,-0.21,0],normal:[0,1,0],
         material:gloss({diffuse:[0.082,0.052,0.031],gloss:0.012,roughness:0.6})}),

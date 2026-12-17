@@ -20,9 +20,10 @@ const transmission = knob('transmission', {
 
 // Use the same bands for the polished face and the tint at entry.
 const cut = {bands, scale: 1.35};
-const honey = agate({...cut, roughness: 0.075})
-    .subsurface({meanFreePath: flight, transmit: transmission, ior: 1.48})
-    .absorption({tint: patterns.agate(cut).color, depth: 0.82});
+const honey = agate({...cut, roughness: 0.075}).with({
+    meanFreePath: flight, transmit: transmission, ior: 1.48, scatter: 1,
+    tint: patterns.agate(cut).color, depth: 0.82,
+});
 
 // Matching slices with different thicknesses.
 function slice(name, x, thickness) {

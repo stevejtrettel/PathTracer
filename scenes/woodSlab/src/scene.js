@@ -11,7 +11,7 @@ const roughness = knob('baseRoughness', {label: 'Base roughness', min: 0.03, max
 const variation = knob('roughnessVariation', {label: 'Grain roughness', value: 1});
 
 const finish = walnut({
-    bump: depth,
+    textured: true, bump: depth,
     offset: [0.42,-0.55,1.91], scale: 1.6, figure, ringsPerUnit, roughness, gloss: 0.073,
 });
 

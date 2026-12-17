@@ -1,16 +1,14 @@
 // Material patterns. A scene supplies the coordinates (local, intrinsic,
 // or shape data). Masks plug into .where(), colours into material values.
 // Widths are half widths in the supplied coordinates.
-import {glsl, lit, field, isGlsl, take, fail, REQUIRED} from '../scenegen/index.js';
+import {glsl, lit, scalar, field, isGlsl, take, fail, REQUIRED} from '../scenegen/index.js';
 
 // Use the generator's typed slots for literals and knobs. A GLSL
 // expression is checked by the shader compiler.
 function typed(type, v){
     const text = lit(type, v);
-    if(type === 'float' && v?.type === 'int') return glsl`float(${v})`;
     return isGlsl(v) || v?.__knob ? v : glsl([text]);
 }
-const scalar = v => typed('float', v);
 const pair = v => typed('vec2', v);
 const rgb = v => typed('vec3', v);
 

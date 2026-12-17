@@ -95,7 +95,8 @@
   border-radius: 14px;
 }
 .gui-source::backdrop { background: #06090d99; }
-.gui-source .gui-tabs { justify-content: start; gap: 18px; }
+.gui-source .gui-tabs { justify-content: start; gap: 18px; overflow-x: auto; }
+.gui-source .gui-btn { flex: none; white-space: nowrap; }
 .gui-source .gui-btn:last-child { margin-left: auto; }
 .gui-source pre {
   margin: 0;

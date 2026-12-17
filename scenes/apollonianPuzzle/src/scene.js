@@ -1,7 +1,7 @@
 import {scene, solid, shapes, lit, knob} from '../../../js/scenegen/index.js';
 import {descartesSeed, sphereLight} from '../../../js/presets/index.js';
-import {bends as leftBends, stock, kerf, lift, inlay, tileFinish, tabletop, studio} from '../../apollonianEnamel/src/inlay.js';
-import traySource from '../../apollonianEnamel/src/tray.glsl?raw';
+import {bends as leftBends, stock, kerf, lift, inlay, tileFinish, tabletop, studio} from '../../shared/inlay/inlay.js';
+import traySource from '../../shared/inlay/tray.glsl?raw';
 import looseSource from './loose.glsl?raw';
 import {missingPieces, scatter} from './pieces.js';
 

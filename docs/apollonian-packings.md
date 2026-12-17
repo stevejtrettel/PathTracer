@@ -45,7 +45,8 @@ k times its centre has length k−1. Tangency to the first circle fixes
 its horizontal component at k−1−2/x. The Descartes relation gives
 the vertical components for c and d as y = (b+c−1−d)/x and y−2.
 The exported `descartesSeed(bends)` returns the four vectors in shader
-coordinates. The shader also receives the original bend scale for colouring and relief.
+coordinates. Pass them directly as the four columns of a GLSL `mat4`.
+The shader also receives the original bend scale for colouring and relief.
 
 The strip root [0,0,1,1] gives parallel lines at y = ±1. By default
 the shader shows four periods between x = −4 and x = 4. A 4:1 camera aimed down
@@ -62,7 +63,7 @@ is b = 12 + n². Its radius is 3/b, and its center is (1 − 21/b, 6n/b).
 Thus its signed height above the horizontal diameter is exactly n times its diameter.
 Both sequences approach the tangency at (1, 0).
 
-The [shader](../scenes/pappusChain/src/pappus.glsl) selects the chain by b(1 − x) = 21.
+The [shader](../scenes/shared/packings/pappus.glsl) selects the chain by b(1 − x) = 21.
 For this linear quantity the enclosing circle contributes −3, the sapphire contributes
 3 and the two chain members contribute 21 each. Thus the next member again gives 21.
 Switch off **Porcelain in the gaps** to see the two sequences alone.
@@ -118,9 +119,23 @@ integer distinctions can fall below shader precision.
 
 For a different object, pass `geometry: args => myShape({...args, ...})`
 to `apollonianPacking` in place of `pearls`. The constructor receives
-`seed`, `steps` and `bendScale`. Use the relief loop as a starting point.
-It evaluates a profile for each candidate along the search path because
-a nearby tall column can be closer than the circle under the query.
+`seed`, `steps` and `bendScale`. A nearby tall column can be closer than
+the circle under the query, so the relief evaluates every candidate on
+the search path.
+
+```glsl
+DescartesWalk walk = descartesStart(vec3(p.xy,0), seed, steps, bendScale);
+PackingCircle circle;
+float best = 10.0;
+while(descartesNext(walk, circle)){
+    best = min(best, reliefProfile(p, circle, showRings, rule, rise));
+}
+```
+
+Pass `p` with its original z coordinate to measure the gap to a lifted
+sphere. If you only need the closest candidate, call
+`descartesNearest(p, seed, steps, bendScale)` directly.
+
 Keep each profile within its disk footprint. Very tall, narrow features
 may need a smaller march step.
 
@@ -140,7 +155,7 @@ brass appears.
 | Brass | 6 | 3 | Prime |
 | Lapis | | 4 | |
 
-The [tray shader](../scenes/apollonianEnamel/src/tray.glsl) computes
+The [tray shader](../scenes/shared/inlay/tray.glsl) computes
 the material from the original integer bend before cutting each piece.
 The enclosing circle has radius 1 in the scene, so the uncut radius is
 6 divided by the bend. **Gap** takes half the requested spacing off
@@ -179,11 +194,11 @@ new position. [scene.js](../scenes/apollonianPuzzle/src/scene.js) writes
 those positions into two constant arrays for [loose.glsl](../scenes/apollonianPuzzle/src/loose.glsl).
 The shader treats all loose pieces as one SDF. At a hit it translates
 the grain back to the original disk’s coordinates. Both trays and the
-loose pieces use the same [stone and brass materials](../scenes/apollonianEnamel/src/inlay.js).
+loose pieces use the same [stone and brass materials](../scenes/shared/inlay/inlay.js).
 
 ## One replacement
 
-The [shader](../glsl/library/shapes/sdf/fractals/tangentPacking.glsl) stores a sphere
+The [Descartes calculation](../glsl/library/math/descartes.glsl) stores a sphere
 with centre c and radius r as `vec4(c/r,1/r)`. The last coordinate is
 its bend. The enclosing sphere has negative bend. If the circumradius
 of the seed centres is k times the small radius, tangency with the unit
@@ -224,11 +239,26 @@ lib.soddyLimit({steps: 9, cut: 0.19})
   y in degrees. At 0° this gives the original centre.z ≤ cut test.
   With cut at 0.30, +12° hides the upper-right teal ball and −12° hides
   the lower-left one. Raise the cutoff to 1 for the full packing.
-  `ballData.y` gives the radius used to choose the glaze.
+  `ballData.radius` gives the radius used to choose the glaze. Centres
+  within 0.000001 of the plane count as on it to absorb roundoff.
+
+  Try two replacements, tilt 0° and cut −0.6. All four seeds disappear
+  but a pair of tangent spheres remains. Their radius is r = 1/(1+3√(3/2))
+  and their centres are (1,1,−5)r/√2 and (−1,−1,−5)r/√2. A local search
+  from the origin can miss both. The foam caps an exterior step at 0.05
+  in the unit ball so the marcher samples new gaps as it travels. This
+  empirical cap can cost extra steps and gives no guarantee at every depth.
+
 - [Soddy Limit](../scenes/soddyLimit/src/scene.js) removes the interiors
   of the balls from the unit ball, then keeps z ≤ cut. Gold marks the
   exposed section and blue porcelain lines the cavities. The section passes through
   spheres even when their centres are above the plane.
+
+Both shapes return a [`SoddyBall`](../glsl/library/shapes/sdf/fractals/soddy.glsl).
+Use `ballData` on the foam and `cavityData` on the section. The fields
+are `gap` (negative inside the ball), `radius` and `slot` (0 through 4).
+The section measures the gap to the original ball before taking the
+complement.
 
 The residual set is what survives after infinitely many removals,
 including the sphere boundaries. At finite depth the gold still has
@@ -238,11 +268,18 @@ area. Raise the replacement count to watch smaller holes appear.
 
 [Apollonian](../scenes/apollonian/src/scene.js) and
 [Apollonian Gold](../scenes/apollonianGold/src/scene.js) colour the
-same orbit trap in different ways. [The glass gasket](../scenes/apollonianGasket/src/gasket.glsl)
-uses the same [cube fold and sphere inversion](../glsl/library/shapes/sdf/fractals/apollonian.glsl)
+same orbit trap in different ways. [The glass gasket](../scenes/shared/packings/gasket.glsl)
+uses the same [cube fold and sphere inversion](../glsl/library/math/apollonian.glsl)
 with a shifted fold and a unit-ball clip. These distance estimators
 work on a point's orbit. Use the Descartes constructor when you need
 individual circle centres, radii or bends.
+
+The [shared study](../scenes/shared/packings/gasket.js) takes the squared
+inversion radius from each scene. At zero shift the mirror sphere meets a
+cube face at angle π/n when r² = 1/cos²(π/n). This gives [6−2√5](../scenes/gasketFive/src/scene.js)
+and [4/3](../scenes/gasketSix/src/scene.js) for n = 5 and 6. Compare
+[the open view](../scenes/gasketSphere/src/scene.js) and [the spherical cut](../scenes/gasketPortrait/src/scene.js)
+at the same r² = 1.5.
 
 One step of the orbit wraps a point into the cube $[-1,1]^3$ and
 inverts it in a sphere. With no shift the two maps are
@@ -262,9 +299,35 @@ axis. For the z-axis this is $|x|+|y|$. Divide the smallest of the three
 distances by the accumulated magnification, including the initial inversion.
 This gives a local estimate. The quarter step is a marching precaution.
 
+## One tetrahedral packing, two views
+
+[Shell](../scenes/apollonianShell/src/scene.js) and
+[Plane](../scenes/apollonianPlane/src/scene.js) begin with the same
+[four caps](../scenes/shared/packings/descartes.js). For each tetrahedral
+vertex v, remove v·u > 1 from the unit sphere. The entries of v are ±1
+with an even number of minus signs. At zero replacements all four caps
+are present.
+
+For a cap v·u > h, put k² = |v|² − h². On the forward hemisphere we
+can test |v × u| < k. This avoids subtracting nearly equal numbers for
+small caps. Seen in a plane through the axis, the rim sits at axial
+height h/|v| and radial distance k/|v|. Inside the cap, the distance to
+this rim gives the distance to the remaining shell. The
+[shader](../scenes/shared/packings/spherical.glsl) keeps k = √2 for the
+tetrahedron so the replacement coefficients remain integers as long
+as they fit in a float.
+
+The [stereographic projection](../scenes/apollonianPlane/src/projection.js)
+chooses a pole in a nested sequence of gaps. This puts infinity outside
+every seed disk. All four bends are positive, so the same planar walk
+visits all four disks before doing any replacements. The [mosaic](../scenes/apollonianPlane/src/plane.glsl)
+uses the disk radius to set the height, the signed gap to bevel the
+edge and the slot to choose a colour. The material reads these values
+together from `diskData`.
+
 ## Icosahedral circle packing on the sphere
 
-[Fivefold view](../scenes/icosahedralPacking/src/settings.js) · [Detail](../scenes/icosahedralPackingDetail/src/settings.js) · [Distance calculation](../scenes/icosahedralPacking/src/packing.glsl)
+[Fivefold view](../scenes/icosahedralPacking/src/settings.js) · [Detail](../scenes/icosahedralPackingDetail/src/settings.js) · [Distance calculation](../scenes/shared/packings/spherical.glsl)
 
 For φ = (1+√5)/2 use the cyclic permutations of (0, ±1, ±φ) as
 vertices v. On the unit sphere take the caps v·u > φ. Neighbours meet

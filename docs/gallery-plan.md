@@ -38,10 +38,10 @@ the gallery. A preset such as `marble()` is a complete material. Use
 `material({...})` for a custom set of properties. Each edit returns a new
 material, so the original can sit beside its variations.
 
-- For one change use `stone.roughness(0.08)`. For several use `stone.with({...})`.
-- For translucent marble use `stone.subsurface()`. The veins stay on the surface.
+- Use `stone.with({roughness: 0.08})` for one or more changes.
+- For translucent marble use `stone.with({transmit: 1, ior: 1.4, meanFreePath: 0.1})`. The veins stay on the surface.
   Use `patterns.marble()` only when you need an individual part of the pattern.
-- For a gilded rim use `porcelain.where(rim, gold)`. The last matching mask
+- For a gilded rim use `porcelain.where(rim, gilding)` with a gold surface over the same `porcelain.medium`. The last matching mask
   wins. An edit after the mask changes both the porcelain and the gold.
 
 See the [property defaults](scene-authoring.md#material-properties),
@@ -70,6 +70,6 @@ One important design decision is already settled. **Bump belongs to the material
 ## Where to work
 
 - Start with the [README](../readme.md), [scene authoring guide](scene-authoring.md), [shape library](shape-library.md) and [material fields](material-fields.md). Check the current [scene API](../js/scenegen/index.js) and [presets](../js/presets/index.js) against older design notes.
-- Each scene has `scenes/<name>/src/scene.js` and `settings.js`. The panel's **View source** button shows those two files in development and standalone builds. A handwritten scene shows `scene.glsl` instead. Readers won't see separate helper files in that popup.
+- Each scene has `scenes/<name>/src/scene.js` and `settings.js`. The panel's **View source** button shows those two files in development and standalone builds. A handwritten scene shows `scene.glsl` instead. Additional tabs show scene-local and shared JS and GLSL files reached through static imports.
 - [Gallery entries](../scripts/gallery.mjs) control curation. [The gallery page](../index.html) handles layout and search. Curated previews go in `docs/gallery/`. Treat images there as documentation of generated scenes.
 - For implementation, run `npm test` and `npm run render-diff -- --smoke roughness`, substituting the changed scene names. Inspect actual renders and slider extremes in the browser. The [README](../readme.md#browse-the-gallery) explains local thumbnails. Check `npm run build roughness` for a standalone build.

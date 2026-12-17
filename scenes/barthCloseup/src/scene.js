@@ -31,7 +31,7 @@ const stone = lapis({
     scale: 0.49,
     calcite: 0.072,
     flecks: 1.68,
-    tint: [0.88, 1, 1.2],
+    pigment: [0.88, 1, 1.2],
     gloss: 0.092,
     roughness: 0.135,
 });

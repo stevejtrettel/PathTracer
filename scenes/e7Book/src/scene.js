@@ -1,9 +1,9 @@
 import {scene,solid,surface,shapes,lib,knob,glsl,material} from '../../../js/scenegen/index.js';
 import {milnor,metal,metals} from '../../../js/presets/index.js';
 import {glassStudio} from '../../glassStudio.js';
-import distance from '../../e7Milnor/src/distance.glsl?raw';
-import source from '../../e7Milnor/src/pages.glsl?raw';
-import value from '../../e7Milnor/src/value.glsl?raw';
+import distance from '../../shared/milnor/distance.glsl?raw';
+import source from '../../shared/milnor/pages.glsl?raw';
+import value from '../../shared/milnor/value.glsl?raw';
 const {eSevenBand,eSevenPages}=shapes(value+distance+source);
 const count=knob('pageCount',{label:'Pages',type:'int',min:1,max:36,value:8});
 const selected=knob('fullPageNumber',{label:'Full page (0 off)',type:'int',min:0,max:36,value:0});

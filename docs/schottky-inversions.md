@@ -28,7 +28,7 @@ generations 2, 4 and 10 with the slider. Keep the whole pearl necklace, both sil
 
 ## A rank-two Schottky group
 
-[Whole spiral](../scenes/schottkyRankTwo/src/settings.js) · [Inside one branch](../scenes/schottkyRankTwoDetail/src/settings.js) · [Distance calculation](../scenes/schottkyRankTwo/src/group.glsl)
+[Whole spiral](../scenes/schottkyRankTwo/src/settings.js) · [Inside one branch](../scenes/schottkyRankTwoDetail/src/settings.js) · [Distance calculation](../scenes/shared/schottky/group.glsl)
 
 The two generators on the Riemann sphere are
 
@@ -194,7 +194,7 @@ positive-clearance check above only covers the slider range.
 
 ## A wild knot from tangent pearls
 
-[Starting necklace](../scenes/trefoilPearls/src/settings.js) · [Silver strand](../scenes/wildTrefoil/src/wild.glsl) · [Detail](../scenes/wildTrefoilDetail/src/settings.js)
+[Starting necklace](../scenes/trefoilPearls/src/settings.js) · [Silver strand](../scenes/shared/trefoils/wild.glsl) · [Detail](../scenes/wildTrefoilDetail/src/settings.js)
 
 Use the 27 original centres and the unscaled solution of the cyclic
 tangency equations, with no extra rings. Each pearl touches precisely

@@ -26,8 +26,8 @@ const frost = knob('frost', {
 });
 
 const clear = glass({ior});
-const tinted = clear.absorption({tint, depth});
-const frosted = tinted.roughness(frost);
+const tinted = clear.with({tint, depth});
+const frosted = tinted.with({roughness: frost});
 
 function block(name, x, material) {
     return solid(name, {

@@ -88,7 +88,7 @@ material model in [material-system.md](material-system.md), curved light in
   helped some internal reflections but longer ones helped entry into the
   Togliatti shell. We keep one fixed push and accept occasional errors near
   fine detail.
-- **16 halvings in `distanceToBoundary`.** The precision is the step
+- **Up to 16 halvings in `firstBoundary`.** The endpoint method's precision is the step
   length over 2^N, and a step is a full random flight. At mean free paths
   near 1, ten halvings could leave the exit farther from the surface than
   `HIT_TOLERANCE`, and the read of the surface that follows then found nothing.
@@ -103,6 +103,8 @@ material model in [material-system.md](material-system.md), curved light in
 - **The endpoint test has a limit.** A long flight may leave a concave
   region and re-enter it before the endpoint. The walk will miss the gap.
   Checking the region once per flight keeps the inner loop cheap.
+  Set [`march.interior`](marching.md#flights-inside-scattering-solids) to
+  `'march'` to check along the segment and refine the first detected exit.
 - **Milky surfaces.** The old skin turned the ray once at the boundary.
   Short flights give the beer foam and the blue Kleinian glass their
   scattering near the surface while preserving the polished reflections.

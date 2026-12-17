@@ -16,6 +16,7 @@ const sssScatter = knob('sssScatter', {label: 'Scatter', min: 0, max: 1, step: 0
 
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
 
         solid('donut', {

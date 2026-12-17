@@ -10,16 +10,12 @@ vec3 hopfFiber_map(vec4 p){
 }
 
 float hopfFiberDistance(vec3 p, vec3 point, float radius){
-    // Inverse stereographic projection, then the Hopf map.
-    float r2 = dot(p,p);
-    vec4 x = vec4(2.0*p, r2 - 1.0)/(1.0 + r2);
-    vec3 q = hopfFiber_map(x);
+    vec3 q = hopfFiber_map(invStereo(p));
 
     // The Hopf map doubles transverse distances on the unit spheres.
     float angle = atan(length(cross(q, point)), dot(q, point));
     float d = 0.5*angle - radius;
 
-    // Convert the spherical distance to a safe Euclidean march step.
-    float chord = sin(0.5*d);
-    return (1.0 + r2)*chord/(1.0 + sqrt(1.0 + r2)*abs(chord));
+    // An angle d on the unit sphere subtends a chord of length 2 sin(d/2).
+    return stereoStep(p, 2.0*sin(0.5*d));
 }

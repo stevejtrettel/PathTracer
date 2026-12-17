@@ -23,18 +23,17 @@ float estimateVarietyDistance(float value, float gradLength){
 }
 
 
-// Inverse stereographic projection of (x,y,z) onto the 3-sphere, in dual numbers
-void invStereo(in vec4 x, in vec4 y, in vec4 z, out vec4 X, out vec4 Y, out vec4 Z, out vec4 W){
-    vec4 denom = vec4(1.0, 0.0, 0.0, 0.0) + dSqr(x) + dSqr(y) + dSqr(z);
-    vec4 wNum  = denom - vec4(2.0, 0.0, 0.0, 0.0);
-
-    X = 2.*dDiv(x, denom);
-    Y = 2.*dDiv(y, denom);
-    Z = 2.*dDiv(z, denom);
-    W = dDiv(wNum, denom);
-}
-
 // The formula returns the gradient in xyz and the value in w.
 float varietyDistance(vec4 data){
     return estimateVarietyDistance(data.w, length(data.xyz));
+}
+
+
+// Set the walls using d ≈ value / |gradient|, before damping the march
+// step. Multiply both sides by |gradient| to avoid dividing near a zero.
+float varietyShell(vec4 data, float inward, float outward){
+    float gradLength = length(data.xyz);
+    float speed = max(gradLength, 0.001);
+    float wall = max(data.w - outward*speed, -data.w - inward*speed);
+    return estimateVarietyDistance(wall, gradLength);
 }

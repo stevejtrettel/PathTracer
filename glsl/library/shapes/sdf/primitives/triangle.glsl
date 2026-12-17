@@ -1,7 +1,7 @@
-// Equilateral prism centered on the origin, extending along z.
-// Radius is the distance from the centroid to any of the three vertices.
-// The distance from the centroid to each edge is half that radius.
+// Equilateral prism along z. The three sides of the triangle are
+// half a circumradius from the centre, with normals 120 degrees apart.
 float triangleDistance(vec3 p, float radius, float halfDepth){
-    vec3 q = abs(p);
-    return max(q.z - halfDepth, max(q.x*0.86602 + p.y*0.5, -p.y) - radius*0.5);
+    float slant = dot(vec2(abs(p.x), p.y), vec2(sqrt(3.0), 1.0))*0.5;
+    float triangle = max(slant, -p.y) - 0.5*radius;
+    return max(triangle, abs(p.z) - halfDepth);
 }

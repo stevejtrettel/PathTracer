@@ -6,7 +6,7 @@
 // generator never imports a preset.
 //-------------------------------------------------
 
-import {trace, knob, glsl, take, REQUIRED, fail} from '../scenegen/index.js';
+import {trace, knob, glsl, isGlsl, lit, scalar, take, REQUIRED, fail} from '../scenegen/index.js';
 import {light, matte, gloss} from './materials.js';
 
 
@@ -18,6 +18,14 @@ export function fog(spec){
 }
 
 
+// Power and color can each be a whole expression.
+function lamp(power, color){
+    const intensity = scalar(power);
+    lit('vec3', color);
+    const group = value => isGlsl(value) ? glsl`(${value})` : value;
+    return light({emit: glsl`${group(intensity)}*${group(color)}`});
+}
+
 // Put these in lights to guide diffuse bounces. For a bulb that belongs
 // to a sculpture, an ordinary solid with light({emit}) is enough.
 export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, name = 'light', enabled} = {}){
@@ -25,7 +33,7 @@ export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, n
         at,
         radius,
         enabled,
-        material: light({emit: glsl`${power}*${color}`}),
+        material: lamp(power, color),
     });
 }
 
@@ -36,7 +44,7 @@ export function quadLight({at, u, v, color = [1, 1, 1], power = 100, name = 'lig
         at,
         u, v,
         enabled,
-        material: light({emit: glsl`${power}*${color}`}),
+        material: lamp(power, color),
     });
 }
 

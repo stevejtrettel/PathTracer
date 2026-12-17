@@ -1,2 +1,3 @@
-import {trefoilBook} from './book.js';
+import {trefoilBook} from '../../shared/milnor/book.js';
+
 export default trefoilBook();

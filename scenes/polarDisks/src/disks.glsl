@@ -3,10 +3,10 @@
 // nearest of all its copies without storing a list of disks.
 float diskGap(vec3 p){
     vec3 symbol = vec3(4,4,5);
-    HoneyMirrors m = honeyMirrors(symbol);
+    CoxeterMirrors m = coxeterMirrors(symbol);
     vec4 x = coxeterChamber(p,symbol,0,vec3(0));
-    float v = m.slant.w/m.slant.x;
-    float side = (v*x.x-x.w)/sqrt(v*v-1.);
+    vec3 vertex = coxeterSeed(m,vec3(1,0,0));
+    float side = hypPolarProduct(x,vertex);
     return hypToEuclidean(p,asinh(side));
 }
 
@@ -48,12 +48,12 @@ float rodsDistance(vec3 p, float radius, float wall, bool filled, float line){
     float rim = -diskGap(p*((radius-0.48*wall)/r));
     if(rim>0.0002) return max(bound,rim);
 
-    HoneyMirrors m = honeyMirrors(vec3(4,4,5));
+    CoxeterMirrors m = coxeterMirrors(vec3(4,4,5));
     mat4 back;
     float parity;
-    vec4 x = honeyFold(vec4(p/r,1.),m,true,back,parity);
-    float v = m.slant.w/m.slant.x;
-    float scale = (v*x.x-x.w)/sqrt(v*v-1.);
+    vec4 x = coxeterFold(vec4(p/r,1.),m,true,back,parity);
+    vec3 vertex = coxeterSeed(m,vec3(1,0,0));
+    float scale = hypPolarProduct(x,vertex);
     if(parity<0. || scale<=0.) return max(bound,0.0001);
     // The inverse fold rescales angular distances by the reciprocal
     // time component of the transformed null vector. Rest each round

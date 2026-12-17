@@ -1,6 +1,6 @@
 // Jasper and malachite are local recipes. Lapis comes from the library.
 import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
-import {lapis, procedural, slate, sphereLight, metal, metals} from '../../../js/presets/index.js';
+import {lapis, gloss, proceduralColor, slate, sphereLight, metal, metals} from '../../../js/presets/index.js';
 import malachite from './malachite.glsl?raw';
 import jasper from './jasper.glsl?raw';
 
@@ -8,12 +8,14 @@ const flecks = knob('flecks', {label: 'Pyrite size', min: 0, max: 2.5, value: 1.
 const calcite = knob('calcite', {label: 'Calcite width', min: 0, max: 0.2, step: 0.001, value: 0.055});
 const scale = knob('patternSize', {label: 'Pattern size', min: 0.4, max: 3, value: 1.35});
 const polish = knob('polish', {label: 'Polish', min: 0, max: 1, value: 0.8});
-const finish = {scale, roughness: glsl`mix(0.45,0.035,${polish})`};
+const roughness = glsl`mix(0.45,0.035,${polish})`;
+const red = proceduralColor(jasper, {scale, density: 3.5, radius: 0.42});
+const green = proceduralColor(malachite, {scale, bands: 7, distortion: 0.3});
 
 const stones = [
-    procedural(jasper, {...finish, density: 3.5, radius: 0.42}),
-    lapis({...finish, flecks, calcite}),
-    procedural(malachite, {...finish, bands:7, distortion:0.3, gloss:0.085}),
+    gloss({name: 'jasperColor', diffuse: red, roughness}),
+    lapis({scale, roughness, flecks, calcite}),
+    gloss({name: 'malachiteColor', diffuse: green, roughness, gloss: 0.085}),
 ];
 
 // A shallow brass ring touches the unit sphere at its inner lip.

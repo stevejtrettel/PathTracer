@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob, trace, glsl} from '../../../js/scenegen/index.js';
 import {patterns, metal, gloss, sphereLight, quadLight} from '../../../js/presets/index.js';
-import source from '../../limestoneTiling/src/relief.glsl?raw';
+import source from '../../shared/tilings/relief.glsl?raw';
 
 const {carving} = shapes(source);
 const depth = knob('depth', {label: 'Carving depth', min: 0.005, max: 0.1, value: 0.045});

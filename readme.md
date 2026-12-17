@@ -52,8 +52,8 @@ edit the file shown above the code in your editor and save it.
 
 Inside any running demo, click **`</>` (View source)** in the panel header
 to read `scene.js` (or `scene.glsl`) and `settings.js`. Press **Esc** to
-return to the render. Standalone builds include both original files, comments
-and all.
+return to the render. Other tabs show the local and shared JS and GLSL files
+used by the scene. Standalone builds include the same sources and comments.
 
 The [22 lessons](docs/gallery/lessons.jpg) use JavaScript and the public
 library. Each folder runs independently with `npm run dev <name>`.

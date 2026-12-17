@@ -12,9 +12,10 @@ const transmission = knob('transmission', {
 const glaze = celadon({crackle, cells: 4});
 
 // Keep the crackle on the surface and scatter light in the clay.
-const porcelain = glaze
-    .subsurface({transmit: transmission, meanFreePath: 0.06})
-    .absorption({tint: [0.46, 0.84, 0.72], depth: 0.18});
+const porcelain = glaze.with({
+    transmit: transmission, ior: 1.4, meanFreePath: 0.06, scatter: 1,
+    tint: [0.46, 0.84, 0.72], depth: 0.18,
+});
 
 function bowl(name, x, thickness) {
     const cup = profile
@@ -31,6 +32,7 @@ function bowl(name, x, thickness) {
 }
 
 export default scene({
+    march: {interior: 'march'},
     objects: [bowl('thin', -1.16, 0.025), bowl('thick', 1.16, 0.095)],
     environment: studio({color: [0.12, 0.085, 0.065]}),
 });

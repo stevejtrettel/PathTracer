@@ -8,6 +8,7 @@
 //   node scripts/render-diff.mjs --smoke [...]    only check every scene RUNS (CI): no compare
 //   node scripts/render-diff.mjs --denoise        manual filter, guides and checkpoint tests (WebGPU)
 //   node scripts/render-diff.mjs --geometry       sample generated geometry in WebGL
+//   node scripts/render-diff.mjs --transport-audit   print diagnostic ray measurements
 //   node scripts/render-diff.mjs --energy [...]   the white-sky energy test (render-tests/energy/)
 //   options: --frames N samples per pixel (default 32; 2 with --smoke; 64 with --energy)
 //            --size WxH (default 160x120; 128x128 with --energy)
@@ -69,11 +70,12 @@ const chrome =
 const args = process.argv.slice(2);
 const thumbnails = args.includes('--thumbnails');
 const denoise = args.includes('--denoise');
+const transportAudit = args.includes('--transport-audit');
 const galleryDir = path.join(root, 'render-tests', 'thumbnails');
 let bake = false, smoke = false, energy = false, geometry = false, software = false, frames = null, W = null, H = null;
 const wanted = [];
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--thumbnails' || args[i] === '--denoise') continue;
+  if (args[i] === '--thumbnails' || args[i] === '--denoise' || args[i] === '--transport-audit') continue;
   if (args[i] === '--bake') bake = true;
   else if (args[i] === '--smoke') smoke = true;
   else if (args[i] === '--geometry') geometry = true;
@@ -86,8 +88,10 @@ for (let i = 0; i < args.length; i++) {
 frames ??= denoise ? 4 : smoke ? 2 : energy ? 64 : 32;
 W ??= energy ? 128 : 160;
 H ??= energy ? 128 : 120;
-if (!(frames > 0) || !(W > 0) || !(H > 0) || (geometry && wanted.length) || [denoise, thumbnails, bake, smoke, energy, geometry].filter(Boolean).length > 1) {
-  console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --energy | --geometry | --denoise] [--software] [--frames N] [--size WxH] [scene...]');
+const probes = geometry || transportAudit;
+const modes = [denoise, thumbnails, bake, smoke, energy, geometry, transportAudit];
+if (!(frames > 0) || !(W > 0) || !(H > 0) || (probes && wanted.length) || modes.filter(Boolean).length > 1) {
+  console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --energy | --geometry | --transport-audit | --denoise] [--software] [--frames N] [--size WxH] [scene...]');
   process.exit(1);
 }
 
@@ -99,9 +103,9 @@ const pickScenes = (all, kind) => {
   }
   return wanted.length ? wanted : all;
 };
-let scenes = energy || geometry ? [] : pickScenes(listScenes(), 'Scene');
+let scenes = energy || probes ? [] : pickScenes(listScenes(), 'Scene');
 if (denoise && !wanted.length) scenes = ['glassball', 'gyroidSphere', 'prism'];
-const comparing = !denoise && !thumbnails && !bake && !smoke && !energy && !geometry;
+const comparing = !modes.some(Boolean);
 if (comparing) {
   const hasReference = name => existsSync(path.join(baseDir, `${name}.png`));
   const missing = wanted.filter(name => !hasReference(name));
@@ -353,7 +357,7 @@ const cmpSession = (await cdp.send('Target.attachToTarget', { targetId: cmpTarge
 const compare = (a, b) => evaluate(cdp, cmpSession, `(${comparePngs.toString()})(${JSON.stringify(a)}, ${JSON.stringify(b)})`);
 
 try {
-  if (geometry) {
+  if (probes) {
     // Load a page on the Vite origin so the test can import the renderer.
     await cdp.send('Page.enable', {}, cmpSession);
     const loaded = new Promise((resolve, reject) => {
@@ -366,7 +370,10 @@ try {
     });
     await cdp.send('Page.navigate', {url: `http://127.0.0.1:${port}/`}, cmpSession);
     await loaded;
-    console.log(await evaluate(cdp, cmpSession, "import('/render-tests/scenegen/geometry.js').then(m => m.checkGeometry())"));
+    const expression = transportAudit
+      ? "import('/render-tests/scenegen/transportAudit.js').then(m => m.measureTransport())"
+      : "import('/render-tests/scenegen/geometry.js').then(m => m.checkGeometry())";
+    console.log(await evaluate(cdp, cmpSession, expression));
   }
   for (const scene of scenes) {
     const t0 = Date.now();

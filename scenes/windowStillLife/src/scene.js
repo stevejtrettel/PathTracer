@@ -64,7 +64,7 @@ export default scene({
         chopstick('nearStick', 1.54, -14),
     ],
     environment: windowRoom({
-        table: walnut({scale: 1.75, roughness: 0.24, bump: 0.0015}),
+        table: walnut({scale: 1.75, roughness: 0.24, textured: true, bump: 0.0015}),
         windowZ: 1.8,
         fill: 1.6,
     }),

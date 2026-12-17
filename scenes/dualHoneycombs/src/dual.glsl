@@ -3,13 +3,11 @@
 vec2 graphGaps(vec3 p, vec3 center, float porcelain, float gold){
     vec3 symbol = vec3(5,3,4);
     vec4 x = coxeterChamber(p,symbol,0,center);
-    HoneyMirrors m = honeyMirrors(symbol);
-    // Remove the x component from the slanted mirror normal.
-    // Its remaining Lorentz length is sin(pi/5).
-    float u = (m.slant.z*x.z-m.slant.w*x.w)/sin(PI/5.);
-    float primal = asinh(length(x.yz))-porcelain;
-    float dual = asinh(length(vec2(x.x,u)))-gold;
-    float node = hypDistance(x.xyz/(1.+x.w),center)-1.43*gold;
+    CoxeterMirrors m = coxeterMirrors(symbol);
+    vec4 sides = coxeterSides(x,m);
+    float primal = asinh(length(x.yz)) - porcelain;
+    float dual = hypEdgeDistance(sides.x,sides.y,PI/5.0) - gold;
+    float node = hypDistance(hypProject(x),center)-1.43*gold;
     return vec2(primal,min(dual,node));
 }
 

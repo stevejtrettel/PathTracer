@@ -80,6 +80,6 @@ export default scene({
             color: [1,0.69,0.43], power: 11}),
     ],
     environment: barRoom(0.38, walnut({point: glsl`p`, scale: 2.6, figure: 0.48,
-        tint: [0.56,0.61,0.68], gloss: 0.16, roughness: polish})),
+        pigment: [0.56,0.61,0.68], gloss: 0.16, roughness: polish})),
     march: {epsilon: 0.00011},
 });

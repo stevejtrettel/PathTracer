@@ -18,17 +18,11 @@ export {polyhedron, wythoff, hyperbolicPolyhedron} from './polyhedra.js';
 export {fiveCell, hypercube, sixteenCell, twentyFourCell,
         oneHundredTwentyCell, sixHundredCell} from './polytopes.js';
 
-export {matte, gloss, metal, glass, gradedIndex, subsurface, light, glow, metals} from './materials.js';
+export {matte, gloss, metal, glass, gradedIndex, subsurface, light, metals} from './materials.js';
 export {hyperbolicTiling} from './tilings.js';
 export {apollonianPacking, descartesSeed} from './packings.js';
 export {curvature, diverging, isoline, isolines, grid, checker, colorRamp, cosinePalette, pointCloudDistance} from './patterns.js';
-export {patterns} from './materialPatterns.js';
 export {milnor} from './milnor.js';
 export {ade} from './ade.js';
 export {complexDynamics, julia, mandelbrot, newtonCubic, juliaStack, juliaCutout, mandelbrotCutout} from './dynamics.js';
-export {
-    procedural, proceduralMetal,
-    lapis, marble, concrete, agate, granite, slate,
-    walnut, maple, oak, burl,
-    celadon, stoneware,
-} from './procedural.js';
+export * from './procedural.js';

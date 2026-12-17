@@ -5,14 +5,14 @@ import {walnut, maple, slate, quadLight} from '../../../js/presets/index.js';
 const polish = knob('polish', {label: 'French polish roughness', min: 0.08, max: 0.46, value: 0.195});
 const pores = knob('grainDepth', {label: 'Open grain', min: 0, max: 0.002, step: 0.0001, value: 0.0007});
 const dark = walnut({
-    bump: pores,
+    textured: true, bump: pores,
     scale: 0.94, offset: [0.32,0.15,0.16], figure: 0.54, ringsPerUnit: 14,
-    tint: [0.86,0.77,0.74], gloss: 0.085, roughness: polish,
+    pigment: [0.86,0.77,0.74], gloss: 0.085, roughness: polish,
 });
 const light = maple({
-    bump: pores,
+    textured: true, bump: pores,
     scale: 1.09, offset: [0.63,0.34,0.25], figure: 1.1, ringsPerUnit: 12,
-    tint: [0.91,0.96,1.1], gloss: 0.075, roughness: polish,
+    pigment: [0.91,0.96,1.1], gloss: 0.075, roughness: polish,
 });
 
 // The lathe. Cut the cove of the stem, then turn the beads at the foot
@@ -69,10 +69,10 @@ let tiles = lib.box({halfSize: [square/2-0.008,0.033,square/2-0.008]}).round(0.0
 for(const n of [0.5,1,2]) tiles = tiles.translate([n*square,0,n*square]).mirror('xz');
 const cell = glsl`floor(q.xz / ${square})`;
 const veneer = glsl`q + vec3(2.17,0.41,1.32)*dot(${cell},vec2(1.0,7.31))`;
-const board = maple({point: veneer, scale: 1.4, figure: 0.58, tint: [0.78,0.84,0.96], roughness: 0.19})
+const board = maple({point: veneer, scale: 1.4, figure: 0.58, pigment: [0.78,0.84,0.96], roughness: 0.19})
     .where(
         glsl`mod(dot(${cell},vec2(1.0)),2.0) < 1.0`,
-        walnut({point: veneer, scale: 1.77, figure: 0.93, tint: [0.54,0.53,0.55], roughness: 0.19}),
+        walnut({point: veneer, scale: 1.77, figure: 0.93, pigment: [0.54,0.53,0.55], roughness: 0.19}),
     );
 
 export default scene({
@@ -88,10 +88,10 @@ export default scene({
         pawnAt('sentry',1.5,-3.5,walnut),
         solid('squares', {at: [boardX,-0.04,0], shape: tiles, material: board}),
         solid('frame', {at: [boardX,-0.239,0], shape: lib.box({halfSize: [5.87,0.132,5.87]}).round(0.027),
-            material: walnut({scale: 1.6, tint: [0.56,0.5,0.48]})}),
+            material: walnut({scale: 1.6, pigment: [0.56,0.5,0.48]})}),
     ],
     environment: trace.halfSpace('table', {at: [0,-0.398,0], normal: [0,1,0],
-        material: slate({scale: 2.5, contrast: 0.44, tint: [0.39,0.6,0.76]})}),
+        material: slate({scale: 2.5, contrast: 0.44, pigment: [0.39,0.6,0.76]})}),
     lights: [
         quadLight({name: 'window', at: [-6,4.3,0.1], u: [0,3.3,0], v: [0,0,1.37],
             color: [1,0.82,0.62], power: 9}),

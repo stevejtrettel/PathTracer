@@ -54,7 +54,8 @@ the [design study](material-api-study/README.md) for the lamp comparison.
   of `maxDist`. The default, zero, switches scattering off. Absorption
   and emission still apply. `scatter` blends the
   incoming direction toward a random unit vector before normalization.
-  Beer foam gets its milky colour from shorter flights near the top.
+  Rays entering the beer through the foam take shorter flights.
+  See [volume fields](material-fields.md#volume-fields) for the entry approximation.
   The extra scattering skin in the original design has been removed.
 - **Unclaimed hits** have `path.hit.objectID == ID_NONE`. The ray continues in
   its current medium.

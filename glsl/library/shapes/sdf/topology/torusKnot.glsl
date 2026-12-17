@@ -21,7 +21,7 @@ KnotSection torusKnot_section(vec3 p, float R, float r, int turns, int twists, f
     // Inverse stereographic coordinates with a correction for tube radius h.
     vec2 q = vec2(0.5*(dot(p,p) - s*s - h*h), s*p.y);
     q = rot2(k*angle)*q;
-    q = opRadialZ(vec3(q, 0.0), float(turns)).xy;
+    q = opRadial(q, float(turns));
     q.x -= r*rho;
 
     // The two axes stretch differently. Undo that to first order.
@@ -52,7 +52,7 @@ float cabledKnotDistance(vec3 p, float ringRadius, float orbitRadius, int turns,
     float spin = float(advance)/float(wires);
 
     vec2 q = rot2(spin*cut.angle)*cut.offset;
-    q = opRadialZ(vec3(q, 0.0), float(wires)).xy;
+    q = opRadial(q, float(wires));
     q.x -= bundleRadius;
     return 0.20*sdCircle2D(q, wireRadius);
 }

@@ -14,11 +14,11 @@ const variation = knob('roughnessVariation', {label: 'Mineral roughness', value:
 const cut = {scale, roughness, gloss: 0.06};
 const slice = {...cut, bands: 9, distortion: 0.27};
 const stones = [
-    slate({...cut, layers: 12, contrast: 1.3, bump: depth}),
-    granite({...cut, grains: 10, mica: 0.31, bump: depth}),
-    lapis({...cut, calcite: 0.092, flecks: 1.36, bump: depth}),
+    slate({...cut, layers: 12, contrast: 1.3, textured: true, bump: depth}),
+    granite({...cut, grains: 10, mica: 0.31, textured: true, bump: depth}),
+    lapis({...cut, calcite: 0.092, flecks: 1.36, textured: true, bump: depth}),
     agate(slice),
-    agate({...slice, bump: depth}),
+    agate({...slice, textured: true, bump: depth}),
     marble(cut),
 ];
 

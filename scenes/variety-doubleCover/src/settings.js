@@ -17,8 +17,8 @@ export default {
 
     values: {
         kummerScale: 1,
-        shellIn: 0.04,
-        shellOut: 0.015,
+        shellIn: 0.1,
+        shellOut: 0.04,
         lampPower: 30,
         roomLight: 1,
         floorColor: [0.1006, 0.1194, 0.1412],

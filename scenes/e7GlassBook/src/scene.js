@@ -1,8 +1,8 @@
 import {scene,solid,surface,shapes,knob,glsl} from '../../../js/scenegen/index.js';
 import {glass,metal,metals,gloss} from '../../../js/presets/index.js';
 import {glassStudio} from '../../glassStudio.js';
-import value from '../../e7Milnor/src/value.glsl?raw';
-import distance from '../../e7Milnor/src/distance.glsl?raw';
+import value from '../../shared/milnor/value.glsl?raw';
+import distance from '../../shared/milnor/distance.glsl?raw';
 import source from './book.glsl?raw';
 
 const {bookCast,shortLeaves,shortCut}=shapes(value+distance+source);

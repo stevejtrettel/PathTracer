@@ -8,6 +8,11 @@ vec2 cMul(vec2 z, vec2 w){
     return vec2(z.x*w.x - z.y*w.y, z.x*w.y + z.y*w.x);
 }
 
+// Divide by a nonzero complex number.
+vec2 cDiv(vec2 z, vec2 w){
+    return cMul(z, cConj(w))/dot(w,w);
+}
+
 // Principal argument in radians. Choose zero at the origin so a
 // colour lookup there cannot propagate an undefined angle.
 float cArg(vec2 z){

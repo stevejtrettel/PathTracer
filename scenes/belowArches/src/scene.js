@@ -1,1 +1,1 @@
-export {default} from '../../squareHoneycomb/src/scene.js';
+export {squareHoneycomb as default} from '../../shared/honeycombs/square.js';

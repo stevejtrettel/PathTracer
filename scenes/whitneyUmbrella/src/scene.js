@@ -9,7 +9,7 @@ export default scene({
         solid('umbrella', {
             at: [-0.57, 0.78, 0],
             rotate: {axis: [0, 1, 0], angle: 54},
-            shape: umbrella.shell(0.0026).intersect(lib.ball({radius: 1}).translate([0, 0.22, 0])),
+            shape: umbrella.shell(0.007).intersect(lib.ball({radius: 1}).translate([0, 0.22, 0])),
             material: subsurface({
                 absorb: [3, 37, 38],
                 ior: 1.35,
@@ -21,5 +21,5 @@ export default scene({
     ],
 
     ...studio({color: [0.62, 0.67, 0.71]}),
-    march: {epsilon: 0.00008},
+    march: {interior: 'march', epsilon: 0.00008},
 });

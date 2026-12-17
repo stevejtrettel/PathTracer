@@ -29,24 +29,22 @@ export function metal(spec){
 const optics = {
     tint: undefined, depth: undefined, absorb: undefined, glow: undefined,
     gloss: undefined, roughness: undefined, bump: null,
-    ior: undefined, transmit: undefined,
+    transmit: 1,
 };
 
-// The modifiers supply the same optical defaults on new and existing materials.
 export function glass(spec){
-    const {ior, transmit, ...base} = take('glass()', spec, {...optics, name: 'glass'});
-    if(ior !== undefined && typeof ior !== 'number' && !ior?.__knob){
+    const options = take('glass()', spec, {...optics, name: 'glass', ior: 1.5});
+    const {ior} = options;
+    if(typeof ior !== 'number' && !ior?.__knob){
         fail('glass(): ior takes a number or a knob. For a spatially varying index use gradedIndex().');
     }
-    const clear = material(base).transparent({ior});
-    return transmit === undefined ? clear : clear.transmit(transmit);
+    return material(options);
 }
 
 export function subsurface(spec){
-    const {ior, transmit, meanFreePath, scatter, ...base} = take('subsurface()', spec, {
-        ...optics, name: 'subsurface', meanFreePath: undefined, scatter: undefined,
-    });
-    return material(base).subsurface({ior, transmit, meanFreePath, scatter});
+    return material(take('subsurface()', spec, {
+        ...optics, name: 'subsurface', ior: 1.4, meanFreePath: 0.1, scatter: 1,
+    }));
 }
 
 // The same index n(q) governs refraction at the wall and bending inside.
@@ -65,13 +63,6 @@ export function gradedIndex(spec){
 export function light(spec){
     return material(take('light()', spec, {name: 'light', emit: REQUIRED}));
 }
-
-// Radiance emitted per unit distance through the medium.
-export function glow(spec){
-    const {name, emit} = take('glow()', spec, {name: 'glow', emit: REQUIRED});
-    return material({name, transmit: 1, glow: emit});
-}
-
 
 // Reflectance at normal incidence in linear RGB.
 export const metals = {

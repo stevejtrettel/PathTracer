@@ -1,6 +1,6 @@
 import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
-import source from '../../hexagonalPavilion/src/pavilion.glsl?raw';
+import source from '../../shared/honeycombs/pavilion.glsl?raw';
 
 const {pavilion} = shapes(source);
 const span = knob('roofSpan', {label: 'Roof apothem', min: 0.7, max: 1.72, value: 1.29});

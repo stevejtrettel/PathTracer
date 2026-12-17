@@ -13,6 +13,7 @@
 // for each material and tells us which kinds of transport it needs.
 //-------------------------------------------------
 
+import {wrapGLSL} from './wrapGLSL.js';
 import {bareCode} from './readGLSL.js';
 import {indent, commentLines, bodyText, vec, isOrigin, rotatePoint, scalePoint, smallestScale, factor, lit} from './glsl.js';
 import {materialBody, ambientMedium} from './materials.js';
@@ -190,20 +191,23 @@ function writeObject(node, helpers){
     const sdf = distanceFunction(`sdf_${name}`, isSurface ? shape.dist : s.dist, dataFor, frame);
     defs.push((node.comment ? commentLines(node.comment) + '\n' : '') + sdf);
 
-    const signed = `sdf_${name}(p)`;
-    let distance = `abs(${signed})`;
-    if(isSurface && clip){
-        // Stop on either face, only inside the clip. No cap across the cut.
-        function clippedSheet(b, p){
-            const d = b.let('float', shape.dist(b, p));
-            return `max(abs(${d}), ${clip.dist(b, p)})`;
-        }
-        defs.push(distanceFunction(`march_${name}`, clippedSheet, dataFor, frame));
-        distance = `march_${name}(p)`;
-    }
-
     const bound = writeBound(node, s, dataFor, frame);
     if(bound) defs.push(bound);
+
+    const signed = `sdf_${name}(p)`;
+    let distance = () => `abs(${signed})`;
+    if(isSurface && clip){
+        // Stop on either face, only inside the clip. Both fields are in
+        // world units. Often the clip itself is already the march bound.
+        if(!node.bound && s.bound === clip.dist){
+            distance = (cut = `bound_${name}(p)`) => `max(abs(${signed}), ${cut})`;
+        }else{
+            const cut = `clip_${name}`;
+            if(helpers.inputs.has(cut)) fail(`'${cut}' is already defined by the scene. Rename the field.`);
+            defs.push(distanceFunction(cut, clip.dist, dataFor, frame));
+            distance = () => `max(abs(${signed}), ${cut}(p))`;
+        }
+    }
 
     if(node.keep){
         // Evaluate expensive predicates only close to the candidate sheet.
@@ -214,15 +218,15 @@ function writeObject(node, helpers){
 ${setup}    return ${test};
 }
 float filtered_${name}(vec3 p){
-    float gap = ${distance};
+    float gap = ${distance()};
     float skip = 2.0*HIT_TOLERANCE;
     if(gap >= skip) return gap;
     return keep_${name}(p) ? gap : skip;
 }`);
-        distance = `filtered_${name}(p)`;
+        distance = () => `filtered_${name}(p)`;
     }
     // Only solids can have a negative entry in the region lookup.
-    const regionDistance = isSurface ? distance : signed;
+    const regionDistance = isSurface ? distance() : signed;
     return {
         name, defs, regions: [region], bounded: !!bound,
         lookup: `    gSDF[ID_${region.NAME}] = ${regionDistance};`,
@@ -232,12 +236,12 @@ float filtered_${name}(vec3 p){
 
 // Far from a bounded object we can step without evaluating its shape.
 function marchStep(name, bound, distance, displaced){
-    if(!bound) return `    d = min(d, ${distance});`;
+    if(!bound) return `    d = min(d, ${distance()});`;
     // A displacement's own bound encloses even the tallest peak. Keep
     // using it until the marcher is within the hit tolerance of that shell.
     const margin = displaced ? 'HIT_TOLERANCE' : 'BOUND_MARGIN';
     return `    float b_${name} = bound_${name}(p);
-    d = min(d, (b_${name} > ${margin}) ? b_${name} : ${distance});`;
+    d = min(d, (b_${name} > ${margin}) ? b_${name} : ${distance(`b_${name}`)});`;
 }
 
 //an object whose shape gives several regions from one call: one function
@@ -346,7 +350,7 @@ vec3 bumpNormal_${name}(vec3 p, vec3 n, float depth){
 }
 
 function writeMaterial(r, inputs){
-    // Each face or choose() branch can have its own pattern. Only the
+    // Each face or .where() branch can have its own pattern. Only the
     // selected material evaluates its bump at the hit.
     const helpers = new Map();
     function bump({pattern, depth}){
@@ -452,15 +456,22 @@ function writeLists(objects, regions, walk, media, ambient){
     ];
     if(walk){
         //inside a region: inside its surface, and outside everything nested in it
+        const children = r => regions.filter(child => child.nestedIn === r.name);
         function inside(r){
             if(r.surface) return 'false';
             const tests = [`sdf_${r.name}(p) < 0.0`];
-            for(const child of regions){
-                if(child.nestedIn === r.name) tests.push(`sdf_${child.name}(p) >= 0.0`);
-            }
+            for(const child of children(r)) tests.push(`sdf_${child.name}(p) >= 0.0`);
             return tests.join(' && ');
         }
         lists.push(`#define SCENE_SUBSURFACE\nbool insideOf(int id, vec3 p){\n${byId(regions, inside, 'false')}\n}`);
+        // Signed distance estimate for the same region difference. Keep the
+        // short-circuit membership test above for endpoint checks and bisection.
+        function distance(r){
+            let d = `sdf_${r.name}(p)`;
+            for(const child of children(r)) d = `max(${d}, -sdf_${child.name}(p))`;
+            return d;
+        }
+        lists.push(`#ifdef MARCH_INTERIOR\nfloat regionDistance(int id, vec3 p){\n${byId(regions, distance)}\n}\n#endif`);
     }
     if(media.length){
         lists.push(`#define SCENE_HAS_MEDIA\nbool isMedium(int id){ return ${media.map(r => `id == ID_${r.NAME}`).join(' || ')}; }`);
@@ -620,6 +631,6 @@ export function emit(description){
         for(let i = 0; i < 3; i++) target[i] /= subjects.length;
     }
 
-    const glsl = out.join('\n\n') + '\n';
+    const glsl = wrapGLSL(out.join('\n\n') + '\n');
     return {glsl, knobs, target, sky: description.sky, march: description.march};
 }

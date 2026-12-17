@@ -1,11 +1,11 @@
-//----------------------------------------------------------------------------
-// box: an axis-aligned box. `halfSize` is its half-widths.
-//----------------------------------------------------------------------------
+// Signed distances to the nearest faces along x, y and z. Outside,
+// combine the positive components. Inside, take the nearest face.
+float boxFromFaces(vec3 d){
+    float outside = length(max(d, 0.0));
+    float inside = min(max(d.x, max(d.y, d.z)), 0.0);
+    return outside + inside;
+}
 
-
-// p is in the box's own coordinates, with the origin at the centre. Exact
-// inside and out, so it also serves as a bounding box.
 float boxDistance(vec3 p, vec3 halfSize){
-    vec3 q = abs(p) - halfSize;
-    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+    return boxFromFaces(abs(p) - halfSize);
 }

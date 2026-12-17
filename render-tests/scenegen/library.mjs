@@ -1,8 +1,8 @@
 // Shape-library regressions. Keep the API assertions independent of scene snapshots.
 import assert from 'node:assert/strict';
-import {emit, scene, solid, surface, lib, profile, honeycomb, knob, glsl, material, choose, variety, varieties, formulas} from '../../js/scenegen/index.js';
+import {emit, scene, solid, surface, lib, profile, honeycomb, knob, glsl, material, variety, varieties, formulas} from '../../js/scenegen/index.js';
 import {ade, juliaCutout, mandelbrotCutout, juliaStack, mandelbrot, diverging, curvature, milnor, checker, grid, isoline, isolines, colorRamp, cosinePalette, pointCloudDistance} from '../../js/presets/index.js';
-import {procedural, lapis, marble, apollonianPacking, descartesSeed, hyperbolicTiling, polyhedron, wythoff, hyperbolicPolyhedron, matte} from '../../js/presets/index.js';
+import {proceduralColor, lapis, marble, apollonianPacking, descartesSeed, hyperbolicTiling, polyhedron, wythoff, hyperbolicPolyhedron, matte} from '../../js/presets/index.js';
 
 const clay  = () => matte({diffuse: [0.7, 0.7, 0.7]});
 const ball  = (name, more = {}) => solid(name, {at: [0, 1, 0], shape: lib.ball({radius: 1}), material: clay(), ...more});
@@ -12,7 +12,7 @@ const ball2 = () => lib.ball({radius: 2});
 
 //the generated text is compared with every run of spaces as one, so a case
 //does not depend on how far the = signs of a material were moved to line up
-const flat  = (text) => text.replace(/[ \t]+/g, ' ');
+const flat  = (text) => text.replace(/\s+/g, ' ');
 const has   = (text, piece) => flat(text).includes(flat(piece)) ? null : `missing: ${piece}`;
 const count = (text, piece) => flat(text).split(flat(piece)).length - 1;
 
@@ -27,22 +27,22 @@ const testColor = glsl`
 `;
 
 const cases = [
-    refuses('missing recipe argument', () => procedural(testColor), /needs rings/),
+    refuses('missing recipe argument', () => proceduralColor(testColor), /needs rings/),
     refuses('unknown recipe option', () => marble({fold: 1}), /no key 'fold'/),
     refuses('invalid recipe scale', () => marble({scale: 0}), /scale must be positive/),
     refuses('unsafe scale slider', () => marble({scale: knob('size', {min:-1,max:2,value:1})}), /scale must be positive/),
-    refuses('scalar recipe', () => procedural('float bump(vec3 q){return q.x;}'), /one vec3 function/),
-    refuses('reserved recipe argument', () => procedural('vec3 dye(vec3 q, float tint){return q*tint;}'), /already a finish option/),
+    refuses('scalar recipe', () => proceduralColor('float bump(vec3 q){return q.x;}'), /one vec3 function/),
+    refuses('reserved recipe argument', () => proceduralColor('vec3 dye(vec3 q, float pigment){return q*pigment;}'), /already a finish option/),
     writes('call the shared recipe for both objects', () => scene({objects: [
         ball('first', {material: marble()}), ball('second', {material: marble({width: 0.12})}),
     ]}), g => count(g, 'marbleColor(') !== 2 || g.includes('vec3 marbleColor(') ? 'wrong recipe definitions' : null),
     writes('lapis aligns pyrite and stone', () => one(ball2(), {
         material: lapis({scale: 2, offset: [1,0,0], flecks: 0.7, calcite: 0.03}),
-    }), g => has(g, 'lapisPyrite(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.7)')
-          ?? has(g, 'lapisColor(((q) - (vec3(1.0, 0.0, 0.0))) / (2.0), 0.03)')),
-    writes('custom recipe casts int control', () => one(ball2(), {material: procedural(testColor, {
+    }), g => has(g, 'lapisPyrite((q - vec3(1.0, 0.0, 0.0)) / 2.0, 0.7)')
+          ?? has(g, 'lapisColor(patternPoint, 0.03)')),
+    writes('custom recipe casts int control', () => one(ball2(), {material: matte({diffuse: proceduralColor(testColor, {
         rings: knob('layers', {type:'int', min:1, max:8, value:3}),
-    })}), g => has(g,'float(ptKnob_layers)') ?? has(g, 'vec3 testColor(vec3 q, float rings)')),
+    })})}), g => has(g,'float(ptKnob_layers)') ?? has(g, 'vec3 testColor(vec3 q, float rings)')),
 
     refuses('bad palette extent', () => diverging(curvature.mean, {extent: 0}), /extent must be positive/),
     refuses('missing menu label', () => knob('menu', {type:'int', choices:['A'], value:0}), /one label per integer/),
@@ -121,12 +121,10 @@ const cases = [
         });
         const uv = glsl`q.xy`;
         const contour = isolines(glsl`2.0*q.z + q.y`, {width: 0.05});
-        const paint = choose(
-            [grid(uv, {width: 0.1}), clay()],
-            [checker(uv), matte({diffuse: cosinePalette(glsl`q.z`)})],
-            [contour, matte({diffuse: colorRamp(glsl`${cloud}(q)`, {from: [0,0,0], to: [1,1,1]})})],
-            clay(),
-        );
+        const paint = clay()
+            .where(contour, matte({diffuse: colorRamp(glsl`${cloud}(q)`, {from: [0,0,0], to: [1,1,1]})}))
+            .where(checker(uv), matte({diffuse: cosinePalette(glsl`q.z`)}))
+            .where(grid(uv, {width: 0.1}), clay());
         return scene({objects: [ball('first', {material: paint}), ball('second', {material: paint})]});
     }, g => has(g, 'clamp(ptKnob_shownPoints, 1, 2)')
          ?? has(g, 'fract((2.0*q.z + q.y) + 0.5)')
@@ -186,16 +184,16 @@ const cases = [
         one(apollonianPacking([0,1,1,4])), g => has(g, 'mat4(vec4(0.0, 1.0, 0.0, 0.0), vec4(0.0, -1.0, 0.0, 0.0)')),
     writes('material sees the original bend scale after reduction', () => scene({objects: [
         solid('plate', {shape: apollonianPacking([45,5,8,8], {steps: 7}),
-            material: choose([glsl`packingData.curvature > 5.5`, clay()], clay())}),
+            material: clay().where(glsl`packingData.curvature > 5.5`, clay())}),
     ]}), g => has(g, 'PackingCircle packingData = descartesPackingData(q, mat4(')
          ?? has(g, '), 7, 3.0);')),
     writes('a scaled strip retains its starting curvature', () => scene({objects: [
         solid('strip', {shape: apollonianPacking([0,0,4,4]),
-            material: choose([glsl`packingData.centre.x < 0.0`, clay()], clay())}),
+            material: clay().where(glsl`packingData.centre.x < 0.0`, clay())}),
     ]}), g => has(g, '), 26, 4.0);')),
     writes('plate depth and strip extent reach both distance and bound', () =>
         one(apollonianPacking([0,0,1,1], {depth: 0.03, extent: 6})),
-        g => has(g, '26, 1.0, 0, 0.03, 6.0)') ?? has(g, '0.03, 6.0, 0)')),
+        g => has(g, '26, 1.0, false, 0.03, 6.0)') ?? has(g, '0.03, 6.0, false)')),
     refuses('a flat plate with no depth', () => one(apollonianPacking([-1,2,2,3], {depth: 0})), /positive/),
     refuses('a negative strip extent', () => one(apollonianPacking([0,0,1,1], {extent: -1})), /positive/),
     refuses('two packing geometries', () => one(apollonianPacking([-1,2,2,3],
@@ -208,10 +206,10 @@ const cases = [
         solid('pearls', {shape: apollonianPacking([-1,2,2,3], {steps: 7, pearls: true}), material: clay()}),
         solid('foam', {at: [3,0,0], shape: lib.soddy({steps: 4, cut: 0.3, tilt: -12}), material: clay()}),
         solid('section', {at: [-3,0,0], shape: lib.soddyLimit({steps: 8, cut: 0}),
-            material: choose([glsl`cavityData.y > 0.1`, clay()], clay())}),
-    ]}), g => has(g, 'vec3 cavityData = soddyLimitCavityData(')
+            material: clay().where(glsl`cavityData.radius > 0.1`, clay())}),
+    ]}), g => has(g, 'SoddyBall cavityData = soddyLimitCavityData(')
          ?? has(g, 'soddyDistance(q, 4, 0.3, -12.0)')
-         ?? (g.includes('int packingStep(') ? 'duplicated library definition' : null)),
+         ?? (g.includes('int descartesStep(') ? 'duplicated library definition' : null)),
     writes('regular disk with only vertices', () =>
         one(hyperbolicTiling([7,3], {faces: false, edges: false, vertices: 0.08})),
         g => has(g, 'planeTilingDistance(q, vec3(7.0, 3.0, 2.0), 0, 0.0, 0.0, vec3(0.0, 0.0, 0.08)')),
@@ -220,9 +218,9 @@ const cases = [
         g => has(g, 'planeTilingDistance(q, vec3(2.0, 3.0, 7.0), 1, 3.0, 0.0, vec3(0.0, 0.025, 0.0)')),
     writes('both plane charts share the fold and keep their data', () => scene({objects: [
         solid('roundTile', {shape: hyperbolicTiling([3,7], {edges: false}),
-            material: choose([glsl`tileData.x == 1.0`, clay()], clay())}),
+            material: clay().where(glsl`tileData.x == 1.0`, clay())}),
         solid('strip', {at: [0,3,0], shape: hyperbolicTiling([4,5], {model: 'band'}).scale(0.5),
-            material: choose([glsl`chamberData.parity > 0.0`, clay()], clay())}),
+            material: clay().where(glsl`chamberData.parity > 0.0`, clay())}),
     ]}), g => has(g, 'PlaneTile chamberData = planeTilingChamberData(')
          ?? has(g, 'vec4 tileData = planeTilingTileData(')
          ?? (g.includes('PlaneTile planeTilingFold(') ? 'duplicated library definition' : null)),
@@ -238,17 +236,18 @@ const cases = [
         const cage = net.skeleton({faces: 0.01, edges: 0.02, vertices: 0.04, cells: 0.2});
         const ring = lib.torus({ringRadius: 0.7, tubeRadius: 0.12});
         return one(cage.union(net.repeat(ring, {at: 'edge'})));
-    }, g => has(g, 'vec4(0.01, 0.02, 0.04, 0.2)')
-         ?? has(g, 'honeyLocal(q, vec3(5.0, 3.0, 4.0), 0, 0.86,')
+    }, g => has(g, 'honeycombDistance(')
+         ?? has(g, 'vec4(0.01, 0.02, 0.04, 0.2)')
+         ?? has(g, 'honeycombLocal(q, vec3(5.0, 3.0, 4.0), 0, 0.86,')
          ?? has(g, 'torusDistance(q2, 0.7, 0.12)')
-         ?? (g.includes('vec4 honeyFold(') ? 'duplicated library definition' : null)),
+         ?? (g.includes('vec4 coxeterFold(') ? 'duplicated library definition' : null)),
     writes('half-space repetition preserves shape data', () => {
         const net = honeycomb([4, 4, 5], {model: 'halfSpace', cut: 0.05});
         const bead = polyhedron('cube', {edges: 0.03});
         return one(net.repeat(bead, {at: 'face'}), {
-            material: choose([glsl`partData == POLY_EDGE`, clay()], clay()),
+            material: clay().where(glsl`partData == POLY_EDGE`, clay()),
         });
-    }, g => has(g, 'reflectionPolyhedronPartData(honeyLocal(')
+    }, g => has(g, 'reflectionPolyhedronPartData(honeycombLocal(')
          ?? has(g, 'vec3(4.0, 4.0, 5.0), 1, 0.05,')),
     ...['chamber', 'edge', 'face', 'cell', 'vertex'].map(at =>
         accepts(`finite honeycomb site ${at}`, () =>
@@ -257,17 +256,17 @@ const cases = [
         writes(`boundary floor ${symbol}`, () => {
             const net = honeycomb(symbol, {model: 'halfSpace'});
             return one(net.floor(), {
-                material: choose([glsl`tileData.x < 0.0`, clay()], clay()),
+                material: clay().where(glsl`tileData.x < 0.0`, clay()),
             });
         }, g => has(g, 'halfSpaceDistance(')
-             ?? has(g, symbol[1] === 4 ? 'vec3 tileData = coxeterBoundary(' : 'vec3 tileData = vec3(-1.0)'))),
+             ?? has(g, symbol[1] === 4 ? 'vec3 tileData = honeycombBoundary(' : 'vec3 tileData = vec3(-1.0)'))),
     refuses('a boundary floor in the ball', () => honeycomb([4,4,5]).floor(), /halfSpace/),
     writes('folded square inlay', () => {
         const net = honeycomb([4,4,5], {model: 'halfSpace'});
         return one(net.floor({squareInlay: true}), {
-            material: choose([glsl`tileData.y < 0.01`, clay()], clay()),
+            material: clay().where(glsl`tileData.y < 0.01`, clay()),
         });
-    }, g => has(g, 'coxeterBoundary((q).xy, vec3(4.0, 4.0, 5.0), vec2(0.0), true)')),
+    }, g => has(g, 'honeycombBoundary((q).xy, vec3(4.0, 4.0, 5.0), vec2(0.0), true)')),
     refuses('square inlay outside the square grid', () =>
         honeycomb([5,4,4], {model: 'halfSpace'}).floor({squareInlay: true}), /squareInlay needs/),
     refuses('a flat cubic grid is not hyperbolic', () => honeycomb([4, 3, 4]), /spherical or Euclidean/),

@@ -22,11 +22,11 @@ function rise(shift){
 
 const sheen = knob('glaze', {label: 'Glaze roughness', min: 0.03, max: 0.5, value: 0.179});
 const iron = knob('iron', {label: 'Iron spots', min: 0, max: 0.6, value: 0.29});
-const clay = stoneware({scale: 0.68, tint: [0.56,0.42,0.34], iron});
+const clay = stoneware({scale: 0.68, pigment: [0.56,0.42,0.34], iron});
 const finishes = [
-    celadon({tint: [0.105,0.19,0.26], crackle: 0.38, roughness: sheen}),
-    stoneware({offset: [2,0,0], tint: [0.68,0.41,0.23], iron, roughness: sheen, gloss: 0.09}),
-    celadon({tint: [0.58,0.79,0.85], cells: 7, crackle: 0.46, roughness: sheen}),
+    celadon({pigment: [0.105,0.19,0.26], crackle: 0.38, roughness: sheen}),
+    stoneware({offset: [2,0,0], pigment: [0.68,0.41,0.23], iron, roughness: sheen, gloss: 0.09}),
+    celadon({pigment: [0.58,0.79,0.85], cells: 7, crackle: 0.46, roughness: sheen}),
     stoneware({scale: 0.82, iron, roughness: sheen, gloss: 0.095}),
 ];
 const offsets = [0, -0.052, 0.017, -0.024];
@@ -47,7 +47,7 @@ const stack = finishes.map((finish,i) => {
 export default scene({
     objects: stack,
     ...windowRoom({
-        table: oak({scale: 1.21, tint: [0.58,0.61,0.65], roughness: 0.47}),
+        table: oak({scale: 1.21, pigment: [0.58,0.61,0.65], roughness: 0.47}),
         power: 5.85, fill: 2.35, windowZ: -1.25,
     }),
     march: {epsilon: 0.00008},

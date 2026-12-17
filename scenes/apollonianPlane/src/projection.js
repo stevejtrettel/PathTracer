@@ -1,19 +1,28 @@
-// Choose infinity in the residual set, never at a tangency. Cycling through
-// all four replacements converges to a nested gap with a periodic address.
-const caps=[[1,1,1,1],[1,-1,-1,1],[-1,1,-1,1],[-1,-1,1,1]];
-const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
-const unit=a=>a.map(x=>x/Math.hypot(...a));
-const chain=caps.slice();
-for(let k=0;k<48;k++){
-    const j=[0,1,0,1,0,1,2,3][k%8];
-    chain[j]=chain[j].map((x,i)=>2*chain.reduce((s,v)=>s+v[i],0)-3*x);
+import {reflectCircle, tetrahedralCaps as caps} from '../../shared/packings/descartes.js';
+
+// Send a point of the residual set to infinity. Repeating this word
+// zooms into a gap that never ends at a tangency.
+const word = [0,1,0,1,0,1,2,3];
+const gap = caps.slice();
+for(let repeat=0; repeat<6; repeat++){
+    for(const slot of word) gap[slot] = reflectCircle(gap, slot);
 }
-const pole=unit(chain[3].slice(0,3));
-const ex=unit([-pole[1],pole[0],0]);
-const ey=pole.map((_,i)=>pole[(i+1)%3]*ex[(i+2)%3]-pole[(i+2)%3]*ex[(i+1)%3]);
-// Substitute u=(2x ex + 2y ey + (r²-1)pole)/(1+r²) into each cap.
-// Store bend times centre, bend and co-bend. All four transform linearly.
-export const planeSeed=caps.map(c=>{
-    const t=dot(pole,c);
-    return [dot(ex,c),dot(ey,c),1-t,1+t].map(x=>x/Math.SQRT2);
-});
+
+function unit(v){
+    const length = Math.hypot(...v);
+    return v.map(x => x/length);
+}
+function dot([x,y,z], [a,b,c]){
+    return x*a + y*b + z*c;
+}
+
+const pole = unit(gap[3].slice(0,3));
+const [x,y,z] = pole;
+const east = unit([-y,x,0]);
+const north = unit([-x*z,-y*z,x*x+y*y]); // pole × east, before normalization
+
+// Substitute u = (2x east + 2y north + (r²-1)pole)/(1+r²) into v·u = 1.
+// The result is an ordinary planar seed (bend × centre, bend).
+export const planeSeed = caps.map(v => [
+    dot(east,v)/Math.SQRT2, dot(north,v)/Math.SQRT2, 0, (1-dot(pole,v))/Math.SQRT2,
+]);

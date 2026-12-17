@@ -1,1 +1,1 @@
-export {default} from '../../wildTrefoil/src/scene.js';
+export {wildTrefoil as default} from '../../shared/trefoils/wild.js';

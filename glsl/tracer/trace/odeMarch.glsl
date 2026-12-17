@@ -134,7 +134,7 @@ void odeMarch(inout Path path){
         arcLength += length(pos - posBefore);
         path.ray = Ray(pos, dir);
 
-        if(length(pos) > maxDist){ break; }  // escaped to infinity
+        if(arcLength >= maxDist) break;
     }
 
     // ran out of steps or escaped: treat as sky

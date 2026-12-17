@@ -75,14 +75,10 @@ void scatter(inout Path path, float survivalScale){
         path.throughput *= bounce.weight;
     }
 
-    // Only transmission changes sides.
+    // A reflection keeps the medium the ray entered, even under a coating.
     if(transmit){
         path.medium = path.hit.back;
         path.region = path.hit.backID;
-    }
-    else{
-        path.medium = path.hit.front;
-        path.region = path.hit.frontID;
     }
     path.ray = Ray(origin, dir);
 }

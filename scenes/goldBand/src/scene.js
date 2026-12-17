@@ -21,7 +21,7 @@ export default scene({
         solid('table', {
             shape: lib.halfSpace({normal: [0, 1, 0]}),
             material: walnut({scale: 0.92, figure: 0.56, ringsPerUnit: 14,
-                tint: [0.62, 0.72, 0.83], gloss: 0.055, roughness: 0.32}),
+                pigment: [0.62, 0.72, 0.83], gloss: 0.055, roughness: 0.32}),
         }),
     ],
     lights: [

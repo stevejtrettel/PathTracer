@@ -49,7 +49,7 @@ float sdTriangle2D(vec2 p, vec2 a, vec2 b, vec2 c){
 // Fold the nearest side onto the vertical one facing +x.
 float sdPolygon2D(vec2 p, int sides, float radius){
     float angle = PI/float(sides);
-    vec2 q = opRadialZ(vec3(p, 0.0), float(sides)).xy;
+    vec2 q = opRadial(p, float(sides));
     q.x -= radius*cos(angle);
     q.y = max(abs(q.y) - radius*sin(angle), 0.0);
     return q.x < 0.0 ? q.x : length(q);

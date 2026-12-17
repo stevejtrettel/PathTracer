@@ -36,12 +36,10 @@ float reliefProfile(vec3 p, PackingCircle circle, bool showRings, int rule, floa
 // Evaluate the seed circles, then one new circle per replacement.
 // A taller neighbour can be closer than the circle directly below p.
 float reliefDistance(vec3 p, mat4 seed, int steps, float bendScale, float extent, bool showRings, int rule, float rise){
-    vec4 balls[5];
-    int first = descartesStart(seed,balls);
+    DescartesWalk walk = descartesStart(vec3(p.xy,0), seed, steps, bendScale);
     float best = 10.0;
-    for(int i=first; i<4+steps; i++){
-        PackingCircle circle;
-        if(!descartesNext(balls,i,vec3(p.xy,0),seed,bendScale,circle)) break;
+    PackingCircle circle;
+    while(descartesNext(walk, circle)){
         if(circle.gap < best) best = min(best,reliefProfile(p,circle,showRings,rule,rise));
     }
     if(seed[0].w == 0.0) best = max(best,abs(p.x)-extent);
@@ -49,5 +47,5 @@ float reliefDistance(vec3 p, mat4 seed, int steps, float bendScale, float extent
 }
 
 PackingCircle reliefPackingData(vec3 q, mat4 seed, int steps, float bendScale){
-    return descartesPackingData(q,seed,steps,bendScale);
+    return descartesNearest(vec3(q.xy,0),seed,steps,bendScale);
 }

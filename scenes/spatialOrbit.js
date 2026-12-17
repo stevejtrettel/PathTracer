@@ -26,7 +26,10 @@ export function spatialOrbit({balls,depth,base,accent,necklace=false,band=false,
             .replaceAll('RING_SIZE',ringSize);
         params.rings=knob('rings',{label:'Mirrors per join',type:'int',min:0,max:ringSize,value:ringSize});
     }
-    const mark = ringSize ? 'i==depth && index>='+mainCount : necklace ? 'prev>=0 && abs(index-prev)!=1 && abs(index-prev)!=countMirrors-1' : band ? 'i==depth && mirrors3D[index].w>0.1 && mirrors3D[index].w<0.2' : 'index==0';
+    let mark = 'index == 0';
+    if(ringSize) mark = `i == depth && index >= ${mainCount}`;
+    else if(necklace) mark = 'prev >= 0 && abs(index-prev) != 1 && abs(index-prev) != countMirrors-1';
+    else if(band) mark = 'i == depth && mirrors3D[index].w > 0.1 && mirrors3D[index].w < 0.2';
     const {spatial} = shapes(code.replaceAll('MIRROR_COUNT',balls.length)
         .replaceAll('MAIN_COUNT',mainCount)
         .replaceAll('RING_ARG',ringSize?', int rings':'').replaceAll('RING_PASS',ringSize?', rings':'')

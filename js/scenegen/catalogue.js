@@ -40,14 +40,21 @@ function helper(fn, shape, prefix, result){
     });
 }
 
-// A material can ask either kind of geometry for data at the hit point.
-function hitData(functions, shape){
-    const {stem} = shape;
-    return functions.filter(f => f.name.startsWith(stem) && f.name.endsWith('Data')).map(f => {
-        const suffix = f.name.slice(stem.length);
+// Read all shape names first. soddyLimitCavityData belongs to soddyLimit,
+// even when soddy is defined earlier in the same file.
+function withHitData(shapes, functions){
+    const longestFirst = [...shapes].sort((a, b) => b.stem.length - a.stem.length);
+    for(const shape of shapes) shape.dataOutputs = [];
+    for(const f of functions){
+        if(!f.name.endsWith('Data')) continue;
+        const owner = f.name.slice(0, -'Data'.length);
+        const shape = longestFirst.find(s => owner.startsWith(s.stem));
+        if(!shape) continue;
+        const suffix = f.name.slice(shape.stem.length);
         const inject = suffix[0].toLowerCase() + suffix.slice(1);
-        return {fn: f.name, type: f.type, params: helper(f, shape, ['vec3']), inject};
-    });
+        shape.dataOutputs.push({fn: f.name, type: f.type, params: helper(f, shape, ['vec3']), inject});
+    }
+    return shapes;
 }
 
 function readSdf(file, src){
@@ -67,10 +74,9 @@ function readSdf(file, src){
         const regions = outputs.length ? outputs.map(p => p.name) : null;
         const shape = {stem, file, signature: fn.name, params, regions};
         shape.bound = helper(functions.find(f => f.name === stem + 'Bound'), shape, ['vec3'], 'float');
-        shape.dataOutputs = hitData(functions, shape);
         shapes.push(shape);
     }
-    return shapes;
+    return withHitData(shapes, functions);
 }
 
 function readTrace(file, src){
@@ -86,10 +92,9 @@ function readTrace(file, src){
         const shape = {stem, file, signature: fn.name, params};
         helper(fn, shape, ['Ray', 'vec3'], 'float');
         shape.normal = helper(normal, shape, ['vec3'], 'vec3');
-        shape.dataOutputs = hitData(functions, shape);
         shapes.push(shape);
     }
-    return shapes;
+    return withHitData(shapes, functions);
 }
 
 function catalogueOf(files, read){

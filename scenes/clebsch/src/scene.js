@@ -15,8 +15,8 @@ export default scene({
     objects: [
         solid('clebsch', {
             at: [0, 0.3, 0],
-            // The old distance was abs(d + 0.02) - 0.02, all on the inside.
-            shape: cubic.shell({inward: 0.04, outward: 0}).intersect(lib.ball({radius: 1})),
+            // Keep the cubic itself as the outer face.
+            shape: cubic.shell({inward: 0.12}).intersect(lib.ball({radius: 1})),
             material: subsurface({
                 absorb: [1.2, 5.4, 5.7],
                 meanFreePath: 0.018,
@@ -32,5 +32,5 @@ export default scene({
         ...bounds,
         material: matte({diffuse: [0.24, 0.275, 0.31]}),
     }),
-    march: {epsilon: 0.00012},
+    march: {interior: 'march', epsilon: 0.00012},
 });

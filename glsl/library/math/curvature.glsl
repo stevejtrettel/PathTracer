@@ -25,14 +25,6 @@ mat4 dSin(mat4 a){ float x = a[3].w; return composeJet(a,sin(x),cos(x),-sin(x));
 mat4 dCos(mat4 a){ float x = a[3].w; return composeJet(a,cos(x),-sin(x),-cos(x)); }
 mat4 dTan(mat4 a){ float r = tan(a[3].w), d = 1.+r*r; return composeJet(a,r,d,2.*r*d); }
 
-void invStereo(mat4 x, mat4 y, mat4 z, out mat4 X, out mat4 Y, out mat4 Z, out mat4 W){
-    mat4 f = 2.*dInv(jet(1.) + dSqr(x) + dSqr(y) + dSqr(z));
-    X = dMul(x,f);
-    Y = dMul(y,f);
-    Z = dMul(z,f);
-    W = jet(1.) - f;
-}
-
 struct SurfaceGeometry {
     bool regular;
     vec3 normal;

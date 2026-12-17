@@ -12,7 +12,7 @@ export default scene({
         // Turn the cell diagonal through the chamber vertex onto -z.
         solid('cubes', {
             shape: honeycomb([4,3,5], {cut}).skeleton({edges, vertices}),
-            material: copper.where(glsl`partData == HONEY_VERTEX`, enamel),
+            material: copper.where(glsl`partData == HONEYCOMB_VERTEX`, enamel),
         }).rotateX(-144).rotateY(-Math.atan(1/Math.sqrt(2))*180/Math.PI).rotateZ(25),
     ],
     lights: [

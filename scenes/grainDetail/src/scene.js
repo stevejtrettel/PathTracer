@@ -23,7 +23,7 @@ export default scene({
         solid('textured', {
             at: [1.14, 0.225, 0],
             shape: board,
-            material: walnut({...finish, bump: depth}),
+            material: walnut({...finish, textured: true, bump: depth}),
         }),
     ],
     environment: studio(),

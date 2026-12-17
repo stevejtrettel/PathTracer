@@ -1,6 +1,6 @@
 import {scene, solid, shapes, honeycomb, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, metal, gloss} from '../../../js/presets/index.js';
-import source from './rose.glsl?raw';
+import source from '../../shared/honeycombs/rose.glsl?raw';
 
 const {rose} = shapes(source);
 const space = honeycomb([4,4,5], {model: 'halfSpace'});

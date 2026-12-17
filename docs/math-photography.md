@@ -79,7 +79,7 @@ have different mathematical status. Keep that distinction in the captions.
 | Scherk's first surface | exp(z) cos y = cos x. Include several periods and the vertical lines where both cosines vanish. | Existing [Scherk pair](../scenes/scherk/src/scene.js). Replace the spherical clip with a finite box for an interior view. |
 | Scherk's second surface | sin z = sinh x sinh y. Show several periods along the intersection of the two asymptotic planes. | Existing [Scherk pair](../scenes/scherk/src/scene.js). Bound the hyperbolic functions. |
 | Costa surface | Follow the conformal grid around the handle and out to three ends. | [Costa primitive and portrait](minimal-surfaces.md#costa-surface). |
-| Enneper surface | Start with the central patch, then expand the cut to include self-intersections. | Library [enneper](../glsl/library/shapes/varieties/minimal.glsl). Inspect the zero set as a sheet before attempting a shell. |
+| Enneper surface | Start with the central patch, then expand the cut to include self-intersections. | Use [`lib.enneper({size: 1})`](minimal-surfaces.md#3-enneper-surface) as a sheet. |
 | Schwarz P, Schwarz D and gyroid | For each Fourier field F, inspect the interface F = 0 and the two interpenetrating regions F > 0 and F < 0. Expose the connections across adjacent cells with a plane cut. | Existing [three fields](../scenes/periodicSurfaces/src/scene.js) and [gyroid shell](../scenes/gyroid/src/scene.js). |
 | Neovius, I-WP, Fischer–Koch S and Lidinoid | Compare channel openings and connectivity in a fixed number of period cells. Select individual surfaces for full-size renders. | Existing [four fields](../scenes/periodicLace/src/scene.js). |
 
@@ -99,7 +99,7 @@ See the [photograph proposals and archive review](hyperbolic-gallery.md).
 | Ideal octahedron and horoballs | Translate the octahedron while keeping the hyperbolic tube radius fixed. Vary the six horoball neighborhoods. | Already in Math [ideal octahedron](../scenes/poincare/src/scene.js). |
 | Regular honeycombs in H³ | Isolate {5,3,4}, {4,3,5} and {3,5,3}. Compare an edge skeleton with a repeated object at cell centers. | Existing [ball models](../scenes/honeycombBall/src/scene.js). |
 | Ball and upper half-space models | Use the same {4,4,5} symbol and the same repeated shape in both. Compare how cells accumulate at the boundary. | Library [honeycomb](../js/scenegen/honeycomb.js) and existing [half-space example](../scenes/honeycombHalfSpace/src/scene.js). The two cut parameters have different meanings. |
-| Coxeter reflections in {4,4,5} | Repeat a joint, geodesic rays and a panel, or a perforated disk in a mirror plane. | Existing [vault](../scenes/honeycombVault/src/vault.glsl) and [rose window](../scenes/roseWindow/src/rose.glsl). Two applications of the same group. |
+| Coxeter reflections in {4,4,5} | Repeat a joint, geodesic rays and a panel, or a perforated disk in a mirror plane. | Existing [vault](../scenes/shared/honeycombs/vault.glsl) and [rose window](../scenes/shared/honeycombs/rose.glsl). Two applications of the same group. |
 
 A moving radial cut exposes progressively more cells. Counting layers by
 adjacency would require extra cell data. Keep that distinction explicit.
@@ -139,7 +139,7 @@ check that x > a, y = 0 gives h = 2πk and that z = 0 gives h = (2k+1)π.
 
 The two logarithm studies use z = p.x − i p.z in local coordinates
 and p.y = pitch (h − π), so the bridge at z = 0 passes through the origin.
-The [shader](../scenes/logarithm/src/logarithm.glsl) measures the angle to
+The [shader](../scenes/shared/covers/logarithm.glsl) measures the angle to
 the positive ray after rotating A + iB by −h. A fixed vertical half-width
 gives a glass volume around the sheet. The marcher uses a local gradient
 estimate. The gold follows the cuts around ±a, along the Cassini oval
@@ -196,7 +196,7 @@ uses the same grid as the full view. Set **Grid width** to zero to hide it.
 The cyclic spiral, the rank-two group and Kleinian Dawn are in Math. Schottky Tides and Inside a Schottky disk remain available as separate studies. See the [rank-two and spatial inversion studies](schottky-inversions.md). Run `npm run dev` with the scene name.
 
 - [schottkyTide](../scenes/schottkyTide/src/tide.glsl) pairs four disjoint disks centered at ±½ and ±3/2 with common radius r < ½. The map at c is z ↦ −c + r² exp(iθ)/(z − c). Use θ for the outer pair and −θ for the inner pair. The map at −c is the inverse. The two colors track the images of the planes y = ±r under nonempty reduced words. Try **Twist** near π and reduce **Word length** to watch the tips recede. The photograph shows two ends of the sphere orbit. Its accumulation points belong to the limit set.
-- [Schottky spirals](../scenes/schottkySpirals/src/spiral.glsl) and [selected two-spiral view](../scenes/schottkySpiralDetail/src/settings.js) show the two sphere orbits of a cyclic group. Conjugate w ↦ 0.917 exp(0.375i) w by M(w) = (w − 1)/(w + 1). Before conjugation the seed spheres are centred at ±i. After conjugation the fixed points are ±1. The two spirals trace the orbits, while the limit set consists of just the two fixed points.
+- [Schottky spirals](../scenes/shared/schottky/spiral.glsl) and [selected two-spiral view](../scenes/schottkySpiralDetail/src/settings.js) show the two sphere orbits of a cyclic group. Conjugate w ↦ 0.917 exp(0.375i) w by M(w) = (w − 1)/(w + 1). Before conjugation the seed spheres are centred at ±i. After conjugation the fixed points are ±1. The two spirals trace the orbits, while the limit set consists of just the two fixed points.
 - [kleinianDawn](../scenes/kleinianDawn/src/scene.js) uses the original [seahorse](../scenes/kleinianSeahorse/src/scene.js) fold and slice. In the [wide shot](../scenes/kleinianDawn/src/settings.js) the lens moves slightly left and up. The near curl is in focus at 1.566 units. The same orbit recedes behind it. Gold marks points whose minimum folded y falls below 0.014. Teal enamel varies continuously over the remaining surface.
 - [kleinianOpal](../scenes/kleinianOpal/src/scene.js) is an unlisted study of the spiral box with Klein R = 1.965295 and Klein I = 0.0182628. The [camera](../scenes/kleinianOpal/src/settings.js) looks across successive turns close to the inversion center. The whole orbit is scaled by 20 for the marcher. The teal surface is opaque with a faint emissive tint, and the gold follows the orbit trap. **Warm backlight** changes only the background light.
 
@@ -227,7 +227,7 @@ Schottky generators. The existing heuristic fold cannot be assumed to work for t
 | Strip packing | Seed (0,0,1,1) gives two parallel lines and two unit circles. Render a few periods as disks or spheres centered in the plane. | Library [strip construction](apollonian-packings.md). |
 | Soddy sphere packing | Compare a finite set of replacement spheres with a plane section through the packing. | Existing [Soddy spheres](../scenes/soddyFoam/src/scene.js) and [section](../scenes/soddyLimit/src/scene.js). Distinguish selecting centers from cutting spheres. |
 
-The scene named [apollonianGasket](../scenes/apollonianGasket/src/gasket.glsl)
+The scene named [apollonianGasket](../scenes/shared/packings/gasket.glsl)
 uses a separate three-dimensional inversion estimator. Use the Descartes
 construction for questions about integer bends and generations.
 

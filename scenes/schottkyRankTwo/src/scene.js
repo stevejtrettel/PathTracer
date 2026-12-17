@@ -1,2 +1,3 @@
-import {orbit} from './orbit.js';
-export default orbit(false);
+import {orbit} from '../../shared/schottky/rankTwo.js';
+
+export default orbit();

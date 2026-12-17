@@ -151,6 +151,7 @@ function varietyShape(args, level, jetSpec, writeData){
         fail('variety level must be a number or a float knob');
     }
     const shift = level === 0 ? '' : ` - vec4(0.0, 0.0, 0.0, ${lit('float',level)})`;
+    const field = (b, p) => `${b.dataFor(writeData)}(${p})${shift}`;
     // The existing per-object writer also caches the second-order evaluator.
     const writeJet = name => {
         if(!jetSpec) fail('geometryData needs a parsed variety formula or equation');
@@ -160,7 +161,9 @@ function varietyShape(args, level, jetSpec, writeData){
         args: [args, level],
         data: [{name: 'geometryData', type: 'SurfaceGeometry',
             call: (q, dataFor, scale = '1.0') => `implicitGeometry(${dataFor(writeJet)}(${q}), ${scale})`}],
-        dist: (b, p) => `varietyDistance(${b.dataFor(writeData)}(${p})${shift})`,
+        dist: (b, p) => `varietyDistance(${field(b, p)})`,
+        shellField: (inward, outward) => (b, p) =>
+            `varietyShell(${field(b, p)}, ${inward}, ${outward})`,
     });
 }
 

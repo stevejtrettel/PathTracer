@@ -19,7 +19,7 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
     // maximizes the dot product with the Hopf image of the sample.
     const {bundle} = shapes(`
         const vec3 basePoints[${points.length}] = vec3[](
-            ${points.map(p => lit('vec3', p)).join(', ')}
+            ${points.map(p => lit('vec3', p)).join(',\n            ')}
         );
 
         int nearestFiber(vec3 p){
@@ -39,7 +39,7 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
 
         vec3 bundleTintData(vec3 p){
             const vec3 colors[${palette.length}] = vec3[](
-                ${palette.map(c => lit('vec3', c)).join(', ')}
+                ${palette.map(c => lit('vec3', c)).join(',\n                ')}
             );
             return colors[nearestFiber(p) % ${palette.length}];
         }
@@ -52,7 +52,7 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
         objects: [solid('fibers', {
             shape: bundle({radius}),
             rotate: {axis: [1, 0, 0], angle: tilt},
-            material: celadon({tint: glsl`tintData`, cells: 8, crackle, roughness: 0.15, gloss: 0.11}),
+            material: celadon({pigment: glsl`tintData`, cells: 8, crackle, roughness: 0.15, gloss: 0.11}),
         })],
         environment: portraitStudio({size: 2, ...studio}),
         march: {epsilon: 0.000065, maxSteps: 460},

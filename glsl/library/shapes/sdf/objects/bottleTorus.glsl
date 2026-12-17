@@ -1,24 +1,19 @@
-//----------------------------------------------------------------------------
-// bottleTorus: a torus for the base and a cone for the neck, joined smoothly
-// and hollowed to a glass wall.
-//----------------------------------------------------------------------------
-
-
-// p is in the bottle's own coordinates, with the origin at the centre of the torus
+// A ring-shaped decanter with a flared neck. The neck starts just
+// above the ring, and the smooth union fills the gap.
 float bottleTorusDistance(vec3 p, float outer, float inner, float height,
                           float base, float flare, float smoothing, float thickness){
-    vec3  conePos = p - vec3(0.0, outer + inner + height, 0.0);
-    float torusD  = torusDistance(p, outer, inner);
-    float neck    = coneDistance(conePos, 0.8*height, base, flare*base);
-    float solid   = opSmoothUnion(torusD, neck, smoothing);
-    float shell   = opOnion(solid, thickness);          //hollow it to a wall
-    float top     = conePos.y - 1.7;                         //cut the neck open
-    return opSmoothIntersect(shell, top, thickness);
+    vec3 q = p - vec3(0.0, outer + inner + height, 0.0);
+    float ring = torusDistance(p, outer, inner);
+    float neck = coneDistance(q, 0.8*height, base, flare*base);
+    float body = smin(ring, neck, smoothing);
+    return smax(abs(body) - thickness, q.y - 1.7, thickness);
 }
 
-
-// a bounding cylinder over the ring and the neck
-float bottleTorusBound(vec3 p, float outer, float inner, float height, float thickness){
-    return cylinderSlab(p, outer + inner + thickness + 0.3,
-                           outer + inner + height + 2.5 + thickness);
+// Include both ends of the cone and the full bulge of the smooth union.
+float bottleTorusBound(vec3 p, float outer, float inner, float height,
+                       float base, float flare, float smoothing, float thickness){
+    float extra = thickness + 0.25*smoothing;
+    float radius = max(outer + inner, max(base, flare*base)) + extra;
+    float halfHeight = outer + inner + 1.8*height + extra;
+    return cylinderSlab(p, radius, halfHeight);
 }

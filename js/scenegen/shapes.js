@@ -16,8 +16,9 @@
 // inside, a shape is a small object that writes its own GLSL:
 //
 //     dist(b, p)     text of the signed distance at the point p
-//     bound(b, p)    text of something cheaper that never overestimates it,
-//                    or null when the shape has nothing cheaper than itself
+//     shellField(inward, outward)   optional distance writer for a shell
+//                                  formed before shortening the march step
+//     bound(b, p)    a safe step outside a cheaper enclosure, if one exists
 //     data           what a material may ask the shape (which face, which cell)
 //     args           constructor inputs to scan for knobs and fields
 //
@@ -32,7 +33,7 @@
 import {Rotatable} from './transforms.js';
 import {dependencies, inputs} from './declare.js';
 import {bareCode} from './readGLSL.js';
-import {fnum, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
+import {factor, fnum, isGlsl, resolveGlsl, lit, F, vec, rotatePoint, scalePoint, smallestScale} from './glsl.js';
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
@@ -42,7 +43,7 @@ const outer = (s) => s.bound ?? s.dist;
 // If the new region lies in d <= reach, d - reach bounds it. Use the
 // field the operation acts on. Its old bound may have a different scale.
 function offset(s, reach){
-    return (b, p) => `${b.let('float', s.dist(b, p))} - ${reach}`;
+    return (b, p) => `${b.let('float', s.dist(b, p))} - ${factor(reach)}`;
 }
 
 //the other shape a method is given
@@ -51,13 +52,40 @@ function shapeOf(where, x){
     fail(`${where}: needs a shape first — lib.<name>({...}) or variety(...), with or without methods applied`);
 }
 
-// Evaluate both fields at the same point, then apply a GLSL operation.
-export function combine(left, right, operation, blend = 0){
+// The same three operations combine plane profiles and spatial fields.
+const operations = {
+    union:     ['min', 'opSmoothUnion'],
+    intersect: ['max', 'opSmoothIntersect'],
+    subtract:  ['opSubtract', 'opSmoothSubtract'],
+};
+
+export function combine(left, right, method, blend = 0){
+    if(!isGlsl(blend) && !inRange(blend, x => x >= 0)) fail(`.${method}(): blend must be nonnegative`);
+    const [sharp, smooth] = operations[method];
+    const operation = blend === 0 ? sharp : smooth;
     const extra = blend === 0 ? '' : `, ${F(blend)}`;
     return (b, p) => {
         const x = b.let('float', left(b, p));
         const y = right(b, p);
         return `${operation}(${x}, ${y}${extra})`;
+    };
+}
+
+// Profiles and shapes keep the same interval, -inward <= d <= outward.
+// A single width extends that far on each side.
+export function shellDistance(shape, width){
+    if(width === undefined) fail('.shell(): give a width, e.g. .shell(0.05), or {inward, outward}');
+    const sides = typeof width === 'number' || width?.__knob || isGlsl(width)
+        ? {inward: width, outward: width}
+        : take('.shell()', width, {inward: 0, outward: 0});
+    const inward = factor(F(sides.inward));
+    const outward = factor(F(sides.outward));
+    if(shape.shellField) return shape.shellField(inward, outward);
+
+    return (b, p) => {
+        const d = b.let('float', shape.dist(b, p));
+        if(inward === outward) return `abs(${d}) - ${inward}`;
+        return `max(${d} - ${outward}, -${d} - ${inward})`;
     };
 }
 
@@ -124,9 +152,17 @@ export class Shape extends Rotatable{
             //Only a change of scale affects the distance on the way back.
             return back ? back(b.let('float', d), p) : d;
         };
+
+        // Carry widths back into local units. An inversion or a stretch
+        // along different axes has no single scale for the whole wall.
+        const localWidth = width => scale ? `${width}/${scale}` : width;
+        const shellField = this.shellField && (!back || scale)
+            ? (inward, outward) => at(this.shellField(localWidth(inward), localWidth(outward)))
+            : null;
         return new Shape({
             args: [this, args],
             dist:  at(this.dist),
+            shellField,
             bound: this.bound && at(this.bound),
             data:  (this.data ?? []).map(d => ({...d, call: (q, dataFor, factor = '1.0') =>
                 d.call(inside(q), dataFor, scale ? `(${factor}/${scale})` : factor)})),
@@ -136,6 +172,11 @@ export class Shape extends Rotatable{
     //a grid of copies, `spacing` apart, `limit` cells out from the middle each way
     repeat(options){
         const {spacing, limit} = take('.repeat()', options, {spacing: REQUIRED, limit: REQUIRED});
+        if(!isGlsl(spacing) && !inRange(spacing, x => x > 0)) fail('.repeat(): spacing must be positive');
+        const count = x => Number.isInteger(x) && x >= 0;
+        if(!isGlsl(limit) && !(Array.isArray(limit) && limit.length === 3 && limit.every(count))){
+            fail('.repeat(): limit needs three nonnegative cell counts');
+        }
         return this.#moved('.repeat()', options, p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
     }
 
@@ -149,14 +190,8 @@ export class Shape extends Rotatable{
     radial(n, options){
         const {axis} = take('.radial()', options, {axis: 'y'});
         //Only a whole number of equal wedges will meet up.
-        if(n?.__knob){
-            if(n.type !== 'int' || n.min < 2){
-                fail(`.radial(): the number of copies is a whole number, 2 or more, so the knob '${n.name}' needs type: 'int' and a min of at least 2`);
-            }
-        } else if(n === undefined || typeof n === 'object'){
-            fail('.radial(): needs how many copies first, e.g. .radial(7)');
-        } else if(!Number.isInteger(n) || n < 2){
-            fail(`.radial(): the number of copies is a whole number, 2 or more, not ${JSON.stringify(n)}`);
+        if((n?.__knob && n.type !== 'int') || !inRange(n, x => Number.isInteger(x) && x >= 2)){
+            fail('.radial(): use a whole number of at least 2, or an int knob that stays in that range');
         }
         if(!['x', 'y', 'z'].includes(axis)) fail(`.radial(): axis is 'x', 'y' or 'z', not ${JSON.stringify(axis)}`);
         return this.#moved('.radial()', n, p => `opRadial${axis.toUpperCase()}(${p}, ${F(n)})`);
@@ -173,7 +208,9 @@ export class Shape extends Rotatable{
 
     scale(amount){
         const back = smallestScale(amount, '.scale()');
-        return this.#moved('.scale()', amount, p => scalePoint(p, amount), d => `${d}*${back}`, Array.isArray(amount) ? null : back);
+        const uniform = !Array.isArray(amount) || amount.every(s => s === amount[0]);
+        return this.#moved('.scale()', amount, p => scalePoint(p, amount),
+            d => `${d}*${back}`, uniform ? back : null);
     }
 
     invert(){
@@ -201,16 +238,13 @@ export class Shape extends Rotatable{
     //take the level set d = r. For a signed distance this rounds convex edges.
     round(r){
         if(r === undefined) fail(`.round(): needs how far, e.g. .round(0.1)`);
-        return this.#changed('.round()', r, d => `${d} - ${F(r)}`);
+        const radius = factor(F(r));
+        return this.#changed('.round()', r, d => `${d} - ${radius}`);
     }
 
-    //keep a skin around the surface: a thickness on both sides, or {inward, outward}
-    shell(t){
-        if(t === undefined) fail(`.shell(): needs a thickness, e.g. .shell(0.05), or {inward, outward}`);
-        if(typeof t === 'number' || t.__knob) return this.#changed('.shell()', t, d => `abs(${d}) - ${F(t)}`);
-        const {inward, outward} = take('.shell()', t, {inward: 0, outward: 0});
-        const I = F(inward), O = F(outward);
-        return this.#changed('.shell()', t, d => `abs(${d} - (${O} - ${I})*0.5) - (${I} + ${O})*0.5`);
+    shell(width){
+        this.single('.shell()');
+        return new Shape({args: [this, width], data: this.data, dist: shellDistance(this, width)});
     }
 
     // Subtract a lattice of spheres. A depth limit keeps a solid core.
@@ -349,8 +383,8 @@ export class Shape extends Rotatable{
         const a = this.single('.intersect()'), b = shapeOf('.intersect()', other);
         return new Shape({
             args: [a, b, blend],
-            dist:  combine(a.dist, b.dist, blend === 0 ? 'max' : 'smax', blend),
-            bound: a.bound ? combine(a.bound, outer(b), 'max') : outer(b),
+            dist:  combine(a.dist, b.dist, 'intersect', blend),
+            bound: a.bound ? combine(a.bound, outer(b), 'intersect') : outer(b),
             data:  a.data,
         });
     }
@@ -361,7 +395,7 @@ export class Shape extends Rotatable{
         const a = this.single('.subtract()'), b = shapeOf('.subtract()', other);
         return new Shape({
             args: [a, b, blend],
-            dist:  combine(a.dist, b.dist, blend === 0 ? 'opSubtract' : 'opSmoothSubtract', blend),
+            dist:  combine(a.dist, b.dist, 'subtract', blend),
             bound: outer(a),
             data:  a.data,
         });
@@ -373,8 +407,8 @@ export class Shape extends Rotatable{
         const a = this.single('.union()'), b = shapeOf('.union()', other);
         return new Shape({
             args: [a, b, blend],
-            dist:  combine(a.dist, b.dist, blend === 0 ? 'min' : 'opSmoothUnion', blend),
-            bound: blend === 0 && (a.bound || b.bound) ? combine(outer(a), outer(b), 'min') : null,
+            dist:  combine(a.dist, b.dist, 'union', blend),
+            bound: blend === 0 && (a.bound || b.bound) ? combine(outer(a), outer(b), 'union') : null,
         });
     }
 }

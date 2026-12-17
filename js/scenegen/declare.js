@@ -78,7 +78,7 @@ export function colorField(source, {local}){
         fn.type === 'vec3' && /^vec3 \w+$/.test(fn.args[0]) &&
         fn.args.slice(1).every(arg => /^(float|vec3) \w+$/.test(arg))
     );
-    if(functions.length !== 1) fail('procedural(): expected one vec3 function taking vec3 q followed by optional float or vec3 arguments');
+    if(functions.length !== 1) fail('proceduralColor(): expected one vec3 function taking vec3 q followed by optional float or vec3 arguments');
     const {name, args} = functions[0];
     const parameters = args.slice(1).map(arg => {
         const [type, name] = arg.split(' ');

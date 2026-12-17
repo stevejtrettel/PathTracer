@@ -189,18 +189,18 @@ put a crease exactly on the surface, and four taps across a crease return
 noise.
 
 An unclipped sheet uses `abs(sdf_name(p))` for both marching and hit
-lookup. Only a clipped sheet needs a second function. For example, the
-Barth scene limits the sheet to a ball of radius 1.9.
+lookup. A clipped sheet also tests its clip. When the clip itself serves
+as the bound, the marcher can use the value it already computed.
+For example, [the Barth sextic](../scenes/variety-barth/src/scene.js)
+limits the sheet to a ball of radius 1.9.
 
 ```glsl
-float march_barth(vec3 p){
-    vec3 q = p - BARTH_P;
-    vec3 q2 = q/ptKnob_varScale;
-    float d = varietyDistance(data_barth(q2));
-    float d2 = d*ptKnob_varScale;
-    return max(abs(d2), ballDistance(q, 1.9));
-}
+float b_barth = bound_barth(p);
+d = min(d, (b_barth > BOUND_MARGIN) ? b_barth : max(abs(sdf_barth(p)), b_barth));
 ```
+
+When the bound is a looser enclosure, a separate `clip_name(p)` tests
+the actual edge. Both functions measure the field in world units.
 
 For a surface with defining function f and clip g, marching uses
 `max(abs(f), g)`. It vanishes exactly where f = 0 and g ≤ 0. The rim stays
@@ -279,7 +279,7 @@ function through `sdfOf`.
 | `shapes.js` | builds `lib` and `shapes(source)`, defines shapes and their methods (§4) |
 | `variety.js` | a shape from an equation ([varieties.md](varieties.md)) |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
-| `materials.js` | what a material is, its methods, `choose()` (§6) |
+| `materials.js` | what a material is, `.with()` and `.where()` (§6) |
 | `honeycomb.js` | builds a shape and its bound from a hyperbolic reflection chamber |
 | `scene.js` | builds the description with `solid()`, `surface()` and `scene()` |
 | `emit.js` | writes the scene’s GLSL |
@@ -306,7 +306,7 @@ A shape is an object that writes its own GLSL.
 | entry | what it gives |
 |---|---|
 | `dist(b, p)` | the text of the signed distance at the point `p` |
-| `bound(b, p)` | the text of something cheaper that never overestimates it, or nothing |
+| `bound(b, p)` | a cheap, safe step outside an enclosure, when available |
 | `data` | what a material may ask the shape (`faceData`, ...), each with `call(q)` |
 | `regions`, `fill(b, p, into)` | for a shape with several regions, in place of `dist` |
 
@@ -321,8 +321,8 @@ A method is a few lines. There are three kinds.
 
 ```js
 repeat(options){
-    const {spacing, limit} = take('.repeat()', options, {spacing: REQUIRED, limit: REQUIRED});
-    return this.#moved('.repeat()', p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
+    const {spacing, limit} = options;  // validation omitted
+    return this.#moved('.repeat()', options, p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
 }
 ```
 
@@ -331,14 +331,14 @@ The method can also supply a bound. Rounding leaves it out.
 
 ```js
 round(r){
-    ...
-    return this.#changed('.round()', d => `${d} - ${F(r)}`);
+    const radius = factor(F(r));
+    return this.#changed('.round()', r, d => `${d} - ${radius}`);
 }
 ```
 
 **Two shapes.** `combine` asks both shapes for their distances at the same
-point. Each Boolean method chooses its GLSL operation, the bound to keep,
-and which shape data the material can use.
+point. Profiles and 3D shapes share the same sharp and smooth operations.
+The 3D methods also choose a bound and which data the material can use.
 
 ### 4.1 The order is the nesting
 
@@ -374,7 +374,9 @@ An absent bound simply means evaluating the field everywhere.
 | `round`, `shell`, smooth `union` | Drop the inherited bounds. The new zero set can extend beyond them. |
 | `displace` | Subtract the largest absolute displacement from the input field. |
 | `modify` | Keep the enclosure if the author promises containment. With `grow`, subtract that amount from the input field. |
-| `repeat`, `mirror`, `radial`, `translate`, `rotate`, `scale` | Evaluate the bound at the transformed point. Scaling multiplies distances by the smallest scale. |
+| `mirror`, `translate`, `rotate`, `scale` | Evaluate the bound at the transformed point. Scaling multiplies distances by the smallest scale. |
+| `repeat`, `radial` | Evaluate one copy. The step must still be safe [at cell boundaries](geometry-audit.md#the-nearest-copy). |
+| `invert` | Invert the point and convert the step back with `opInvertDistance`. |
 
 ### 4.3 Why the field matters
 
@@ -469,13 +471,23 @@ The optional `name` becomes a comment. At an object, `materialOf` reads
 this description and `materialBody` writes the assignments in struct order,
 starting from `defaultMaterial()`.
 
-- Setting `medium.meanFreePath` enables the scattering code.
+The constructor validates the records once. A `.with()` call validates
+its patch once and applies it to each selected finish. The generator
+reuses the surface and medium records when computing the scene flags.
+
+The generator gives transformed recipe coordinates and relief local
+names inside each selected branch. A repeated height expression shares
+one value in the finish. The bump helper still evaluates height at each
+of its three sample points. Inspect `node scripts/gen.mjs woodSlab` for
+an example.
+
+- A positive `medium.meanFreePath` enables the scattering code.
 - Any surface can emit. A sphere, quad or room panel in `lights` contributes
   a sampling target when its material can emit. An SDF bulb in `objects`
   contributes emission whenever a path hits it.
 - A surface with two faces accepts only materials with an empty medium.
-- Each `.where(mask, material)` prepends a case to the same first-match list
-  used by `choose()`. The most recent mask has priority and the generated
+- Each `.where(mask, material)` prepends a case to a first-match list.
+  The most recent mask has priority and the generated
   shader has one flat sequence of early returns. Any branch can require
   scattering. A spatial index belongs to a whole region, so a branch
   cannot specify one.

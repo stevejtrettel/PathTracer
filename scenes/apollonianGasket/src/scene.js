@@ -1,8 +1,8 @@
 import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
-import source from './gasket.glsl?raw';
+import source from '../../shared/packings/gasket.glsl?raw';
 
-const {gasket} = shapes(source);
+const {clippedGasket} = shapes(source);
 
 // Larger offsets fill the ball almost completely. Keep the shift near 0.5.
 const foldOffset = knob('foldOffset', {label: 'Fold Offset', min: 0.4, max: 0.6, step: 0.001, value: 0.5});
@@ -13,8 +13,7 @@ export default scene({
 
         solid('gasket', {
             at:       [0.0, 1.8, 0.0],
-            shape:    gasket({foldOffset}),
-            //the legacy's glass: a green-cyan absorbing dielectric
+            shape: clippedGasket({r2: 1.5, foldOffset, width: 0, stepScale: 0.25}),
             material: glass({absorb: [1.0, 0.415, 0.685], ior: 1.2, transmit: 0.8}),
         }),
     ],

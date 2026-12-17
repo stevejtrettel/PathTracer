@@ -1,1 +1,1 @@
-export {default} from '../../trefoilPearls/src/scene.js';
+export {trefoilPearls as default} from '../../shared/trefoils/pearls.js';

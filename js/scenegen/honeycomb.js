@@ -74,7 +74,7 @@ export function honeycomb(symbol, options){
         }
         if(vertices) anchor('vertex');
         if(cells) anchor('cell');
-        return lib.coxeter({symbol, model: view, cut, center, vertex,
+        return lib.honeycomb({symbol, model: view, cut, center, vertex,
             widths: glsl`vec4(${faces}, ${edges}, ${vertices}, ${cells})`});
     }
 
@@ -84,14 +84,14 @@ export function honeycomb(symbol, options){
         const {at} = take('repeat()', options, {at: 'chamber'});
         const site = anchor(at);
         const args = [lit('vec3', symbol), view, F(cut), lit('vec3', center), lit('vec4', site)];
-        const local = p => `honeyLocal(${p}, ${args.join(', ')})`;
+        const local = p => `honeycombLocal(${p}, ${args.join(', ')})`;
         return new Shape({
             args: [shape, cut],
-            bound: (b, p) => `honeyCut(${p}, ${view}, ${F(cut)})`,
+            bound: (b, p) => `honeycombBound(${p}, ${view}, ${F(cut)})`,
             dist: (b, p) => {
                 const q = b.let('vec3', local(p));
                 const d = shape.dist(b, q);
-                return `honeyRepeat(${p}, ${view}, ${F(cut)}, ${q}, ${F(site[3])}, ${d})`;
+                return `honeycombRepeat(${p}, ${view}, ${F(cut)}, ${q}, ${F(site[3])}, ${d})`;
             },
             data: (shape.data ?? []).map(d => ({...d, call: (q, dataFor, scale) => d.call(local(q), dataFor, scale)})),
         });
@@ -106,12 +106,12 @@ export function honeycomb(symbol, options){
         const [p,q,r] = symbol;
         const disks = p*q > 2*(p+q) || q*r > 2*(q+r);
         if(squareInlay && (p !== 4 || q !== 4)) fail('floor(): squareInlay needs [4, 4, r]');
-        const square = typeof squareInlay === 'boolean' ? String(squareInlay) : lit('bool', squareInlay);
+        const square = lit('bool', squareInlay);
         const args = [lit('vec3', symbol), lit('vec2', bend), square];
         return new Shape({
-            dist: plane.dist, trace: plane.trace, args: [plane, options],
+            dist: plane.dist, args: [plane, options],
             data: [{name: 'tileData', type: 'vec3', call: q => disks
-                ? `coxeterBoundary((${q}).xy, ${args.join(', ')})` : 'vec3(-1.0)'}],
+                ? `honeycombBoundary((${q}).xy, ${args.join(', ')})` : 'vec3(-1.0)'}],
         });
     }
 

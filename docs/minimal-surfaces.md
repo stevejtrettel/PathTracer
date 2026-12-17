@@ -125,25 +125,31 @@ checked numerically in double precision. It has no GPU render yet.
 
 ## 3. Enneper surface
 
-The [ninth-degree polynomial](../glsl/library/shapes/varieties/minimal.glsl)
-is already in the library. Its numerical behavior needs testing before
-choosing a composition.
+The [portrait](../scenes/enneper/src/scene.js) and the [glass marble](../scenes/variety-glassMarble/src/scene.js)
+use [`lib.enneper({size: 1})`](../glsl/library/shapes/sdf/topology/enneper.glsl)
+with different scales and spherical clips. The unit surface has parameters
 
-At z = 0 the polynomial becomes −((y²−x²)/2)³. Both intermediate terms
-in the source vanish on x = ±y there, so the full gradient vanishes along
-both lines. This affects even the central patch. A zero gradient of this
-polynomial alone does not establish a geometric self-intersection.
+    x = u(1 − u²/3 + v²)
+    y = v(1 − v²/3 + u²)
+    z = u² − v².
 
-The initial render showed diagonal seams. The [test scene](../scenes/enneper/src/scene.js)
-uses the nonnegative solution of t(1+t/3)² = x²+y²+4z²/3 to evaluate a
-regular implicit equation on the central patch and its analytic gradient.
-The seams disappeared in the revised view. The library polynomial is unchanged.
+Why keep a second representation? At z = 0 the [degree-nine equation](../glsl/library/shapes/varieties/minimal.glsl)
+in `varieties.enneper()` becomes −((y²−x²)/2)³. Its full gradient
+vanishes along both diagonals, even at the smooth saddle. The resulting
+distance estimate drew diagonal seams and could register hits above the sheet.
 
-The radius control fits larger regions into the same ball. In the surface's
+Keep t = u² + v². Adding the squares of x and y gives
+t(1+t/3)² = x²+y²+4z²/3. The left side increases on t ≥ 0, so there is
+a unique nonnegative solution. Subtracting the squares then gives
+x²−y² = z((1+t/3)(1−t)+4z²/9). This field has a unit gradient at the
+origin. The shader differentiates the cubic implicitly to evaluate the gradient.
+
+The portrait’s radius control fits larger regions into the same ball. In the surface's
 own coordinates, the double curves begin at (0,0,±3). At |z| ≥ 3 they
 satisfy x²+y² = 8z²(|z|−3)/9, with x = 0 for positive z and y = 0 for
-negative z. The glaze switches with the sign of the implicit normal across
-those curves. Start at radius 1.94 and try 3.7 to include the intersections.
+negative z. The flag `reverseData` switches at 2|z| = 3+t. Swap the two finishes
+there to compensate for the reversal of the implicit normal along each sheet.
+Start at radius 1.94 and try 3.7 to include the intersections.
 
 ## 4. Triply periodic minimal surfaces · Fourier approximations
 
@@ -201,7 +207,13 @@ Materials can use `chartData.xy` for the two periodic coordinates,
 the local length per unit of parameter. The gold curves follow the
 conformal coordinates. Setting Grid divisions to zero leaves the rim.
 
-Run `node scripts/costa-seeds.mjs` to check the seed table against the
+The [projection step](../glsl/library/math/surfaces.glsl) also works on
+[Enneper’s star](../scenes/enneperStar/src/star.glsl). For a displacement
+from the current point to the target, its two parameter corrections are
+the dot products with the two tangents divided by their common squared
+length. Each shader keeps its own starting point and parameter domain.
+
+Run `node scripts/costa-seeds.mjs` to check the [seed table](../glsl/library/shapes/sdf/topology/costaSeeds.glsl) against the
 CPU evaluator and test projection, conformality, symmetry and harmonicity.
 Use `--write` to regenerate the table after changing the sample layout.
 

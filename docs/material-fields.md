@@ -56,9 +56,10 @@ surface. The scene adds scattering and absorption.
 import {agate, patterns} from '../../../js/presets/index.js';
 
 const cut = {bands: 11, scale: 1.35};
-const honey = agate({...cut, roughness: 0.075})
-    .subsurface({transmit: 0.62, meanFreePath: 0.22, ior: 1.48})
-    .absorption({tint: patterns.agate(cut).color, depth: 0.82});
+const honey = agate({...cut, roughness: 0.075}).with({
+    transmit: 0.62, ior: 1.48, meanFreePath: 0.22,
+    tint: patterns.agate(cut).color, depth: 0.82,
+});
 ```
 
 The tracer samples the tint at the [boundary](#volume-fields).
@@ -76,22 +77,39 @@ const embossed = metal({bump: {pattern: wood.height, depth: 0.002}});
 ```
 
 The pattern itself is its RGB expression. Write `wood.color` when using
-several channels together. Give the pattern the coordinates, tint and
+several channels together. Give the pattern the coordinates, pigment multiplier and
 recipe controls such as `figure` or `bands`. Give the material the optical
 settings and bump depth. All channels share the cut. Only the channels
 you use contribute calls and controls to the generated scene.
 
 | Channel | Available on | Meaning |
 |---|---|---|
-| `.color` | All twelve | Linear RGB pigment, including any tint multiplier |
+| `.color` | All twelve | Linear RGB pigment, including the `pigment` multiplier |
 | `.height` | Walnut, maple, granite, slate, agate, lapis | Signed relief for bump mapping. Positive values recede at positive depth. |
 | `.grain` | The same six | Smooth mask from 0 to 1, strongest in the recesses |
 | `.roughness(base)` | The same six | The textured finish's variation added to a base roughness, capped at 1. Omit the base to use the preset default. |
-| `.texturedColor` | Walnut and maple | Pigment with the pores darkened as in the bumped wood preset |
+| `.texturedColor` | Walnut and maple | Pigment with the pores darkened as in the textured wood preset |
 | `.pyrite` | Lapis | Boolean mask for the metallic flecks, usable in `.where()` |
 
 [One grain, three finishes](../scenes/walnutLayers/src/scene.js)
 holds pigment fixed while adding roughness variation and then relief.
+
+### Texture and bump
+
+`textured: true` varies the roughness across the grain. On walnut and maple
+it also darkens the pores. `bump` tilts the shading normal independently.
+Both options use the same height pattern. Neither changes the silhouette.
+
+```js
+const smooth = walnut();
+const pores = walnut({textured: true});
+const relief = walnut({bump: 0.002});
+const both = walnut({textured: true, bump: 0.002});
+```
+
+For older scenes that used a numeric bump depth or slider to select the
+full finish, add `textured: true`. A custom `bump: {pattern, depth}` works
+as before. To remove relief while keeping the finish use `.with({bump: null})`.
 
 ### Inside a preset
 
@@ -99,11 +117,10 @@ Follow lapis through the three layers.
 
 1. [GLSL](../glsl/library/materials/lapis.glsl) computes the folded rock,
    calcite veins and positions of pyrite grains.
-2. The [pattern](../js/presets/materialPatterns.js) binds the coordinates and
+2. The [pattern](../js/presets/procedural.js) binds the coordinates and
    controls once, exposing color, height, grain, roughness and the pyrite mask.
 3. The [finished material](../js/presets/procedural.js) combines the polished
-   blue stone and gold reflector with `blue.where(stone.pyrite, pyrite)`. To change the metal, edit
-   `lapis()`. To move the flecks, edit `lapisPyrite()`.
+   blue stone and gold reflector with `.where()`. To change the metal, edit the pyrite branch in `lapis()`. To move the flecks, edit `lapisPyrite()`.
 
 ### Recipe controls
 
@@ -121,11 +138,11 @@ Every shader can call the color functions directly, for example
 | [oak](../glsl/library/materials/oak.glsl) | `ringsPerUnit: 9` spaces the porous growth bands. `rays: 0.8` brings out radial flecks that cross them. |
 | [Slate](../glsl/library/materials/slate.glsl) | `layers: 18` sets the number of sheets per unit of depth. `contrast: 1` controls the visibility of the grain and broken edges. Zero gives a uniform slab. |
 
-All eight evaluate `color((point - offset) / scale, …) * tint` in linear RGB.
+All eight evaluate `color((point - offset) / scale, …) * pigment` in linear RGB.
 The default `point` is the local hit `q`. Use world coordinates `p` for a continuous pattern across separate objects.
 The trunk runs along x in each wood. For end grain on an xy face use ``point: glsl`q.zyx` ``.
 A larger positive `scale` enlarges every feature together.
-Use a three-component `offset` to choose a cut and `tint` to multiply the color.
+Use a three-component `offset` to choose a cut and `pigment` to multiply the color.
 Adjust `gloss` for reflection strength and `roughness` for blur.
 These are opaque surface finishes. Concrete pinholes are a color effect.
 The [agate recipe](../glsl/library/materials/agate.glsl) separates the cavity coordinate
@@ -147,7 +164,7 @@ is uniform. A plain call to any of the stone presets works this way, with
 one extra detail for lapis, where the pyrite reflects like metal.
 
 For a textured stone, read [granite.glsl](../glsl/library/materials/granite.glsl).
-Follow the second component of `graniteMinerals`. It darkens the mica in
+Follow the `dark` output of `graniteMinerals`. It darkens the mica in
 `graniteColor` and sets the depth of a pit in `graniteHeight`. The
 [preset](../js/presets/procedural.js) uses that height to make the recess
 rougher. All three effects follow a change of scale or cut.
@@ -160,27 +177,26 @@ const block = lib.box({halfSize: [1,0.2,0.7]}).round(0.04);
 const smooth = solid('marbleBlock', {at: [-1.2,0.24,0], shape: block, material: marble()});
 const textured = solid('graniteBlock', {
     at: [1.2,0.24,0], shape: block,
-    material: granite({scale: 1.4, grains: 10, mica: 0.31, bump: 0.003}),
+    material: granite({scale: 1.4, grains: 10, mica: 0.31, textured: true, bump: 0.003}),
 });
 ```
 
 The material samples the height at the hit and two nearby points to tilt
 the shading normal. This leaves the intersections, silhouette and shadow
-boundary alone. Omit `bump` or use a literal `0` to skip the height calculation
-entirely. A depth knob turned down to zero keeps the roughness variation
-so you can study it separately.
+boundary alone. Setting depth to zero leaves the pigment and roughness unchanged.
 
 | Preset | What drives the relief and roughness |
 |---|---|
 | [Granite](../glsl/library/materials/granite.glsl) | Mica pits and variations in the host rock |
-| [Slate](../glsl/library/materials/slate.glsl) | The sheets that set the color, with a continuous ledge between beds |
+| [Slate](../glsl/library/materials/slate.glsl) | Each sheet has one random tone. The height blends adjacent sheets across a narrow ledge. |
 | [Lapis](../glsl/library/materials/lapis.glsl) | Softer calcite seams that taper with vein width. Pyrite keeps its metallic finish. |
 | [Agate](../glsl/library/materials/agate.glsl) | Optional shallow relief following bands that fade into the core. Use `agate()` for a polished slice. |
 
 To add a textured preset, give its height function the same arguments
 as its color function and share the mineral calculation between them.
-In the [pattern library](../js/presets/materialPatterns.js), supply
-`{height: 'graniteHeight', base: 0.24, variation: 0.23}`. The pattern passes
+In the [pattern library](../js/presets/procedural.js), supply
+an explicit height function and roughness variation, as in
+`{height: 'graniteHeight', variation: 0.23}`. The pattern passes
 the same `point`, offset, scale and mineral parameters to both functions.
 The [finish](../js/presets/procedural.js) uses the base roughness on a smooth
 stone and adds the variation in recesses on a textured stone. Positive
@@ -203,7 +219,7 @@ the solid to turn the grain, or supply a custom `point` to change the cut.
 ```js
 const mill = solid('mill', {
     at: [0,1,0], shape: blank,
-    material: walnut({scale: 1.27, figure: 0.56, roughness: 0.24, bump: 0.0018}),
+    material: walnut({scale: 1.27, figure: 0.56, roughness: 0.24, textured: true, bump: 0.0018}),
 });
 ```
 
@@ -228,8 +244,10 @@ stems and tapered leaves on a plate and a trefoil. Change `density` to adjust
 the spacing and `cobalt` to change the pigment.
 
 Both ceramics model the glaze with opaque color and gloss.
-For custom metallic finishes, `proceduralMetal(source, options)` uses the same
-controls as `procedural` and applies the RGB field to reflections.
+For a scene-local finish, replace the old `procedural()` and `proceduralMetal()`
+with `proceduralColor()` and a material. Pass the cut to the color function
+and the optical properties to the material. The former metallic preset
+used roughness 0.22, so specify that value to keep its finish.
 
 ### Scattering comparison
 
@@ -239,25 +257,63 @@ The scene defines both finishes locally.
 
 ### Make a scene's own recipe
 
-Copy [marble.glsl](../glsl/library/materials/marble.glsl) beside your scene as
-`myStone.glsl`. Rename `marbleColor` to `myStoneColor` because every scene already
-has `marbleColor`. Rename any copied helpers too. Try changing the final ink color to a deep red.
+Put one color function in a GLSL file beside the scene. Give it a unique
+name, a `vec3` point, then any number of named `float` or `vec3` parameters.
+Here is a stripe pattern with an optional groove.
 
-```js
-import source from './myStone.glsl?raw';
-import {procedural} from '../../../js/presets/index.js';
-import {knob} from '../../../js/scenegen/index.js';
+```glsl
+float stripesHeight(vec3 q, float spacing){
+    return 0.5 + 0.5*cos(2.*PI*q.x / spacing);
+}
 
-const width = knob('seamWidth', {min: 0.005, max: 0.14, step: 0.001, value: 0.035});
-const myStone = procedural(source, {width, folding: 0.55, roughness: 0.14});
+vec3 stripesColor(vec3 q, float spacing){
+    return mix(vec3(0.8), vec3(0.04, 0.1, 0.3), stripesHeight(q, spacing));
+}
 ```
 
-Give the file one RGB function of a `vec3` point followed by named
-`float` or `vec3` arguments. Each argument becomes a required JS option.
-The six common options above are reserved.
-The tracer already supplies [the noise functions](../glsl/tracer/math/noise.glsl).
-For a working example see [jasper.glsl](../scenes/materialFields/src/jasper.glsl)
-and its [scene](../scenes/materialFields/src/scene.js).
+Use `recipe()` to give it defaults. Each call returns a regular editable material.
+No library registration is needed. See [the porcelain study](../scenes/porcelainStudy/src/scene.js).
+
+```js
+import source from './stripes.glsl?raw';
+import {recipe, metal} from '../../../js/presets/index.js';
+
+const stripes = recipe(source, {spacing: 0.25, gloss: 0.08, roughness: 0.2});
+const wide = stripes({spacing: 0.5});
+const narrow = stripes().with({roughness: 0.1});
+const alloy = metal({specular: stripes.pattern().color});
+```
+
+Parameters without defaults are required at each call. Reserve `point`,
+`offset`, `scale`, `pigment`, `gloss`, `roughness`, `textured` and `bump`
+for the common options. Use positive spacing in this example.
+
+For relief, give the height function the same arguments as the color function.
+Name it explicitly in the optional third argument.
+
+```js
+const fluted = recipe(source, {spacing: 0.25}, {
+    height: 'stripesHeight', variation: 0.15, darken: 0.1,
+});
+const plate = fluted({textured: true, bump: 0.002});
+```
+
+For just the RGB expression use `proceduralColor(source, {spacing: 0.25})`.
+The [jasper scene](../scenes/materialFields/src/scene.js) uses this approach.
+The tracer supplies [noise functions](#choosing-noise) to every scene.
+
+### Adding a shared preset
+
+1. Put the shader in `glsl/library/materials/stripes.glsl` and include it
+   in [library.glsl](../glsl/library/library.glsl). Remove local imports
+   of that shader to avoid defining it twice.
+2. In [procedural.js](../js/presets/procedural.js) add
+   `export const stripes = library('stripes', {spacing: 0.25, gloss: 0.08, roughness: 0.2})`.
+   The optional third argument is the same as for `recipe()`.
+3. Run `npm test` and `node scripts/gen.mjs --materials`. The preset index
+   exports the finish and the library adds `patterns.stripes` automatically.
+
+### Calling an existing helper
 
 If you already have a file of scene helpers, paste the function there instead.
 Include the file once in the scene's `glsl` array and call it directly from any
@@ -311,13 +367,63 @@ side of the surface the ray came from.
 `q` is the object's own local frame, so a pattern rides the object when it is
 moved, rotated or scaled.
 
+## Choosing noise
+
+The [noise functions](../glsl/tracer/math/noise.glsl) take a 3D point.
+Use local `q` to keep the grain attached to an object. Double the frequency
+to halve the size of the features.
+
+| Effect | Start with | Example |
+| --- | --- | --- |
+| One scale of smooth variation | `valueNoise(80.*q)` | Sand in [concrete](../glsl/library/materials/concrete.glsl) |
+| Layered color | `fbm(3.*q)` | Clouds in [marble](../glsl/library/materials/marble.glsl) |
+| Gentle relief | `fbm2(19.*q) - 0.5` | Dimples on the [sake set](../scenes/sakeSet/src/scene.js) |
+| Folded bands | `fieldWarp(1.4*q, 0.55)` | Use the returned point to sample a pattern |
+| Spots around cell centers | `1. - smoothstep(0., 0.2, worley(q, 12.))` | Pinholes |
+| Lines along cell borders | `1. - smoothstep(0., 0.04, worleyEdge(q, 5.))` | [Celadon](../glsl/library/materials/celadon.glsl) cracks |
+
+`fbm` sums four octaves with weights 1/2, 1/4, 1/8 and 1/16. Its range is
+[0, 0.9375], so subtract about 0.47 to center it. `fbm2` normalizes its two
+octaves to [0, 1]. A warp evaluates three full `fbm` calls. Reuse the warped
+point across channels.
+
+The underlying `fieldHash` uses `sin`. Its rounding can vary across GPUs
+and between compiler constants and runtime calculations. Use it for visual
+variation. If two objects must share a pattern, sample the same function
+at the same runtime coordinates. Avoid relying on a particular hash value.
+
+Both cellular functions measure distances in cell units. `worleyEdge`
+returns the gap between the nearest two distances. This is a useful mask,
+not a geometric distance to the border. The 27-cell search can miss a site
+outside the neighborhood. Use `.crack()` for a physical split.
+
+### Displacement bounds
+
+Start with `fbm2Height(name, frequency)` for [displacement](scene-authoring.md#8--fields-and-displacement).
+It costs two noise samples per march step and allows longer steps than
+`fbmHeight`. Use the latter when the extra detail affects the silhouette.
+
+The [height presets](../js/presets/fields.js) multiply the following
+gradient bounds by the absolute frequency.
+
+- `valueNoise` has gradient magnitude at most √3.
+- `fbm2` has bound √3 × (0.5 + 0.25 × 2.03) / 0.75 < 2.33.
+- `fbm` has bound √3 × 0.5 × ∑(2.03/2)ⁱ < 3.55 for i from 0 through 3.
+
+For the first bound, view trilinear interpolation as the expected value
+of a random corner. Each axis independently chooses its upper endpoint
+with probability u = t²(3 − 2t). Let Δ be the difference between the
+two conditional means along that axis. The three single-axis projections
+are orthogonal, so ∑u(1 − u)Δ² is at most the variance of the corner
+values, at most 1/4. Since (du/dt)² ≤ 12u(1 − u), the squared gradient
+is at most 12/4 = 3. For each octave multiply this slope bound by the
+amplitude and frequency, then add the bounds.
+
 ## What a value may read
 
 - **`q`**, the local point.
 - **Knobs**, by interpolation (`${polish}`) or by name. They are uniforms.
-- **The math library** in `glsl/tracer/math/noise.glsl`, which holds
-  only pure functions of a point:
-  - noise: `fbm`, `fbm2`, `valueNoise`, `worley`, `worleyEdge`, `fieldWarp`
+- **[Noise functions](#choosing-noise)** evaluated at a point.
 - **A named function declared in the scene**, when the computation is more
   than one expression or is read by several values. Two forms, both existing
   scene features:
@@ -350,8 +456,8 @@ const inlaid = wood.where(darkFibers, metal({specular: metals.gold}));
 Each condition is a GLSL boolean. A branch can have its own interior,
 including glass or subsurface scattering. A spatially varying index of
 refraction must apply to the entire region. Edits after `.where()` apply
-to every branch, including the base. For a generated list of alternatives,
-see [Twelve trefoils](../scenes/materialPortrait/src/scene.js).
+to every branch, including the base. For a choice between several finishes
+on one object, see [Colored pencils](../scenes/coloredPencils/src/scene.js).
 
 ### Stochastic mixtures
 
@@ -457,13 +563,20 @@ const inlaid = blue.where(rock.pyrite, silver);
 
 ## Volume fields
 
-A surface expression can vary with the hit point. A varying `absorb` also
-affects the color of a scattering solid, but the tracer samples it at
-the boundary. [mediumWalk](../glsl/tracer/trace/mediumWalk.glsl) carries
-that medium until the next surface. A walk beginning in white clay can
-pass through a blue vein without picking up blue absorption. At the next
-boundary the tracer samples the material again, including for an internal
-reflection. This applies to `meanFreePath` and `scatter` too.
+A ray samples absorption, glow, mean free path and scatter when it enters
+a medium or starts inside it. It keeps those values through internal
+reflections. A walk beginning in white clay can pass through a blue vein
+without picking up blue absorption. The tracer still evaluates the finish
+and refractive indices at every boundary.
+
+A mask selects a whole material. For a coating, keep the same interior
+under both finishes. The [gilded cup](../scenes/porcelainTeacup/src/scene.js)
+uses an opaque gold surface over scattering porcelain.
+
+```js
+const gilding = material({surface: gold.surface, medium: porcelain.medium});
+const gilded = porcelain.where(rim, gilding);
+```
 
 A spatially varying refractive index is handled separately by the
 [ODE marcher](curved-light-scenegen.md).

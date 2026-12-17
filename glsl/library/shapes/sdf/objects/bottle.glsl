@@ -1,66 +1,49 @@
-//----------------------------------------------------------------------------
-// bottle: a rounded cylinder for the base and one for the neck, joined
-// smoothly, hollowed to a glass wall, with the neck cut open. `bump` adds a
-// dimple under the base.
-//
-// bottleDistance is the glass. bottleCavity is the inside, for a liquid.
-//----------------------------------------------------------------------------
-
-
-//the solid before it is hollowed. The glass and the cavity both come from it.
-float bottle_solid(vec3 p, float baseRadius, float baseHeight, float neckRadius,
-                   float neckHeight, float rounded, float smoothJoin, float bump){
+// Join two rounded cylinders. The origin is at the centre of the body.
+// The wall and the liquid share this field, including the dimple in the base.
+float bottleBody(vec3 p, float baseRadius, float baseHeight, float neckRadius,
+                 float neckHeight, float rounded, float smoothJoin, float bump){
     float base = cylinderDistance(p, baseRadius, baseHeight + rounded, rounded);
-    vec3  q    = p - vec3(0.0, baseHeight + neckHeight, 0.0);
+    vec3 q = p - vec3(0.0, baseHeight + neckHeight, 0.0);
     float neck = cylinderDistance(q, neckRadius, neckHeight + rounded, rounded);
-    float solid = opSmoothUnion(base, neck, smoothJoin);
-    if(bump != 0.0){
-        float dimple = length(p + vec3(0.0, baseHeight, 0.0)) - 0.25;
-        solid = opSmoothIntersect(solid, -dimple, 1.0);             //the dimple
-    }
-    return solid;
+    float body = smin(base, neck, smoothJoin);
+    if(bump == 0.0) return body;
+
+    float dimple = length(p + vec3(0.0, baseHeight, 0.0)) - 0.25;
+    return smax(body, -dimple, 1.0);
 }
 
+// Keep a wall on either side of the body surface. Cut the neck open
+// one third of a half-height above its centre.
+float bottleWall(float body, float y, float baseHeight, float neckHeight, float thickness){
+    float rim = baseHeight + (4.0/3.0)*neckHeight;
+    return smax(abs(body) - thickness, y - rim, thickness);
+}
 
-// p is in the bottle's own coordinates, with the origin at the centre of the
-// base. The glass: the solid hollowed to a wall of `thickness`.
 float bottleDistance(vec3 p, float baseRadius, float baseHeight, float neckRadius,
                      float neckHeight, float thickness, float rounded, float smoothJoin, float bump){
-    float solid = bottle_solid(p, baseRadius, baseHeight, neckRadius, neckHeight, rounded, smoothJoin, bump);
-    float shell = opOnion(solid, thickness);
-    float top   = (p.y - (baseHeight + neckHeight)) - neckHeight/3.0;   //cut the neck open
-    return opSmoothIntersect(shell, top, thickness);
+    float body = bottleBody(p, baseRadius, baseHeight, neckRadius, neckHeight, rounded, smoothJoin, bump);
+    return bottleWall(body, p.y, baseHeight, neckHeight, thickness);
 }
 
-
-// the cavity: the solid moved in by the wall
-float bottleCavity(vec3 p, float baseRadius, float baseHeight, float neckRadius,
-                   float neckHeight, float thickness, float rounded, float smoothJoin, float bump){
-    return bottle_solid(p, baseRadius, baseHeight, neckRadius, neckHeight, rounded, smoothJoin, bump) + thickness;
-}
-
-
-// a bounding cylinder, centred on the shape and not on the origin
-float bottleBound(vec3 p, float baseRadius, float baseHeight, float neckHeight,
-                  float thickness, float rounded, float smoothJoin){
-    float yTop = baseHeight + (4.0/3.0)*neckHeight + thickness + 0.1;
-    float yBot = -(baseHeight + rounded + thickness + 0.1);
-    float R    = baseRadius + thickness + 0.25*smoothJoin + 0.1;
-    return cylinderSlab(p - vec3(0.0, 0.5*(yTop + yBot), 0.0), R, 0.5*(yTop - yBot));
-}
-
-
-// the bottle with a liquid in it, filled to `fill` of the base's height. Two
-// regions from one call: the liquid is the cavity, cut off at the waterline.
 void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float neckRadius, float neckHeight,
                           float thickness, float rounded, float smoothJoin, float bump, float fill,
                           out float glass, out float liquid){
-    glass  = bottleDistance(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin, bump);
-    liquid = max(bottleCavity(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin, bump),
-                 p.y - baseHeight*fill);
+    float body = bottleBody(p, baseRadius, baseHeight, neckRadius, neckHeight, rounded, smoothJoin, bump);
+    glass = bottleWall(body, p.y, baseHeight, neckHeight, thickness);
+    liquid = max(body + thickness, p.y - baseHeight*fill);
 }
 
-float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckHeight,
-                        float thickness, float rounded, float smoothJoin){
-    return bottleBound(p, baseRadius, baseHeight, neckHeight, thickness, rounded, smoothJoin);
+// The full pair of cylinders is centred at y = neckHeight. A smooth
+// union of width k grows by at most k/4, before adding the glass wall.
+float bottleBound(vec3 p, float baseRadius, float baseHeight, float neckRadius,
+                  float neckHeight, float thickness, float rounded, float smoothJoin){
+    float extra = thickness + 0.25*smoothJoin;
+    float radius = max(baseRadius, neckRadius) + extra;
+    float halfHeight = baseHeight + neckHeight + rounded + extra;
+    return cylinderSlab(p - vec3(0.0, neckHeight, 0.0), radius, halfHeight);
+}
+
+float filledBottleBound(vec3 p, float baseRadius, float baseHeight, float neckRadius,
+                        float neckHeight, float thickness, float rounded, float smoothJoin){
+    return bottleBound(p, baseRadius, baseHeight, neckRadius, neckHeight, thickness, rounded, smoothJoin);
 }

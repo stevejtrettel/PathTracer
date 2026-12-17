@@ -416,11 +416,15 @@ const ribbon = profile.box({halfSize: [0.4, 0.04]})
 
 Give open curves thickness with `.round(r)`. On a filled shape, `.round(r)`
 expands it and `.shell(t)` keeps a wall of width `2*t` around its boundary.
+Use `.shell({inward: t})` to keep the outside dimensions of a profile.
 Move profiles with `.translate([x, y])` and `.rotate(degrees)` (positive
 counterclockwise). All JS angles use degrees, including `halfAngle` (0–180).
 
 Combine profiles with `.union(other)`, `.subtract(other)` or
-`.intersect(other)`. Each takes an optional second argument `{blend: r}`.
+`.intersect(other)`. The optional `{blend: r}` works in both 2D and 3D.
+Zero gives a sharp edge. A positive width blends the two fields where
+they differ by less than `r`. A smooth union can grow by up to `r/4` in
+field units. Keep the whole slider range nonnegative.
 Once in 3D, use the usual shape methods below. For the underlying GLSL see
 [plane profiles](shape-library.md#using-a-2d-profile).
 
@@ -471,8 +475,8 @@ const mesa = lib.ball({radius: 1.9})
 | | `.rotateX(angle)`, `.rotateY(angle)`, `.rotateZ(angle)` | rotate around a coordinate axis, in degrees |
 | | `.invert()` | invert in the unit sphere about the origin |
 | | `.scale(s)` | scale about the origin by a positive number, a float knob with positive minimum, or three positive factors |
-| change the distance | `.round(r)` | take the level set d = r |
-| | `.shell(t)` or `.shell({inward, outward})` | keep a skin around the surface |
+| change the distance | `.round(r)` | subtract r from the field, moving the boundary to d = r |
+| | `.shell(t)` or `.shell({inward, outward})` | keep a wall extending `t` on each side, or specify each side separately |
 | | `.engrave(cutter, {width, depth})` | cut a V along the zero set of a shape or scalar field |
 | | `.crack({scale, width, depth, seed, through})` | cut cellular seams or separate the pieces |
 | | `.weather({scale, depth, layers, direction, seed})` | wear away soft layers throughout a solid |
@@ -513,11 +517,27 @@ Both are allowed and they are different pictures. The same holds for a cut:
 `.repeat(...).intersect(ball)` trims the whole grid to a ball, and
 `.intersect(ball).repeat(...)` repeats one trimmed piece.
 
-You can keep composing after displacement. For a field d, `.round(r)`
-gives d − r and `.shell(t)` gives |d| − t. When d is a signed distance,
-t measures physical thickness on each side. After displacement or other
-changes of scale, the same field interval can give different thicknesses
-at different points.
+### Wall thickness
+
+Profiles, shapes and equations use the same rule. A number gives the
+width on **each side**. In the two-sided form, an omitted side is zero.
+
+```js
+const ball = lib.ball({radius: 1});
+ball.shell(0.05)                           // radii 0.95 to 1.05
+ball.shell({inward: 0.05})                 // radii 0.95 to 1
+ball.shell({inward: 0.02, outward: 0.08})  // radii 0.98 to 1.08
+
+const sheet = varieties.gyroid();
+sheet.scale(2).shell(0.05)  // aim for 0.05 on each side
+sheet.shell(0.05).scale(2)  // double the wall too, to 0.10 on each side
+```
+
+For a signed distance d, the wall keeps −inward ≤ d ≤ outward. Equations
+use the [local distance estimate](varieties.md#wall-thickness) before
+the marcher shortens its steps. Thin walls on smooth sheets work best.
+After a cut, displacement, inversion or nonuniform stretch, `.shell()`
+uses the resulting field. Its units can vary across the shape.
 
 ### Things worth knowing about particular methods
 
@@ -538,11 +558,20 @@ The origin corresponds to infinity and the step tends to zero there.
 Features finer than the march tolerance merge near the pole.
 See [Inverted Lattice](../scenes/invertedLattice/src/scene.js).
 
-**`.repeat()`** folds space into one cell, so a grid costs one evaluation
-however many copies it has, and all the copies are one region with one
-material. Keep the shape centred and inside its cell (a sphere is always
-safe). A shape that pokes out of its cell makes the distance too large near
-the cell walls, and rays step through.
+**Repetition and seams.** `.repeat()` folds space into one cell and
+`.radial()` folds it into one wedge. Both evaluate one copy per sample.
+Use positive spacing and three nonnegative integer limits for a grid.
+For example, `limit: [2, 0, 1]` gives five columns and three rows.
+
+The chosen copy must give a safe step even near the seam. A centred
+ball works on a grid. For a ring of beads, place one ball on the central
+ray of the wedge before calling `.radial()`. Reflection symmetry across
+the seam makes the two adjacent distance fields agree there.
+
+An asymmetric shape can fit entirely inside its cell and still be closer
+to a point in the next cell. Use separate objects when that matters.
+[Twelve trefoils](../scenes/materialPortrait/src/scene.js) shows how to
+do this with two short loops. See the [measured example](geometry-audit.md#the-nearest-copy).
 
 **Surface modifiers.** The [workshop](../scenes/modifierWorkshop/src/scene.js)
 shows the same dish untouched, shallowly carved, deeply carved and finely carved. Run
@@ -796,9 +825,11 @@ is the point seen from the object's position only, not turned: write a bound
 that holds whichever way the object is turned, such as a sphere about its
 centre. `p` is the world point.
 
-`${...}` puts a JS value into the text: a number, an array, a knob, a field,
-or another `` glsl`...` `` piece. In a JavaScript scene, interpolate the
-knob or field so the generator can include its declaration.
+`${...}` inserts a number, boolean, array, knob, field or another
+`` glsl`...` `` fragment. An array of two to four numbers gives a vector.
+Four columns of four numbers give a `mat4`, as in a
+[Descartes seed](apollonian-packings.md#from-four-signed-bends).
+Interpolate knobs and fields so the generator can include their declarations.
 
 ```js
 const ripple = glsl`${amplitude} * sin(q.x)`;
@@ -824,7 +855,7 @@ bound: glsl`boxDistance(q, ${{latticeHalf}})`,
 
 A material is a collection of properties. Start with `material({...})` or
 a preset such as `marble()`. Both support the same [edits](#editing-a-material).
-For example, `marble().subsurface()` keeps the veins and lets light scatter
+For example, `marble().with({transmit: 1, ior: 1.4, meanFreePath: 0.1})` keeps the veins and lets light scatter
 inside the stone.
 
 ### Creating a material
@@ -844,13 +875,24 @@ const porcelain = material({
     scatter: 1,
 });
 
-const satin = porcelain.roughness(0.26);
+const satin = porcelain.with({roughness: 0.26});
 ```
 
 `material()` accepts the same properties as `.with()` plus an optional `name`.
 Omitted properties keep the tracer defaults. Set `transmit` to let light
 enter a scattering material. For a preset with those defaults already
 chosen, use `subsurface()`.
+
+Use `pigment` to multiply a pattern's surface color. Use `tint` with
+`depth` for absorption as light travels through the interior.
+
+```js
+const jade = marble({pigment: [0.09, 0.86, 0.49]});
+const translucent = jade.with({
+    transmit: 0.8, ior: 1.4, meanFreePath: 0.17,
+    tint: [0.4, 0.9, 0.6], depth: 0.52,
+});
+```
 
 Each of the twelve procedural finishes has a matching
 [pattern](material-fields.md#patterns-and-finishes). Use `walnut()` as a
@@ -884,11 +926,11 @@ original and all its variations can appear together in one scene.
 ```js
 const stone = marble({width: 0.055, scale: 1.6});
 const polished = stone.with({gloss: 0.17, roughness: 0.065});
-const shade = polished.subsurface({meanFreePath: 0.095});
+const shade = polished.with({transmit: 1, ior: 1.4, meanFreePath: 0.095});
 
 const clear = glass();
-const tinted = clear.absorption({tint: [0.08, 0.73, 0.65], depth: 1});
-const frosted = tinted.roughness(0.38);
+const tinted = clear.with({tint: [0.08, 0.73, 0.65], depth: 1});
+const frosted = tinted.with({roughness: 0.38});
 ```
 
 [Gloss strength](../scenes/lacquerGloss/src/scene.js) builds a lacquer with
@@ -898,14 +940,14 @@ uses `.with()` to polish a marble preset and shows two edits side by side.
 material at the lip of the cup.
 
 Pass pattern controls like vein width and grain scale to the constructor.
-Set physical properties afterward with `.with({gloss: 0.2, roughness: 0.1})`
-or equivalently `.gloss(0.2).roughness(0.1)`. Each setter replaces the named
-value, including any earlier expression or slider. A later edit wins.
+Use `.with({gloss: 0.2, roughness: 0.1})` to replace those two properties.
+Any earlier expression or slider on either property goes away. Everything
+else stays the same.
 
 ### Material properties
 
-The same key works in `material({roughness: 0.2})`, `stone.with({roughness: 0.2})`
-and `stone.roughness(0.2)`. These are the [tracer defaults](../glsl/tracer/interact/material.glsl)
+The same key works in `material({roughness: 0.2})` and `stone.with({roughness: 0.2})`.
+These are the [tracer defaults](../glsl/tracer/interact/material.glsl)
 for a new `material()`. Presets supply their own starting values.
 
 | Key | Default | Effect |
@@ -926,47 +968,44 @@ for a new `material()`. Presets supply their own starting values.
 Both `material()` and `.with()` also accept `{tint, depth}` as shorthand
 for `absorb`. Choose one representation per call. See [optical properties](#optical-properties).
 
-### Grouped modifiers
+### Selecting a material
 
-Use a grouped modifier when several properties need to work together.
+`.where(mask, replacement)` selects the **whole material**, including its
+interior and bump. The last matching mask wins. For gold over porcelain,
+use the gold surface and keep the porcelain interior under the rim.
 
-| Modifier | What changes |
-| --- | --- |
-| `.transparent({ior})` | Sets transmission to 1 and removes scattering. Keeps the current index if present, otherwise uses 1.5. |
-| `.subsurface({transmit, ior, meanFreePath, scatter})` | Keeps existing settings and enables transmission and scattering. Missing or disabled transmission and flight length start at 1 and 0.1. The index and turning amount default to 1.4 and 1. Explicit options on this call win, including zero. |
-| `.opaque()` | Sets transmission to zero and clears the entire medium, including absorption, index and interior glow. Keeps the surface and bump. |
-| `.absorption({tint, depth})` | Converts a tint and positive distance to absorption. Depth defaults to 1. |
-| `.bump({pattern, depth})` | Replaces the bump map. Use `.bump(null)` to remove it. |
+```js
+const gold = metal({specular: metals.gold});
+const gilding = material({surface: gold.surface, medium: porcelain.medium});
+const cup = porcelain.where(rim, gilding);
+```
 
-The first two accept no arguments as well. Both keep existing absorption,
-interior glow and surface finish. A fully reflective surface with `gloss: 1`
-still reflects all light. Lower gloss to let light enter. A lone
-`.meanFreePath(x)` edit leaves transmission unchanged.
-
-Order matters. `glaze.subsurface().where(rim, gold)` edits just the glaze.
-`glaze.where(rim, gold).roughness(0.12)` polishes both finishes. Edits after
-`.where()` reach every branch, including the fallback and the
-metal flecks in lapis. Edit handwritten GLSL directly. Materials with an
-interior require a solid, so use `.opaque()` to reuse a finish on a sheet
-or traced backdrop.
+An edit before `.where()` changes just the original finish. An edit after
+it reaches every branch, including the fallback and any metal flecks in
+lapis. Edit handwritten GLSL directly.
 
 ### Updating an older scene
 
-The `finish` option was removed from `glass()` and `subsurface()`.
-Start with the finish itself and apply the optical settings to it.
-
-| Old spelling | Current spelling |
+| Former spelling | Current spelling |
 | --- | --- |
-| `subsurface({finish: stone, meanFreePath: 0.08})` | `stone.subsurface({meanFreePath: 0.08})` |
-| `glass({finish: stone, ior: 1.52})` | `stone.transparent({ior: 1.52})` |
+| `marble({tint: rgb})` | `marble({pigment: rgb})` |
+| `glow({emit})` | `material({transmit: 1, glow: emit})` |
+| `stone.roughness(x)` | `stone.with({roughness: x})` |
+| `clear.absorption({tint, depth})` | `clear.with({tint, depth})` |
+| `stone.bump(null)` | `stone.with({bump: null})` |
+| `stone.bumpMap` | `stone.bump` |
+| `stone.subsurface()` on a plain finish | `stone.with({transmit: 1, ior: 1.4, meanFreePath: 0.1})` |
+| `stone.transparent()` on a plain finish | `stone.with({transmit: 1, ior: 1.5})` |
 | `choose([rim, gold], [stripe, blue], clay)` | `clay.where(stripe, blue).where(rim, gold)` |
 
-`choose()` is still available. It uses the first match, so reverse the
-conditions when converting to `.where()`. The rim wins in both examples.
+When converting `choose()`, reverse the masks to preserve priority.
+For existing interiors, set `meanFreePath: 0` to stop scattering. Setting
+`transmit: 0` closes the surface and leaves the medium intact. To reuse
+a single finish on a sheet or backdrop, omit the medium entirely.
 
-For code inspecting a material record, the stored bump is now `bumpMap`.
-Constructors and `.with()` still accept `bump`. Use `material({...base})`
-to restore methods after spreading a single material into a plain object.
+```js
+const sheet = material({surface: stone.surface, bump: stone.bump}).with({transmit: 0});
+```
 
 ### Optical properties
 
@@ -985,8 +1024,8 @@ The shorthand uses `absorbFor(tint, depth)`. For direct control, pass
 A depth slider must stay positive. Custom GLSL expressions must keep
 their own values in range.
 
-The remaining presets are `gradedIndex({ior})`, `light({emit})` and
-`glow({emit})`. The low-level form `material({surface: {...}, medium: {...}})`
+Use `light({emit})` for a luminous surface and `material({transmit: 1, glow})`
+for a luminous volume. The low-level form `material({surface: {...}, medium: {...}})`
 also works. Keep the nested records separate from the flat property list.
 See the
 [material model](material-system.md) for the physics.
@@ -1073,14 +1112,12 @@ Use ordinary JavaScript to make a choice that is fixed when building a scene.
 The [inlay](../scenes/gildedWalnut/src/scene.js) and [lens chart](../scenes/gradedLens/src/scene.js)
 show a single mask and overlapping masks respectively.
 
-[Twelve trefoils](../scenes/materialPortrait/src/scene.js) numbers the cells of
-a repeated shape from 0 to 11. It selects the finish for each cell using the
-last sample as the fallback and adding the others in reverse order.
-
-```js
-const material = samples.reduceRight((base, sample, i) =>
-    base.where(glsl`${index} == int(${i})`, sample));
-```
+When each object has its own finish, choose it in JavaScript.
+[Twelve trefoils](../scenes/materialPortrait/src/scene.js) places the same
+shape in three rows and calls `finish({scale})` once per knot. Every finish
+gets local coordinates centred on its own knot. For different finishes on
+one object, [Colored pencils](../scenes/coloredPencils/src/scene.js) uses
+`.where()` to expose wood and pigment through the lacquer.
 
 **A material may be written out by hand**, as the body of its GLSL function:
 
@@ -1176,7 +1213,7 @@ const rockHeight = fbm2Height('rockHeight', rockFreq);
 ```
 
 Both noise presets accept a number or a numeric knob. Negative frequency
-mirrors the pattern. The [slope bounds](../glsl/tracer/math/noise.glsl)
+mirrors the pattern. The [slope bounds](material-fields.md#displacement-bounds)
 use the absolute frequency, with a small positive minimum so a constant
 field is also safe to use with `.engrave()`.
 
@@ -1185,6 +1222,7 @@ field is also safe to use with `.engrave()`.
 For fine surface detail, put `bump` on the material. The [wood and stone
 presets](material-fields.md#two-ways-to-build-a-stone-preset) with built-in
 height patterns take a depth directly, as in `walnut({bump: 0.002})`.
+Add [`textured: true`](material-fields.md#texture-and-bump) for varied roughness and darker wood pores.
 
 For a custom finish, supply a scalar field or a GLSL height expression
 and a depth. The [sake set](../scenes/sakeSet/src/scene.js) uses one
@@ -1269,10 +1307,10 @@ variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
 ```
 
 Use `varieties.schwarzP({level: 0.25})` to draw the field at 0.25.
-The level can also be a float knob. A `solid` fills the region below the level. As a `surface`
-it is the surface itself. With `.shell({inward, outward})` it is a skin of
-that thickness. Clipping is optional. Here we draw only the part of the
-Barth sextic inside a ball.
+The level can also be a float knob. A `solid` fills the region below the level.
+A `surface` draws the sheet itself. To make a wall with an open rim,
+use `.shell(t).intersect(cut)` in a `solid`. Clipping is optional.
+Here we draw only the part of the Barth sextic inside a ball.
 
 ```js
 surface('barth', {
@@ -1344,6 +1382,11 @@ stops on the thin haze around a limit set and reads it as a wall, and a finer
 one lets it through to the detail. `maxDist` is also the length at which a
 ray gives up, which fades an endless landscape into sky.
 
+For a scattering solid with holes or cavities, use `march: {interior: 'march'}`.
+A flight through a [jade bangle](../scenes/jadeBangles/src/scene.js) can end
+inside the opposite wall. [Checking along the flight](marching.md#flights-inside-scattering-solids)
+lets the ray find the first exit. Convex solids can keep the cheaper default.
+
 For very thin details, `march.normalEpsilon` sets the normal sampling
 radius independently. Twin Cities uses 0.00003 because a bridge near
 the floor can be narrower than the default sampling radius of 0.0002.
@@ -1413,7 +1456,7 @@ export default scene({
 
 See the [opal lamp](../scenes/opalLamp/src/scene.js) for a sphere and
 [the Edison bulb](../scenes/edisonBulb/src/scene.js) for a coiled filament.
-For light emitted throughout a volume, use `glow({emit})` as in
+For light emitted throughout a volume, use `material({transmit: 1, glow: emit})` as in
 [Light and glow](../scenes/emissionStudy/src/scene.js).
 
 ### Sphere lights and softboxes
@@ -1608,7 +1651,7 @@ outside this list.
 | a shape for one scene | the same, in the scene's `src/` folder | `shapes(source)` in the scene (§4) |
 | a formula for a variety | a plain float function in `glsl/library/shapes/varieties/`, or beside the scene | no ([varieties.md](varieties.md)) |
 | a constant material | a function in the scene or in `js/presets/materials.js` | no |
-| a procedural material | a color function beside the scene or in `glsl/library/materials/` | use `procedural()` or add a [preset](material-fields.md) |
+| a procedural material | a color function beside the scene or in `glsl/library/materials/` | use `proceduralColor()` for RGB or [`recipe()` for a finish](material-fields.md#make-a-scenes-own-recipe) |
 | a reusable surface modifier | a function in `glsl/library/modifiers/` with its slope and extent bounds | optionally add a method in `js/scenegen/shapes.js` ([generator.md](generator.md) §4.5) |
 | a new field of the material model | the field in the `Surface` or `Medium` struct, and what the tracer does with it | nothing in the generator: the fields are read from the structs |
 | a noise or pattern function | the function in `glsl/tracer/math/noise.glsl` | to displace with it, a preset in `js/presets/fields.js` giving `{gradBound, range}` |

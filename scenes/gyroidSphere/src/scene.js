@@ -2,7 +2,7 @@ import {scene, solid, lib, trace, varieties, knob, absorbFor} from '../../../js/
 import {glass, matte, sphereLight} from '../../../js/presets/index.js';
 
 const gyroidScale = knob('gyroidScale', {label: 'Gyroid scale', min: 0.2, max: 1, step: 0.001, value: 1/3.15});
-const thickness = knob('thickness', {label: 'Thickness', min: 0.01, max: 0.055, step: 0.001, value: 0.024});
+const thickness = knob('thickness', {label: 'Wall half-width', min: 0.01, max: 0.25, step: 0.001, value: 0.14});
 
 // Form the glass wall first, then cut it with the sphere to leave the channels open.
 const gyroid = varieties.gyroid().scale(gyroidScale);

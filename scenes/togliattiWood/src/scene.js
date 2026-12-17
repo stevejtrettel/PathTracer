@@ -36,8 +36,8 @@ const pewter = metal({
     bump: {pattern: flecks, depth: 0.002},
 });
 const wood = walnut({
-    scale: 1.25, ringsPerUnit: 8, figure: 1.25, tint: [1.65, 1.52, 1.42],
-    gloss: 0.055, roughness: 0.28, bump: 0.002,
+    scale: 1.25, ringsPerUnit: 8, figure: 1.25, pigment: [1.65, 1.52, 1.42],
+    gloss: 0.055, roughness: 0.28, textured: true, bump: 0.002,
 });
 
 const quintic = varieties.dervish({view: 'affine'});

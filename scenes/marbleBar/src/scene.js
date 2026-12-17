@@ -28,7 +28,7 @@ export default scene({
         sphereLight({name: 'rim', at: [8, 8, -3], radius: 1, power: 62, color: [0.65, 0.83, 1]}),
     ],
     environment: barRoom(0.55, stone({
-        point: glsl`p`, scale: 5.5, width: 0.016, tint: [0.17, 0.23, 0.29],
+        point: glsl`p`, scale: 5.5, width: 0.016, pigment: [0.17, 0.23, 0.29],
         gloss: 0.12, roughness: polish,
     })),
     march: {epsilon: 0.00012},

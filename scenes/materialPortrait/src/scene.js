@@ -1,4 +1,4 @@
-import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {
     walnut, maple, oak, burl,
     marble, concrete, granite, slate,
@@ -28,32 +28,18 @@ const rows = [
     [agate, lapis, celadon, stoneware],
 ];
 
-// Repeat about the center, trim the fifth column, then center the four that remain.
+// A trefoil reaches farther toward one neighbour than the other.
+// Place each knot separately so the nearest surface wins between rows.
 const spacing = 1.72;
-const grid = knot.repeat({spacing, limit: [2, 0, 1]})
-    .intersect(lib.halfSpace({normal: [1, 0, 0]}).translate([1.5 * spacing, 0, 0]))
-    .translate([spacing / 2, 0, 0]);
-
-// Number the cells from 0 to 11 in the same order as the finishes.
-const column = glsl`floor(q.x / ${spacing}) + 2.0`;
-const row = glsl`round(q.z / ${spacing}) + 1.0`;
-const index = glsl`int(${column} + 4.0 * (${row}))`;
-
-// Start each pattern at the center of its own knot.
-const samples = rows.flat().map((finish, i) => finish({
-    scale,
-    offset: [(i % 4 - 1.5) * spacing, 0, (Math.floor(i / 4) - 1) * spacing],
-}));
-const material = samples.reduceRight((base, sample, i) =>
-    base.where(glsl`${index} == int(${i})`, sample));
+const objects = rows.flatMap((row, j) => row.map((finish, i) =>
+    solid(`knot_${j}_${i}`, {
+        at: [(i - 1.5)*spacing, 0.335, (j - 1)*spacing],
+        shape: knot,
+        material: finish({scale}),
+    })
+));
 
 export default scene({
-    objects: [
-        solid('knots', {
-            at: [0, 0.335, 0],
-            shape: grid,
-            material,
-        }),
-    ],
+    objects,
     environment: studio({size: 1.6, color: [0.085, 0.095, 0.115]}),
 });

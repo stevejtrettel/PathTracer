@@ -14,17 +14,17 @@ const oval = lib.ball({radius: 1}).scale([1.12, 1.94, 1.12]);
 const edge = glsl`length(q/vec3(1.12, 1.94, 1.12)) > 1.0-${rim}`;
 const gold = metal({specular: metals.gold, gloss: 0.8, roughness: 0.18});
 const porcelain = gloss({diffuse: [0.93, 0.82, 0.65], gloss: 0.11, roughness: 0.17})
-    .subsurface({transmit: transmission, meanFreePath: 0.055});
+    .with({transmit: transmission, ior: 1.4, meanFreePath: 0.055, scatter: 1});
 
 export default scene({
     objects: [
         solid('scherk', {
-            shape: scherk.rotate([0, 1, 0], angle).shell(0.011)
+            shape: scherk.rotate([0, 1, 0], angle).shell(0.032)
                 .intersect(oval, {blend: 0.006}),
             rotate: {axis: [0, 0, 1], angle: -32},
             material: porcelain.where(edge, gold),
         }),
     ],
     environment: portraitStudio({size: 1.65, color: [0.024, 0.04, 0.058], key: 6, rim: 19}),
-    march: {epsilon: 0.00004, maxSteps: 800},
+    march: {interior: 'march', epsilon: 0.00004, maxSteps: 800},
 });

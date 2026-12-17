@@ -1,1 +1,1 @@
-export {default} from '../../trefoilLimit/src/scene.js';
+export {trefoilLimit as default} from '../../shared/trefoils/limit.js';

@@ -6,7 +6,7 @@
 //   glsl`...`            GLSL written in a scene file. it stays as it is until
 //                        the scene is written; a ${value} in it is filled then
 //   lit(type, value)     a value as the text that fills a slot of that type.
-//                        the one rule for what a value is: a number, an array,
+//                        the one rule for what a value is: a number, a boolean, an array,
 //                        a knob, a field, a glsl`` fragment, or a named value
 //   vec, rotatePoint, scalePoint    positions and changes of coordinates
 //   factor               brackets round an expression only where it needs them
@@ -21,23 +21,22 @@ import {fail} from './check.js';
 // numbers
 //-------------------------------------------------
 
-//a float. a whole number is written X.0. anything else is the shortest
-//decimal that gives the same float32, which is what the GPU computes with:
-//0.1 + 0.2 is written 0.3
+// Use the fewest significant digits that keep the same float32 value.
+// For example, 0.1 + 0.2 becomes 0.3. A decimal point or an exponent
+// keeps the result a GLSL float even when it rounds to a whole number.
 export function fnum(x){
-    if(typeof x !== 'number' || !Number.isFinite(x)) fail(`expected a number, got ${JSON.stringify(x)}`);
-    if(Number.isInteger(x)){
-        const s = String(x);
-        if(s.includes('e')) fail(`${x} is too large to write as a plain number. Write it as glsl\`...\`.`);
-        return `${s}.0`;
-    }
+    if(!Number.isFinite(x)) fail(`expected a number, got ${JSON.stringify(x)}`);
     const f = Math.fround(x);
-    for(let digits = 1; digits <= 17; digits++){
-        const s = x.toPrecision(digits);
-        if(s.includes('e')) continue;      //few digits of a large number: keep adding
-        if(Math.fround(Number(s)) === f) return s;
+    if(!Number.isFinite(f)) fail(`${x} is too large for a GLSL float`);
+    let value = x;
+    if(!Number.isInteger(x)){
+        for(let digits = 1; digits <= 17; digits++){
+            value = Number(x.toPrecision(digits));
+            if(Math.fround(value) === f) break;
+        }
     }
-    fail(`${x} has no plain decimal form. Write it as glsl\`...\`.`);
+    const text = String(value);
+    return /[.e]/.test(text) ? text : text + '.0';
 }
 
 //a vector of n numbers. one whose parts are all equal is written with one: vec3(0.9)
@@ -59,12 +58,12 @@ export function glsl(strings, ...values){
 export const isGlsl = (x) => !!(x && x.__glsl === true);
 
 //a fragment as text, each ${value} filled in
-export function resolveGlsl(frag){
+export function resolveGlsl(frag, bind){
     let text = frag.strings[0];
     for(let i = 0; i < frag.values.length; i++){
-        text += lit(null, frag.values[i]) + frag.strings[i + 1];
+        text += lit(null, frag.values[i], bind) + frag.strings[i + 1];
     }
-    return text;
+    return frag.local && bind ? bind(frag, text) : text;
 }
 
 //a GLSL body written in a scene (or the text of a file imported with ?raw),
@@ -78,14 +77,20 @@ export function bodyText(x){
 //a value as the text that fills a slot of GLSL type `type`. with no type
 //(a ${value} inside glsl`...`) it is written as what it is.
 //
-//   a number or an array      a literal
+//   number, bool or array     a literal
 //   a knob                    its uniform's name. it must fit the slot; a
 //                             whole-number knob in a float slot is cast
 //   a field                   its function's name
 //   glsl`...`                 its text
 //   {name: value}             the value, with its name as a comment in front:
 //                             ${{latticeHalf}} writes /*latticeHalf*/vec3(...)
-export function lit(type, v){
+export function lit(type, v, bind){
+    if(typeof v === 'boolean' && (!type || type === 'bool')) return String(v);
+    // Four column vectors form a mat4, as in a Descartes seed.
+    if(Array.isArray(v) && (type === 'mat4' || (!type && Array.isArray(v[0])))){
+        if(v.length !== 4) fail('a mat4 needs four columns');
+        return `mat4(${v.map(column => fvec(4, column)).join(', ')})`;
+    }
     if(typeof v === 'number' || Array.isArray(v)){
         const as = type ?? (Array.isArray(v) ? `vec${v.length}` : 'float');
         if(as === 'int'){
@@ -103,13 +108,19 @@ export function lit(type, v){
         fail(`the ${v.type} knob '${v.name}' cannot fill a ${type} slot`);
     }
     if(v && v.__field) return v.name;
-    if(isGlsl(v))      return resolveGlsl(v);
+    if(isGlsl(v))      return resolveGlsl(v, bind);
     if(v && typeof v === 'object' && Object.keys(v).length === 1){
         const key = Object.keys(v)[0];
-        return `/*${key}*/` + lit(type, v[key]);
+        return `/*${key}*/` + lit(type, v[key], bind);
     }
-    fail(`cannot write ${JSON.stringify(v)} as GLSL. A value is a number, an array of numbers, a knob, `
+    fail(`cannot write ${JSON.stringify(v)} as GLSL. A value is a number, a boolean, an array of numbers, a knob, `
        + `a field, glsl\`...\`, or a named value {name: value}.`);
+}
+
+// A float in a template must keep its knob reference for dependency tracking.
+export function scalar(value){
+    lit('float', value);
+    return value?.type === 'int' ? glsl`float(${value})` : value;
 }
 
 //a float slot

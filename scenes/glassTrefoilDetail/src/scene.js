@@ -1,2 +1,3 @@
-import {composition} from '../../glassTrefoil/src/scene.js';
-export default composition(true);
+import {composition} from '../../shared/trefoils/glass.js';
+
+export default composition({detail: true});

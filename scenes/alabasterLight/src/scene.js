@@ -45,9 +45,9 @@ const stone = subsurface({
 });
 const veins = patterns.marble({width, scale: 1.6}).color;
 // Left, tint light as it crosses the surface.
-const surface = stone.diffuse(veins);
+const surface = stone.with({diffuse: veins});
 // Right, sample the tint at entry and absorb light over the distance traveled.
-const interior = stone.absorption({tint: veins, depth});
+const interior = stone.with({tint: veins, depth});
 
 const shade = lib.ball({radius: 1}).shell(0.07);
 const foot = lib
@@ -84,6 +84,7 @@ function strip(name, side) {
 const spacing = 1.29;
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
         lamp('left', -spacing, surface),
         lamp('right', spacing, interior),

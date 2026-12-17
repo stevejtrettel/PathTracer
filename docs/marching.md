@@ -135,6 +135,34 @@ history if ever needed.
 
 ---
 
+## Flights inside scattering solids
+
+The scene chooses how to find the first boundary between the start of a
+flight and its sampled scattering point. For a porous or concave solid use
+
+```js
+march: {interior: 'march'}
+```
+
+- `'endpoint'` (default) tests the end of the flight and bisects if it lies
+  outside. This works for convex regions. A flight across a hole can land
+  back inside, and bisection across several crossings can find a later exit.
+- `'march'` checks along the flight in order. It costs extra field evaluations
+  and needs a useful distance estimate **inside** the solid. A hollow ball
+  counts as concave here, even if its outer shape is convex.
+
+The shader selects the method at compile time for all scattering solids.
+[firstBoundary](../glsl/tracer/trace/firstBoundary.glsl) shortens the
+flight on a hit. Both methods use the same scattering and absorption in
+[mediumWalk](../glsl/tracer/trace/mediumWalk.glsl).
+
+For a region with nested children the signed field is the maximum of the
+parent field and the negated child fields. The interior march steps by the
+magnitude of this field, with a minimum step of `GEO_EPS/16` for progress.
+It refines a crossing by bisection. If it stalls or reaches 256 steps, it
+uses the endpoint test on the remaining segment. Small gaps, overestimated
+distances and the initial surface offset can still cause missed crossings.
+
 ## Per-scene marching constants (July 2026)
 
 A scene can set `march: {epsilon, normalEpsilon, maxDist, maxSteps}`.

@@ -15,7 +15,7 @@ function sample(name, x, roughness) {
     return solid(name, {
         at: [x, 1, 0],
         shape: lib.ball({radius: 1}),
-        material: copper.roughness(roughness),
+        material: copper.with({roughness}),
     });
 }
 

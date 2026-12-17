@@ -79,7 +79,7 @@ the mathematics still reads with a single neutral finish.
   same dark stone. Place the reflection of a long window across the disk.
   Four, six and fourteen triangles meet at the three kinds of corner.
   Try this as a close crop around a fourteenfold junction.
-- **The {6,4} circle pattern** · [Test shader](../scenes/interwovenCircles/src/weave.glsl).
+- **The {6,4} circle pattern** · [Test shader](../scenes/shared/tilings/weave.glsl).
   Each hexagon carries a circle slightly larger than its incircle. It crosses
   each of six neighbours twice. The painted crossings in
   [silkRings](../scenes/silkRings/src/rings.glsl) now have physical clearance.
@@ -203,18 +203,18 @@ with their archive scenes and have separate camera, material and lighting settin
 ### Other viewpoints to try
 
 - **Horospheres in {3,6,4}** · Archive. In the
-  [hexagonal pavilion](../scenes/hexagonalPavilion/src/pavilion.glsl)
+  [hexagonal pavilion](../scenes/shared/honeycombs/pavilion.glsl)
   the roofs lie on horospheres. The current high view shows an almost
   regular hexagonal grid. Get underneath one roof, where the curved
   geodesic supports are visible. Try pale cast concrete, dark soffits
   and one shaft of warm daylight crossing several nested courts.
 - **Mirror planes in {4,4,5}** · Archive. In the
-  [rose window](../scenes/roseWindow/src/rose.glsl) centre the opening
+  [rose window](../scenes/shared/honeycombs/rose.glsl) centre the opening
   of one petal. Move close enough that only a crescent of the near
   window remains. Try a translucent white rim in deep shade, framing
   a much smaller sunlit window. Look for three distinct scales.
 - **Polar planes in {5,4,5}** · Archive. In
-  [Twin Cities](../scenes/twinCities/src/cities.glsl) the two families
+  [Twin Cities](../scenes/shared/tilings/cities.glsl) the two families
   carry square and pentagonal ramparts. Start at one end of a bridge,
   with a single destination in view. Keep the two stones distinct.
   Reduce the shine on the bridges so the openings in the walls survive

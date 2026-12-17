@@ -1,20 +1,6 @@
-//=====================================================================
-// GLASS MARBLE — a delicate surface sealed inside a glass ball.
-//
-// A sheet inside glass (docs/varieties.md): a SHEET variety — infinitely
-// thin, a different color on each face — floating inside a refracting glass
-// sphere. Two entries sharing one center, listed inner to outer:
-//
-//   veil     the enneper surface as a sheet, clipped to a ball slightly
-//            SMALLER than the marble so it never pokes through
-//   marble   a plain glass sphere around it — analytic (sphere-traced)
-//            while the veil inside it marches
-//
-// This is the two-node form a preset would later name; the scene's point
-// is that it is already short to write.
-//=====================================================================
-
-import {scene, solid, surface, lib, knob, absorbFor, varieties} from '../../../js/scenegen/index.js';
+// Enneper's surface inside a glass marble. The crop leaves a thin
+// layer of glass all the way around the two-sided sheet.
+import {scene, solid, surface, lib, knob, absorbFor, glsl} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass, gloss} from '../../../js/presets/index.js';
 
 
@@ -24,15 +10,21 @@ const backColor  = knob('backColor',  {type: 'color', label: 'Veil Back',  value
 const veilGloss  = knob('veilGloss', {label: 'Veil Sheen', min: 0, max: 1, step: 0.01, value: 0.3});
 
 
+// The algebraic field used in the original view had the opposite
+// orientation near the centre. Keep the red side facing down.
+const red = gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.04});
+const yellow = gloss({diffuse: backColor, gloss: veilGloss, roughness: 0.04});
+const reverse = glsl`reverseData`;
+
 export default scene({
     objects: [
 
         surface('veil', {
             at:    [0.0, 1.5, 0.0],
-            shape: varieties.enneper().scale(veilScale),
+            shape: lib.enneper({size: veilScale}),
             clip:  lib.ball({radius: 1.15}),
-            front: gloss({diffuse: frontColor, gloss: veilGloss, roughness: 0.04}),
-            back:  gloss({diffuse: backColor,  gloss: veilGloss, roughness: 0.04}),
+            front: yellow.where(reverse, red),
+            back: red.where(reverse, yellow),
         }),
 
         solid('marble', {

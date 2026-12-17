@@ -173,7 +173,7 @@ is near-identical, and arguably a bug fix: the world wrapper applies `frame.scal
 and `BOUND_MARGIN` correctly, which the in-sdf culls currently ignore. This is the
 one step that changes a working path, so it renders-tests on its own.
 
-The [glass gasket](../scenes/apollonianGasket/src/gasket.glsl) clips to a ball.
+The [glass gasket](../scenes/shared/packings/gasket.glsl) clips to a ball.
 [Kleinian Spiral](../scenes/kleinianSpiral/src/scene.js) intersects a box.
 [Breathe](../scenes/breathe/src/scene.js) subtracts an ellipsoid.
 Keep these operations when adding a bound for acceleration.

@@ -2,7 +2,7 @@
 // The two studio panels stay in the aiming table throughout.
 import {scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import {light, sphereLight} from '../../../js/presets/index.js';
-import {fixture, bulb} from '../../opalLamp/src/scene.js';
+import {fixture, bulb} from '../../shared/lamp/fixture.js';
 
 const aimed = knob('aimBulb', {
     label: 'Aim at bulb',

@@ -6,26 +6,27 @@ import {root, listScenes, sceneSource} from '../../scripts/scenes.mjs';
 // Compare the live examples with equivalent constructor or chain syntax.
 const examples={
     roughness: [
-        ['copper.roughness(roughness)', 'metal({specular: metals.copper, roughness})'],
+        ['copper.with({roughness})', 'metal({specular: metals.copper, roughness})'],
     ],
     porcelainTeacup: [
-        ['const porcelain = glaze.subsurface({','const porcelain = glaze.with({ior: 1.4, scatter: 1,'],
+        ['const porcelain = glaze.with({', 'const porcelain = glaze.with({ior: 1.4}).with({'],
+        ['    ior: 1.4, scatter: 1,','    scatter: 1,'],
     ],
     coloredPencils: [
-        ['gloss({diffuse: color, roughness: polish})','gloss({diffuse: color}).roughness(polish)'],
+        ['gloss({diffuse: color, roughness: polish})','gloss({diffuse: color}).with({roughness: polish})'],
     ],
     glassFinishes: [
-        ['clear.absorption({tint, depth})', 'glass({ior, tint, depth})'],
-        ['tinted.roughness(frost)', 'glass({ior, tint, depth, roughness: frost})'],
+        ['clear.with({tint, depth})', 'glass({ior, tint, depth})'],
+        ['tinted.with({roughness: frost})', 'glass({ior, tint, depth, roughness: frost})'],
     ],
     emissionStudy: [
-        ['    roughness: 0.065,\n    glow:', '}).roughness(0.065).with({\n    glow:'],
+        ['    roughness: 0.065,\n    glow:', '}).with({roughness: 0.065}).with({\n    glow:'],
     ],
     alabasterLight: [
-        ['    gloss: 0.17,\n    roughness: 0.065,\n});','}).gloss(0.17).roughness(0.065);'],
+        ['    gloss: 0.17,\n    roughness: 0.065,\n});','}).with({gloss: 0.17}).with({roughness: 0.065});'],
     ],
     honeyAgate: [
-        ['.absorption({tint: patterns.agate(cut).color, depth: 0.82})', '.absorb(absorbFor(patterns.agate(cut).color, 0.82))'],
+        ['tint: patterns.agate(cut).color, depth: 0.82', 'absorb: absorbFor(patterns.agate(cut).color, 0.82)'],
         ['solid, lib, knob','solid, lib, knob, absorbFor'],
     ],
 };
@@ -33,9 +34,9 @@ function overlay(mode){
     return {name:'study',enforce:'pre',transform(code,id){
         // Force a round trip through an empty edit for every material leaf.
         if(mode==='unchanged' && id.endsWith('/js/scenegen/materials.js')){
-            const hook = 'bumpMap: bump} = material(value);';
+            const hook = 'const base = asMaterial(value);\n        const {surface, medium}';
             assert(code.includes(hook));
-            return code.replace(hook,'bumpMap: bump} = material(value).with({});');
+            return code.replace(hook, hook.replace('asMaterial(value)', 'asMaterial(value).with({})'));
         }
         if(mode!=='examples')return;
         const scene=id.match(/\/scenes\/(\w+)\/src\/scene.js$/)?.[1];
@@ -94,7 +95,7 @@ for(const mode of [null,'unchanged','examples']){
         if(!mode)console.log('Unique JS scenes using each property on an object',Object.fromEntries(Object.entries(stats).map(([k,s])=>[k,s.size])));
         else console.log(mode,'matched',targets.length,'including',identical,'with byte-identical GLSL');
         if(mode==='unchanged'){
-            const {glsl,scene,solid,surface,trace,lib,emit,knob,choose}=api;
+            const {glsl,scene,solid,surface,trace,lib,emit,knob}=api;
             const {patterns,marble,walnut,metal,metals,lapis,glass,gradedIndex}=presets;
 
             const ball=lib.ball({radius:1});
@@ -102,33 +103,33 @@ for(const mode of [null,'unchanged','examples']){
             let count=0;
             for(const key of Object.keys(patterns)){
                 const m=presets[key](), original=JSON.stringify(m);
-                const polished=m.roughness(0.08);
+                const polished=m.with({roughness: 0.08});
                 make(polished);
                 assert.equal(JSON.stringify(m),original);
                 assert.deepEqual(Object.keys(m),Object.keys(polished));
                 if(key!=='lapis') {
-                    const a=make(m.subsurface({meanFreePath:0.07}));
-                    const b=make(api.material({...m.surface, bump:m.bumpMap, transmit:1, ior:1.4, meanFreePath:0.07, scatter:1}));
+                    const a=make(m.with({transmit:1, ior:1.4, meanFreePath:0.07, scatter:1}));
+                    const b=make(api.material({...m.surface, bump:m.bump, transmit:1, ior:1.4, meanFreePath:0.07, scatter:1}));
                     assert.equal(normalize(a.glsl),normalize(b.glsl));
                     count++;
                 }
             }
             console.log('Polish:',Object.keys(patterns).length,'procedural presets, subsurface equivalent to flat material:', count);
             const gold=metal({specular:metals.gold}), original=marble(), mask=glsl`q.y>0.`;
-            const v=original.where(mask,gold).roughness(0.4);
+            const v=original.where(mask,gold).with({roughness: 0.4});
             assert.equal(v.cases[0][1].surface.roughness,0.4);
             assert.equal(v.otherwise.surface.roughness,0.4);
-            assert.equal(original.roughness(0.4).where(mask,gold).cases[0][1].surface.roughness,0.12);
-            assert.equal(original.gloss(0).roughness(0).surface.gloss,0);
+            assert.equal(original.with({roughness: 0.4}).where(mask,gold).cases[0][1].surface.roughness,0.12);
+            assert.equal(original.with({gloss: 0}).with({roughness: 0}).surface.gloss,0);
             const b=walnut({bump:0.01});
-            assert.deepEqual(b.roughness(0.1).bumpMap,b.bumpMap);
-            assert.equal(b.with({bump:null}).bumpMap,null);
+            assert.deepEqual(b.with({roughness: 0.1}).bump,b.bump);
+            assert.equal(b.with({bump:null}).bump,null);
             const k=knob('shine',{value:0.2});
-            assert.equal(make(original.gloss(k).gloss(0.15)).knobs.length,0);
-            assert.equal(make(original.roughness(k)).knobs.length,1);
+            assert.equal(make(original.with({gloss: k}).with({gloss: 0.15})).knobs.length,0);
+            assert.equal(make(original.with({roughness: k})).knobs.length,1);
             assert.equal(original.with({meanFreePath:0.1}).surface.transmit,undefined);
-            assert.equal(original.subsurface().surface.transmit,1);
-            assert.equal(original.subsurface().medium.absorb,undefined);
+            assert.equal(original.with({transmit:1, meanFreePath:0.1}).surface.transmit,1);
+            assert.equal(original.with({transmit:1, meanFreePath:0.1}).medium.absorb,undefined);
             const keys = ['diffuse','specular','emit','roughness','gloss','transmit','ior','absorb','glow','meanFreePath','scatter'];
             for(const key of keys){
                 const value=['diffuse','specular','emit','absorb','glow'].includes(key)?[0.1,0.2,0.3]:key==='ior'?1.5:0.5;
@@ -139,7 +140,7 @@ for(const mode of [null,'unchanged','examples']){
             }
             console.log('11 field routing tests passed');
             const clear=glass({ior:1.63,tint:[1,0.82,0.75],depth:0.5});
-            const milk=clear.subsurface().subsurface({meanFreePath:0.4});
+            const milk=clear.with({meanFreePath:0.4});
             assert.equal(milk.medium.ior,1.63);
             assert.deepEqual(milk.medium.absorb,clear.medium.absorb);
             assert.equal(milk.medium.meanFreePath,0.4);
@@ -149,13 +150,13 @@ for(const mode of [null,'unchanged','examples']){
             const bad=[
                 [()=>original.with({shinyness:0.5}),/unknown/],
                 [()=>original.with({roughness:[1,2,3]}),/number/],
-                [()=>lapis().subsurface({width:0.3}),/width/],
-                [()=>gold.absorption({tint:[1,2,3]}),/between/],
-                [()=>make(gradedIndex({ior:glsl`1.+length(q)`}).subsurface()),/graded index/],
+                [()=>lapis().with({width:0.3}),/width/],
+                [()=>gold.with({tint:[1,2,3]}),/between/],
+                [()=>make(gradedIndex({ior:glsl`1.+length(q)`}).with({transmit:1, meanFreePath:0.1})),/graded index/],
                 [()=>make(marble().where(mask,gradedIndex({ior:glsl`1.+length(q)`}))),/branch/],
-                [()=>trace.halfSpace('desk',{normal:[0,1,0],material:original.subsurface()}),/surface finish/],
-                [()=>surface('s',{front:original.subsurface(),back:original,shape:ball}),/no inside/],
-                [()=>choose([mask,original],'return defaultMaterial();').roughness(0.01),/hand-written/],
+                [()=>trace.halfSpace('desk',{normal:[0,1,0],material:original.with({transmit:1, meanFreePath:0.1})}),/surface finish/],
+                [()=>surface('s',{front:original.with({transmit:1, meanFreePath:0.1}),back:original,shape:ball}),/no inside/],
+                [()=>original.where(mask,'return defaultMaterial();').with({roughness: 0.01}),/hand-written/],
             ];
             for(const [fn,reason] of bad)assert.throws(fn,reason);
             console.log('Order, knobs, bump, absorption, zeroes, both emitters and',bad.length,'rejection cases OK');

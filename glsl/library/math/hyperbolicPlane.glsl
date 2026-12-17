@@ -7,22 +7,27 @@ float h2Dot(vec3 p, vec3 q){
 }
 
 vec3 h2Disk(vec2 u){
-    float r2 = dot(u,u);
-    return vec3(2.0*u,1.0+r2)/(1.0-r2);
+    return hypLift(vec3(u,0)).xyw;
 }
 
-// A hyperbolic circle comes closest to its centre in disk coordinates
-// on the outward radius. Use that gap as a conservative ray step.
+// The disk is an equatorial slice of the Poincaré ball.
 float h2DiskStep(vec2 uv, float d){
-    float r = length(uv);
-    float t = tanh(0.5*abs(d));
-    return sign(d)*(1.0-r*r)*t/(1.0+r*t);
+    return hypToEuclidean(vec3(uv,0), d);
 }
 
 // Scale the strip |y| < 1 to |y| < pi/2.
 vec3 h2Band(vec2 u){
     u *= PI/2.0;
     return vec3(sinh(u.x), sin(u.y), cosh(u.x))/cos(u.y);
+}
+
+// In the band the metric is |du|/cos(u.y) after scaling by pi/2.
+// For a fixed Euclidean step, moving toward the nearer rim takes us
+// furthest in the hyperbolic metric.
+float h2BandStep(vec2 p, float d){
+    float t = tanh(0.5*abs(d));
+    float y = 0.5*PI*abs(p.y);
+    return sign(d)*(4.0/PI)*atan(cos(y)*t,1.0+sin(y)*t);
 }
 
 vec3 h2TranslateX(vec3 p, float distanceX){

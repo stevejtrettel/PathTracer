@@ -60,7 +60,12 @@ export default scene({
   its lamp in `objects` and use `light({emit})` for its surface. Reserve
   [aiming at a bulb](scene-authoring.md#advanced--aiming-at-the-bulb)
   for an explicit sampling example. Represent each emitter once.
-- Keep scene-specific helpers local so View source includes them.
+- Keep scene-specific helpers beside the entry. When several views share a
+  construction, put the common JS and GLSL together under `scenes/shared/<family>/`.
+  A scene owns its settings and never imports from another scene folder.
+  **View source** follows static imports in the scenes tree, including shared
+  helpers. For example, compare [the jade view](../scenes/kleinianJade/src/scene.js)
+  with [its shared construction](../scenes/shared/kleinian/print.js).
 - In the card text, name what to look at and suggest one change. Leave
   construction steps to Getting Started.
 
@@ -74,16 +79,17 @@ covers a translucent body and a height test puts gold around the lip.
 
 ```js
 const glaze = celadon({cells: 3.6, roughness: 0.12});
-const porcelain = glaze.subsurface({transmit: 0.8, meanFreePath: 0.045});
+const porcelain = glaze.with({transmit: 0.8, ior: 1.4, meanFreePath: 0.045});
 const gold = metal({specular: metals.gold, roughness: 0.13});
-const gilded = porcelain.where(glsl`q.y > 1.025`, gold);
+const gilding = material({surface: gold.surface, medium: porcelain.medium});
+const gilded = porcelain.where(glsl`q.y > 1.025`, gilding);
 ```
 
 - A chain keeps previous specimens available. In [Glass finishes](../scenes/glassFinishes/src/scene.js),
-  `clear.absorption({tint, depth})` gives the tinted block, and
-  `tinted.roughness(frost)` gives the third. See [editing a material](scene-authoring.md#editing-a-material).
+  `clear.with({tint, depth})` gives the tinted block, and
+  `tinted.with({roughness: frost})` gives the third. See [editing a material](scene-authoring.md#editing-a-material).
 - Build a new finish with `material({diffuse, gloss, roughness})` or start
-  from a preset. Use `.subsurface()` or `.transparent()` on the finish to
+  from a preset. Set transmission and scattering with `.with()` to
   keep its color, polish and bump. Apply `.where()` last to leave the gold
   rim untouched. The last matching condition wins.
 - `surface.diffuse` colors diffuse **and transmitted** events. Set `tint` and

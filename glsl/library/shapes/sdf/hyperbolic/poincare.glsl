@@ -37,8 +37,6 @@ float horoballDistance(vec3 p, vec3 direction, float depth, float cutRadius){
 }
 
 float hypHalfSpaceDistance(vec3 p, vec3 direction, float offset, float cutRadius){
-    float cut = length(p) - cutRadius;
-    if(cut > 0.5*(1.0 - cutRadius)) return cut;
-    float d = hypPlaneDistance(p, hypPlane(direction, offset));
-    return max(cut, hypToEuclidean(p, d));
+    vec4 plane = hypPlane(direction, offset);
+    return max(length(p) - cutRadius, hypPlaneGap(p, plane));
 }

@@ -53,7 +53,7 @@ export default scene({
         solid('onyx', {at: short, shape: onyx, material: gloss({diffuse: [0.009,0.003,0.009], gloss: 0.112, roughness: 0.137})}),
     ],
     ...windowRoom({
-        table: marble({scale: 2.85, tint: [1,0.89,0.85], gloss: 0.085, roughness: 0.27}),
+        table: marble({scale: 2.85, pigment: [1,0.89,0.85], gloss: 0.085, roughness: 0.27}),
         power: 6.3, fill: 3.8, windowZ: 1.45,
     }),
     march: {epsilon: 0.00007},

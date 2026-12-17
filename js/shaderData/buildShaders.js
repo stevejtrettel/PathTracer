@@ -35,21 +35,33 @@ export function skyUniforms(sky = {type: 'solid', color: [0.05, 0.05, 0.07]}){
 //glsl/tracer/constants.glsl. see docs/marching.md
 const MARCH_DEFAULTS = {epsilon: 0.001, normalEpsilon: 0.0002, maxDist: 100, maxSteps: 2000};
 
-function marchBlock(march = {}){
+function marchBlock({interior = 'endpoint', ...march} = {}){
+    if(interior !== 'endpoint' && interior !== 'march'){
+        throw new Error("scene march: 'interior' must be 'endpoint' or 'march'");
+    }
     const known = Object.keys(MARCH_DEFAULTS);
     for(const k of Object.keys(march)){
         if(!known.includes(k)){
-            throw new Error(`scene march: unknown key '${k}' (have: ${known.join(', ')})`);
+            throw new Error(`scene march: unknown key '${k}' (have: ${known.join(', ')}, interior)`);
         }
-        if(typeof march[k] !== 'number' || !(march[k] > 0)){
-            throw new Error(`scene march: '${k}' must be a positive number, got ${march[k]}`);
+        const value = march[k];
+        if(k === 'maxSteps'){
+            if(!Number.isInteger(value) || value < 1 || value > 2147483647){
+                throw new Error(`scene march: 'maxSteps' must be a positive 32-bit integer, got ${value}`);
+            }
+        }else{
+            const f = Number.isFinite(value) ? Math.fround(value) : NaN;
+            if(!Number.isFinite(f) || f <= 0){
+                throw new Error(`scene march: '${k}' must be a positive finite float, got ${value}`);
+            }
         }
     }
     const m = {...MARCH_DEFAULTS, ...march};
-    //a whole number keeps its .0, so GLSL reads it as a float
-    const f = (x) => Number.isInteger(x) ? `${x}.0` : String(x);
+    // An exponent already makes a literal a float.
+    const f = x => /[.e]/.test(String(x)) ? String(x) : `${x}.0`;
 
     return `//--- marching: the numbers a scene may set ---\n`
+        + (interior === 'march' ? '#define MARCH_INTERIOR\n' : '')
         + `const float EPSILON       = ${f(m.epsilon)};\n`
         + `const float NORMAL_EPS    = ${f(m.normalEpsilon)};\n`
         + `const float maxDist       = ${f(m.maxDist)};\n`

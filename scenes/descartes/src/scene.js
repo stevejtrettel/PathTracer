@@ -10,15 +10,14 @@ const pearls = knob('pearls', {label: 'Lift to spheres', type: 'bool', value: fa
 
 // The symmetric option is just a second Descartes quadruple.
 const k = 1 + 2/Math.sqrt(3);
-const [a,b,c,d] = descartesSeed([-1,k,k,k]);
-const equal = glsl`mat4(${a}, ${b}, ${c}, ${d})`;
+const equal = descartesSeed([-1,k,k,k]);
 
 const packing = apollonianPacking(bends, {
     steps,
     geometry: ({seed, bendScale}) => lib.descartes({
         seed: glsl`${symmetric} ? ${equal} : ${seed}`,
         bendScale: glsl`${symmetric} ? 1.0 : ${bendScale}`,
-        steps, pearls: glsl`int(${pearls})`, depth: 0.018, extent: 4,
+        steps, pearls, depth: 0.018, extent: 4,
     }),
 });
 

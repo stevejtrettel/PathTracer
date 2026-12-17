@@ -1,20 +1,16 @@
-//----------------------------------------------------------------------------
-// cone: a truncated cone standing on the y axis. `halfHeight` is the half-height,
-// `radiusLow` the radius at the bottom and `radiusHigh` at the top. Equal
-// radii give a cylinder, and a zero top radius gives a pointed cone.
-//
-// Inigo Quilez's exact capped cone. The pint glass and the bottle are built
-// on it.
-//----------------------------------------------------------------------------
-
-
-// p is in the cone's own coordinates: origin at the middle of the axis, axis y
+// A truncated cone about y (Inigo Quilez). In a meridian section,
+// the nearest boundary is on a horizontal cap or on the sloping side.
 float coneDistance(vec3 p, float halfHeight, float radiusLow, float radiusHigh){
-    vec2 q  = vec2(length(p.xz), p.y);
-    vec2 k1 = vec2(radiusHigh, halfHeight);
-    vec2 k2 = vec2(radiusHigh - radiusLow, 2.0*halfHeight);
-    vec2 ca = vec2(q.x - min(q.x, (q.y < 0.0) ? radiusLow : radiusHigh), abs(q.y) - halfHeight);
-    vec2 cb = q - k1 + k2*clamp(dot(k1 - q, k2)/dot(k2, k2), 0.0, 1.0);
-    float s = (cb.x < 0.0 && ca.y < 0.0) ? -1.0 : 1.0;
-    return s*sqrt(min(dot(ca, ca), dot(cb, cb)));
+    vec2 q = opRevolution(p, 0.0);
+    float capRadius = q.y < 0.0 ? radiusLow : radiusHigh;
+    vec2 cap = vec2(max(q.x - capRadius, 0.0), abs(q.y) - halfHeight);
+
+    // Project onto the segment from the top rim to the bottom rim.
+    vec2 fromTop = q - vec2(radiusHigh, halfHeight);
+    vec2 edge = vec2(radiusLow - radiusHigh, -2.0*halfHeight);
+    float t = clamp(dot(fromTop, edge)/dot(edge, edge), 0.0, 1.0);
+    vec2 side = fromTop - t*edge;
+
+    float d = sqrt(min(dot(cap, cap), dot(side, side)));
+    return cap.y < 0.0 && side.x < 0.0 ? -d : d;
 }

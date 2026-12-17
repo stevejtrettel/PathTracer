@@ -1,5 +1,5 @@
-import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
-import {light, glow, glass, gloss, quadLight} from '../../../js/presets/index.js';
+import {scene, solid, lib, trace, knob, glsl, material} from '../../../js/scenegen/index.js';
+import {light, glass, gloss, quadLight} from '../../../js/presets/index.js';
 
 const emit = knob('ringEmission', {
     label: 'Ring emission',
@@ -56,7 +56,7 @@ const molten = glass({
 export default scene({
     objects: [
         halo('surfaceRing', -2.78, light({emit})),
-        halo('volumeRing', 2.78, glow({emit})),
+        halo('volumeRing', 2.78, material({transmit: 1, glow: emit})),
         solid('trefoil', {
             at: [0, (orbitRadius + tubeRadius) * knotScale, 2.05],
             shape: knot,

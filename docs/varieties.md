@@ -24,9 +24,9 @@ Only the equation is written. Four things are worked out from it:
 3. **Extent.** The equation may describe a bounded or unbounded surface.
    Use `clip:` to restrict the part you draw. A `bound:` is optional and
    must enclose the geometry you intend to render.
-4. **Its thickness.** The signed value is a solid: the side where it is
-   negative. Left as a surface it is a sheet, infinitely thin with two faces.
-   `.shell({inward, outward})` makes a skin of that thickness.
+4. **Its thickness.** A sheet is infinitely thin. Use `.shell(t)` to give
+   it a wall extending `t` on each side, or `.shell({inward, outward})`
+   to choose the two widths independently.
 
 Which of the three it is follows from how it is used, not from a setting:
 
@@ -40,8 +40,23 @@ In every case the object's own distance stays signed, and `abs()` appears
 only where the ray is marched ([generator.md](generator.md) §2.4). The sign
 is the face and the gradient is the normal.
 
-Thicken first and clip second: `variety(...).shell({...}).intersect(ball)`.
-The other order would shell the clipping sphere too.
+### Wall thickness
+
+For a plane `variety('7*x')`, the point at x = 0.1 has value 0.7 and
+gradient length 7. Divide to get the distance, 0.1. On a curved surface
+the same calculation gives a first-order estimate.
+
+`varietyShell` places the walls where this estimate reaches the requested
+widths. With `v = F − level` and `g = length(∇F)`, the wall keeps
+`−inward*g ≤ v ≤ outward*g`. Only then does the marcher shorten its step.
+This uses one evaluation of the equation and its gradient. A floor of
+0.001 on `g` keeps the two thresholds distinct where the gradient vanishes.
+Expect less accurate widths near those points and where a wall is thick
+compared with the local radius of curvature.
+
+Use `variety(...).shell(t).intersect(ball)` to cut the wall open.
+Reversing the order shells the clipping sphere too. Once the field has
+changed, the original gradient no longer describes the whole shape.
 
 ---
 
@@ -67,8 +82,9 @@ variety(glsl`...`)
 Use `.scale(s)` as for any other shape. The generator evaluates the formula
 at `p/s` and multiplies the estimated distance by `s`. Doubling `s` doubles
 the size of the surface. Use a positive number or a float knob with a
-positive minimum for uniform scaling. Put `.scale(s)` before `.shell(...)`
-to keep the shell thickness independent of the scale.
+positive minimum for uniform scaling. In `.scale(s).shell(t)` the equation
+uses `t/s` in local coordinates. In `.shell(t).scale(s)` the wall grows
+with the shape.
 
 `level` is a number or a float knob. For a field F the surface is F = level
 and the solid is F < level. The shift leaves the gradient unchanged. It
@@ -321,8 +337,9 @@ exponential growth. Large scaled coordinates can overflow GPU floats.
   and the helicoid rises 2πs per turn.
 - [Scherk's surfaces](../scenes/scherk/src/scene.js) compare the doubly
   periodic extension of the graph with the singly periodic saddle tower.
-- `enneper` is the existing algebraic equation. The implicit gradient can
-  vanish at self-intersections, so take care with thickening.
+- `varieties.enneper()` gives the degree-nine polynomial. Its gradient
+  vanishes even on the smooth diagonals at z = 0. For a picture of the
+  sheet use [`lib.enneper({size: 1})`](minimal-surfaces.md#3-enneper-surface).
 
 The [periodic fields](../glsl/library/shapes/varieties/periodic.glsl) are short
 Fourier approximations. Even at level zero their mean curvature generally

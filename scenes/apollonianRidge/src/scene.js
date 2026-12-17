@@ -1,1 +1,1 @@
-export {default} from '../../apollonianEnamel/src/scene.js';
+export {enamel as default} from '../../shared/inlay/enamel.js';

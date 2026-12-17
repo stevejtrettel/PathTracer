@@ -48,6 +48,7 @@
 #include trace/raytrace.glsl
 #include trace/odeMarch.glsl
 #include trace/ambient.glsl
+#include trace/firstBoundary.glsl
 #include trace/mediumWalk.glsl
 #include trace/stepForward.glsl
 #include trace/pathTrace.glsl

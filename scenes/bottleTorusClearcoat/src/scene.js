@@ -22,6 +22,7 @@ const bottle = (thickness) => lib.bottleTorus({
 
 
 export default scene({
+    march: {interior: 'march'},
     objects: [
 
         //declared first: nested regions come before their containers.

@@ -1,13 +1,5 @@
-//----------------------------------------------------------------------------
-// torus: standing up, with its axis along z, so the ring lies in the xy
-// plane. `ringRadius` is from the origin to the centre of the tube, and
-// `tubeRadius` is the tube's own radius.
-//----------------------------------------------------------------------------
-
-
-// p is in the torus's own coordinates, with the origin at the centre of the
-// ring. The swizzle stands the ring up: the textbook torus has axis y. Rotate
-// the object to lay it flat.
+// A circular cross-section swept around the z axis. The ring lies
+// in the xy plane, so exchange y and z before revolving about y.
 float torusDistance(vec3 p, float ringRadius, float tubeRadius){
     return sdCircle2D(opRevolution(p.xzy, ringRadius), tubeRadius);
 }

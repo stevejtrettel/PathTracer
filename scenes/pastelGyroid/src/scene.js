@@ -19,7 +19,7 @@ export default scene({
         solid('gyroid', {
             at: [-2, 1.8, 0],
             shape: varieties.gyroid().scale(1/2.75)
-                .shell({inward: 0.075, outward: 0.025})
+                .shell({inward: 0.22, outward: 0.13})
                 .intersect(lib.ball({radius: 3.1415}), {blend: 0.075}),
             material: subsurface({
                 absorb: glsl`pastelAbsorption(p)`,
@@ -46,5 +46,5 @@ export default scene({
             .where(glsl`faceData == ROOM_CEILING`, matte({diffuse: [1, 1, 1]}))
             .where(glsl`faceData == ROOM_LEFT`, light({emit: [2.5, 2.5, 2.5]})),
     }),
-    march: {epsilon: 0.0005},
+    march: {interior: 'march', epsilon: 0.0005},
 });

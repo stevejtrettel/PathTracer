@@ -44,14 +44,8 @@ vec2 planeChart(vec2 p, float extent){
     return clamp(p, -vec2(extent,0.998), vec2(extent,0.998));
 }
 
-// Convert a hyperbolic clearance to a safe planar step. In the band,
-// the metric is |du|/cos(u.y). Moving towards the nearer rim gives
-// the greatest hyperbolic distance for a given Euclidean displacement.
 float planeStep(vec2 p, bool band, float d){
-    if(!band) return h2DiskStep(p,d);
-    float t = tanh(0.5*abs(d));
-    float y = 0.5*PI*abs(p.y);
-    return sign(d)*(4.0/PI)*atan(cos(y)*t,1.0+sin(y)*t);
+    return band ? h2BandStep(p,d) : h2DiskStep(p,d);
 }
 
 // parts = face switch, edge half-width, vertex radius.

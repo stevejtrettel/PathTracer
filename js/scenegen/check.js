@@ -38,7 +38,7 @@ export function take(where, given = {}, defaults){
         fail(`${where}: expected {${takes.join(', ')}}`);
     }
     // Read the same data keys we validate. A non-enumerable method such
-    // as material.bump() must never become an option when copying a record.
+    // as material.with() must never become an option when copying a record.
     const all = {...defaults};
     for(const key of Object.keys(given)){
         if(!takes.includes(key)) fail(`${where}: no ${kind} '${key}' (it takes: ${takes.join(', ')})`);

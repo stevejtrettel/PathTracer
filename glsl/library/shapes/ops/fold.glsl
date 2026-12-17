@@ -1,14 +1,7 @@
-//----------------------------------------------------------------------------
-// ops: fold. Operators that act on the point, before the shape sees it.
-//
-// Call one on p, then evaluate the shape at the result. A fold is an isometry
-// onto one cell or wedge, so the result is still a distance, on one condition:
-// the shape must stay inside its cell or wedge. If it crosses the seam, the
-// distance is overestimated there and the march can step through the surface.
-//
-// The lifts from 2D to 3D (revolution, twist) are here too.
-//----------------------------------------------------------------------------
-
+// Reflect, repeat or rotate the sample point before evaluating the shape.
+// A grid or radial fold tests only one copy. Near the seam its field must
+// still give a safe step toward the next copy. Mirror symmetry across the
+// seam is sufficient. Merely fitting in the cell is not (docs/geometry-audit.md).
 
 //--- mirror: fold across the coordinate planes ------------------------------
 
@@ -38,27 +31,18 @@ vec3 opElongate(vec3 p, vec3 h){ return p - clamp(p, -h, h); }
 
 //--- radial: n-fold rotational symmetry about an axis ------------------------
 
-vec3 opRadialY(vec3 p, float n){
-    float r = length(p.xz);
-    if(r < 1.0e-6){ return p; }              //on the axis atan is undefined
-    float seg = 6.2831853/n;
-    float a   = mod(atan(p.z, p.x) + 0.5*seg, seg) - 0.5*seg;
-    return vec3(r*cos(a), p.y, r*sin(a));
+// Fold the angle into the wedge about +x in the plane of rotation.
+vec2 opRadial(vec2 p, float n){
+    float radius = length(p);
+    if(radius == 0.0) return p;
+    float sector = 2.0*PI/n;
+    float angle = mod(atan(p.y, p.x) + 0.5*sector, sector) - 0.5*sector;
+    return radius*vec2(cos(angle), sin(angle));
 }
-vec3 opRadialX(vec3 p, float n){
-    float r = length(p.yz);
-    if(r < 1.0e-6){ return p; }
-    float seg = 6.2831853/n;
-    float a   = mod(atan(p.z, p.y) + 0.5*seg, seg) - 0.5*seg;
-    return vec3(p.x, r*cos(a), r*sin(a));
-}
-vec3 opRadialZ(vec3 p, float n){
-    float r = length(p.xy);
-    if(r < 1.0e-6){ return p; }
-    float seg = 6.2831853/n;
-    float a   = mod(atan(p.y, p.x) + 0.5*seg, seg) - 0.5*seg;
-    return vec3(r*cos(a), r*sin(a), p.z);
-}
+
+vec3 opRadialX(vec3 p, float n){ p.yz = opRadial(p.yz, n); return p; }
+vec3 opRadialY(vec3 p, float n){ p.xz = opRadial(p.xz, n); return p; }
+vec3 opRadialZ(vec3 p, float n){ p.xy = opRadial(p.xy, n); return p; }
 
 
 //--- 2D -> 3D ---------------------------------------------------------------
@@ -73,10 +57,8 @@ vec2 opRevolution(vec3 p, float w){
 //distances: a point at radius r moves up to sqrt(1 + k²r²) times as fast. So
 //divide the twisted shape's distance by that, at its largest r.
 vec3 opTwist(vec3 p, float k){
-    float c = cos(k*p.y);
-    float s = sin(k*p.y);
-    vec2  r = mat2(c, -s, s, c)*p.xz;
-    return vec3(r.x, p.y, r.y);
+    p.xz = rot2(k*p.y)*p.xz;
+    return p;
 }
 
 // A bend is a revolution clipped to a sector centred on +x. Fold z

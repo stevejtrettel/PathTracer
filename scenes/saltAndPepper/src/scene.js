@@ -6,10 +6,10 @@ const polish = knob('polish', {label: 'Walnut roughness', min: 0.06, max: 0.46, 
 const depth = knob('grainDepth', {label: 'Grain depth', min: 0, max: 0.004, step: 0.0001, value: 0.0018});
 const figure = knob('figure', {label: 'Wood figure', min: 0, max: 1.5, value: 0.56});
 const turned = walnut({
-    bump: depth,
+    textured: true, bump: depth,
     scale: 1.27, offset: [0,0.13,0.43], figure, gloss: 0.084, roughness: polish,
 });
-const blond = maple({bump: 0.0012, scale: 0.98, gloss: 0.074, roughness: 0.235});
+const blond = maple({textured: true, bump: 0.0012, scale: 0.98, gloss: 0.074, roughness: 0.235});
 const brass = metal({specular: [0.92,0.622,0.258], roughness: 0.21});
 const block = (r,y,h,rounding) => profile.box({halfSize: [r,h], rounding}).translate([0,y]);
 const bead = (r,y,t) => profile.circle({radius: t}).translate([r,y]);
@@ -59,7 +59,7 @@ export default scene({
         solid('trim', {at: mill, shape: hardware, material: brass}),
         solid('cellar', {at: cellar, shape: bowl, material: marble({scale: 1.11, width: 0.031, roughness: 0.22})}),
         solid('salt', {at: cellar, shape: heap,
-            material: stoneware({scale: 0.22, iron: 0, tint: [1.18,1.37,1.72], roughness: 0.47})}),
+            material: stoneware({scale: 0.22, iron: 0, pigment: [1.18,1.37,1.72], roughness: 0.47})}),
         solid('lid', {at: rest, shape: lid, material: blond}),
         solid('knob', {at: rest, shape: finial, material: brass}),
         solid('pepper', {shape: pepper,

@@ -40,7 +40,7 @@ function portrait(name, opaque, transparent, x){
             front: opaque.porcelain, back: opaque.porcelain,
         }),
         solid(name + 'Glass', {
-            shape: transparent.shape.shell(0.0025).intersect(cut),
+            shape: transparent.shape.shell(0.007).intersect(cut),
             material: transparent.crystal,
         }),
     ]).rotateZ(36).rotateX(66).rotateZ(-22).rotateY(yaw).translate([x, 0, 0]);

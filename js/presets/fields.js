@@ -1,13 +1,12 @@
 // Height fields for displacement. Only constant frequencies and uniforms
-// have the same coordinate stretch everywhere. See noise.glsl for the bounds.
-import {field, glsl, lit, fail} from '../scenegen/index.js';
+// have the same coordinate stretch everywhere. See docs/material-fields.md for the bounds.
+import {field, glsl, scalar, fail} from '../scenegen/index.js';
 
 function noiseHeight(name, freq, noise, slope){
     if(!Number.isFinite(freq) && !freq?.__knob){
         fail(noise+'Height(): frequency must be a number or numeric knob');
     }
-    lit('float', freq);
-    const f = freq?.type === 'int' ? glsl`float(${freq})` : freq;
+    const f = scalar(freq);
     // A negative frequency mirrors the pattern. Engraving divides by the
     // slope, so keep the bound positive even for a constant field.
     return field(glsl`float ${glsl([name])}(vec3 q){

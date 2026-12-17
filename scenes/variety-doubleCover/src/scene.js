@@ -22,8 +22,8 @@ import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 
 const kummerScale = knob('kummerScale', {label: 'Kummer Scale', min: 1/3.0, max: 1/0.3, step: 0.001, value: 1.0});
-const shellIn     = knob('shellIn',  {label: 'Shell Inward',  min: 0.003, max: 0.1, step: 0.001, value: 0.04});
-const shellOut    = knob('shellOut', {label: 'Shell Outward', min: 0.003, max: 0.1, step: 0.001, value: 0.015});
+const shellIn     = knob('shellIn',  {label: 'Shell Inward',  min: 0, max: 0.2, step: 0.001, value: 0.1});
+const shellOut    = knob('shellOut', {label: 'Shell Outward', min: 0, max: 0.2, step: 0.001, value: 0.04});
 
 const stone = gloss({diffuse: [0.72, 0.62, 0.48], gloss: 0.04, roughness: 0.16});
 
