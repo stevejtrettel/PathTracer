@@ -1,4 +1,4 @@
-# Algebraic variety formulas — reference
+# Algebraic variety formulas: reference
 
 Float-based (vec4, projective) versions of variety formulas collected from
 Shadertoy/Fragmentarium sources. To add a formula, write a self-contained float
@@ -7,17 +7,14 @@ The generator translates it to dual arithmetic (`dMul`, `dSqr`, etc.) in
 `glsl/library/math/dualNumbers.glsl`. Projection and distance estimation live in
 `glsl/library/shapes/variety.glsl`.
 
-Formulas here that have NOT yet been ported: Togliatti5/Dervish variants,
-Barth6T, Chmutov8/Chmutovn + the Cheby helpers, Sarti8, Endrass_8 (the
-minus-root variant), Escudero9. Some reference free constants (`Mu`,
-`Lambda`, `Tau`, `ChN`) that must be supplied.
+Most of these are in the library under the names listed in the
+[README](README.md). Not yet translated: Chmutov8 and Chmutovn with their
+Chebyshev helpers. Some formulas use free constants (`Mu`, `Lambda`, `Tau`,
+`ChN`) that a caller must supply.
 
 ```glsl
 
-//-------------ALGEBRAIC VARIETIES---------------------
-//CURRENTLY NOT INCLUDED IN THE PROGRAM!
-// MAINLY FOR REFERENCE, AS WE NEED TO TRANSLATE THEM INTO DUAL NUMBERS FOR USE
-//----------------------------------------------------
+// Reference versions. The program uses the translated formulas in this folder.
 
 #define Phi (.5*(1.+sqrt(5.)))
 #define PHI  1.618034
@@ -97,7 +94,7 @@ float Barth6(vec4 z)
 }
 
 //Septics
-float Labs7(vec4 p){
+float labs7(vec4 p){
     float a = -0.140106854987125;//the real root of 7*a^3+7*a+1=0
     //Constants
     float a1= -0.0785282014969835;//(-12./7.*a-384./49.)*a-8./7.;

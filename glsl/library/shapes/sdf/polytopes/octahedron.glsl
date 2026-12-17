@@ -1,14 +1,7 @@
-//----------------------------------------------------------------------------
-// octahedron: a regular octahedron.
-//
-// `size` is the circumradius (centre to vertex), as for all four platonic
-// solids, so at one size they fit the same ball.
-//
-// Inigo Quilez's exact octahedron.
-//----------------------------------------------------------------------------
+// Regular octahedron, after Inigo Quilez's exact distance. The size is the
+// circumradius (center to vertex), as for all four platonic solids, so at one
+// size they fit the same ball.
 
-
-// p is in the octahedron's own coordinates, with the origin at the centre.
 // 0.57735027 = 1/sqrt(3).
 float octahedronDistance(vec3 p, float size){
     vec3  a = abs(p);
@@ -24,8 +17,7 @@ float octahedronDistance(vec3 p, float size){
     return length(vec3(q.x, q.y - size + k, q.z - k));
 }
 
-
-// the circumscribed sphere: the vertices are on it
+// The circumscribed sphere, which passes through the vertices.
 float octahedronBound(vec3 p, float size){
     return length(p) - size;
 }

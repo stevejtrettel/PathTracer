@@ -1,6 +1,6 @@
-// A triangular lattice of hexagon centres, two per rectangular period.
+// A triangular lattice of hexagon centers, two per rectangular period.
 // Reflect into a 30 degree wedge of the nearest hexagon. Its corners
-// are the centre (0,0), an edge midpoint (sqrt(3),0), and (sqrt(3),1).
+// are the center (0,0), an edge midpoint (sqrt(3),0), and (sqrt(3),1).
 vec2 hexWedge(vec2 p){
     float h = sqrt(3.0);
     vec2 period = vec2(2.0*h, 6);

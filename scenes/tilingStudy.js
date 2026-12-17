@@ -2,7 +2,7 @@ import {scene, solid, lib, knob, glsl} from '../js/scenegen/index.js';
 import {hyperbolicTiling, gloss, metal, sphereLight} from '../js/presets/index.js';
 
 // Shared lighting and controls for the disk and band examples. The tiles are
-// regular polygons. Even valence lets us alternate two colours across edges.
+// regular polygons. Even valence lets us alternate two colors across edges.
 export function tilingStudy(model, sidesAtStart, first, second, accent){
     const sides = knob('tileSides', {
         label: 'Polygon sides',
@@ -20,7 +20,7 @@ export function tilingStudy(model, sidesAtStart, first, second, accent){
         value: 4,
     });
     const slide = knob('slide', {
-        label: 'Shift centre',
+        label: 'Shift center',
         min: -2,
         max: 2,
         value: 0,
@@ -48,7 +48,7 @@ export function tilingStudy(model, sidesAtStart, first, second, accent){
     const style = knob('coloring', {
         group: 'Enamel',
         type: 'int',
-        label: 'Colouring (0–3)',
+        label: 'Coloring (0–3)',
         min: 0,
         max: 3,
         value: 1,

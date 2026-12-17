@@ -22,7 +22,7 @@ name below. Local comparisons are in `render-tests/tilings/` when available.
 | [mosaicBands](../scenes/mosaicBands/src/scene.js) | Reflected strips fit the floor better than the disk or upper half-plane. Smaller tiles requested. Compare {5,4} with {6,4} and switch off the triangular subdivisions to judge the polygons alone. [mosaicDisk](../scenes/mosaicDisk/src/scene.js) and [mosaicHalfPlane](../scenes/mosaicHalfPlane/src/scene.js) are comparison studies. |
 | [walnutTiling](../scenes/walnutTiling/src/scene.js) | Preferred over [limestoneTiling](../scenes/limestoneTiling/src/scene.js). Brass follows geodesics in {5,4}. Keep the whole carving in frame and the grain visible on the recesses and front edge. |
 | [bronzeScreen](../scenes/bronzeScreen/src/scene.js) | Provisional. The (2,3,7) shadow is promising. Keep the raised opening, plain plaster and slate. The wood panelling distracted from the geometry. |
-| [stainedGlass](../scenes/stainedGlass/src/scene.js) | Keep the {8,3} geometry. Check how much of the ornament and colour is necessary to read the octagons at gallery size. |
+| [stainedGlass](../scenes/stainedGlass/src/scene.js) | Keep the {8,3} geometry. Check how much of the ornament and color is necessary to read the octagons at gallery size. |
 | [castGlass](../scenes/castGlass/src/scene.js) | Default is the upright {4,6} checkerboard in teal and amber, with caustics on tan stoneware. Keep the whole disk visible. The earlier {4,5} single tint is still available. |
 | [fordSpheres](../scenes/fordSpheres/src/scene.js) | Porcelain Ford spheres on the open unit interval. The denominator cutoff defaults to 22. Toggle the endpoint spheres for the closed interval. |
 | [interwovenCircles](../scenes/interwovenCircles/src/scene.js) | Open with [weaveDomain](../scenes/weaveDomain/src/scene.js). Two glass reflection triangles at 1.5× show a complete crossing with rounded wire ends. Disable “Reflect across curved side” for a single chamber. Follow with the full disk and crossing detail. |
@@ -31,10 +31,10 @@ name below. Local comparisons are in `render-tests/tilings/` when available.
 For {4,5} the angle of each square is 72 degrees. The conformal disk
 preserves those angles. A near-normal camera view minimizes perspective
 distortion. At zero translation a vertex sits at the origin for either
-tiling. With **Two glass colours** enabled, {4,5} colours whole squares
-by the hyperbolic distance of their centres from a reference square.
-Five squares make an odd cycle around a vertex, so two neighbours must
-share a colour. Set **Squares per vertex** to six for a true checkerboard.
+tiling. With **Two glass colors** enabled, {4,5} colors whole squares
+by the hyperbolic distance of their centers from a reference square.
+Five squares make an odd cycle around a vertex, so two neighbors must
+share a color. Set **Squares per vertex** to six for a true checkerboard.
 Count crossings of polygon sides only. Reflections within a square
 preserve its tint.
 The glass is a finite cut with small gaps and rounded corners.
@@ -68,8 +68,8 @@ the mathematics still reads with a single neutral finish.
 
 - **The {5,4} tiling in the disk and band** · Library. A circular inset
   and a long narrow frieze cut into the same pale limestone wall. Put one
-  deep red pentagon in each, surrounded by five dark neighbours. Slide it
-  far enough from centre that the same pentagon is visibly different in
+  deep red pentagon in each, surrounded by five dark neighbors. Slide it
+  far enough from center that the same pentagon is visibly different in
   the two models. Try a single oblique photograph with the band extending
   past both edges of the frame. Keep the engraving shallow enough to catch
   a stripe of sunlight.
@@ -81,7 +81,7 @@ the mathematics still reads with a single neutral finish.
   Try this as a close crop around a fourteenfold junction.
 - **The {6,4} circle pattern** · [Test shader](../scenes/shared/tilings/weave.glsl).
   Each hexagon carries a circle slightly larger than its incircle. It crosses
-  each of six neighbours twice. The painted crossings in
+  each of six neighbors twice. The painted crossings in
   [silkRings](../scenes/silkRings/src/rings.glsl) now have physical clearance.
   Reflection parity alternates the lift. The disk scale shrinks both wire
   thickness and height toward the rim, trimmed at radius 0.994.
@@ -91,14 +91,14 @@ the mathematics still reads with a single neutral finish.
   the same reflection chamber that trace primal and dual edges. Pierce
   the heptagons in porcelain and set the triangular network in thin wire
   above it. Look through a single large heptagon to see the seven spokes.
-  Check that both layers share the same fold and a common centre.
+  Check that both layers share the same fold and a common center.
 
 The archive [disk](../scenes/poincareDisk/src/scene.js) starts at {7,4}
 and the [band](../scenes/poincareBand/src/scene.js) at {5,4}. For the
 pair, share the symbol, slide and face material. Test a small threshold on
 `tileData.z` for the central tile in pattern coordinates, then test the
-first ring against the adjacent centre distance. The [fold](../glsl/library/math/hyperbolicPlane.glsl)
-tracks distance from the original centre. It does not assign a unique
+first ring against the adjacent center distance. The [fold](../glsl/library/math/hyperbolicPlane.glsl)
+tracks distance from the original center. It does not assign a unique
 index to every tile.
 
 ## Geodesics and isometries
@@ -111,7 +111,7 @@ index to every tile.
   short joining piece bright. Frame the gap tightly.
 - **Equal steps along a geodesic** · Library. Translate the same
   hyperbolic ball repeatedly in both directions. Move the axis off the
-  centre of the model so the row bends. Aim for a suspended arc of
+  center of the model so the row bends. Aim for a suspended arc of
   nearly touching milky glass spheres with two clearly separated ends.
   A single softbox reflected in every sphere should show the change in
   Euclidean scale. Leave the model boundary invisible.
@@ -120,7 +120,7 @@ index to every tile.
   about it. Generate a finite run of positive and negative iterates and
   join consecutive points by geodesic capsules. Try a second orbit with
   a different angular offset and short connecting rungs. Photograph
-  down the axis just far enough off centre to separate the two limiting
+  down the axis just far enough off center to separate the two limiting
   points. Keep this only if the twist reads distinctly from the preceding arc.
 
 ## Polyhedra
@@ -162,14 +162,14 @@ index to every tile.
   looking for complete, readable squares at the front. These are metric
   balls, with partial cells at the cuts.
 - **The {4,4,5} honeycomb in two models** · Library. Repeat the same
-  perforated disk at face centres in both models. Make one photograph
+  perforated disk at face centers in both models. Make one photograph
   of the whole ball and one low panoramic view grazing the boundary
   plane. Match the prominent disk's apparent size and orientation.
   Do a plain ring test first to verify the local frame. The half-space
   cutoff is a minimum height. Matching a particular finite patch in
   both photographs would require transforming its clipping surface too.
 - **[Marble section](../scenes/dodecahedralSection/src/scene.js) {5,3,5}**.
-  Centre the ball on a dodecahedral cell. Remove a right-angled wedge to reveal the hollow centre. Keep the marble veining faint and gild the cuts.
+  Center the ball on a dodecahedral cell. Remove a right-angled wedge to reveal the hollow center. Keep the marble veining faint and gild the cuts.
 - **[Dual honeycombs](../scenes/dualHoneycombs/src/dual.glsl) {5,3,4} and {4,3,5}**.
   The porcelain and gold edges are the intersections of mirror pairs
   (2,3) and (0,1) in one chamber. The interior view uses porcelain and gold radii 0.137 and 0.099.
@@ -180,11 +180,11 @@ index to every tile.
   down the walls of each cut so the smallest openings stay distinct. Gold on
   the inner face shows through the largest disks.
   Clear curved panes carry a {4,5} tiling of round silver rods. Set Rod radius to zero for plain glass or turn off Glass panels to see the open shell.
-  The shell radius is 0.999 and its thickness is 0.0035. Compare radius 0.984 to see how the rows of openings approach each ideal cell centre.
+  The shell radius is 0.999 and its thickness is 0.0035. Compare radius 0.984 to see how the rows of openings approach each ideal cell center.
 
 Use the [atlas](../scenes/honeycombAtlas/src/scene.js) to scout silhouettes.
 The [builder](../js/scenegen/honeycomb.js) checks whether a chosen site
-is finite. In {4,4,5} the cell centre is ideal and the vertex hyperideal.
+is finite. In {4,4,5} the cell center is ideal and the vertex hyperideal.
 Use a face or edge. Check the boundary at final resolution for unresolved
 folds and disappearing struts before increasing the visible extent.
 
@@ -209,7 +209,7 @@ with their archive scenes and have separate camera, material and lighting settin
   geodesic supports are visible. Try pale cast concrete, dark soffits
   and one shaft of warm daylight crossing several nested courts.
 - **Mirror planes in {4,4,5}** · Archive. In the
-  [rose window](../scenes/shared/honeycombs/rose.glsl) centre the opening
+  [rose window](../scenes/shared/honeycombs/rose.glsl) center the opening
   of one petal. Move close enough that only a crescent of the near
   window remains. Try a translucent white rim in deep shade, framing
   a much smaller sunlit window. Look for three distinct scales.

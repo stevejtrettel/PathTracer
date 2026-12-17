@@ -14,7 +14,7 @@ vec2 cDiv(vec2 z, vec2 w){
 }
 
 // Principal argument in radians. Choose zero at the origin so a
-// colour lookup there cannot propagate an undefined angle.
+// color lookup there cannot propagate an undefined angle.
 float cArg(vec2 z){
     if(z.x == 0.0) return sign(z.y)*0.5*PI;
     return atan(z.y,z.x);

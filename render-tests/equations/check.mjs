@@ -148,7 +148,7 @@ function checkCyclide(name, F){
         }
     }
     if(name === 'dupinCyclide'){
-        // In the xy plane the two circles have centres ±c and radii R ∓ mu.
+        // In the xy plane the two circles have centers ±c and radii R ∓ mu.
         const c = 0.4;
         for(const mu of [0.2, c, 0.7, R, 1.6]){
             for(const sign of [-1,1]){

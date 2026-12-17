@@ -41,7 +41,7 @@ export function sphereLight(options){
 }
 
 
-// A two-sided softbox. u and v point from the centre to the edge midpoints.
+// A two-sided softbox. u and v point from the center to the edge midpoints.
 export function quadLight(options){
     const {at, u, v, color, power, name, enabled} = take('quadLight()', options, {
         at: undefined, u: undefined, v: undefined, color: [1, 1, 1], power: 100, name: 'light', enabled: undefined,
@@ -71,7 +71,7 @@ export function room(options){
     }
     const k = (name, defaults) => knob(name, {group: 'Room', ...defaults, ...(knobs[name] ?? {})});
 
-    const slate = [0.1006, 0.1194, 0.1412];      //every wall starts this colour
+    const slate = [0.1006, 0.1194, 0.1412];      //every wall starts this color
     const roomLight  = k('roomLight',  {label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5});
     const floorColor = k('floorColor', {type: 'color', label: 'Floor',      value: slate});
     const warmColor  = k('warmColor',  {type: 'color', label: 'Left Wall',  value: slate});

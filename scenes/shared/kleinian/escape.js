@@ -27,11 +27,11 @@ const detail = knob('detail', {
 // The log of the smallest radius reached along the orbit, used only for shading.
 const radiusTrap = glsl`
     float escapeRadius(vec3 p){
-        vec3 centre = vec3(1.0, 0.96, 0.0);
+        vec3 center = vec3(1.0, 0.96, 0.0);
         vec2 mu = vec2(-${kleinI}, ${kleinR});
         vec3 z = p/1.1 + vec3(0.9, 0.8, 0);
         vec3 prev = z + 1.0, older = z - 1.0;
-        z = centre + 0.64*opInvert(z - centre);
+        z = center + 0.64*opInvert(z - center);
         float least = 1e20;
         for(int i = 0; i < ${detail}; i++){
             z = kleinianCell(z, mu, vec2(1));

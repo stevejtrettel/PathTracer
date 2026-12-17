@@ -176,7 +176,7 @@ void main(){
     `, [0,0,0,-0.1]);
 
     // Reuse the same linked program for all three draws. Start inside
-    // the shade just below the bulb, looking up through its centre.
+    // the shade just below the bulb, looking up through its center.
     check('switch the Opal Lamp bulb in place', bulbSampling, `
         Path path = initializePath(Ray(BULB_P - vec3(0,.55,0), vec3(0,1,0)));
         stepForward(path, false);
@@ -200,7 +200,7 @@ void main(){
         ],
     }), `
         fragColor = vec4(float(numLights()), lightSphere(0).radius,
-                         lightSphere(numSphereLights()-1).radius, lightQuad(numQuadLights()-1).centre.x);
+                         lightSphere(numSphereLights()-1).radius, lightQuad(numQuadLights()-1).center.x);
     `, [2,2,2,3], [[{ptKnob_switchLamp: true}, [4,1,2,4]]]);
 
     // A softbox between the eye and a mirror. With the box hidden the
@@ -303,7 +303,7 @@ void main(){
         stepForward(up, false);
         Path down = initializePath(Ray(vec3(2,9,4), vec3(0,-1,0)));
         stepForward(down, false);
-        fragColor = vec4(float(numLights()), length(ceiling.centre-vec3(2,5,4))
+        fragColor = vec4(float(numLights()), length(ceiling.center-vec3(2,5,4))
             + length(abs(ceiling.u)+abs(ceiling.v)-vec3(5,0,7)),
             up.hit.surface.emit.r, down.distance);
     `, [1,0,0.5,8]);
@@ -577,11 +577,11 @@ void main(){
         // implementation can yield different jitter for the same site.
         vec3 origin = vec3(floor(gl_FragCoord.x));
         vec3 site = 0.4*(fieldCellPoint(origin) - 0.5);
-        fragColor = vec4(sdfOf(ID_A, vec3(0)), hammerStrike(site),
+        fragColor = vec4(sdfOf(ID_A, vec3(0)), hammer_strike(site),
                          opHammer(site, -0.1, 1.0, 0.1, 0.0), opHammer(site, 0.0, 1.0, 0.1, 0.0));
     `, [-1,0.64,0,0.08]);
 
-    // Near face centres the closest sphere can belong to the next
+    // Near face centers the closest sphere can belong to the next
     // cell. Compare both sides against all 64 sites in [-1,2]^3.
     // Any other site is at least 2 away and has radius <= 0.7.
     check('carve across cell faces', one(sphere.carve()), `
@@ -637,7 +637,7 @@ void main(){
         fragColor = error;
     `, [0,0,0,0]);
 
-    // The centre moves from (3,0,0) to (0,3,0). The radius is two.
+    // The center moves from (3,0,0) to (0,3,0). The radius is two.
     const size = knob('size', {min: 0.1, max: 3, value: 2});
     check('transform order', one(sphere.scale(size).translate([3, 0, 0]).rotate([0, 0, 1], 90)), `
         fragColor = vec4(sdfOf(ID_A, vec3(0,3,0)), sdfOf(ID_A, vec3(0,5,0)),

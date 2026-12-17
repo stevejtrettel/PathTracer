@@ -33,7 +33,7 @@ vec4 cityParts(vec3 p, float squares, float pentagons, float wire, bool towers, 
     float gold = max(asinh(B) - 0.066, abs(v + pentagons) - 0.036);
     float copper = max(asinh(A) - 0.066, abs(c + squares) - 0.036);
 
-    // The B,C axis joins a pentagon corner to the centre of a square.
+    // The B,C axis joins a pentagon corner to the center of a square.
     if(towers){
         slate = min(slate, max(axis - 0.104, abs(v) - pentagons - 0.18));
         ivory = min(ivory, max(corner - 0.104, abs(c) - squares - 0.18));
@@ -41,7 +41,7 @@ vec4 cityParts(vec3 p, float squares, float pentagons, float wire, bool towers, 
         if(wire > 0.0) gold = min(gold, max(axis - wire, max(v, c)));
     } else if(wire > 0.0){
         // Stop at the two rims. On the square, B runs diagonally
-        // from the centre to a corner. Reflection supplies the other three.
+        // from the center to a corner. Reflection supplies the other three.
         float landing = c + squares;
         float spoke = 0.7*length(vec2(asinh(B), landing)) - wire;
         float boss = 0.7*length(vec2(axis, landing)) - 1.8*wire;

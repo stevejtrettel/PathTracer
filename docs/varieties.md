@@ -150,10 +150,10 @@ including at umbilics. These are local directions, not integrated curves.
 Try `npm run dev principalGallery`. The outer rings measure absolute
 alignment with a movable pole. The middle ring shows shape index.
 In `porcelainQuartic`, `diverging(curvature.shapeIndex, {negative, zero, positive})`
-blends three RGB colours. The optional positive `extent` sets where the
-two outer colours saturate (default 1). The gold contours use the same
+blends three RGB colors. The optional positive `extent` sets where the
+two outer colors saturate (default 1). The gold contours use the same
 field. In the two curvature studies, **Contours per unit** applies to
-the four scalar modes before colour contrast. Zero turns contours off.
+the four scalar modes before color contrast. Zero turns contours off.
 
 The normal points toward increasing F on both faces. We use dN, so
 F = x² + y² + z² − R² gives H = 1/R and K = 1/R². Negating F reverses
@@ -303,7 +303,7 @@ varieties.invertedTorus({params: {ringRadius: 1, tubeRadius: 0.375, offset: 0.62
 For the [normal form](https://bpb-us-w2.wpmucdn.com/sites.uab.edu/dist/7/70/files/2019/12/intersectionSweptSurfCAGD.pdf#page=5)
 choose a focal ellipse with semimajor axis a and foci at ±c along x.
 Then b² = a² − c², with 0 ≤ c < a. At c = 0 the equation reduces to the
-ordinary torus quartic. At z = 0 it factors into two circles centred at
+ordinary torus quartic. At z = 0 it factors into two circles centered at
 ±c with radii |a ∓ μ|. This makes the shape transitions easy to see.
 
 The [family study](../scenes/cyclideFamily/src/scene.js) uses a = 1 and c = 0.4
@@ -322,7 +322,7 @@ The [inversion scene](../scenes/invertedTorus/src/scene.js) moves a torus
 with radii R > r > 0 to (−offset, 0, 0) before unit inversion. Clearing
 the denominator gives a polynomial with leading coefficient
 ((offset − R)² − r²)((offset + R)² − r²) on |p|⁴. For positive offsets
-R ± r the inversion centre lies on the torus and the equation drops to
+R ± r the inversion center lies on the torus and the equation drops to
 a cubic. Try 0.625 and 1.375 in the example. A spherical clip keeps
 the unbounded surface in view.
 
@@ -523,4 +523,4 @@ random points:
   these two; a variety with one face, such as a Möbius band.
 
 The mathematics of the surfaces themselves, with the published forms and
-their sources, is in `glsl/library/shapes/varieties/algVariety-reference.md`.
+their sources, is in `glsl/library/shapes/varieties/formula-reference.md`.

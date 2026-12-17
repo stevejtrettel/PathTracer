@@ -97,30 +97,30 @@ H2Triangle h2Triangle(int p, int q, int r){
 // Reflect across any side that separates us from the triangle.
 // Carry A along so we can measure how far its copy travelled.
 vec3 h2Fold(vec3 p, H2Triangle t, out float parity, out float crossings, out float radius){
-    vec3 centre = t.A;
+    vec3 center = t.A;
     parity = 0.0;
     crossings = 0.0;
     for(int i = 0; i < 160; i++){
         if(h2Dot(p,t.b) > 0.0){
             p = h2Reflect(p,t.b);
-            centre = h2Reflect(centre,t.b);
+            center = h2Reflect(center,t.b);
             parity = 1.0 - parity;
         }
         if(h2Dot(p,t.c) > 1e-6){
             p = h2Reflect(p,t.c);
-            centre = h2Reflect(centre,t.c);
+            center = h2Reflect(center,t.c);
         }
         else {
             if(h2Dot(p,t.a) <= 1e-6) break;
             p = h2Reflect(p,t.a);
-            centre = h2Reflect(centre,t.a);
+            center = h2Reflect(center,t.a);
             // Correct roundoff after crossing the outer mirror.
             p.z = sqrt(1.0 + dot(p.xy,p.xy));
             crossings += 1.0;
         }
         parity = 1.0 - parity;
     }
-    radius = acosh(max(1.0,centre.z));
+    radius = acosh(max(1.0,center.z));
     return p;
 }
 

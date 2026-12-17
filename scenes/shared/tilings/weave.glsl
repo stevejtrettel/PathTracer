@@ -1,8 +1,8 @@
-// The mirrors through the centre of a hexagon split its ring into
+// The mirrors through the center of a hexagon split its ring into
 // twelve arcs. Each arc rises or falls once, returning to zero height
 // at both mirrors before the next arc reverses the crossing order.
 float strandHeight(float angle, float lift){
-    // One signed sinusoid per neighbour, with a slightly wider crest.
+    // One signed sinusoid per neighbor, with a slightly wider crest.
     float wave = sin(6.*angle);
     return lift*wave*(1.38 - 0.38*wave*wave);
 }
@@ -46,7 +46,7 @@ int weavePartData(vec3 q, float width, float overlap){
     return int(mod(crossing + float(gap.y < gap.x), 2.));
 }
 
-// Disk mirrors of (6,4,2). The third is the unit circle centred
+// Disk mirrors of (6,4,2). The third is the unit circle centered
 // at (sqrt(2),0), orthogonal to the boundary of the Poincare disk.
 float chamberEdge(vec2 u){
     return max(max(-u.y, dot(u, vec2(-0.5, 0.866025404))),
@@ -66,7 +66,7 @@ float chamberGlassDistance(vec3 p, bool pair){
     return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - 0.005;
 }
 
-// Terminate each arc at the mirror through its centreline endpoint.
+// Terminate each arc at the mirror through its centerline endpoint.
 // Beyond the arc, measure distance to the endpoint to form a round cap.
 float arcGap(vec3 v, vec2 interval, float radius, float z, float lift){
     float a = clamp(atan(v.y, v.x), interval.x, interval.y);

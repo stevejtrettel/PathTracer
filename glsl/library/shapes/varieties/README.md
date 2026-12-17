@@ -45,5 +45,5 @@ Use from a scene: `varieties.<name>({view, params, level})`.
 `npm run gen -- --catalogue` lists everything here. Adding a formula is
 writing one function in the file of its family.
 
-`algVariety-reference.md` is the math archive: the published projective
+`formula-reference.md` is the math archive: the published projective
 forms these were flattened from, with sources and provenance.

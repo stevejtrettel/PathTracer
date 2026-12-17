@@ -2,7 +2,7 @@ import {scene, solid, shapes, lib} from '../../../js/scenegen/index.js';
 import {gloss, portraitStudio, metal, metals} from '../../../js/presets/index.js';
 import source from './mirrors.glsl?raw';
 
-const {neighbours, cell, seams} = shapes(source);
+const {neighbors, cell, seams} = shapes(source);
 const radius = 1/Math.cos(Math.PI/5);
 const brass = roughness => metal({specular: metals.brass, roughness, gloss: 0.7});
 
@@ -13,7 +13,7 @@ export default scene({
             material: gloss({diffuse: [0.012, 0.137, 0.17], gloss: 0.08, roughness: 0.24}),
         }),
         solid('copies', {
-            shape: neighbours({radius}),
+            shape: neighbors({radius}),
             material: gloss({diffuse: [0.36, 0.62, 0.68], gloss: 0.1, roughness: 0.25}),
         }),
         solid('cube', {

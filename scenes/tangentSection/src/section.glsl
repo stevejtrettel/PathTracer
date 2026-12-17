@@ -1,5 +1,5 @@
 // Tilt zero cuts four off-axis spheres and both concentric ones
-// through their centres when offset is zero.
+// through their centers when offset is zero.
 float sectionPlane(vec3 p, float offset, float tilt){
     return dot(p, normalize(vec3(0.32*tilt, tilt, 1.))) - offset;
 }

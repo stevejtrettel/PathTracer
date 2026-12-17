@@ -2,7 +2,7 @@
 // https://iquilezles.org/articles/fbmsdf
 
 // The nearest lattice point gives an upper bound on the sphere field.
-// Only centres within that distance plus the largest radius can win.
+// Only centers within that distance plus the largest radius can win.
 // The smooth intersection doesn't need distances beyond limit.
 float opCarveCell(vec3 p, float radius, float limit){
     vec3 cell = round(p);

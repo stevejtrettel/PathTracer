@@ -4,7 +4,7 @@ import {trace, scene, solid, profile, glsl} from '../../../js/scenegen/index.js'
 import {sphereLight, gloss, glass, metal, metals} from '../../../js/presets/index.js';
 
 // We use the same two strokes throughout. Each stroke extends 'thickness'
-// on either side of its centreline. Draw the arc around +x, then turn it
+// on either side of its centerline. Draw the arc around +x, then turn it
 // down so its lowest point is at 'bottom' and its mouth faces up.
 function arc(radius, halfAngle, bottom, thickness){
     return profile.arc({radius, halfAngle})
@@ -18,7 +18,7 @@ function line(a, b, thickness){
 }
 
 // A flat well and a gently rising lip. Starting the line on the axis
-// fills the centre of the plate. The top of the well is at 0.08.
+// fills the center of the plate. The top of the well is at 0.08.
 const well = line([0, 0.04], [0.87, 0.04], 0.04);
 const lip = line([0.87, 0.04], [1.36, 0.20], 0.04);
 const plate = well.union(lip).revolve();

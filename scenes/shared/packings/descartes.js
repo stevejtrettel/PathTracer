@@ -7,7 +7,7 @@ export const tetrahedralCaps = [
 ];
 
 // Reflect one circle in a Descartes quadruple. The same formula works
-// on planar bend-centre coordinates and spherical cap coefficients.
+// on planar bend-center coordinates and spherical cap coefficients.
 export function reflectCircle(circles, slot){
     return circles[slot].map((old, i) => {
         const sum = circles.reduce((total, circle) => total + circle[i], 0);

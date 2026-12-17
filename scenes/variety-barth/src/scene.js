@@ -2,7 +2,7 @@ import {scene, surface, lib, knob, varieties} from '../../../js/scenegen/index.j
 import {room, sphereLight, gloss} from '../../../js/presets/index.js';
 
 // The Barth sextic, a degree 6 surface with 65 nodes and icosahedral symmetry.
-// It is drawn as a thin sheet with a different colour on each side, clipped to a ball.
+// It is drawn as a thin sheet with a different color on each side, clipped to a ball.
 
 // How much of the sextic fits inside the ball.
 const varScale = knob('varScale', {

@@ -1,5 +1,4 @@
-//----------------------------------------------------------------------------
-// hypDod: the right-angled dodecahedron of H^3, in the ball (Poincaré) model.
+// The right-angled dodecahedron of H^3, in the Poincaré ball model.
 //
 // In the ball model a hyperbolic plane is a Euclidean sphere that meets the
 // unit sphere at right angles. So the solid is the unit ball with twelve such
@@ -12,13 +11,11 @@
 // The faces point in the icosahedron's vertex directions, (0, ±1, ±phi)
 // cycled over the coordinate axes.
 //
-// `rCent` removes a sphere from the middle, leaving a shell. At rCent <= 0
+// rCent removes a sphere from the middle, leaving a shell. At rCent <= 0
 // the solid is whole.
-//----------------------------------------------------------------------------
-
 
 // All twelve mirror spheres have the same radius. In the positive
-// octant the nearest centre lies along one of three icosahedral axes.
+// octant the nearest center lies along one of three icosahedral axes.
 float hypDodDistance(vec3 p, float rCent){
     const float phi = (1.0 + sqrt(5.0))/2.0;
     const float radius = sqrt(2.0/phi);

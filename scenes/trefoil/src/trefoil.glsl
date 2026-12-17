@@ -1,7 +1,7 @@
 // A trefoil knot as a tube with a square section, scaled by size.
 //
 // The usual construction of a (2,3) torus knot: go to cylindrical coordinates
-// about y, move to the tube's centre circle of radius ring, and twist the
+// about y, move to the tube's center circle of radius ring, and twist the
 // cross-section by 1.5 times the angle around. The section comes back to
 // itself only after two turns, which closes the curve as a trefoil. Folding
 // by PI selects the nearer of two opposite square profiles.
@@ -14,7 +14,7 @@ vec2 trefoil_rot2d(vec2 q, float a){
     return q*cos(a) + q.yx*sin(a)*vec2(-1.0, 1.0);
 }
 
-// The knot at unit scale, about a centre circle of radius ring.
+// The knot at unit scale, about a center circle of radius ring.
 float trefoil_tube(vec3 p, float ring){
     float dMin = TREFOIL_FAR;
 
@@ -35,7 +35,7 @@ float trefoil_tube(vec3 p, float ring){
     return 0.4*dMin;
 }
 
-// p is in the knot's own coordinates: origin at the centre, axis y.
+// p is in the knot's own coordinates: origin at the center, axis y.
 // The swizzle stands the knot up.
 float trefoilDistance(vec3 p, float size){
     vec3 q = vec3(p.x, -p.z, p.y);

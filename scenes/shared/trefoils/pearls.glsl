@@ -1,5 +1,5 @@
-// The 27 balls of the necklace as (centre, radius), and the points where
-// neighbours touch. geometry.js fills in the data.
+// The 27 balls of the necklace as (center, radius), and the points where
+// neighbors touch. geometry.js fills in the data.
 const vec4 wildBalls[27] = vec4[27](MIRRORS);
 const vec3 wildContacts[27] = vec3[27](CONTACTS);
 

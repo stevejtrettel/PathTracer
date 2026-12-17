@@ -90,8 +90,9 @@ glsl/library/shapes/
   variety.glsl    the distance estimate every variety uses
 
   ops/            always compiled; holds no shapes: the operators
-                  smooth.glsl   opSmoothUnion / Intersect / Subtract, opSubtract, opOnion, opExtrusion
-                  fold.glsl     opSym* opRep opRepLim opRadial* opElongate opTwist opRevolution opBend opTwistedExtrusion
+                  combine.glsl  opSmoothUnion / Intersect / Subtract, opSubtract, opOnion
+                  fold.glsl     opSym* opRep opRepLim opRadial* opElongate opTwist
+                  sweep.glsl    opRevolution opExtrusion opBend opTwistedExtrusion
                   inversion.glsl opInvert opInvertDistance
                   curve.glsl    opCurveTube
 
@@ -147,9 +148,9 @@ float bowlDistance(vec3 p){
 | Profile | Convention |
 | --- | --- |
 | `sdSegment2D(p, a, b)` | Unsigned distance to a finite segment |
-| `sdArc2D(p, radius, halfAngle)` | Unsigned distance to an arc centred on +x, half-angle in radians from 0 to π |
-| `sdCircle2D(p, radius)` | Disk centred at the origin |
-| `sdBox2D(p, halfSize[, rounding])` | Centred rectangle, rounding keeps the outer dimensions |
+| `sdArc2D(p, radius, halfAngle)` | Unsigned distance to an arc centered on +x, half-angle in radians from 0 to π |
+| `sdCircle2D(p, radius)` | Disk centered at the origin |
+| `sdBox2D(p, halfSize[, rounding])` | Centered rectangle, rounding keeps the outer dimensions |
 | `sdTriangle2D(p, a, b, c)` | Three vertices in either order around the boundary |
 | `sdPolygon2D(p, sides, radius)` | Regular polygon with a face toward +x, integer side count ≥ 3 and radius to the vertices |
 
@@ -171,7 +172,7 @@ float gemDistance(vec3 p, float size){ ... }
 float gemBound(vec3 p, float size){ ... }
 
 // in trace/ only, a required pair for each primitive
-float ballTrace(Ray ray, vec3 centre, float radius){ ... }
+float ballTrace(Ray ray, vec3 center, float radius){ ... }
 vec3 ballNormal(vec3 p){ return normalize(p); }
 
 // optional: something a material may ask about a point (which face, which cell)
@@ -186,7 +187,7 @@ void filledBottleDistance(vec3 p, float baseRadius, float baseHeight, float fill
 |---|---|
 | `<name>Distance(vec3 p, ...)` | a shape. Returning `float`, it has one region; returning `void` with an `out float` each, several |
 | `<name>Bound(vec3 p, ...)` | its bound |
-| `<name>Trace(Ray ray, vec3 centre, ...)` | its exact intersection |
+| `<name>Trace(Ray ray, vec3 center, ...)` | its exact intersection |
 | `<name>Normal(vec3 p, ...)` | unit normal at the local hit point |
 | `<name><Something>Data(vec3 q, ...)` | something a material may read, under the name `somethingData` ([shape-data.md](shape-data.md)) |
 | `op<Verb>(...)` | a shape operator or surface modifier |
@@ -242,7 +243,7 @@ different numbers, and the glassware's bounds are built on the slab.
 
 ## 4 · Adding a shape
 
-A biconvex lens is the overlap of two equal balls. Put their centres
+A biconvex lens is the overlap of two equal balls. Put their centers
 at ±offset on the z axis. In the upper half, the lower ball is always
 farther away. In the lower half the roles reverse. Folding z lets one
 sphere evaluation do the work of both.
@@ -345,7 +346,7 @@ Newton basins and the implicit `juliaStack` shape. Its `parameterData`
 gives the complex parameter at the hit height.
 
 **[Milnor open books](../glsl/library/shapes/sdf/topology/milnor.glsl)** use a single
-complex polynomial for the binding, pages and their colours. Import
+complex polynomial for the binding, pages and their colors. Import
 [`milnor`](../js/presets/milnor.js) from the presets.
 
 ```js
@@ -397,7 +398,7 @@ Euclidean step with the same stereographic inequality as for Hopf fibers.
 Its folds and rotations preserve length. The offsets shrink by a factor of
 1.5 at each level in the original coordinates, so their lengths sum to at
 most twice the offset length. This bounds every phase of the animation.
-The scene subtracts an ellipsoid to hollow out the centre.
+The scene subtracts an ellipsoid to hollow out the center.
 
 **The cubic surface** (`scenes/cubicSurface`, `cubicPlane`, `cubic`) is not
 in the library and is not a variety. A general cubic's twenty coefficients
@@ -437,7 +438,7 @@ to what the code does. By file:
   0.9;`). That was a bound in the wrong place; it became `octahedronBound`,
   which is exact.
 - **`doubleCone.glsl`.** The old file fixed a 45° half-angle and a height of 2,
-  with the waist at y = 1. It now has parameters and is centred.
+  with the waist at y = 1. It now has parameters and is centered.
 - **[Glass gasket](../scenes/shared/packings/gasket.glsl).** The old scene saved `foldOffset` 0.877,
   where 98% of the ball reads as solid, so the port rendered a smooth sphere.
   Two earlier diagnoses blamed the epsilon and then the estimate; the cause

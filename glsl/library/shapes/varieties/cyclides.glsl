@@ -13,7 +13,7 @@ float dupinCyclide(float x, float y, float z, float a, float c, float mu){
     return s*s - 4.0*(u*u + b2*y*y);
 }
 
-// Invert the torus centred at (-offset,0,0) in the unit sphere.
+// Invert the torus centered at (-offset,0,0) in the unit sphere.
 // Substitute p/|p|^2 in the torus equation and clear the denominator.
 // The quartic term disappears when offset = ringRadius ± tubeRadius.
 //@default invertedTorus.ringRadius 1.0

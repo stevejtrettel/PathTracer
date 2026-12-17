@@ -17,7 +17,7 @@ const paint = celadon({scale: 0.7, roughness: 0.18})
 export default scene({
     objects: [
         solid('septic', {
-            shape: varieties.Labs7({view: 'affine'}).scale(size)
+            shape: varieties.labs7({view: 'affine'}).scale(size)
                 .shell(0.013)
                 .intersect(lib.ball({radius: 1.7})),
             rotate: {axis: [0, 0, 1], angle},

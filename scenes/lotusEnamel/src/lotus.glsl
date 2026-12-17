@@ -8,8 +8,8 @@ float lotusDistance(vec3 p, float arcRadius){
 int lotusPartData(vec3 q, float arcRadius){
     H2Triangle t = h2Triangle(8, 4, 2);
     vec3 p = h2Fold(h2Disk(q.xy), t);
-    vec3 centre = h2Disk(vec2(0.31, -0.23));
-    float petal = h2PointDistance(p, centre) - arcRadius;
+    vec3 center = h2Disk(vec2(0.31, -0.23));
+    float petal = h2PointDistance(p, center) - arcRadius;
     float heart = h2PointDistance(p, t.A);
     float dotRadius = h2PointDistance(p, t.B);
     float edge = h2LineDistance(p, t.a);

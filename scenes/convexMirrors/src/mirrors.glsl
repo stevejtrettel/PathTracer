@@ -1,5 +1,5 @@
 // Clip one paraboloid to each heptagon of {7,3}. In disk coordinates u,
-// (1-|u|²) cosh(d) = (1+|u|²) C.z - 2 dot(u,C.xy) for tile centre C
+// (1-|u|²) cosh(d) = (1+|u|²) C.z - 2 dot(u,C.xy) for tile center C
 // on the hyperboloid. The height is therefore quadratic on each tile.
 float mirrorsDistance(vec3 p, float rise, float shift){
     float r = length(p.xy);

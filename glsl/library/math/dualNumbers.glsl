@@ -1,14 +1,8 @@
-//-------------------------------------------------
-// Dual numbers for forward-mode automatic differentiation
-//
-// A vec4 holds (value, dx, dy, dz). Seed x with (x, 1, 0, 0) and
-// similarly for y and z. The last three entries of the result
-// give the gradient.
-//
-// The d prefix marks operations on dual numbers. Use ordinary
-// vector arithmetic to add or subtract two duals, multiply by a
-// scalar or divide by a scalar. A constant c is (c, 0, 0, 0).
-//-------------------------------------------------
+// Dual numbers for forward-mode automatic differentiation. A vec4 holds
+// (value, dx, dy, dz). Seed x with (x, 1, 0, 0), and y and z likewise. The
+// last three entries of the result are the gradient. The d prefix marks
+// operations on duals. Add, subtract, scale and divide by a scalar with
+// ordinary vector arithmetic. A constant c is (c, 0, 0, 0).
 
 vec4 dMul(vec4 a, vec4 b){
     return vec4(a.x*b.x, a.x*b.yzw + b.x*a.yzw);
@@ -36,5 +30,5 @@ vec4 dSin(vec4 a){ return vec4(sin(a.x), cos(a.x)*a.yzw); }
 vec4 dCos(vec4 a){ return vec4(cos(a.x), -sin(a.x)*a.yzw); }
 vec4 dTan(vec4 a){ return vec4(tan(a.x), a.yzw/(cos(a.x)*cos(a.x))); }
 
-//a real power. only for a positive value: use dSqr/dMul for whole powers
+// A real power, valid only for a positive value. Use dSqr and dMul for whole powers.
 vec4 dPow(vec4 a, float p){ return pow(a.x, p - 1.0)*vec4(a.x, p*a.yzw); }

@@ -42,7 +42,7 @@ export default scene({
         solid('beads', {
             at: [2.6, -0.68, 0.5],
             shape: lib.ball({radius: beadRadius}).repeat({spacing, limit}),
-            // One box over the whole lattice: the outermost cell centre plus a bead radius.
+            // One box over the whole lattice: the outermost cell center plus a bead radius.
             bound: glsl`boxDistance(q, ${{latticeHalf}})`,
             material: gloss({diffuse: [0.78, 0.26, 0.22], gloss: 0.1, roughness: 0.04}),
         }),

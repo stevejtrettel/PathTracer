@@ -4,7 +4,7 @@ In [Descartes](../scenes/descartes/src/scene.js), turn **Replacements**
 down to zero. Three circles touch each other and the unit circle. At one
 replacement each of the four gaps receives a new circle. Toggle **Three
 equal circles** for the symmetric seed and **Lift to spheres** to put a
-sphere at each centre with the corresponding radius.
+sphere at each center with the corresponding radius.
 
 ## From four signed bends
 
@@ -41,12 +41,12 @@ To restore the original scale for [−3,5,8,8], call `.scale(1/3)`.
 
 For the normalized root [−1,b,c,d], place the first inner circle on
 the positive x axis. Write x = b−1. For a circle of bend k the vector
-k times its centre has length k−1. Tangency to the first circle fixes
+k times its center has length k−1. Tangency to the first circle fixes
 its horizontal component at k−1−2/x. The Descartes relation gives
 the vertical components for c and d as y = (b+c−1−d)/x and y−2.
 The exported `descartesSeed(bends)` returns the four vectors in shader
 coordinates. Pass them directly as the four columns of a GLSL `mat4`.
-The shader also receives the original bend scale for colouring and relief.
+The shader also receives the original bend scale for coloring and relief.
 
 The strip root [0,0,1,1] gives parallel lines at y = ±1. By default
 the shader shows four periods between x = −4 and x = 4. A 4:1 camera aimed down
@@ -83,7 +83,7 @@ as the chain shrinks.
 
 [Packing Relief](../scenes/packingRelief/src/scene.js) draws a short
 cylinder for each disk. Toggle **Gold rings** to replace the cylinders
-with round wire. Height and colour are defined in the example.
+with round wire. Height and color are defined in the example.
 
 In a material, use `packingData` to get a `PackingCircle` at the local
 point projected onto the packing plane.
@@ -91,7 +91,7 @@ point projected onto the packing plane.
 | Field | Meaning |
 | --- | --- |
 | `curvature` | Positive bend in the units of the input quadruple |
-| `centre` | Local xy centre, including the correct copy in a strip |
+| `center` | Local xy center, including the correct copy in a strip |
 | `radius` | Radius after fitting the packing to its frame |
 | `gap` | Distance to the circumference, negative inside |
 | `slot` | Index of the circle in the four-circle configuration |
@@ -100,7 +100,7 @@ point projected onto the packing plane.
 For instance, the largest inner circle of [−3,5,8,8] has radius 3/5
 and curvature 5. Multiplying the bends by two preserves the picture's
 geometry but changes that curvature to 10. In a gap the data describes
-the closest circle visited. Use `packingData.gap > 0.0` to colour the
+the closest circle visited. Use `packingData.gap > 0.0` to color the
 background separately.
 
 ```js
@@ -189,7 +189,7 @@ and 6 respectively. Both puzzles share the same bend rule.
 
 [pieces.js](../scenes/apollonianPuzzle/src/pieces.js) starts from
 `descartesSeed`, skips immediate reversals and places the loose pieces
-largest first. Each keeps its centre in the finished tray as well as its
+largest first. Each keeps its center in the finished tray as well as its
 new position. [scene.js](../scenes/apollonianPuzzle/src/scene.js) writes
 those positions into two constant arrays for [loose.glsl](../scenes/apollonianPuzzle/src/loose.glsl).
 The shader treats all loose pieces as one SDF. At a hit it translates
@@ -199,9 +199,9 @@ loose pieces use the same [stone and brass materials](../scenes/shared/inlay/inl
 ## One replacement
 
 The [Descartes calculation](../glsl/library/math/descartes.glsl) stores a sphere
-with centre c and radius r as `vec4(c/r,1/r)`. The last coordinate is
+with center c and radius r as `vec4(c/r,1/r)`. The last coordinate is
 its bend. The enclosing sphere has negative bend. If the circumradius
-of the seed centres is k times the small radius, tangency with the unit
+of the seed centers is k times the small radius, tangency with the unit
 enclosure gives (k + 1)r = 1. An equilateral triangle gives k = 2/√3,
 and a regular tetrahedron gives k = √(3/2).
 
@@ -222,7 +222,7 @@ from 0 to 60. The defining balls use the exact tangency rule up to float
 roundoff. In three dimensions we also test the ball reached by reversing the last
 two replacements at each step. The power ranking can switch just outside
 a ball. Missing the adjacent candidate can send a ray through its front
-face. The extra candidate uses the same depth and centre cut. This local
+face. The extra candidate uses the same depth and center cut. This local
 search still gives a distance estimate for
 ray marching. Very small contacts can disappear at the pixel scale or
 the march tolerance.
@@ -235,16 +235,16 @@ lib.soddyLimit({steps: 9, cut: 0.19})
 ```
 
 - [Soddy Foam](../scenes/soddyFoam/src/scene.js) displays entire balls
-  whose centres lie on or below the plane. Tilt rotates its normal about
-  y in degrees. At 0° this gives the original centre.z ≤ cut test.
+  whose centers lie on or below the plane. Tilt rotates its normal about
+  y in degrees. At 0° this gives the original center.z ≤ cut test.
   With cut at 0.30, +12° hides the upper-right teal ball and −12° hides
   the lower-left one. Raise the cutoff to 1 for the full packing.
-  `ballData.radius` gives the radius used to choose the glaze. Centres
+  `ballData.radius` gives the radius used to choose the glaze. Centers
   within 0.000001 of the plane count as on it to absorb roundoff.
 
   Try two replacements, tilt 0° and cut −0.6. All four seeds disappear
   but a pair of tangent spheres remains. Their radius is r = 1/(1+3√(3/2))
-  and their centres are (1,1,−5)r/√2 and (−1,−1,−5)r/√2. A local search
+  and their centers are (1,1,−5)r/√2 and (−1,−1,−5)r/√2. A local search
   from the origin can miss both. The foam caps an exterior step at 0.05
   in the unit ball so the marcher samples new gaps as it travels. This
   empirical cap can cost extra steps and gives no guarantee at every depth.
@@ -252,7 +252,7 @@ lib.soddyLimit({steps: 9, cut: 0.19})
 - [Soddy Limit](../scenes/soddyLimit/src/scene.js) removes the interiors
   of the balls from the unit ball, then keeps z ≤ cut. Gold marks the
   exposed section and blue porcelain lines the cavities. The section passes through
-  spheres even when their centres are above the plane.
+  spheres even when their centers are above the plane.
 
 Both shapes return a [`SoddyBall`](../glsl/library/shapes/sdf/fractals/soddy.glsl).
 Use `ballData` on the foam and `cavityData` on the section. The fields
@@ -267,12 +267,12 @@ area. Raise the replacement count to watch smaller holes appear.
 ## Inversion fractals
 
 [Apollonian](../scenes/apollonian/src/scene.js) and
-[Apollonian Gold](../scenes/apollonianGold/src/scene.js) colour the
+[Apollonian Gold](../scenes/apollonianGold/src/scene.js) color the
 same orbit trap in different ways. [The glass gasket](../scenes/shared/packings/gasket.glsl)
 uses the same [cube fold and sphere inversion](../glsl/library/math/apollonian.glsl)
 with a shifted fold and a unit-ball clip. These distance estimators
 work on a point's orbit. Use the Descartes constructor when you need
-individual circle centres, radii or bends.
+individual circle centers, radii or bends.
 
 The [shared study](../scenes/shared/packings/gasket.js) takes the squared
 inversion radius from each scene. At zero shift the mirror sphere meets a
@@ -322,7 +322,7 @@ chooses a pole in a nested sequence of gaps. This puts infinity outside
 every seed disk. All four bends are positive, so the same planar walk
 visits all four disks before doing any replacements. The [mosaic](../scenes/apollonianPlane/src/plane.glsl)
 uses the disk radius to set the height, the signed gap to bevel the
-edge and the slot to choose a colour. The material reads these values
+edge and the slot to choose a color. The material reads these values
 together from `diskData`.
 
 ## Icosahedral circle packing on the sphere
@@ -330,7 +330,7 @@ together from `diskData`.
 [Fivefold view](../scenes/icosahedralPacking/src/settings.js) · [Detail](../scenes/icosahedralPackingDetail/src/settings.js) · [Distance calculation](../scenes/shared/packings/spherical.glsl)
 
 For φ = (1+√5)/2 use the cyclic permutations of (0, ±1, ±φ) as
-vertices v. On the unit sphere take the caps v·u > φ. Neighbours meet
+vertices v. On the unit sphere take the caps v·u > φ. Neighbors meet
 in the direction of the midpoint of their edge. Each of the twenty
 triangular gaps receives its own Apollonian packing. This differs from
 a single tetrahedral Descartes configuration.

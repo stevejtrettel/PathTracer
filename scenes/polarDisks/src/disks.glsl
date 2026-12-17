@@ -35,7 +35,7 @@ float paneDistance(vec3 p, float radius, float wall, bool filled){
 // Fold the ideal direction, not the finite-radius shell. At the outer
 // vertex the three remaining mirrors have angles pi/4, pi/5 and pi/2.
 // Normalize the null ray to have product 1 with the unit polar normal.
-// The y = 0 mirror is opposite the square centre, so its copies trace
+// The y = 0 mirror is opposite the square center, so its copies trace
 // only square edges, leaving the internal triangle mirrors invisible.
 float rodsDistance(vec3 p, float radius, float wall, bool filled, float line){
     if(!filled || line <= 0.) return 2.;

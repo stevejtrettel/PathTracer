@@ -26,13 +26,13 @@ function rootBends(bends){
     fail('apollonianPacking(): reduction lost precision, try smaller root bends');
 }
 
-// The shader stores (bend * centre, bend). The outer circle is the
+// The shader stores (bend * center, bend). The outer circle is the
 // unit circle, and the largest inner circle sits on the positive x axis.
 export function descartesSeed(bends){
     return packingFromBends(bends).seed;
 }
 
-// Keep the original bend scale for colouring and relief.
+// Keep the original bend scale for coloring and relief.
 function packingFromBends(bends){
     const [outer, ...inner] = rootBends(bends);
     if(Math.abs(outer) < 1e-10*inner[2]){
@@ -43,7 +43,7 @@ function packingFromBends(bends){
     const [b,c,d] = inner.map(k => k / -outer);
     const x = b-1;
 
-    // The centre scaled by k has length k-1. Tangency to the first
+    // The center scaled by k has length k-1. Tangency to the first
     // circle fixes its x coordinate. Descartes gives the two heights
     // directly, even when the first two circles lie on a diameter.
     const height = (b+c-1-d)/x;

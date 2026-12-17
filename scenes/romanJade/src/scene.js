@@ -32,7 +32,7 @@ export default scene({
         }),
         surface('roman', {
             at: center,
-            shape: varieties.romanSurfaceVar().scale(0.82),
+            shape: varieties.romanSurface().scale(0.82),
             clip: lib.box({halfSize: [0.41, 0.41, 0.41]}),
             rotate,
             front: paint,

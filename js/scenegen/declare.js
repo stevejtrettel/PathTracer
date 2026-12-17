@@ -9,7 +9,7 @@
 //
 //   field(glsl`float rockHeight(vec3 q){ ... }`, {gradBound, range})
 //       a GLSL function of a point, so that one function can drive several
-//       things: the same height displaces a rock and colours it. a field that
+//       things: the same height displaces a rock and colors it. a field that
 //       displaces a shape must say how steep and how tall it is (gradBound,
 //       range): that cannot be read off its code. it is written into GLSL as
 //       ${rockHeight}(q)

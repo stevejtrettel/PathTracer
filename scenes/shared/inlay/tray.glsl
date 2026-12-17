@@ -52,7 +52,7 @@ InlayTile movedTile(vec2 home, vec2 current, float radius, float curvature){
 
 InlayTile trayTileData(vec3 q, mat4 seed, int steps, float bendScale){
     PackingCircle c = descartesNearest(vec3(q.xy, 0), seed, steps, bendScale);
-    return movedTile(c.centre, c.centre, c.radius, c.curvature);
+    return movedTile(c.center, c.center, c.radius, c.curvature);
 }
 
 // Classify by the bend of the packing circle, not of the cut tile.

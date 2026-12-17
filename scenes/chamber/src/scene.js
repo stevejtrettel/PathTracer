@@ -5,7 +5,7 @@ import source from './chamber.glsl?raw';
 const {lanterns} = shapes(source);
 
 // Slice the chamber, then move across the rectangle in that slice.
-// Stop short of the outer vertex and ideal cell centre of {4,4,5}.
+// Stop short of the outer vertex and ideal cell center of {4,4,5}.
 const slice = knob('sliceDepth', {
     group: 'Joint',
     label: 'Slice',

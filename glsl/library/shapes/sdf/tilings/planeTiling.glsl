@@ -74,7 +74,7 @@ PlaneTile planeTilingChamberData(vec3 q, vec3 orders, float extent, float slide)
 }
 
 // tileData.x = 0 face, 1 edge, 2 vertex. y is a polygon checker
-// for even q, z the centre radius, w the triangle checker.
+// for even q, z the center radius, w the triangle checker.
 vec4 planeTilingTileData(vec3 q, vec3 orders, int triangles, float extent, float slide, vec3 parts, float depth, float relief){
     PlaneTile tile = planeTilingChamberData(q,orders,extent,slide);
     vec2 gap = planeFeatures(tile,triangles == 1) - parts.yz;

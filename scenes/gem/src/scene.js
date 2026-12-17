@@ -23,8 +23,8 @@ const lightPower = knob('lightPower', {
     value: 400,
 });
 
-// A colourless brilliant-cut stone at the index of diamond. Two small bright
-// lights and a dark room let dispersion throw coloured caustics on the pale floor.
+// A colorless brilliant-cut stone at the index of diamond. Two small bright
+// lights and a dark room let dispersion throw colored caustics on the pale floor.
 export default scene({
     objects: [
         // Tilted so the camera sees crown and pavilion facets at once.

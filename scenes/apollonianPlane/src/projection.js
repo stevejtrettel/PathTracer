@@ -24,7 +24,7 @@ const east = unit([-y, x, 0]);
 const north = unit([-x*z, -y*z, x*x + y*y]);
 
 // Substitute u = (2x east + 2y north + (r²-1)pole)/(1+r²) into v·u = 1.
-// The result is an ordinary planar seed (bend × centre, bend).
+// The result is an ordinary planar seed (bend × center, bend).
 export const planeSeed = caps.map(v => [
     dot(east, v)/Math.SQRT2,
     dot(north, v)/Math.SQRT2,

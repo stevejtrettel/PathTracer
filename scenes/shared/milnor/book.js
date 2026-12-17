@@ -41,7 +41,7 @@ export function trefoilBook({fullPage = false} = {}){
         value: 0.445,
     });
 
-    // Neighbouring leaves differ by a single step around the phase circle.
+    // Neighboring leaves differ by a single step around the phase circle.
     const paper = page => gloss({
         diffuse: glsl`mix(
             vec3(0.009, 0.148, 0.212),
@@ -57,7 +57,7 @@ export function trefoilBook({fullPage = false} = {}){
     );
 
     // The single-ray extension has its own pageData = 0. Use the
-    // selected index for both its phase and its colour.
+    // selected index for both its phase and its color.
     const finish = fullPage && paper(index);
     const extension = fullPage ? [
         surface('fullPage', {

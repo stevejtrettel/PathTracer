@@ -1,15 +1,12 @@
-// Constants
-
 const float PI = 3.14159265;
 
-// Marching  (docs/marching.md)
-// These numbers come before this file, in the generated lines at the top of
-// the shader, because a scene may set its own:
+// Marching (docs/marching.md). These come before this file, in the generated
+// lines at the top of the shader, because a scene may set its own:
 //     EPSILON         how close to a surface counts as a hit
 //     NORMAL_EPS      radius of the four samples for the surface normal
 //     maxDist         how far a ray travels before it is the sky
 //     maxMarchSteps   the most steps one march may take
-// everything below is fixed, or worked out from those.
+// Everything below is fixed, or worked out from those.
 
 // Use a small floor for surface offsets when a scene asks for very fine detail.
 const float GEO_EPS = max(EPSILON, 0.00002);

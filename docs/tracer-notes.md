@@ -116,7 +116,7 @@ material model in [material-system.md](material-system.md), curved light in
 
 ## trace/ambient.glsl
 
-- The last leg to the surface picks up its colour in `stepForward` via `applyMedium`.
+- The last leg to the surface picks up its color in `stepForward` via `applyMedium`.
   Doing it here as well absorbed twice.
 
 ## trace/odeMarch.glsl
@@ -207,7 +207,7 @@ the squared distance between their tips is twice the cap height at their
 separation angle. This gives a membership test without padding the cone.
 The `tinyCones` test covers a pair of cones whose cosines round to one.
 
-For a quad, sample `centre + a*u + b*v` with independent uniform
+For a quad, sample `center + a*u + b*v` with independent uniform
 `a,b` in [−1,1]. The full area vector is `4*cross(u,v)`. At distance
 `t` along a unit direction `d`, the density per steradian is
 `t² / (4*abs(dot(d,cross(u,v))))` inside the footprint and zero outside.
@@ -243,7 +243,7 @@ kinds of lights under a white sky.
 
 - **The shift scales with the index minus 1.** A constant shift pushed the
   red end of plain diffuse materials below an index of 1; Fresnel then found
-  total internal reflection that was not there, and the diffuse colour washed
+  total internal reflection that was not there, and the diffuse color washed
   out. The factor of 2 keeps glass of index 1.5 looking as it did with the
   constant shift, so the prism scene (1.52) did not change.
 - With spectral off, no extra random number is drawn, so the image is the

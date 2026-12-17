@@ -11,7 +11,7 @@ float meridians(vec3 p, float radius){
     return mirrorCircle(p, min(a.x, min(a.y, a.z)), 0.0, radius);
 }
 
-float neighboursDistance(vec3 p, float radius){
+float neighborsDistance(vec3 p, float radius){
     p = abs(p);
     float x = meridians(p - vec3(2, 0, 0), radius);
     float y = meridians(p - vec3(0, 2, 0), radius);

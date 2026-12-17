@@ -25,7 +25,7 @@ export function mosaicFloor(model){
     });
     const arch = concrete({scale: 0.6, pores: 0.1, aggregate: 0.1});
 
-    // The colour of the inlay at a point of the floor.
+    // The color of the inlay at a point of the floor.
     const mosaicStone = glsl`
         vec3 mosaicStone(vec2 floorPoint){
             H2Triangle t = h2Triangle(${pentagons} ? 5 : 6, 4, 2);

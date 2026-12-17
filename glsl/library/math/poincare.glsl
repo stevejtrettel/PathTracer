@@ -109,7 +109,7 @@ float hypEdgeDistance(float a, float b, float alpha){
     return asinh(length(vec2(a,perpendicular)));
 }
 
-// A horosphere centred at a point u on the ideal boundary. At depth zero
+// A horosphere centered at a point u on the ideal boundary. At depth zero
 // it passes through the origin. Positive depth shrinks the horoball.
 float hypHorosphereDistance(vec3 p, vec3 u, float depth){
     vec3 v = p - u;
@@ -136,7 +136,7 @@ float hypStep(vec3 p, int model, float d){
 }
 
 // For a single plane we can measure the exact Euclidean gap directly,
-// even at the ideal boundary. Its mirror sphere has centre n.xyz/n.w
+// even at the ideal boundary. Its mirror sphere has center n.xyz/n.w
 // and radius 1/abs(n.w). Rationalizing also covers planes through zero.
 float hypPlaneGap(vec3 p, vec4 n){
     return hypPlaneSide(p, n)/(1.0 + length(n.xyz - n.w*p));

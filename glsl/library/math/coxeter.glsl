@@ -1,5 +1,5 @@
 // Regular {p,q,r} honeycombs of H³. The four mirrors of one chamber
-// are opposite the vertex, edge midpoint, face centre and cell centre.
+// are opposite the vertex, edge midpoint, face center and cell center.
 // Consecutive mirrors meet at pi/p, pi/q, pi/r. All other pairs are
 // perpendicular. Work in the hyperboloid model during reflections.
 
@@ -72,7 +72,7 @@ vec4 coxeterHalfSpaceRay(vec3 p, CoxeterMirrors m){
 }
 
 // Model 0 is the unit ball. Model 1 is the upper half-space z > 0.
-// Centre a finite cell in the ball. In half-space point the cell-centre
+// Center a finite cell in the ball. In half-space point the cell-center
 // ray upwards, towards infinity for a Euclidean cell.
 vec4 coxeterPoint(vec3 p, int model, CoxeterMirrors m, vec3 center){
     if(model == 0) return hypLift(hypTranslate(p, center));
@@ -91,7 +91,7 @@ vec4 coxeterChamber(vec3 p, vec3 symbol, int model, vec3 center){
 }
 
 // Slice the Klein tetrahedron at a fraction t of the way from the
-// edge midpoint to the face centre. Each slice is a rectangle bounded
+// edge midpoint to the face center. Each slice is a rectangle bounded
 // by the four mirrors. For ideal or outer corners stay inside |k| < 1.
 vec3 coxeterSeed(CoxeterMirrors m, vec3 uvw){
     float z = uvw.z*m.slant.w/m.slant.z;
@@ -130,7 +130,7 @@ vec4 coxeterSides(vec4 x, CoxeterMirrors m){
     return vec4(-x.x, slant, -dot(x.yz,m.side), -x.y);
 }
 
-// A hyperideal vertex or cell centre v cuts out a disk on the boundary.
+// A hyperideal vertex or cell center v cuts out a disk on the boundary.
 // Its polar plane is a copy of H². Normalize the light ray X so <X,v>=1
 // for unit v. Then X-v lies on that plane and has the same products
 // with the three mirrors through v. These are sinh of signed distances.

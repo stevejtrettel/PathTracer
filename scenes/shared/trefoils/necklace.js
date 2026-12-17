@@ -1,4 +1,4 @@
-// Balls centred on a trefoil knot, each tangent to its two neighbours.
+// Balls centered on a trefoil knot, each tangent to its two neighbors.
 // For an odd cycle r_i + r_(i+1) = edge_i has a unique solution.
 function necklace(count){
     const point = t => [

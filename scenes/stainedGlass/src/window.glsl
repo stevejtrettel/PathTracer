@@ -1,4 +1,4 @@
-// A is the octagon centre, B a corner and C an edge midpoint.
+// A is the octagon center, B a corner and C an edge midpoint.
 // Reflect a circular arc across AC to make a pointed lancet.
 vec4 windowLines(vec2 uv, float shift, out float radius){
     H2Triangle t = h2Triangle(8, 3, 2);
@@ -32,7 +32,7 @@ void windowDistance(vec3 p, float shift, float width, out float lead, out float 
     pane = max(pane, -lead);
 }
 
-// Streaks follow the draw direction of each coloured sheet. The pattern
+// Streaks follow the draw direction of each colored sheet. The pattern
 // lives in window coordinates so it never mirrors at a chamber boundary.
 vec3 drawnSheet(vec2 uv, float angle){
     float c = cos(angle), s = sin(angle);
@@ -59,7 +59,7 @@ vec3 windowDye(vec3 q, float shift, float streaks){
     if(d.w < -0.038) dye = vec3(0.39, 0.002, 0.008);
     if(d.x < 0.135 || d.y < 0.112) dye = vec3(0.68, 0.21, 0.012);
     if(d.x < 0.089) dye = vec3(0.008, 0.32, 0.24);
-    // Neighbouring rings use different cuts. Keep a shared vertex medallion
+    // Neighboring rings use different cuts. Keep a shared vertex medallion
     // continuous where three octagons meet.
     float cut = d.y < 0.112 ? 0. : 1.65*sin(3.1*radius);
     vec3 p = drawnSheet(q.xy, 0.48 + cut + 4.2*dye.r + 2.5*dye.g);

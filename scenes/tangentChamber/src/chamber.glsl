@@ -1,5 +1,5 @@
 // The region between the inner and outer concentric spheres and outside the six
-// spheres centred on the axes, kept below the plane z = cut.
+// spheres centered on the axes, kept below the plane z = cut.
 float tangentRegionDistance(vec3 p, float cut){
     float h = max(abs(p.x), max(abs(p.y), abs(p.z)));
     float r = sqrt(0.5);

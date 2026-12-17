@@ -18,7 +18,7 @@ const shift = knob('shift', {
 });
 const height = 2.85;
 
-// Put the pi/7 corner at the centre of the disk.
+// Put the pi/7 corner at the center of the disk.
 const lattice = hyperbolicTiling([7, 3, 2], {
     faces: false,
     edges: width,

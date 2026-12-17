@@ -1,10 +1,10 @@
-//----------------------------------------------------------------------------
-// hypCoxCube: six face spheres orthogonal to the Poincaré ball.
-// Their centres are on the coordinate axes, at distance d from the origin.
-// Orthogonality gives d² = 1 + r² for their common radius r.
+// A hyperbolic cube in the Poincaré ball, bounded by six face spheres
+// orthogonal to the unit sphere. Their centers are on the coordinate axes at
+// distance d from the origin, and orthogonality gives d² = 1 + r² for their
+// common radius r.
 //
-// The legacy parameter n = dihedral sets the EXTERIOR angle 2*pi/n.
-// Adjacent centres are sqrt(2)*d apart, so the dot product of the two
+// The parameter n = dihedral sets the exterior angle 2*pi/n.
+// Adjacent centers are sqrt(2)*d apart, so the dot product of the two
 // unit sphere normals on their common edge is 1 - d²/r² = -1/r².
 // The interior angle is therefore pi - 2*pi/n.
 //
@@ -12,10 +12,8 @@
 // Below 3 the corners extend beyond the ball. At 2 adjacent mirrors are
 // tangent at infinity. As n approaches 4 the cube shrinks to the origin.
 //
-// `rCent` removes a sphere from the middle, leaving a shell. At rCent <= 0
+// rCent removes a sphere from the middle, leaving a shell. At rCent <= 0
 // the solid is whole.
-//----------------------------------------------------------------------------
-
 
 // sinh(inradius) = 1/r = sqrt(-cos(2*pi/n)). Reflect into the
 // positive octant and use the largest coordinate for the nearest face.

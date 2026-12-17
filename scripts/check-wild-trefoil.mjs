@@ -12,7 +12,7 @@ for(const [i,p] of balls.entries()){
     }
 }
 
-// Check the diagram of the polygon through the centres. Inside each
+// Check the diagram of the polygon through the centers. Inside each
 // pearl its two radial segments can be straightened to the contact chord.
 const sub=(p,q)=>p.map((x,i)=>x-q[i]);
 const det=(u,v)=>u[0]*v[1]-u[1]*v[0];

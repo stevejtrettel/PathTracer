@@ -28,7 +28,7 @@ const rows = [
     [agate, lapis, celadon, stoneware],
 ];
 
-// A trefoil reaches farther toward one neighbour than the other.
+// A trefoil reaches farther toward one neighbor than the other.
 // Place each knot separately so the nearest surface wins between rows.
 const spacing = 1.72;
 const objects = rows.flatMap((row, j) => row.map((finish, i) =>

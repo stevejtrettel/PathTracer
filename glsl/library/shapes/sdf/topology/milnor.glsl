@@ -13,7 +13,7 @@ float milnor_step(vec3 p, float d, int m, int n){
     return stereoStep(p, d/float(max(m,n)));
 }
 
-// A solid neighbourhood of the link. Radius is measured in C.
+// A solid neighborhood of the link. Radius is measured in C.
 float milnorBindingDistance(vec3 p, int m, int n, float radius){
     return milnor_step(p, length(milnor_value(p,m,n)) - radius, m,n);
 }

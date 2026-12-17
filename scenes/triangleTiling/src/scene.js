@@ -24,7 +24,7 @@ const vertices = knob('vertexSize', {
     value: 0.042,
 });
 const slide = knob('slide', {
-    label: 'Shift centre',
+    label: 'Shift center',
     min: -2,
     max: 2,
     value: 0,

@@ -3,15 +3,15 @@ float ringsDistance(vec3 p, float overlap, float width){
     return sdBox2D(vec2(length(p.xy), p.z), vec2(0.984, 0.028), 0.014);
 }
 
-// In one triangle we see only two circles, centred on neighbouring tiles.
+// In one triangle we see only two circles, centered on neighboring tiles.
 vec3 ringsWeaveData(vec3 q, float overlap, float width){
     H2Triangle t = h2Triangle(6, 4, 2);
     float parity, crossings, radius;
     vec3 p = h2Fold(h2Disk(q.xy), t, parity, crossings, radius);
-    vec3 neighbour = h2Reflect(t.A, t.a);
+    vec3 neighbor = h2Reflect(t.A, t.a);
     float r = h2LineDistance(t.A, t.a) + overlap;
     float here = abs(h2PointDistance(p, t.A) - r);
-    float there = abs(h2PointDistance(p, neighbour) - r);
+    float there = abs(h2PointDistance(p, neighbor) - r);
 
     // Across a the circles trade names and parity flips, so the same
     // ribbon stays on top. Across b it flips again for the next crossing.

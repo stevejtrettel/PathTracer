@@ -68,7 +68,7 @@ const float CUBIC_BLEND = 0.05;
 const float CUBIC_LINE = 0.02;
 const float CUBIC_RING = 0.05;
 
-// p is in the figure's own coordinates, with the origin at the centre of the ball.
+// p is in the figure's own coordinates, with the origin at the center of the ball.
 void cubicFigureDistance(vec3 p, out float surface, out float pairs, out float conics,
                          out float exceptional, out float ring){
     float ball = length(p) - CUBIC_BALL;
@@ -88,7 +88,7 @@ void cubicFigureDistance(vec3 p, out float surface, out float pairs, out float c
     ring = opCurveTube(val, grad, ball, normalize(p), CUBIC_RING);
 }
 
-// A ball about the centre. Radius 2.6 clears the ring, which straddles the radius-2 ball.
+// A ball about the center. Radius 2.6 clears the ring, which straddles the radius-2 ball.
 float cubicFigureBound(vec3 p){
     return length(p) - 2.6;
 }
@@ -154,7 +154,7 @@ const float CHECK_HALF = 0.02;
 const float CHECK_ROUND = 0.008;
 const float CHECK_Y = 0.07;
 
-// p is in the plate's own coordinates, with the origin at its centre.
+// p is in the plate's own coordinates, with the origin at its center.
 void blowUpDiagramDistance(vec3 p, out float plate, out float checkers,
                            out float lines, out float conics){
     float region = plateRegion(p, PLATE_HALF);

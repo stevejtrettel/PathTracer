@@ -384,7 +384,7 @@ const frame = profile.polygon({sides: 6, radius: 0.96})
   −halfDepth to +halfDepth along z. The second argument is optional.
   Keep the rounding within the half-depth and the narrowest half-width.
 
-- `.bend({radius, angle})` is a partial revolution around y, centred
+- `.bend({radius, angle})` is a partial revolution around y, centered
   on +x. It has flat ends at ±angle/2. Use 0 < angle ≤ 360. At 360
   it closes into a full revolution. Keep the profile clear of the axis
   for an open tube.
@@ -407,8 +407,8 @@ const ribbon = profile.box({halfSize: [0.4, 0.04]})
 
 | Example | Geometry |
 | --- | --- |
-| `profile.circle({radius: 1})` | Disk centred at the origin |
-| `profile.box({halfSize: [1, 2], rounding: 0.1})` | Centred rectangle, rounding optional |
+| `profile.circle({radius: 1})` | Disk centered at the origin |
+| `profile.box({halfSize: [1, 2], rounding: 0.1})` | Centered rectangle, rounding optional |
 | `profile.triangle({a: [0, 0], b: [1, 0], c: [0, 2]})` | Filled triangle, either winding |
 | `profile.polygon({sides: 5, radius: 1})` | Regular polygon, radius to vertices, one face toward +x |
 | `profile.segment({a: [-1, 0], b: [1, 0]})` | Finite line segment |
@@ -504,7 +504,7 @@ const body = lib.ball({radius: 1})
 ```
 
 This stretches the ball along x, turns the long axis toward y and moves the
-centre to (3, 0, 0). Translating before rotating would swing the centre
+center to (3, 0, 0). Translating before rotating would swing the center
 around the origin too. To place the entire object, including its clip and
 material coordinates, call the same methods on the solid or surface.
 
@@ -542,7 +542,7 @@ uses the resulting field. Its units can vary across the shape.
 ### Things worth knowing about particular methods
 
 **Lattices and inversion.** `lib.lattice` fills space with rectangular cells.
-The origin is the centre of a cell. Give three positive spacings and the
+The origin is the center of a cell. Give three positive spacings and the
 radii of the wires and vertex beads. Zero hides either part. A material
 can test `partData == LATTICE_VERTEX` or `partData == LATTICE_EDGE`.
 
@@ -563,7 +563,7 @@ See [Inverted Lattice](../scenes/invertedLattice/src/scene.js).
 Use positive spacing and three nonnegative integer limits for a grid.
 For example, `limit: [2, 0, 1]` gives five columns and three rows.
 
-The chosen copy must give a safe step even near the seam. A centred
+The chosen copy must give a safe step even near the seam. A centered
 ball works on a grid. For a ring of beads, place one ball on the central
 ray of the wedge before calling `.radial()`. Reflection symmetry across
 the seam makes the two adjacent distance fields agree there.
@@ -612,9 +612,9 @@ radius from zero to 70% of the spacing. Both `blend` and `gain` must
 be nonnegative. Zero blend cuts sharp edges. Zero gain leaves just the
 first octave.
 
-The closest sphere can have its centre outside the cell. The distance
+The closest sphere can have its center outside the cell. The distance
 to the nearest lattice point bounds the search. Add the maximum radius
-to that distance and any centre beyond this reach is too far to win.
+to that distance and any center beyond this reach is too far to win.
 The shader tightens the search further using the blend width.
 
 To adapt a recipe locally, copy its GLSL
@@ -765,7 +765,7 @@ solid('cocktail', {
     shape: lib.filledCocktailGlass({radius: 1.0, height: 1.0, thickness: 0.1, base: 0.3, level: 1/3}),
     materials: {
         glass:  glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
-        liquid: glass({absorb: drinkColour, ior: 1.2}),
+        liquid: glass({absorb: drinkColor, ior: 1.2}),
     },
 }),
 ```
@@ -823,7 +823,7 @@ functions.
 turned and stretched with the object, so a pattern rides it. In a `bound:` it
 is the point seen from the object's position only, not turned: write a bound
 that holds whichever way the object is turned, such as a sphere about its
-centre. `p` is the world point.
+center. `p` is the world point.
 
 `${...}` inserts a number, boolean, array, knob, field or another
 `` glsl`...` `` fragment. An array of two to four numbers gives a vector.
@@ -1092,7 +1092,7 @@ An expression may call the noise and pattern functions in
 `glsl:` list, and whatever the shape says about the point (`faceData`,
 `cellData`, ...: [shape-data.md](shape-data.md)).
 
-For contours, grids, checkers, colour ramps, cyclic palettes and point
+For contours, grids, checkers, color ramps, cyclic palettes and point
 inlays, see [reusable patterns](material-fields.md#reusable-patterns).
 
 **`.where(mask, replacement)`** selects a complete material at each hit.
@@ -1115,7 +1115,7 @@ show a single mask and overlapping masks respectively.
 When each object has its own finish, choose it in JavaScript.
 [Twelve trefoils](../scenes/materialPortrait/src/scene.js) places the same
 shape in three rows and calls `finish({scale})` once per knot. Every finish
-gets local coordinates centred on its own knot. For different finishes on
+gets local coordinates centered on its own knot. For different finishes on
 one object, [Colored pencils](../scenes/coloredPencils/src/scene.js) uses
 `.where()` to expose wood and pigment through the lacquer.
 
@@ -1124,7 +1124,7 @@ one object, [Colored pencils](../scenes/coloredPencils/src/scene.js) uses
 ```js
 material: glsl`
     Material m = defaultMaterial();
-    m.surface.diffuse   = someColour(q);
+    m.surface.diffuse   = someColor(q);
     m.surface.roughness = 0.3;
     return m;
 `,
@@ -1187,7 +1187,7 @@ control per key. Reserve the `ptKnob_` prefix for generated code.
 ## 8 · Fields and displacement
 
 A field is one named GLSL function of a point, so that one function can drive
-several things. The rock's height displaces its surface and colours it, and
+several things. The rock's height displaces its surface and colors it, and
 the two cannot drift apart because they are the same function:
 
 ```js
@@ -1473,7 +1473,7 @@ const lights = [
 ];
 ```
 
-Pass this array as `lights` to `scene()`. The panel is centred at `at`.
+Pass this array as `lights` to `scene()`. The panel is centered at `at`.
 Its corners are `at ± u ± v`. Here it stands six units tall and two
 deep. Tilt the half-edges to rotate it. Nonparallel edges also allow a
 skew parallelogram. Both sides emit. The normal follows `cross(u,v)`

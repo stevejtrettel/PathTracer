@@ -66,7 +66,7 @@ const float CUBIC_BALL = 2.0;
 const float CUBIC_ZOOM = 1.0;
 const float CUBIC_BLEND = 0.05;
 
-// p is in the figure's own coordinates, with the origin at the centre of the ball.
+// p is in the figure's own coordinates, with the origin at the center of the ball.
 void cubicFigureDistance(vec3 p, float shellDepth, float lineRadius, float ringRadius,
                          out float surface, out float pairs, out float conics,
                          out float exceptional, out float ring){

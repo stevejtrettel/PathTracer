@@ -1,12 +1,8 @@
-// THE PATH TRACER
-// the whole shader, top to bottom, in the order it is put together.
-//
-// two lines are filled in when the shader is built
-// (js/shaderData/buildShaders.js):
+// The whole path tracer, top to bottom, in the order it is put together.
+// Two lines are filled in when the shader is built (js/shaderData/buildShaders.js):
 //     #pragma generated     the knob uniforms, and the marching numbers a scene may set
 //     #pragma scene         scene.glsl or the GLSL generated from scene.js
-//
-// everything defined above a line can be used below it.
+// Everything defined above a line can be used below it.
 
 #pragma generated
 

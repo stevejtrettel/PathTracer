@@ -14,7 +14,7 @@ vec2 idealOctahedronParts(vec3 p, vec3 center, float tubeRadius, float depth){
     if(q.x < q.y) q.xy = q.yx;
 
     // The edge is the intersection of z = 0 and the mirror sphere
-    // centred at (1,1,0) of radius 1. These planes are perpendicular.
+    // centered at (1,1,0) of radius 1. These planes are perpendicular.
     float edge = hypEdgeDistance(q, vec4(0,0,1,0), vec4(1,1,0,1));
     float cap = hypHorosphereDistance(q, vec3(1,0,0), depth);
     return vec2(edge - tubeRadius, cap);

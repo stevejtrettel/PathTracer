@@ -1,4 +1,3 @@
-// ROULETTE
 // Dim paths are less likely to continue. A path that survives with
 // probability p carries 1/p times the light, so the average stays the same.
 

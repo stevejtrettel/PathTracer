@@ -37,7 +37,7 @@ const grain = patterns.walnut({
     offset: [0.19, -0.08, 0.12],
 });
 
-// The contrast knob stretches the grain colour about a mid brown.
+// The contrast knob stretches the grain color about a mid brown.
 const wood = gloss({
     diffuse: glsl`clamp((${grain.texturedColor} - vec3(0.14, 0.058, 0.023))*${contrast}
         + vec3(0.15, 0.064, 0.025), vec3(0.02, 0.006, 0.002), vec3(0.6, 0.29, 0.11))`,

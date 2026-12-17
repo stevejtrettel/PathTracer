@@ -8,7 +8,7 @@ const valence = knob('valence', {
     label: 'Squares per vertex', type: 'int', min: 5, max: 6, value: 6,
 });
 const twoTints = knob('twoTints', {
-    label: 'Two glass colours', type: 'bool', value: true,
+    label: 'Two glass colors', type: 'bool', value: true,
 });
 const second = knob('secondTint', {
     label: 'Second tint', type: 'color', value: [0.79, 0.44, 0.14],

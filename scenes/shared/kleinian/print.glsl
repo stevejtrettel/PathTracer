@@ -1,12 +1,12 @@
-// The Jos Leys Kleinian distance estimate, inverted in a sphere about centre.
+// The Jos Leys Kleinian distance estimate, inverted in a sphere about center.
 // The loop ends when the orbit settles into a two-cycle.
 float printKleinDistance(vec3 p){
-    vec3 centre = vec3(0, 1, 1);
+    vec3 center = vec3(0, 1, 1);
     vec2 mu = vec2(-0.1, 1.89);
     vec3 prev = p + 1.0, older = p - 1.0;
-    float r = length(p - centre);
+    float r = length(p - center);
     if(r == 0.0) return 0.0;
-    vec3 z = centre + (p - centre)*(0.64/(r*r));
+    vec3 z = center + (p - center)*(0.64/(r*r));
     float scale = 1.0;
     for(int i = 0; i < 80; i++){
         z = kleinianCell(z, mu, vec2(-0.8089, 0.68));

@@ -77,7 +77,7 @@ the [design study](material-api-study/README.md) for the lamp comparison.
   scenes, the blend looked fine, so the simple version won.
 - What still stands as written below: the Surface/Medium split with Fresnel
   from the two media (§2), the interior walk with Fresnel at the boundary
-  (§5), the grazing whitening of a metal's colour, the ambient medium.
+  (§5), the grazing whitening of a metal's color, the ambient medium.
 
 ---
 

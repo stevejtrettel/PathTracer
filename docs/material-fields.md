@@ -428,8 +428,8 @@ amplitude and frequency, then add the bounds.
   than one expression or is read by several values. Two forms, both existing
   scene features:
   - a `field()` for a `float` of `q` (the rock's `rockTone`, read by both its
-    colour and its roughness)
-  - a function in the scene's `glsl:` block for anything else (a colour, or
+    color and its roughness)
+  - a function in the scene's `glsl:` block for anything else (a color, or
     a function of shape data such as the mosaic in `chamber`)
 - **The shape's own data** (`faceData`, `partData`, `orbitTrapData`, ...). A
   value or condition that names one gets it supplied, with the object's own
@@ -503,7 +503,7 @@ and a series. The [cyclide](../scenes/cyclide/src/scene.js) uses the same
 checker pattern as the [lens floor](../scenes/lenses/src/scene.js), with
 curvature angles in place of planar coordinates.
 
-For continuous colour, use a ramp or a periodic palette.
+For continuous color, use a ramp or a periodic palette.
 
 ```js
 const stone = colorRamp(glsl`fbm(6.0*q)`, {
@@ -516,7 +516,7 @@ const ink = cosinePalette(glsl`orbitTrapData.y`);
 when using knobs. They default to 0 and 1. `cosinePalette(t, options)`
 evaluates `base + amplitude*cos(2π*(frequency*t + phase))` per RGB channel.
 Phase is in turns. See [Kleinian Seahorse](../scenes/kleinianSeahorse/src/scene.js)
-for a custom palette. Both return a colour for a material slot such as
+for a custom palette. Both return a color for a material slot such as
 `diffuse`.
 
 For a small, fixed set of points, declare a named distance field once.

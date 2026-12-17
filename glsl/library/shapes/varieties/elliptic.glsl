@@ -1,9 +1,9 @@
 // Two views of a family of elliptic curves.
 
-//Nadir's universal family over X15: t x^2 - x^3 - t y + (1 - t) x y + y^2,
-//with the fiber coordinate t along z. The xy plane is compressed into a disk
-//first, and t is cubed and damped so the interesting fibers spread out along
-//the axis.
+// Nadir's universal family over X15: t x^2 - x^3 - t y + (1 - t) x y + y^2,
+// with the fiber coordinate t along z. The xy plane is compressed into a disk
+// first, and t is cubed and damped so the interesting fibers spread out along
+// the axis.
 float ellipticFibration(float x, float y, float z){
     float lengthScale = 3.5;
     float r = sqrt(x*x + y*y);
@@ -18,9 +18,9 @@ float ellipticFibration(float x, float y, float z){
     return t*x2 - x2*xs - t*ys + (1.0 - t)*xs*ys + y2;
 }
 
-//the same family on its double cover: the xy plane is lifted to the sphere
-//by inverse stereographic projection, and tan() brings the whole fiber line
-//into the visible range of z
+// The same family on its double cover. The xy plane is lifted to the sphere
+// by inverse stereographic projection, and tan() brings the whole fiber line
+// into the visible range of z.
 float elliptic(float x, float y, float z){
     float t = tan(z);
     float denom = x*x + y*y + 1.0;

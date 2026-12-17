@@ -1,6 +1,6 @@
 // Apollonian inversion fractal after evilryu and mla.
 // Wrap into [-1,1]³, then invert in the sphere of radius r.
-// For colour, remember the closest approach to each coordinate
+// For color, remember the closest approach to each coordinate
 // plane and the smallest squared distance to the origin.
 vec4 apollonianOrbit(inout vec3 p, inout float scale, float r2, float shift){
     vec4 trap = vec4(3.0);

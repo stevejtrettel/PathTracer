@@ -1,5 +1,5 @@
 // Join the valley on mirror c to the tip C. Reflecting this line
-// gives a star whose tips meet those of the neighbouring stars.
+// gives a star whose tips meet those of the neighboring stars.
 float starStripe(vec2 uv, int points, float valley){
     H2Triangle t = h2Triangle(points, 4, 2);
     vec3 p = h2Fold(h2Disk(uv), t);

@@ -1,5 +1,5 @@
 // Four equal spheres at the vertices of a regular tetrahedron.
-// Their centres are sqrt(3/2) radii from the origin, so each signed
+// Their centers are sqrt(3/2) radii from the origin, so each signed
 // coordinate is 1/sqrt(2) in units of the radius.
 vec4 soddySeed(vec3 vertex){
     return vec4(vertex*sqrt(0.5), 1.0 + sqrt(1.5));
@@ -11,15 +11,15 @@ struct SoddyBall {
     int slot;
 };
 
-// Only balls whose centres lie below the plane enter the distance.
+// Only balls whose centers lie below the plane enter the distance.
 void soddyCandidate(vec3 p, vec4 plane, vec4 b, int slot, inout SoddyBall best){
-    // Keep centres on the cutting plane despite rounding in the replacements.
+    // Keep centers on the cutting plane despite rounding in the replacements.
     if(b.w <= 0.0 || dot(plane.xyz,b.xyz) > (plane.w + 1e-6)*b.w) return;
     float gap = (length(b.w*p-b.xyz)-1.0)/b.w;
     if(gap < best.gap) best = SoddyBall(gap, 1.0/b.w, slot);
 }
 
-SoddyBall soddySearch(vec3 p, int steps, vec4 plane){
+SoddyBall soddy_search(vec3 p, int steps, vec4 plane){
     vec4 balls[5];
     balls[0] = vec4(0,0,0,-1);
     balls[1] = soddySeed(vec3( 1, 1, 1));
@@ -58,8 +58,8 @@ vec4 soddyPlane(float cut, float tilt){
 
 float soddyDistance(vec3 p, int steps, float cut, float tilt){
     // A low cut can hide every ball along this search path. Limit the
-    // step so the next query can find balls in neighbouring gaps.
-    float gap = soddySearch(p,steps,soddyPlane(cut,tilt)).gap;
+    // step so the next query can find balls in neighboring gaps.
+    float gap = soddy_search(p,steps,soddyPlane(cut,tilt)).gap;
     return min(0.05, 0.42*gap);
 }
 
@@ -68,7 +68,7 @@ float soddyBound(vec3 p){
 }
 
 SoddyBall soddyBallData(vec3 q, int steps, float cut, float tilt){
-    return soddySearch(q,steps,soddyPlane(cut,tilt));
+    return soddy_search(q,steps,soddyPlane(cut,tilt));
 }
 
 // The complement keeps the solid between the open balls. Cut the
@@ -78,7 +78,7 @@ float soddyLimitBound(vec3 p, float cut){
 }
 
 SoddyBall soddyLimitCavityData(vec3 q, int steps){
-    return soddySearch(q, steps, vec4(0,0,0,1));
+    return soddy_search(q, steps, vec4(0,0,0,1));
 }
 
 float soddyLimitDistance(vec3 p, int steps, float cut){

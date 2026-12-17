@@ -18,7 +18,7 @@ vec3 polyFold(vec3 p, vec3 middle){
 
 // Chamber rays dual to the three mirrors. Each lies on two mirrors
 // and has height s above the third. For the regular {n,3} solid they
-// point at a vertex, the adjacent edge midpoint and the face centre.
+// point at a vertex, the adjacent edge midpoint and the face center.
 // The dual {3,n} exchanges the first and last roles.
 struct PolyChamber {
     vec3 middle;

@@ -114,8 +114,8 @@ const cases = [
          ?? has(g, 'milnorPagesDistance(q, 2, 3, 1, 0.5)')
          ?? (g.includes('vec2 milnor_value(') ? 'duplicated library definition' : null)),
 
-    // Colour expressions compose with ordinary knobs and shape data.
-    writes('pattern masks, colours and a shared point field', () => {
+    // Color expressions compose with ordinary knobs and shape data.
+    writes('pattern masks, colors and a shared point field', () => {
         const cloud = pointCloudDistance('testCloud', [[0,0,0], [1,0,0]], {
             count: knob('shownPoints', {type: 'int', min: 1, max: 2, value: 2}),
         });
@@ -189,7 +189,7 @@ const cases = [
          ?? has(g, '), 7, 3.0);')),
     writes('a scaled strip retains its starting curvature', () => scene({objects: [
         solid('strip', {shape: apollonianPacking([0,0,4,4]),
-            material: clay().where(glsl`packingData.centre.x < 0.0`, clay())}),
+            material: clay().where(glsl`packingData.center.x < 0.0`, clay())}),
     ]}), g => has(g, '), 26, 4.0);')),
     writes('plate depth and strip extent reach both distance and bound', () =>
         one(apollonianPacking([0,0,1,1], {depth: 0.03, extent: 6})),

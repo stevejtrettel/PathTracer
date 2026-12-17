@@ -6,7 +6,7 @@ import {sphereLight, kleinianSpiralBox, gloss} from '../../../js/presets/index.j
 
 const invert = knob('invert', {label: 'Invert view', type: 'bool', value: true});
 const invRadius = knob('invRadius', {label: 'Inversion Radius', min: 0.1, max: 3.0, step: 0.01, value: 0.8});
-const invCenter = knob('invCenter', {type: 'vec2', label: 'Inversion Centre (x, y)',
+const invCenter = knob('invCenter', {type: 'vec2', label: 'Inversion Center (x, y)',
                                      min: -2.0, max: 3.0, step: 0.01, value: [0.0, 0.96]});
 const detail    = knob('detail',    {type: 'int', label: 'Iterations', min: 6, max: 60, step: 1, value: 60});
 const fudge     = knob('fudge',     {label: 'Step fraction',         min: 0.05, max: 1.0, step: 0.01, value: 0.24});

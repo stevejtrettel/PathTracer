@@ -1,10 +1,11 @@
 // Shared by generated and handwritten scenes. Define functions before callers.
 // Equation sources in shapes/varieties/ are inputs to the equation compiler.
 
+#include ./shapes/ops/combine.glsl
 #include ./shapes/ops/curve.glsl
 #include ./shapes/ops/fold.glsl
 #include ./shapes/ops/inversion.glsl
-#include ./shapes/ops/smooth.glsl
+#include ./shapes/ops/sweep.glsl
 
 #include ./math/complex.glsl
 #include ./math/dualNumbers.glsl
@@ -34,6 +35,13 @@
 #include ./shapes/sdf/primitives/line.glsl
 #include ./shapes/sdf/primitives/triangle.glsl
 
+#include ./shapes/trace/ball.glsl
+#include ./shapes/trace/box.glsl
+#include ./shapes/trace/halfSpace.glsl
+#include ./shapes/trace/room.glsl
+#include ./shapes/trace/cove.glsl
+#include ./shapes/trace/quad.glsl
+
 #include ./modifiers/carve.glsl
 #include ./modifiers/crack.glsl
 #include ./modifiers/engrave.glsl
@@ -53,14 +61,6 @@
 #include ./materials/slate.glsl
 #include ./materials/stoneware.glsl
 #include ./materials/walnut.glsl
-
-// Exact intersections and local normals
-#include ./shapes/trace/ball.glsl
-#include ./shapes/trace/box.glsl
-#include ./shapes/trace/halfSpace.glsl
-#include ./shapes/trace/room.glsl
-#include ./shapes/trace/cove.glsl
-#include ./shapes/trace/quad.glsl
 
 #include ./shapes/sdf/fractals/apollonian.glsl
 #include ./shapes/sdf/fractals/descartes.glsl

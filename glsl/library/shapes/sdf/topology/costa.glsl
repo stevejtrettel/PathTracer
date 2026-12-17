@@ -7,7 +7,7 @@ vec2 costaLogSecond(vec2 f, vec2 second, vec2 L){
     return cDiv(second,f) - cMul(L,L);
 }
 
-vec3 costaEval(vec2 w, out vec3 du, out vec3 dv){
+vec3 costa_eval(vec2 w, out vec3 du, out vec3 dv){
     // q = exp(-pi). Keep the first three harmonics of each theta series.
     const float q = 0.04321391826377, q2 = 0.00186744273171;
     const float q4 = 3.487342356e-6, q6 = 6.512412136e-9, q9 = 5.255485176e-13;
@@ -62,7 +62,7 @@ vec4 costaPatch(vec3 p){
     vec4 best = vec4(w,100.0,0.0);
     for(int i=0; i<5; ++i){
         vec3 du, dv;
-        vec3 delta = target - costaEval(w,du,dv);
+        vec3 delta = target - costa_eval(w,du,dv);
         float gap = length(delta);
         if(!(gap < best.z)) break;
         best = vec4(w,gap,length(du));

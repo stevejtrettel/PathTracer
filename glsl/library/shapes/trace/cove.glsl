@@ -1,7 +1,7 @@
 // Like roomTrace, take the far crossing, even for an outside camera.
 // Reflect the axes so the ray travels in the positive octant.
-float coveTrace(Ray ray, vec3 centre, vec3 halfSize, float radius){
-    vec3 o = ray.pos - centre;
+float coveTrace(Ray ray, vec3 center, vec3 halfSize, float radius){
+    vec3 o = ray.pos - center;
     o = mix(o, -o, lessThan(ray.dir, vec3(0.)));
     vec3 d = abs(ray.dir);
     // For a parallel ray either reflection works. Put it on the near

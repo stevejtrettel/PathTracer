@@ -1,4 +1,4 @@
-// Keep a half-size copy at every vertex, leaving the centre empty.
+// Keep a half-size copy at every vertex, leaving the center empty.
 float cornersDistance(vec3 p, bool octahedron, int depth, float turn){
     PolyChamber m = polyChamber(octahedron ? 4 : 3);
     vec3 vertex = normalize(octahedron ? m.c : m.a);

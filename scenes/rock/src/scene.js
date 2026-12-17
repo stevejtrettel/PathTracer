@@ -1,7 +1,7 @@
 import {scene, solid, lib, glsl, knob, field} from '../../../js/scenegen/index.js';
 import {room, sphereLight, fbm2Height, gloss} from '../../../js/presets/index.js';
 
-// One height field moves the surface and colours it, so the pale peaks and
+// One height field moves the surface and colors it, so the pale peaks and
 // rusty valleys line up.
 const rockAmp = knob('rockAmp', {
     label: 'Displacement',
@@ -18,7 +18,7 @@ const rockFreq = knob('rockFreq', {
     value: 2.2,
 });
 const tintDepth = knob('tintDepth', {
-    label: 'Colour follows Height',
+    label: 'Color follows Height',
     min: 0,
     max: 1,
     step: 0.01,
@@ -28,7 +28,7 @@ const tintDepth = knob('tintDepth', {
 const rockHeight = fbm2Height('rockHeight', rockFreq);
 
 // 0 in the valleys and 1 on the peaks, with a little grain. tintDepth sets how
-// closely the colour follows the height.
+// closely the color follows the height.
 const rockTone = field(glsl`
     float rockTone(vec3 q){
         float t = clamp(${rockHeight}(q) + 0.5, 0.0, 1.0);

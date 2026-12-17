@@ -2,7 +2,7 @@ import {scene} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
 import {spatialOrbit} from '../../spatialOrbit.js';
 
-// Balls centred on a trefoil knot, each tangent to its two neighbours.
+// Balls centered on a trefoil knot, each tangent to its two neighbors.
 // For an odd cycle r_i + r_(i+1) = edge_i has a unique solution.
 function necklace(count){
     const point = t => [
@@ -17,7 +17,7 @@ function necklace(count){
     return pts.map((p, i) => [...p, radii[i]]);
 }
 
-// The centres of equal balls tangent to the pair p,q lie on a circle
+// The centers of equal balls tangent to the pair p,q lie on a circle
 // perpendicular to pq. Fix the phase with the plane through p,q and 0.
 function satellites(chain){
     const balls = chain.slice();

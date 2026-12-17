@@ -1,47 +1,46 @@
 #ifdef SCENE_HAS_MEDIA
-// ODE MARCH — light that curves  (docs/curved-light-blackhole.md)
+// Light that curves (docs/curved-light-blackhole.md). Inside an object whose
+// index of refraction n varies with position, a ray is not a straight line.
+// stepForward comes here for such an object, and this follows the ray to the
+// next surface.
 //
-// inside an object whose index of refraction n varies with position, a ray
-// is not a straight line. stepForward comes here for such an object, and
-// this follows the ray to the next surface.
+// The ray is a solution of Hamilton's equations for H = ½(|T|² - n²), with
+// T = n times the unit tangent:   dr/dt = T,   dT/dt = n·∇n.
+// They are stepped with leapfrog (kick-drift-kick), which keeps |T| close to n.
+// Since n = √(g_space/g_time) for a static metric, this also does black holes.
 //
-// the ray is a solution of Hamilton's equations for H = ½(|T|² − n²), with
-// T = n·(unit tangent):   dr/dt = T,   dT/dt = n·∇n.
-// they are stepped with leapfrog (kick-drift-kick), which keeps |T| close to n.
-// since n = √(g_space/g_time) for a static metric, this also does black holes.
-//
-// the scene supplies, for each object:
+// The scene supplies, for each object:
 //     bool  isMedium(int id);              does light curve inside it?
 //     float indexFieldOf(int id, vec3 p);  its index n(p). 1.0 = vacuum
 //
-// the index must be smooth, and must keep going a little past the object's
-// own surface (do not clamp it to 1 there): its gradient is taken by
-// differences. the object's sdf is what stops the curving at the surface.
+// The index must be smooth, and must keep going a little past the object's
+// own surface (do not clamp it to 1 there), because its gradient is taken by
+// differences. The object's sdf is what stops the curving at the surface.
 
 #ifndef ODE_STEP
-#define ODE_STEP 0.03          // the first step length; it adapts from there
+#define ODE_STEP 0.03          // The first step length. It adapts from there.
 #endif
 #ifndef ODE_FTOL
-#define ODE_FTOL 0.05          // how much the force n·∇n may change per step
+#define ODE_FTOL 0.05          // How much the force n·∇n may change per step.
 #endif
 #ifndef ODE_GRAD_EPS
-#define ODE_GRAD_EPS 0.002     // smallest spacing for the differences that give ∇n
+#define ODE_GRAD_EPS 0.002     // Smallest spacing for the differences that give ∇n.
 #endif
 #ifndef ODE_CAPTURE
-#define ODE_CAPTURE 50.        // n above this = captured by a black hole
+#define ODE_CAPTURE 50.        // An index above this means the ray is captured by a black hole.
 #endif
 #ifndef ODE_DTOL
-#define ODE_DTOL 0.05          // how much n may change per step, as a fraction
+#define ODE_DTOL 0.05          // How much n may change per step, as a fraction.
 #endif
 #ifndef ODE_DS_MIN
-#define ODE_DS_MIN 0.02        // smallest step near a surface, so a ray can still cross it
+#define ODE_DS_MIN 0.02        // Smallest step near a surface, so a ray can still cross it.
 #endif
 
-float odeIndex(int region, vec3 p){ return max(indexFieldOf(region, p), 1e-3); }   // kept above 0
+float odeIndex(int region, vec3 p){ return max(indexFieldOf(region, p), 1e-3); }   // Kept above 0.
 
-// the force n·∇n = ½∇(n²), by central differences at spacing eps.
-// (odeMarch makes eps grow with the step: far from anything n barely
-// changes, and a tiny eps would measure only rounding error)
+// The force n·∇n = ½∇(n²), by central differences at spacing eps.
+// odeMarch makes eps grow with the step: far from anything n barely
+// changes, and a tiny eps would measure only rounding error.
 vec3 odeForce(int region, vec3 p, float eps){
     vec2 e = vec2(eps, 0.);
     vec3 g = vec3(
@@ -70,9 +69,9 @@ float odeStepSize(float ds, float forceChange, float n, vec3 force, float surfac
     return min(ds, max(surfaceDist, ODE_DS_MIN));
 }
 
-// follow path.ray along its curve to the next surface. like the straight
+// Follow path.ray along its curve to the next surface. Like the straight
 // case in stepForward, it sets path.distance (the length of the curve) and
-// path.hit.isSky, or keepGoing=false if the ray is captured.
+// path.hit.isSky, or keepGoing = false if the ray is captured.
 void odeMarch(inout Path path){
 
     int region = path.region;
@@ -83,13 +82,13 @@ void odeMarch(inout Path path){
     float arcLength = 0.;
     float surfaceDist = -sdfOf(region, pos);
     float nextStep = ODE_STEP;
-    float forceChange = -1.;  // no previous step yet
+    float forceChange = -1.;  // No previous step yet.
 
     for(int i = 0; i < maxMarchSteps; i++){
 
         float n = odeIndex(region, pos);
 
-        // captured: the index blows up at a black hole. stop the ray there
+        // Captured: the index blows up at a black hole, so stop the ray there.
         if(n > ODE_CAPTURE){
             path.keepGoing = false;
             return;
@@ -98,13 +97,13 @@ void odeMarch(inout Path path){
         float ds = odeStepSize(nextStep, forceChange, n, force, surfaceDist);
         float h = ds / n;
 
-        // --- kick-drift-kick -------------------------------------------------
+        //--- kick-drift-kick -----------------------------------------------------
         vec3 posBefore = pos;
         vec3 forceBefore = force;
-        momentum += 0.5*h*force;          // half kick
-        pos += h*momentum;                // drift
+        momentum += 0.5*h*force;          // Half kick.
+        pos += h*momentum;                // Drift.
         force = odeForce(region, pos, max(ODE_GRAD_EPS, 0.1*ds));
-        momentum += 0.5*h*force;          // half kick
+        momentum += 0.5*h*force;          // Half kick.
 
         // Estimate the next step size from the updated momentum.
         nextStep = length(momentum)*h;
@@ -115,10 +114,10 @@ void odeMarch(inout Path path){
         // Follow this medium until we reach its own boundary.
         surfaceDist = -sdfOf(region, pos);
         if(surfaceDist <= 0.){
-            // the step crossed the surface: halve it until we are close
-            // enough for readSurface to find the surface
-            vec3 a = posBefore;  // incoming side
-            vec3 b = pos;        // far side
+            // The step crossed the surface. Halve it until we are close
+            // enough for readSurface to find the surface.
+            vec3 a = posBefore;  // Incoming side.
+            vec3 b = pos;        // Far side.
             for(int k = 0; k < 8; k++){
                 vec3 m = 0.5*(a + b);
                 if(sdfOf(region, m) >= 0.) b = m;
@@ -137,7 +136,7 @@ void odeMarch(inout Path path){
         if(arcLength >= maxDist) break;
     }
 
-    // ran out of steps or escaped: treat as sky
+    // Ran out of steps or escaped: treat as sky.
     path.distance = arcLength;
     path.hit.isSky = true;
 }

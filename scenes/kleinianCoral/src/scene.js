@@ -1,6 +1,6 @@
 // The 80-step Kleinian from September 2, 2023 (60b276a).
-// The glass has one absorption colour throughout. Short paths through
-// the fine curls stay pale, while the large spheres fill with colour.
+// The glass has one absorption color throughout. Short paths through
+// the fine curls stay pale, while the large spheres fill with color.
 import {trace, scene, solid, knob, glsl} from '../../../js/scenegen/index.js';
 import {kleinianSeahorse, subsurface, light, matte, gloss} from '../../../js/presets/index.js';
 

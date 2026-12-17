@@ -1,7 +1,7 @@
 import {scene, surface, lib, knob, glsl} from '../js/scenegen/index.js';
 import {sphereLight, gloss, metal, metals} from '../js/presets/index.js';
 
-// Compare two or three level sets in the same light. The colour change
+// Compare two or three level sets in the same light. The color change
 // follows the sign of the equation. A thin gold band marks the spherical cut.
 export function minimalStudy(studies, color){
     const trim = knob('goldBand', {

@@ -1,8 +1,8 @@
 // Algebraic models of the Klein bottle, Möbius bands and projective plane.
 
-//Ian Stewart's Klein bottle (order the inputs y, x, z to lay it on its side):
-//  (r2 + 2y - 1)((r2 - 2y - 1)^2 - 8z^2) + 16xz(r2 - 2y - 1)
-float kleinBottleVariety(float x, float y, float z){
+// Ian Stewart's Klein bottle (order the inputs y, x, z to lay it on its side):
+//   (r2 + 2y - 1)((r2 - 2y - 1)^2 - 8z^2) + 16xz(r2 - 2y - 1)
+float kleinBottle(float x, float y, float z){
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
@@ -12,10 +12,10 @@ float kleinBottleVariety(float x, float y, float z){
     return term1*(term2*term2 - 8.0*z2) + 16.0*x*z*term2;
 }
 
-//https://www.imaginary.org/sites/default/files/moebiusband.pdf
-//@default mobiusStripVariety.a 0.02
-//@default mobiusStripVariety.b 0.6
-float mobiusStripVariety(float x, float y, float z, float a, float b){
+// https://www.imaginary.org/sites/default/files/moebiusband.pdf
+//@default mobiusStrip.a 0.02
+//@default mobiusStrip.b 0.6
+float mobiusStrip(float x, float y, float z, float a, float b){
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
@@ -29,10 +29,10 @@ float mobiusStripVariety(float x, float y, float z, float a, float b){
     return -side1*side1 + t2*side2*side2;
 }
 
-//the 3-twist band, same source
-//@default mobiusStrip3TwistVariety.a 0.01
-//@default mobiusStrip3TwistVariety.b 0.33
-float mobiusStrip3TwistVariety(float x, float y, float z, float a, float b){
+// The 3-twist band, from the same source.
+//@default mobiusStrip3Twist.a 0.01
+//@default mobiusStrip3Twist.b 0.33
+float mobiusStrip3Twist(float x, float y, float z, float a, float b){
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
@@ -45,11 +45,11 @@ float mobiusStrip3TwistVariety(float x, float y, float z, float a, float b){
     return -term1*term1 + t2*term2*term2;
 }
 
-// IMAGINARY, Herwig Hauser classics and related surfaces
+// IMAGINARY, Herwig Hauser classics and related surfaces.
 // https://www.imaginary.org/gallery/herwig-hauser-classic
 
-//https://www-sop.inria.fr/galaad/surface/steiner/index.html
-float crossCapVar(float x, float y, float z){
+// https://www-sop.inria.fr/galaad/surface/steiner/index.html
+float crossCap(float x, float y, float z){
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;
@@ -58,8 +58,8 @@ float crossCapVar(float x, float y, float z){
     return term1*term2 - 2.0*z*(x2 + y2);
 }
 
-//Steiner's Roman surface: x^2 y^2 + y^2 z^2 + z^2 x^2 - xyz
-float romanSurfaceVar(float x, float y, float z){
+// Steiner's Roman surface: x^2 y^2 + y^2 z^2 + z^2 x^2 - xyz
+float romanSurface(float x, float y, float z){
     float x2 = x*x;
     float y2 = y*y;
     float z2 = z*z;

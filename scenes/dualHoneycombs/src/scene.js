@@ -6,7 +6,7 @@ const {graphs} = shapes(source);
 const cut = knob('cut', {label: 'Ball radius', min: 0.56, max: 0.997, value: 0.974});
 const porcelain = knob('porcelain', {label: 'Dodecahedral edges', min: 0.02, max: 0.16, value: 0.137});
 const gold = knob('gold', {label: 'Cubic edges', min: 0.01, max: 0.14, value: 0.099});
-// Cell centre in Klein coordinates is (0,-k,-k). Convert to the ball.
+// Cell center in Klein coordinates is (0,-k,-k). Convert to the ball.
 const k = Math.sqrt(2*Math.cos(Math.PI/5)**2 - 1);
 const t = k/(1+Math.sqrt(1-2*k*k));
 const center = [0, -t, -t];

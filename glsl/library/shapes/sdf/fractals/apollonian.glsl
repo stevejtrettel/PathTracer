@@ -1,3 +1,5 @@
+// Distance estimate, orbit-trap data and bounding sphere for the Apollonian
+// packing, built on apollonianView and apollonianAxes.
 float apollonianDistance(vec3 p, float r2){
     float scale;
     apollonianView(p, scale, r2);

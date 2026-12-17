@@ -1,5 +1,5 @@
 // Material patterns. A scene supplies the coordinates (local, intrinsic,
-// or shape data). Masks plug into .where(), colours into material values.
+// or shape data). Masks plug into .where(), colors into material values.
 // Widths are half widths in the supplied coordinates.
 import {glsl, lit, scalar, field, isGlsl, take, fail, REQUIRED} from '../scenegen/index.js';
 
@@ -40,7 +40,7 @@ export function checker(uv){
     return glsl`(mod(dot(floor(${pair(uv)}), vec2(1.0)), 2.0) < 1.0)`;
 }
 
-// Interpolate two colours smoothly, holding each colour beyond its end.
+// Interpolate two colors smoothly, holding each color beyond its end.
 export function colorRamp(value, options){
     const {from, to, min, max} = take('colorRamp()', options, {from: REQUIRED, to: REQUIRED, min: 0, max: 1});
     if(typeof min === 'number' && typeof max === 'number' && min >= max){
@@ -105,8 +105,8 @@ export const curvature = {
     positive: glsl`(geometryData.regular && geometryData.K > 0.0)`,
 };
 
-// Two smooth ramps meet at the neutral colour. The endpoints are the
-// colours at -extent and +extent. Outliers saturate without extrapolation.
+// Two smooth ramps meet at the neutral color. The endpoints are the
+// colors at -extent and +extent. Outliers saturate without extrapolation.
 export function diverging(value, options){
     const {negative, zero, positive, extent} = take('diverging()', options, {
         negative: [0.012,0.13,0.37], zero: [0.89,0.83,0.65], positive: [0.68,0.063,0.02], extent: 1,

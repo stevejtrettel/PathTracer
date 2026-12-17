@@ -10,7 +10,7 @@ const steps = knob('steps', {
     value: 5,
 });
 const cut = knob('cut', {
-    label: 'Keep centres below',
+    label: 'Keep centers below',
     min: -0.6,
     max: 1,
     value: 0.29,

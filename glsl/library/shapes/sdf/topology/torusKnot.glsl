@@ -1,9 +1,7 @@
-//----------------------------------------------------------------------------
-// Torus knots. Wind 'turns' times about y and 'twists' times
-// around the tube. The trefoil is (2, 3). A shared factor > 1 gives a link.
-// R and r are the major and minor radii of the torus, R > r > 0.
-// Shorten the march steps to allow for the twists.
-//----------------------------------------------------------------------------
+// Torus knots. Wind 'turns' times about y and 'twists' times around the tube.
+// The trefoil is (2, 3). A shared factor > 1 gives a link. R and r are the
+// major and minor radii of the torus, R > r > 0. Shorten the march steps to
+// allow for the twists.
 
 struct KnotSection {
     vec2 offset;   // coordinates in the disk

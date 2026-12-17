@@ -1,7 +1,7 @@
 import {reflectCircle} from '../../shared/packings/descartes.js';
 
 // Reflect one slot of the Descartes quadruple at a time. The seed stores
-// (bend*centre, bend) in units where the enclosing radius is one.
+// (bend*center, bend) in units where the enclosing radius is one.
 export function missingPieces(seed, depth){
     const pieces = [];
     function visit(row, last, remaining){

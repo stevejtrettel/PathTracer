@@ -1,3 +1,4 @@
+// Cement with darker and lighter aggregate chips, pores and pale pore rims.
 vec3 concreteColor(vec3 q, float pores, float aggregate){
     // Uneven curing and fine sand give the cement its base tone.
     float wash = fbm(3.2*q) - 0.47;

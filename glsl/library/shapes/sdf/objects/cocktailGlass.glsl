@@ -7,8 +7,8 @@ float cocktailGlass_wall(vec3 p, float radius, float height,
     cavity = cylinderDistance(q, radius - thickness, height + 0.05, 0.05);
 
     float wall = max(outside, -cavity);
-    vec3 centre = vec3(0.0, -height + 0.7*base, 0.0);
-    float scoop = length(p - centre) - 0.8*base;
+    vec3 center = vec3(0.0, -height + 0.7*base, 0.0);
+    float scoop = length(p - center) - 0.8*base;
     return smax(wall, -scoop, 0.2);
 }
 

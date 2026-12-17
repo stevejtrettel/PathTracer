@@ -1,4 +1,4 @@
-// An infinite rectangular lattice with a cell centred at the origin.
+// An infinite rectangular lattice with a cell centered at the origin.
 // Fold to the nearest vertex. The three lines through it give the
 // nearest edge in each direction. A zero radius omits that part.
 const int LATTICE_EDGE = 0;

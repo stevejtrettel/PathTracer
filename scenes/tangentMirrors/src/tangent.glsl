@@ -6,7 +6,7 @@ float tangentSection(vec3 p){
     return length(vec2(min(d, abs(abs(length(p.xy) - 1.) - r)), p.z)) - 0.009;
 }
 
-// Six centres at the coordinate unit vectors and their negatives.
+// Six centers at the coordinate unit vectors and their negatives.
 // The inner and outer concentric mirrors touch all six.
 float tangentContactsDistance(vec3 p){
     vec3 a = abs(p);

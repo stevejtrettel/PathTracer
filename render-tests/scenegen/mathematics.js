@@ -57,7 +57,7 @@ function checkHyperbolicGeometry(check, example){
                          length(hypReflect(r,mirror) - p), hypDistance(r,hypReflect(q,mirror)) - d);
     `, [0,0,0,0]);
 
-    // Join two ideal points by their orthogonal circle, centred at (1,1).
+    // Join two ideal points by their orthogonal circle, centered at (1,1).
     // The same arc is the intersection of two perpendicular mirrors.
     check('geodesic, ideal endpoints and perpendicular planes agree', example, `
         vec3 u = vec3(1,0,0), v = vec3(0,1,0);
@@ -162,10 +162,10 @@ function checkPackings(check, example){
                          cubicCavityDepth(1.5*x,2.,1.,8,0.));
     `, [0,0.6-1/3,0,0.5]);
 
-    // The gap opposite the bottom disk gets a disk centred at (0,2/3)
+    // The gap opposite the bottom disk gets a disk centered at (0,2/3)
     // on the first reflection.
     const readCircle = material({surface: {diffuse: glsl`vec3(packingData.curvature,
-        packingData.centre.y, float(packingData.generation))`}});
+        packingData.center.y, float(packingData.generation))`}});
     const pearls = apollonianPacking([-1,2,2,3], {steps: 1, pearls: true});
     check('Descartes disk and lifted sphere agree', scene({objects:[
         solid('pearls', {shape: pearls, material: readCircle}),
@@ -175,7 +175,7 @@ function checkPackings(check, example){
     `, [3,2/3,1,0]);
 
     // The two chains tangent to the unit enclosure and the right
-    // disk of radius 1/2 have bend n²+2 and bend × centre (n²-1, ±2n).
+    // disk of radius 1/2 have bend n²+2 and bend × center (n²-1, ±2n).
     // The lower chain starts one generation earlier than the upper.
     check('Pappus chains through 24 replacements', scene({objects:[
         solid('chain', {shape: apollonianPacking([-1,2,2,3], {steps: 24}), material: readCircle}),
@@ -201,12 +201,12 @@ function checkPackings(check, example){
         fragColor = vec4(materialOf(ID_STRIP,p,n,true).surface.diffuse, sdf_strip(p));
     `, [4,0.75,1,-0.018]);
 
-    check('strip centres unfold on both sides at depth zero', example, `
+    check('strip centers unfold on both sides at depth zero', example, `
         mat4 strip = mat4(vec4(0,1,0,0), vec4(0,-1,0,0), vec4(-1,0,0,1), vec4(1,0,0,1));
         vec3 p = vec3(2.75,0.3,0.4);
         PackingCircle a = descartesNearest(p,strip,0,4.0);
         PackingCircle b = descartesNearest(-p,strip,0,4.0);
-        fragColor = vec4(a.centre.x, b.centre.x, a.curvature, b.gap);
+        fragColor = vec4(a.center.x, b.center.x, a.curvature, b.gap);
     `, [3,-3,4,Math.sqrt(0.3125)-1]);
 
     // The origin is inside seed 0. The first replacement in slot 3
@@ -239,7 +239,7 @@ function checkPackings(check, example){
     ]);
 
     // Replacing the unit enclosure leaves a small ball at the origin.
-    // Its radius is the seed centre distance minus the seed radius.
+    // Its radius is the seed center distance minus the seed radius.
     const central = (Math.sqrt(1.5)-1)/(Math.sqrt(1.5)+1);
     check('Soddy packing and complement share the central wall', example, `
         vec3 p = vec3(0);
@@ -248,7 +248,7 @@ function checkPackings(check, example){
     `, [central,-central,central,central]);
 
     // At cut = -0.6 all four seeds are gone. The two surviving balls
-    // at depth two have bend 1 + 3√(3/2) and centres (±1,±1,-5) r/√2.
+    // at depth two have bend 1 + 3√(3/2) and centers (±1,±1,-5) r/√2.
     const foam = lib.soddy({steps: 2, cut: -0.6, tilt: 0});
     check('Soddy ray with all seeds hidden', scene({
         objects: [solid('foam', {shape: foam, material: material({})})],
@@ -262,8 +262,8 @@ function checkPackings(check, example){
         fragColor = vec4(float(abs(t - front) < 0.0001), sdf_foam(vec3(x,x,-front)), 0, 0);
     `, [1,0,0,0]);
 
-    // Four equal spheres centred exactly on the cut must all survive.
-    check('Soddy equatorial centres', example, `
+    // Four equal spheres centered exactly on the cut must all survive.
+    check('Soddy equatorial centers', example, `
         float r = 1.0/(5.0 + 8.0*sqrt(1.5));
         vec3 x = vec3(6.0*sqrt(2.0)*r,0,0);
         fragColor = vec4(soddyDistance(x,5,0.,0.), soddyDistance(-x,5,0.,0.),
@@ -335,7 +335,7 @@ function checkSurfaces(check, example){
     // This diagonal is fixed by the symmetry (x,y,h) -> (y,x,-h).
     check('Costa handle on the symmetry plane', example, `
         vec3 du, dv;
-        vec3 p = costaEval(vec2(0.25),du,dv);
+        vec3 p = costa_eval(vec2(0.25),du,dv);
         fragColor = vec4(p, length(du)/length(dv));
     `, [0.9550494473,0.9550494473,0,1]);
 
@@ -344,7 +344,7 @@ function checkSurfaces(check, example){
     check('Costa tangent frame and chart recovery', example, `
         vec2 uv = vec2(0.18,0.32);
         vec3 du, dv;
-        vec3 p = costaEval(uv,du,dv);
+        vec3 p = costa_eval(uv,du,dv);
         vec4 chart = costaChartData(p.xzy);
         fragColor = vec4(dot(normalize(du),normalize(dv)), length(dv)/length(du),
                          length(uv - chart.xy), chart.z/length(du));

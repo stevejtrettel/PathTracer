@@ -2,8 +2,8 @@
 // sphere, or maxDist if it is not in front of the ray. ray.dir has unit length.
 // A ray that starts inside gets the far root, which a ray passing through
 // glass needs.
-float ballTrace(Ray ray, vec3 centre, float radius){
-    vec3  oc = ray.pos - centre;
+float ballTrace(Ray ray, vec3 center, float radius){
+    vec3  oc = ray.pos - center;
     float b  = dot(oc, ray.dir);
     float c  = dot(oc, oc) - radius*radius;
     float disc = b*b - c;

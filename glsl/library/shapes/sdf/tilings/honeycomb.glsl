@@ -36,7 +36,7 @@ vec3 honeycombBoundary(vec2 p, vec3 symbol, vec2 bend, bool squareInlay){
 }
 
 // The nearest face is y=0. The edge is the x axis. Vertex and cell
-// centres are the chamber corners supplied by the scene builder.
+// centers are the chamber corners supplied by the scene builder.
 vec4 honeycombParts(vec3 p, vec3 symbol, int model, vec3 center, vec3 vertex, vec4 widths){
     vec4 x = coxeterChamber(p, symbol, model, center);
     vec3 q = hypProject(x);
@@ -64,7 +64,7 @@ int honeycombPartData(vec3 q, vec3 symbol, int model, vec3 center, vec3 vertex, 
 }
 
 // Fold to find the nearest site, then unfold that site into the
-// original view. Sample the WHOLE object in a ball centred there.
+// original view. Sample the whole object in a ball centered there.
 vec3 honeycombLocal(vec3 p, vec3 symbol, int model, float cut, vec3 center, vec4 site){
     if(honeycombBound(p, model, cut) > 0.5*(model == 0 ? 1.0 - cut : cut)) return vec3(0);
     CoxeterMirrors m = coxeterMirrors(symbol);
@@ -79,7 +79,7 @@ vec3 honeycombLocal(vec3 p, vec3 symbol, int model, float cut, vec3 center, vec4
     }
 
     // Undo the tilt, then shift and dilate the half-space to send the
-    // site to (0,0,1). Map that point to the centre of a local ball.
+    // site to (0,0,1). Map that point to the center of a local ball.
     x.yz = x.yz*mat2(m.side, vec2(-m.side.y, m.side.x));
     vec3 q = (x.w - x.z)*p - vec3(x.xy, 0);
     float qq = dot(q,q);
@@ -97,7 +97,7 @@ float honeycombRepeat(vec3 p, int model, float cut, vec3 local, float scale, flo
     float t = gap/(1.0 - r*r + r*gap);
     float stepSize = sign(d)*2.0*atanh(min(t, 0.999999));
     // The unit motif occupies 80% of the site's inscribed radius R.
-    // Other centres are at least 2R away and no closer to p than ours.
+    // Other centers are at least 2R away and no closer to p than ours.
     float R = 2.5*atanh(scale);
     float neighbor = 0.2*R + abs(2.0*atanh(r) - R);
     return max(clip, hypStep(p, model, min(stepSize, neighbor)));

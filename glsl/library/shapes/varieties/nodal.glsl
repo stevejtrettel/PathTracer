@@ -1,10 +1,9 @@
-// Highly nodal projective surfaces. See algVariety-reference.md for sources.
+// Highly nodal projective surfaces. See formula-reference.md for sources.
 
-//-------------------------------------------------
-// The record quintics, with 31 nodes: Togliatti's surface in closed form,
-// and the Dervish form, which shows the five pentagonal planes as a product.
-// From the published forms (algVariety-reference.md).
-//-------------------------------------------------
+//--- record quintics --------------------------------------------------------
+// 31 nodes: Togliatti's surface in closed form, and the Dervish form, which
+// shows the five pentagonal planes as a product. From the published forms
+// (formula-reference.md).
 
 float togliatti(float x, float y, float z, float w){
     float x2 = x*x;
@@ -19,7 +18,7 @@ float togliatti(float x, float y, float z, float w){
     return 64.0*(x - w)*P - 5.0*q5*Q;
 }
 
-//the five planes at the fifth roots of unity, product form
+// The five planes at the fifth roots of unity, product form.
 float dervish(float x, float y, float z, float w){
     float ro = 0.25*(1.0 + 3.0*sqrt(5.0));
     float a  = -8.0/5.0*(1.0 + 1.0/sqrt(5.0))*sqrt(5.0 - sqrt(5.0));
@@ -35,10 +34,9 @@ float dervish(float x, float y, float z, float w){
     return a*P + Q;
 }
 
-//-------------------------------------------------
-// Barth's sextic: 65 nodes, with icosahedral symmetry. tau is 1 + 2φ =
-// 2 + √5 by default. From the published form (algVariety-reference.md).
-//-------------------------------------------------
+//--- Barth's sextic ---------------------------------------------------------
+// 65 nodes, with icosahedral symmetry. tau is 1 + 2φ = 2 + √5 by default.
+// From the published form (formula-reference.md).
 
 //@default barthSextic.tau 4.236068
 float barthSextic(float x, float y, float z, float w, float tau){
@@ -53,9 +51,9 @@ float barthSextic(float x, float y, float z, float w, float tau){
     return tau*r2*r2*w2 - p1;
 }
 
-//the sextic under p -> 2p/(1 - p^2). This is the same as the stereographic
-//double cover, but keeps the icosahedral symmetry: the plane at infinity goes
-//to the unit sphere, with one copy inside and one outside.
+// The sextic under p -> 2p/(1 - p^2). This is the same as the stereographic
+// double cover, but keeps the icosahedral symmetry: the plane at infinity goes
+// to the unit sphere, with one copy inside and one outside.
 //@default barth6T.tau 4.236068
 float barth6T(float x, float y, float z, float tau){
     float phi  = 0.5*(1.0 + sqrt(5.0));
@@ -71,10 +69,8 @@ float barth6T(float x, float y, float z, float tau){
     return -(16.0*(phi2*x2 - y2)*(phi2*y2 - z2)*(phi2*z2 - x2) - tau*m2*n2);
 }
 
-//-------------------------------------------------
-// Barth's decic: 345 nodes. From the published form
-// (algVariety-reference.md).
-//-------------------------------------------------
+//--- Barth's decic ----------------------------------------------------------
+// 345 nodes. From the published form (formula-reference.md).
 
 float barthDecic(float x, float y, float z, float w){
     float phi  = 0.5*(1.0 + sqrt(5.0));
@@ -92,14 +88,12 @@ float barthDecic(float x, float y, float z, float w){
     return p1 + (3.0 + 5.0*phi)*t6*t6*t7*t7*w2;
 }
 
-//-------------------------------------------------
-// Labs' septic: 99 nodes, the record for degree 7. Its constants come from
-// a, the real root of 7a³ + 7a + 1 = 0. From the published form
-// (algVariety-reference.md).
-//-------------------------------------------------
+//--- Labs' septic -----------------------------------------------------------
+// 99 nodes, the record for degree 7. Its constants come from a, the real
+// root of 7a³ + 7a + 1 = 0. From the published form (formula-reference.md).
 
-float Labs7(float x, float y, float z, float w){
-    //a = -0.140106854987125, the real root of 7a^3 + 7a + 1 = 0
+float labs7(float x, float y, float z, float w){
+    // a = -0.140106854987125, the real root of 7a^3 + 7a + 1 = 0.
     float a1 = -0.0785282014969835;      //(-12/7 a - 384/49) a - 8/7
     float a2 = -4.1583605922880200;      //(-32/7 a + 24/49) a - 4
     float a3 = -4.1471434889655100;      //(-4 a + 24/49) a - 4
@@ -117,10 +111,9 @@ float Labs7(float x, float y, float z, float w){
     return U - P;
 }
 
-//-------------------------------------------------
-// Endrass' octics: 168 nodes. The two conjugate surfaces, for the roots
-// +√2 and -√2. From the published forms (algVariety-reference.md).
-//-------------------------------------------------
+//--- Endrass' octics --------------------------------------------------------
+// 168 nodes. The two conjugate surfaces, for the roots +√2 and -√2. From the
+// published forms (formula-reference.md).
 
 float endrassOctic(float x, float y, float z, float w){
     float s2 = sqrt(2.0);
@@ -148,9 +141,8 @@ float endrassOcticMinus(float x, float y, float z, float w){
     return V*V - U;
 }
 
-//-------------------------------------------------
-// Escudero's nonic. From the published form (algVariety-reference.md).
-//-------------------------------------------------
+//--- Escudero's nonic -------------------------------------------------------
+// From the published form (formula-reference.md).
 
 float escudero9(float x, float y, float z, float w){
     float alpha = sqrt(3.0);
@@ -187,13 +179,12 @@ float escudero9(float x, float y, float z, float w){
     return P - Q;
 }
 
-//-------------------------------------------------
-// Sarti's octic (144 nodes) and dodecic (600 nodes), the family with
-// bipolyhedral symmetry. From the published forms (algVariety-reference.md).
-//-------------------------------------------------
+//--- Sarti's octic and dodecic ----------------------------------------------
+// 144 and 600 nodes, the family with bipolyhedral symmetry. From the published
+// forms (formula-reference.md).
 
-//x^8+y^8+z^8+w^8 + 14(x^4(y^4+z^4+w^4) + y^4(z^4+w^4) + (zw)^4)
-//  + 168(xyzw)^2 - 9/16 (x^2+y^2+z^2+w^2)^4
+// x^8+y^8+z^8+w^8 + 14(x^4(y^4+z^4+w^4) + y^4(z^4+w^4) + (zw)^4)
+//   + 168(xyzw)^2 - 9/16 (x^2+y^2+z^2+w^2)^4
 float sarti8(float x, float y, float z, float w){
     float x2 = x*x;
     float y2 = y*y;

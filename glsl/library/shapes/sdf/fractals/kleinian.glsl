@@ -2,7 +2,7 @@
 // On z = 0, write ζ = x + iy. The generator is B(ζ) = μ + 1/ζ.
 // See docs/kleinian-limit-sets.md for the extension to space.
 
-// Wrap x and z into one cell. Its centre slides from 0 to μ.x
+// Wrap x and z into one cell. Its center slides from 0 to μ.x
 // as y goes from 0 to μ.y.
 vec3 kleinianCell(vec3 p, vec2 mu, vec2 box){
     float shift = (mu.x / mu.y) * p.y;
@@ -20,7 +20,7 @@ float kleinianWall(float x, vec2 mu, float fold){
     return 0.5 * mu.y + height * sign(u) * (1.0 - exp(-decay * abs(u)));
 }
 
-float kleinianOrbit(vec3 p, vec2 mu, vec2 box, float fold, int iterations, out vec3 trap){
+float kleinian_orbit(vec3 p, vec2 mu, vec2 box, float fold, int iterations, out vec3 trap){
     float scale = 1.0;
     vec3 previous = p;
     trap = vec3(1e4);
@@ -53,7 +53,7 @@ float kleinianOrbit(vec3 p, vec2 mu, vec2 box, float fold, int iterations, out v
 // separate from the infinitesimal magnification inside the orbit.
 float kleinianMap(vec3 p, vec2 mu, vec2 box, float fold, int iterations,
                   vec3 center, float radius, out vec3 trap){
-    if(radius == 0.0) return kleinianOrbit(p, mu, box, fold, iterations, trap);
+    if(radius == 0.0) return kleinian_orbit(p, mu, box, fold, iterations, trap);
 
     vec3 q = p - center;
     float r = length(q);
@@ -63,7 +63,7 @@ float kleinianMap(vec3 p, vec2 mu, vec2 box, float fold, int iterations,
     }
     float r2 = r * r;
     q *= radius * radius / r2;
-    float d = kleinianOrbit(center + q, mu, box, fold, iterations, trap);
+    float d = kleinian_orbit(center + q, mu, box, fold, iterations, trap);
 
     // For radii below one, the presets use a shorter step outside the set.
     return d * r2 / (radius * max(radius, 1.0) + r * d);

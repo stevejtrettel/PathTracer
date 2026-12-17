@@ -1,4 +1,4 @@
-// With R = 1 and r = 3/8, the inversion centre meets the torus at
+// With R = 1 and r = 3/8, the inversion center meets the torus at
 // offsets 5/8 and 11/8. The sphere cuts a window into the unbounded sheet.
 import {scene, surface, lib, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, metal, gloss} from '../../../js/presets/index.js';

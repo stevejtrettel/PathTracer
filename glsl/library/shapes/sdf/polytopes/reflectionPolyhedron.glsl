@@ -4,7 +4,7 @@
 
 // The reflected seed is the other end of an edge. In our chamber we
 // only see the half from the seed to the mirror.
-float polyEdge(vec3 p, vec3 seed, vec3 normal){
+float polyhedron_edge(vec3 p, vec3 seed, vec3 normal){
     vec3 v = p - seed;
     return length(v - min(0.0, dot(v, normal))*normal);
 }
@@ -15,16 +15,16 @@ vec3 polyParts(vec3 p, int group, vec3 weights, float size){
     vec3 seed = size*normalize(weights.x*m.a + weights.y*m.b + weights.z*m.c);
 
     // Support planes through the seed. The chamber rays point towards
-    // face centres (or give redundant supports through edges or vertices).
+    // face centers (or give redundant supports through edges or vertices).
     vec3 v = p - seed;
     float face = max(dot(v, normalize(m.a)), max(v.z, dot(v, normalize(m.c))));
 
     // A mirror through the seed creates no edge.
     float vertex = length(v);
     float edge = vertex;
-    if(weights.x > 0.0) edge = min(edge, polyEdge(p, seed, vec3(1,0,0)));
-    if(weights.y > 0.0) edge = min(edge, polyEdge(p, seed, m.middle));
-    if(weights.z > 0.0) edge = min(edge, polyEdge(p, seed, vec3(0,1,0)));
+    if(weights.x > 0.0) edge = min(edge, polyhedron_edge(p, seed, vec3(1,0,0)));
+    if(weights.y > 0.0) edge = min(edge, polyhedron_edge(p, seed, m.middle));
+    if(weights.z > 0.0) edge = min(edge, polyhedron_edge(p, seed, vec3(0,1,0)));
     return vec3(face, edge, vertex);
 }
 

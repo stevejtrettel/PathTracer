@@ -246,12 +246,12 @@ for a complete example. Controls are declared where they
 are used with `knob()`:
 each is a GLSL uniform, a labelled slider in the panel, and a line in the saved
 settings. A shape of the scene's own is a `.glsl` file beside it; short pieces of
-GLSL (a colour that depends on the point, a bound) are written in the scene file as
+GLSL (a color that depends on the point, a bound) are written in the scene file as
 `` glsl`...` ``. The complete guide is `docs/scene-authoring.md`; how the generator
 works is `docs/generator.md`.
 
 The scene also owns its sky and marching distances. Omit `sky` for a dark solid
-colour, or supply `{type: 'solid', color}` or `{type: 'gradient', top, bottom}`.
+color, or supply `{type: 'solid', color}` or `{type: 'gradient', top, bottom}`.
 For windows and reflected room detail, use the
 [windowRoom preset](docs/scene-authoring.md#window-light). The generator works out which shader
 features the scene needs from its materials and media.

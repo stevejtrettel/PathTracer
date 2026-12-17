@@ -6,7 +6,7 @@ const cut = knob('core', {
 });
 
 // The five vertices of the lower face rest on the table. Project one
-// vertex onto its face normal to find the height of the centre.
+// vertex onto its face normal to find the height of the center.
 const phi = (1 + Math.sqrt(5))/2;
 const cosine = Math.sqrt((1 + 2/Math.sqrt(5))/3);
 const h = Math.sqrt(1 + 2/phi)*cosine;

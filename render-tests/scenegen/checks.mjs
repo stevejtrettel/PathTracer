@@ -106,7 +106,7 @@ const orbSource = `
 assert.throws(() => shapes('float ballDistance(vec3 p, float radius){ return length(p)-radius; }'), /ballDistance already exists/);
 assert.throws(() => shapes(orbSource + 'float orbBound(vec3 p, vec3 r){ return r.x; }'), /orbBound.*float r/);
 assert.throws(() => shapes(orbSource + 'vec3 orbBound(vec3 p){ return p; }'), /orbBound must return float/);
-assert.throws(() => shapes(orbSource + 'float orbTrace(vec3 p, vec3 centre){ return 0.; }'), /orbTrace.*shapes\/trace/);
+assert.throws(() => shapes(orbSource + 'float orbTrace(vec3 p, vec3 center){ return 0.; }'), /orbTrace.*shapes\/trace/);
 assert.throws(() => shapes(orbSource + 'int orbFaceData(vec3 q, int r){ return r; }'), /orbFaceData.*float r/);
 assert.throws(() => shapes('void pairDistance(vec3 p, out vec3 a){ a = p; }'), /trailing out float/);
 assert.throws(() => shapes(orbSource + orbSource), /orbDistance.*twice/);

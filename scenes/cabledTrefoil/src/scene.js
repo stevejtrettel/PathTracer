@@ -22,7 +22,7 @@ const cable = lib.cabledKnot({
     ringRadius: 0.62, orbitRadius: 0.29, turns: 2, twists: 3,
     bundleRadius, wires,
     advance: glsl`${wind}*${wires} + ${shift}`,
-    // Scale with half the chord between neighbouring centres so wires stay separate.
+    // Scale with half the chord between neighboring centers so wires stay separate.
     wireRadius: glsl`${fill}*${bundleRadius}*sin(PI/float(${wires}))`,
 });
 

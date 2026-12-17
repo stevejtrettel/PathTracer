@@ -64,7 +64,7 @@ const float CHECK_HALF = 0.03;
 const float CHECK_ROUND = 0.01;
 const float CHECK_Y = 0.08;
 
-// p is in the plate's own coordinates, with the origin at its centre.
+// p is in the plate's own coordinates, with the origin at its center.
 void blowUpDiagramDistance(vec3 p, float checkerRadius, float curveRadius,
                            out float plate, out float checkers, out float lines, out float conics){
     float region = plateRegion(p, PLATE_HALF);

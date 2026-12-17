@@ -1,6 +1,4 @@
-// MATH HELPERS
-
-// polynomial smooth min / max (quadratic, safe at k = 0)
+// Polynomial smooth min and max (quadratic, safe at k = 0).
 float smin(float a, float b, float k){
     if(k == 0.0){ return min(a, b); }
     float h = clamp(0.5 + 0.5*(b - a)/k, 0.0, 1.0);
@@ -25,8 +23,8 @@ mat2 rot2(float a){
     return mat2(c, -s, s, c);
 }
 
-// axis angle: right-hand rotation by angle (degrees) about the unit axis v.
-// entries are listed COLUMN-major (GLSL constructor order), so this is the
+// Right-hand rotation by angle (degrees) about the unit axis v.
+// Entries are listed column-major (GLSL constructor order), so this is the
 // true rotation: rot3AxisAngle(v,a) * p rotates p by +a about v.
 mat3 rot3AxisAngle(vec3 v, float angle){
     float c = cos(radians(angle));
@@ -40,7 +38,7 @@ mat3 rot3AxisAngle(vec3 v, float angle){
     );
 }
 
-// two unit vectors perpendicular to n and to each other
+// Two unit vectors perpendicular to n and to each other.
 void tangentFrame(vec3 n, out vec3 t1, out vec3 t2){
     vec3 a = abs(n.x) > 0.9 ? vec3(0,1,0) : vec3(1,0,0);
     t1 = normalize(cross(n, a));

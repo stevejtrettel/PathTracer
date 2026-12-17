@@ -3,7 +3,7 @@ import {room, sphereLight, metal, gloss} from '../../../js/presets/index.js';
 
 // Four tangent mirror spheres at the vertices of a regular tetrahedron, with
 // three glowing walls behind them. Light bouncing between the spheres forms a
-// Wada-basin fractal, coloured by the wall each ray last came from.
+// Wada-basin fractal, colored by the wall each ray last came from.
 const emission = knob('emission', {
     label: 'Wall Emission',
     min: 0,

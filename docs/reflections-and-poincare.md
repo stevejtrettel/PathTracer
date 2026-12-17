@@ -12,7 +12,7 @@ const corners = polyhedron('cube', {faces: false, vertices: 0.06});
 const decorated = polyhedron('cube', {faces: true, edges: true, vertices: true});
 ```
 
-- `size` is the circumradius through the vertex centres, default 1.
+- `size` is the circumradius through the vertex centers, default 1.
 - `faces` fills the solid, default true. Use `.shell(t)` on a faces-only
   figure for a hollow shell. As on the simpler plane-based primitives,
   the face estimate can be low outside near edges and corners.
@@ -33,7 +33,7 @@ const finish = enamel
 
 The [shader](../glsl/library/shapes/sdf/polytopes/reflectionPolyhedron.glsl) reflects the
 query into a triangular chamber. The seed is one vertex. Its reflection
-across each mirror it misses gives a neighbour. In the chamber only the
+across each mirror it misses gives a neighbor. In the chamber only the
 first half of each such edge is visible. The three chamber rays give the
 supporting plane directions.
 
@@ -98,7 +98,7 @@ const dodecahedron = hyperbolicPolyhedron('dodecahedron', {
 });
 ```
 
-The inradius measures the hyperbolic distance from the centre to a face.
+The inradius measures the hyperbolic distance from the center to a face.
 It defaults to `'ideal'`, with all vertices at infinity. In that case
 choose faces or geodesic edges. A finite vertex ball requires a finite
 inradius. To decorate ideal vertices use horoballs as in the octahedron
@@ -110,7 +110,7 @@ distance tanh(inradius) from the origin. Divide this by the dot product
 of the vertex direction and the face normal to find the vertex radius.
 The ideal limit occurs when this radius reaches one. The [shader](../glsl/library/shapes/sdf/hyperbolic/hypPolyhedron.glsl)
 converts finite vertices back to Poincaré coordinates and measures the
-segment between two neighbours. For ideal vertices it uses their directions.
+segment between two neighbors. For ideal vertices it uses their directions.
 
 The original `hypDod` and `hypCoxCube` functions preserve their hollow-core
 controls, orientations and full unit-ball clipping. They use `hypPlaneGap`
@@ -220,7 +220,7 @@ const net = honeycomb([5, 3, 4], {model: 'halfSpace', cut: 0.05});
 ```
 
 - `ball` is the default. The Euclidean cutoff radius defaults to 0.86.
-  Increasing it shows more distant copies. A finite cell is centred at
+  Increasing it shows more distant copies. A finite cell is centered at
   the origin. Otherwise the origin is an edge midpoint.
 - `halfSpace` uses z as height above the ideal plane. The cutoff is
   a minimum height, default 0.025. Lower it to reveal finer copies.
@@ -235,21 +235,21 @@ const net = honeycomb([5, 3, 4], {model: 'halfSpace', cut: 0.05});
 `net.skeleton()` draws tubes of radius 0.04. Pass any nonempty selection
 of the widths below to replace that default. Values are hyperbolic
 lengths and can be knobs. All parts have a single interior. Use
-`partData` with `choose` to colour them independently.
+`partData` with `choose` to color them independently.
 
 | Width | Geometry | Material selector |
 | --- | --- | --- |
 | `faces` | Half-thickness of the walls | `HONEYCOMB_FACE` |
 | `edges` | Radius of the edge tubes | `HONEYCOMB_EDGE` |
 | `vertices` | Radius of the balls at finite vertices | `HONEYCOMB_VERTEX` |
-| `cells` | Radius of the balls at finite cell centres | `HONEYCOMB_CELL` |
+| `cells` | Radius of the balls at finite cell centers | `HONEYCOMB_CELL` |
 
 `net.repeat(shape, {at})` places a complete single-region shape at each
 site. Choose `'chamber'` (the default), `'cell'`, `'face'`, `'edge'` or
 `'vertex'`. A chamber is one small tetrahedral piece of a cell. Face
-and edge sites are their centres and midpoints. Make the object in the
+and edge sites are their centers and midpoints. Make the object in the
 local unit ball. The shader clips anything beyond it, leaving room
-between neighbouring copies. A transform before repetition changes
+between neighboring copies. A transform before repetition changes
 the object. A transform afterwards moves the entire view.
 
 ```js
@@ -260,7 +260,7 @@ const ornaments = net.repeat(windows, {at: 'face'});
 
 The shader reflects a sample into the fundamental chamber to find its
 nearest site. It undoes the sequence on that site, then samples the object
-in a ball centred there. This keeps asymmetric objects whole. Their axes
+in a ball centered there. This keeps asymmetric objects whole. Their axes
 follow the chosen view, so rotating the objects can change the pattern
 even when the sites stay fixed.
 
@@ -269,8 +269,8 @@ even when the sites stay fixed.
 - `npm run dev honeycombAtlas` has [15 symbols](../scenes/honeycombAtlas/src/scene.js).
   Read each row from left to right. The four compact ones are first.
 - `npm run dev honeycombBall` compares [wires, rings and beads](../scenes/honeycombBall/src/scene.js).
-- `npm run dev honeycombHalfSpace` puts [dodecahedra at face centres](../scenes/honeycombHalfSpace/src/scene.js)
-  in [4,4,5], where neither cells nor vertices have a finite centre.
+- `npm run dev honeycombHalfSpace` puts [dodecahedra at face centers](../scenes/honeycombHalfSpace/src/scene.js)
+  in [4,4,5], where neither cells nor vertices have a finite center.
 
 | Atlas row | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
@@ -279,9 +279,9 @@ even when the sites stay fixed.
 | Violet | 344 | 443 | 636 | 444 | 363 |
 
 For example, 435 means [4,3,5]. Try exchanging p and r to see the dual.
-A finite cell centre needs 1/p + 1/q > 1/2. A finite vertex needs
+A finite cell center needs 1/p + 1/q > 1/2. A finite vertex needs
 1/q + 1/r > 1/2. At equality that site lies at infinity. The builder
-rejects unavailable sites, but edges and face centres still work.
+rejects unavailable sites, but edges and face centers still work.
 
 The fold has a 192-pass budget. Extreme symbols, long sightlines and
 points very near the boundary can exceed the precision or iteration
@@ -294,7 +294,7 @@ Run `npm run dev chamber`. In [chamber.glsl](../scenes/chamber/src/chamber.glsl)
 the drawing is one joint, four bars and a quarter of a tile. The
 [scene](../scenes/chamber/src/scene.js) supplies the sliders and materials.
 
-1. **Slice** moves from the edge midpoint towards the face centre.
+1. **Slice** moves from the edge midpoint towards the face center.
    In the Klein ball the mirrors are flat, so a constant-z slice cuts
    out a rectangle. **Across** and **Along** pick a point in it.
    The limits keep that point inside the ball for {4,4,5}. Check them
@@ -328,7 +328,7 @@ as in [chamber](../scenes/chamber/src/scene.js).
 
 Both distances use the hyperbolic metric of the disk. For {p,q,r},
 a hyperideal vertex gives a {q,r} tiling when 1/q + 1/r < 1/2.
-A hyperideal cell centre gives a {p,q} tiling when 1/p + 1/q < 1/2.
+A hyperideal cell center gives a {p,q} tiling when 1/p + 1/q < 1/2.
 Equality gives just an ideal point. If neither inequality holds,
 the floor skips the boundary fold entirely.
 
@@ -363,12 +363,12 @@ struts as the joint moves.
 ### Three chamber studies
 
 Run `npm run dev roseWindow` to see the [perforated face](../scenes/shared/honeycombs/rose.glsl)
-of {4,4,5}. The first boost centres the face. A rotation brings the nearest
-petal into view, then a second boost centres its circular opening. Try 4,
-8 or 12 petals and watch the smaller windows through the centre.
+of {4,4,5}. The first boost centers the face. A rotation brings the nearest
+petal into view, then a second boost centers its circular opening. Try 4,
+8 or 12 petals and watch the smaller windows through the center.
 
 Run `npm run dev hexagonalPavilion` for the [triangular fold](../scenes/shared/honeycombs/pavilion.glsl)
-of {3,6,4}. Pick the nearest hexagon centre from the two offsets of a
+of {3,6,4}. Pick the nearest hexagon center from the two offsets of a
 rectangular grid. Fold into a 30 degree wedge and invert in a hemisphere
 at the threefold corner. The roof is part of a horosphere. Set Bend view
 to zero to see the straight grid, then try −0.15 to look into the courtyards.
@@ -376,12 +376,12 @@ to zero to see the straight grid, then try −0.15 to look into the courtyards.
 Run `npm run dev twinCities` to explore [both polar planes](../scenes/shared/tilings/cities.glsl)
 of {5,4,5}. The walls follow the duals of the two disk tilings. Slate
 pentagons surround the hyperideal vertices, and ivory squares surround
-the hyperideal cell centres. Vary the two rampart heights independently.
+the hyperideal cell centers. Vary the two rampart heights independently.
 
 In `coxeterDisk`, x is the reflection parity (negative if unresolved).
 The other components are distances to the three sides of the folded
 triangle in diagram order. Use w for the polygon edges and y for their
-duals. The middle side passes through the polygon centre and a vertex.
+duals. The middle side passes through the polygon center and a vertex.
 The out parameter `atVertex` identifies which kind of disk contains the hit.
 
 In Twin Cities, the gold bridges meet the slate corners flush with the
@@ -428,14 +428,14 @@ const lace = hyperbolicTiling([2,3,7], {faces: false, edges: 0.01});
 
 In a material, `tileData.x` identifies face (0), edge (1) or vertex (2).
 Use `tileData.y` to alternate polygons if q is even, or triangles for
-a triangle symbol. Use `tileData.z` for the distance of the tile centre
-from the central one and `tileData.w` for triangle parity. A two-colouring
-of neighbouring polygons is impossible with odd q.
+a triangle symbol. Use `tileData.z` for the distance of the tile center
+from the central one and `tileData.w` for triangle parity. A two-coloring
+of neighboring polygons is impossible with odd q.
 
-The [disk and band examples](../scenes/tilingStudy.js) use colouring 0 for
-a solid colour, 1 for alternating tiles, 2 for radial shading and 3 for
+The [disk and band examples](../scenes/tilingStudy.js) use coloring 0 for
+a solid color, 1 for alternating tiles, 2 for radial shading and 3 for
 alternating reflection triangles. The [open lattice](../scenes/triangleTiling/src/scene.js)
-uses `chamberData.corners` to colour the three kinds of vertices.
+uses `chamberData.corners` to color the three kinds of vertices.
 `chamberData.sides` gives the distances to the opposite mirrors in the same
 order. Both vectors are in hyperbolic units.
 
@@ -460,7 +460,7 @@ on the same hyperboloid. The disk takes |uv| < 1 and the band takes
 by hyperbolic distance s.
 
 The uppercase letters are points. Each lowercase letter is the mirror
-opposite that point. In this example A is the heptagon centre, B a
+opposite that point. In this example A is the heptagon center, B a
 vertex and C an edge midpoint. Reflecting across b or c stays inside
 the heptagon. Crossing a takes us to the next heptagon.
 
@@ -481,13 +481,13 @@ and use `h2DiskStep(uv,d)` before intersecting with the slab. Pass the
 original disk coordinates to this function, even after folding the point.
 
 [Silk Rings](../scenes/silkRings/src/rings.glsl) draws two arcs in a
-triangle of the {6,4} tiling. The first is centred on A and the second
+triangle of the {6,4} tiling. The first is centered on A and the second
 on its reflection across a. The radius exceeds the inradius just enough
 for adjacent rings to cross twice. The shader uses two different counts
 from `h2Fold` to paint the weave.
 
-- Crossing a swaps the local and neighbouring circles. The number of
-  crossings of a modulo two tells us which colour belongs to each.
+- Crossing a swaps the local and neighboring circles. The number of
+  crossings of a modulo two tells us which color belongs to each.
 - Every reflection changes parity. At a, parity changes together with
   the circle names, preserving the upper ribbon. At b, between the two
   intersections, parity changes alone and reverses their order.

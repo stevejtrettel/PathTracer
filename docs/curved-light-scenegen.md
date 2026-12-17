@@ -22,7 +22,7 @@ solid('lens', {
 })
 ```
 
-The index falls from √2 at the centre to 1 at the rim. In air the
+The index falls from √2 at the center to 1 at the rim. In air the
 boundary therefore contributes no refraction. All the bending happens
 inside the lens.
 

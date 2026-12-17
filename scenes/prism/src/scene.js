@@ -1,8 +1,8 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
-// A colourless glass prism splitting white light into a spectrum on the floor.
-// The colour comes from dispersion: the index of refraction varies with wavelength.
+// A colorless glass prism splitting white light into a spectrum on the floor.
+// The color comes from dispersion: the index of refraction varies with wavelength.
 const ior = knob('ior', {
     label: 'Index of Refraction',
     min: 1,
@@ -20,7 +20,7 @@ const lightPower = knob('lightPower', {
 
 export default scene({
     objects: [
-        // The tilt aims the fan of colour at the floor.
+        // The tilt aims the fan of color at the floor.
         solid('prism', {
             at: [0, 2, 0],
             rotate: {axis: [0, 0, 1], angle: 12},

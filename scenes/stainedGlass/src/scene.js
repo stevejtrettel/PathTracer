@@ -24,7 +24,7 @@ const ripple = knob('ripple', {
     value: 0.0065,
 });
 const streaks = knob('streaks', {
-    label: 'Colour variation',
+    label: 'Color variation',
     min: 0,
     max: 2,
     value: 0.87,

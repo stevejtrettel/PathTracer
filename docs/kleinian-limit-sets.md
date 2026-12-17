@@ -98,9 +98,9 @@ and `scale = ∏ 1/|zᵢ|²` is precisely that accumulated conformal derivative
 |g′(p)| (each inversion in the unit sphere scales by 1/|p|²). `max(scale, 1)` and
 `min(slab, 0.24)` are safety clamps where the linearization stops being valid;
 the outer inversion in `kleinianMap` uses a separate finite-step correction.
-At distance r from the centre of a sphere of radius R, an exterior step d
+At distance r from the center of a sphere of radius R, an exterior step d
 in inverted space pulls back to d r² / (R² + r d) along the direction
-toward the centre. For R below one the presets replace R² by R to take
+toward the center. For R below one the presets replace R² by R to take
 a shorter positive step.
 
 ⚠ **Heuristic:** the fold's separation line
@@ -133,13 +133,13 @@ line y = a/2 (0 = flat).
 
 The standard and limit scenes draw the same construction. They differ in the normalization, in where μ
 sits, and — most visibly — in **viewpoint**, which is what the pre-inversion is:
-a Möbius change of coordinates whose centre is the point everything infinitely
+a Möbius change of coordinates whose center is the point everything infinitely
 far away gets crushed onto.
 
 **[`scenes/kleinian`](../scenes/kleinian/src/scene.js)** — L = 2 (textbook),
 μ = −1.8 + 1.8i. Well inside the discreteness region, so Λ is a mild
 quasicircle: fat round pearls, fractal beading only where they kiss, tiling off
-to infinity in x and w. The inversion centre `(1, 0.96, 0)` lies *on* the
+to infinity in x and w. The inversion center `(1, 0.96, 0)` lies *on* the
 invariant plane, so the plane stays a plane and the picture stays unbounded.
 Sweeping (R, I) walks the Maskit slice toward its fractal boundary — the pearls
 shrink and the lace fines as you approach, and past it discreteness fails and
@@ -148,11 +148,11 @@ the image turns to noise.
 **[`scenes/kleinianLimit`](../scenes/kleinianLimit/src/scene.js)** —
 L = 1.6178 ≈ φ, μ = −0.1 + 1.89i: Jos Leys' seahorse, just off the real axis and
 right up against the boundary, where the limit-set curve **spirals** into the
-seahorse tails. And the inversion centre `(0, 1, 1)` is *off* the invariant
+seahorse tails. And the inversion center `(0, 1, 1)` is *off* the invariant
 plane, so the plane w = 0 — the one carrying the classical curve — inverts into
-a **sphere of radius 0.32 centred at (0, 1, 0.68)** in the fractal's own frame.
+a **sphere of radius 0.32 centered at (0, 1, 0.68)** in the fractal's own frame.
 The infinite tiling is wrapped into a compact blob whose densest point is the
-inversion centre itself, local (0,1,1) = world (0, 1, −2). That is what "the
+inversion center itself, local (0,1,1) = world (0, 1, −2). That is what "the
 compact limit set" means in the legacy scene.
 
 
@@ -179,7 +179,7 @@ origin into a detail of the same seahorse box.
 
 [Kleinian Spiral](../scenes/kleinianSpiral/src/scene.js) clips a block of
 the periodic pattern. Turn off **Invert view** to pass radius zero and
-evaluate `kleinianOrbit` directly. The unit inversions inside the orbit
+evaluate `kleinian_orbit` directly. The unit inversions inside the orbit
 still run. Both views use the same stopping rule and distance clamps.
 
 ## 6 · Reading

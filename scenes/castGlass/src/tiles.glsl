@@ -1,5 +1,5 @@
 vec3 squarePoint(vec2 uv, float shift){
-    // Align the translation axis with the diagonal from centre to vertex.
+    // Align the translation axis with the diagonal from center to vertex.
     vec3 u = h2TranslateX(h2Disk(uv), shift);
     u.xy = vec2(u.x - u.y, u.x + u.y)*inversesqrt(2.);
     return u;
@@ -13,7 +13,7 @@ bool secondGlass(vec3 q, float shift, int valence){
     h2Fold(squarePoint(q.xz, shift), t, parity, crossings, radius);
     if(valence == 6) return mod(crossings, 2.) > 0.5;
     // Odd valence precludes a checkerboard. Alternate radial bands of
-    // tile centres, measured in units of one centre-to-centre step.
+    // tile centers, measured in units of one center-to-center step.
     float stepLength = 2.*h2LineDistance(t.A, t.a);
     return mod(floor(radius/stepLength + 0.5), 2.) > 0.5;
 }

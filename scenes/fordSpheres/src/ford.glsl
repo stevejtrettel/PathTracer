@@ -1,4 +1,4 @@
-// One unit interval, magnified four times and centred at x = 0.
+// One unit interval, magnified four times and centered at x = 0.
 // At fixed q only the nearest numerator can minimize distance.
 // Unreduced fractions give spheres contained in the reduced sphere
 // at the same point of tangency, so they leave the union unchanged.

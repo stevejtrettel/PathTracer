@@ -65,16 +65,16 @@ central row. Its trefoil gives a step of about 0.134. The next row has
 a tip at z = −1.72 + 0.48 + 0.2 + 0.135 = −0.905, only **0.046** away.
 A ray toward −z with a stop at 0.1 missed the tip in WebGL.
 
-The grid fold chooses the nearest *centre*. For an asymmetric subject
+The grid fold chooses the nearest *center*. For an asymmetric subject
 that can select the wrong surface even if each copy fits inside its
 cell. The overlap check for relaxed marching assumes that the original
 step was safe. It cannot recover a hit after an early exit at the stop.
 
 The scene now places twelve objects with a shared shape and a different
-finish at each centre. The regression ray hits the right tip. The shorter
+finish at each center. The regression ray hits the right tip. The shorter
 scene costs more generated code, 538 lines versus 282, and twelve cheap
 bounds per step. The other scenes keep the inexpensive one-copy fold.
-Use it for a grid of centred spheres or wedges that agree at their seams.
+Use it for a grid of centered spheres or wedges that agree at their seams.
 See [repetition and seams](scene-authoring.md#things-worth-knowing-about-particular-methods).
 
 ### A bound can hide glass
@@ -195,7 +195,7 @@ uses the same mirrors to build walls on the polar planes.
 **Tangent packings.** [Descartes replacement](../glsl/library/math/descartes.glsl)
 ranks circles or spheres by power and replaces one. A painted plate can
 ask for the nearest disk visited. A [relief](../scenes/packingRelief/src/relief.glsl)
-must evaluate each candidate because a taller neighbour can be closer.
+must evaluate each candidate because a taller neighbor can be closer.
 [Soddy Foam](../glsl/library/shapes/sdf/fractals/soddy.glsl) chooses
 which spheres to hide above its cut. The [spherical packings](../scenes/shared/packings/spherical.glsl)
 use a different representation for caps on the unit sphere.
@@ -231,15 +231,15 @@ of the geometry whenever possible.
   tolerance is 0.0001 in hyperbolic units.
 - **[Packings](apollonian-packings.md).** The two chains tangent to the
   right disk and the enclosure of [−1,2,2,3] have bend n²+2 and bend times
-  centre (n²−1,2n). The test reads the actual material for −24 ≤ n ≤ 24.
-  The strip test checks centres on either side of the origin. The mosaic
+  center (n²−1,2n). The test reads the actual material for −24 ≤ n ≤ 24.
+  The strip test checks centers on either side of the origin. The mosaic
   test checks heights and materials at zero and one replacement. On Metal,
   a loop with a variable cap count opened the first icosahedral gap at
   depth zero. An explicit stop before the fourth cap gives the expected
   rim distances on both Metal and SwiftShader.
   In Soddy Foam a search with no surviving candidate gave a step of 4.2
   across a unit ball. Test a ray through one of the two remaining spheres
-  at cut −0.6. A second test checks four centres at cut zero, where roundoff
+  at cut −0.6. A second test checks four centers at cut zero, where roundoff
   could remove spheres on the plane itself.
 - **[Inversion fractals](apollonian-packings.md#inversion-fractals).**
   The orbit through (½,½,½) at r² = 1.125 has period two and unit net
@@ -318,7 +318,7 @@ In Soddy materials replace `.x`, `.y` and `.z` on `ballData` or
 GLSL that directly calls `bottleBound` or `filledBottleBound` now passes
 `neckRadius` after `baseHeight`. `bottleTorusBound` takes the same inputs
 as its distance function and `filledPintBound` also takes `level`. The
-old internal bottle helpers became `bottleBody` and `bottleWall`. For a
-cavity use `bottleBody(...) + thickness`. Use `pintCavity` in place of
+old internal bottle helpers became `bottle_body` and `bottle_wall`. For a
+cavity use `bottle_body(...) + thickness`. Use `pint_cavity` in place of
 `pint_inner`. Regenerate standalone exports that refer to the old
 helpers or the former `march_<name>` functions.

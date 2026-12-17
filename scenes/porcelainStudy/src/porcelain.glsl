@@ -1,5 +1,5 @@
 // Cobalt foliage under a clear glaze. A tapered stroke follows a bowed
-// centre line, with pigment concentrated along one edge of the brush.
+// center line, with pigment concentrated along one edge of the brush.
 float porcelainLeaf(vec2 p, vec2 tip, float bend){
     float t = dot(p, tip)/dot(tip, tip);
     if(t <= 0. || t >= 1.) return 0.;

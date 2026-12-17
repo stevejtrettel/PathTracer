@@ -24,7 +24,7 @@ export default scene({
     objects: [
         solid('steiner', {
             at: [-2, 1.5, -2],
-            shape: varieties.romanSurfaceVar()
+            shape: varieties.romanSurface()
                 .shell({inward: 0.022})
                 .intersect(lib.ball({radius: 5}), {blend: 0.065}),
             material: subsurface({

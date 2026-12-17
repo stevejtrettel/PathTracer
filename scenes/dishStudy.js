@@ -8,7 +8,7 @@ export const dish = lib.box({halfSize: [0.53, 0.53, 0.075]})
     .subtract(bowl)
     .round(0.018);
 
-// The first three dishes form one row and the rest are centred in a second row.
+// The first three dishes form one row and the rest are centered in a second row.
 export function dishStudy(samples) {
     return scene({
         objects: samples.map((material, i) => solid('dish' + i, {

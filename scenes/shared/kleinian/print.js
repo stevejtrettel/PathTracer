@@ -4,8 +4,8 @@ import source from './print.glsl?raw';
 
 const {printKlein} = shapes(source);
 
-// A Kleinian limit set in glass with one absorption colour throughout. Short paths
-// through the fine curls stay pale, while the large spheres fill with colour.
+// A Kleinian limit set in glass with one absorption color throughout. Short paths
+// through the fine curls stay pale, while the large spheres fill with color.
 export function printStudy({jade = false} = {}){
     const flight = knob('flight', {
         label: 'Mean free path',

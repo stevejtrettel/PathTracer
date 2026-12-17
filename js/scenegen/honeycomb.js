@@ -13,7 +13,7 @@ function site(x, y, z, side){
     if(w2 < 1e-10) return null;
     const w = Math.sqrt(w2);
     // Fit the unit motif inside 80% of the inscribed hyperbolic radius.
-    // The remaining clearance bounds steps towards neighbouring copies.
+    // The remaining clearance bounds steps towards neighboring copies.
     const radius = Math.tanh(0.4*Math.asinh(side/w));
     return [x/(1+w), y/(1+w), z/(1+w), radius];
 }

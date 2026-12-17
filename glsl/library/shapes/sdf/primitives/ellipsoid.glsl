@@ -5,7 +5,7 @@ float ellipsoidDistance(vec3 p, vec3 radii){
     return (length(p/radii) - 1.0)*scale;
 }
 
-// the bounding sphere, with the largest semi-axis as its radius
+// The bounding sphere, with the largest semi-axis as its radius.
 float ellipsoidBound(vec3 p, vec3 radii){
     return length(p) - max(radii.x, max(radii.y, radii.z));
 }

@@ -42,7 +42,7 @@ Each part has one function, which reads only that part:
 vec2   filmPoint(Film film, vec2 pixel, vec2 jitter);
 
 //image point (plus an aperture sample in [0,1)²) -> a ray in the CAMERA FRAME:
-//the lens centre at the origin, looking down -z, x right, y up.
+//the lens center at the origin, looking down -z, x right, y up.
 Vector lensRay(Lens lens, vec2 point, vec2 apertureSample);
 
 //camera frame -> world: rotate by facing, move to position.
@@ -166,7 +166,7 @@ float focusError(Lens lens, vec3 point);
   sample; today's camera did it too). `buildCamFromUniforms` keeps it at 1e-4
   or more — no saved scene is anywhere near.
 - **Orthographic rays start on a flat rectangle the size of the view**
-  (`2w` across), centred on the camera. In a room that rectangle can reach
+  (`2w` across), centered on the camera. In a room that rectangle can reach
   through the floor or a wall — in `lenses`, from 1.8 above the floor, the
   bottom of the frame starts under the floor and renders the dark outside.
   Frame orthographic views from higher up, or narrower. (A "start the rays

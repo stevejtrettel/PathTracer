@@ -4,7 +4,7 @@ import {Vector3, Matrix3} from "./math/index.js";
 //-------------------------------------------------
 // CAMERA
 //-------------------------------------------------
-// owns the camera's world pose: `position` (lens centre) and `facing`
+// owns the camera's world pose: `position` (lens center) and `facing`
 // (orthogonal 3x3 whose columns are right, up, and back = -forward).
 // keyboard flying, mouse controls, Reset/Level, and settings export all
 // work on this one object.

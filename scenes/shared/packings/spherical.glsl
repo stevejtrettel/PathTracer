@@ -66,7 +66,7 @@ float icosahedralDistance(vec3 p, int steps, float width){
         b = vec3(-1, phi, 0);
     }
 
-    // The smaller circle tangent to the three vertex caps is centred
+    // The smaller circle tangent to the three vertex caps is centered
     // on the face normal. Its h is the cotangent of its angular radius.
     const float h = 3.0*phi + 2.0*sqrt(3.0*phi*phi - 1.0);
     vec3 axis = normalize(a + b + c);

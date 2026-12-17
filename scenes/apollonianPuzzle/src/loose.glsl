@@ -1,4 +1,4 @@
-// looseTiles stores the new centre and the original radius. Find the
+// looseTiles stores the new center and the original radius. Find the
 // winning tile only once more at a hit to recover its stone pattern.
 float nearestTile(vec3 p, float stock, float kerf, float lift, out int winner){
     float best = 1.e10;

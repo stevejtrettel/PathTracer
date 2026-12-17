@@ -1,5 +1,4 @@
-//----------------------------------------------------------------------------
-// ops: curve. A tube around the curve where two implicit surfaces cross.
+// A tube around the curve where two implicit surfaces cross.
 //
 // For two scalar fields f and g, {f = 0} and {g = 0} are surfaces, and where
 // both are zero is a curve. Two uses: the edge where a variety is cut off by
@@ -26,15 +25,13 @@
 //     box, half-widths h    g = boxDistance(q, h)
 //                           grad g = normalize(max(abs(q) - h, 0.0)*sign(q))
 //                           (outside the box)
-//----------------------------------------------------------------------------
 
-
-// a tube of `radius` around the curve where f = 0 and g = 0.
-//   fVal, fGrad   the first field's value and gradient at the point
-//   gVal, gGrad   the second field's value and gradient at the point
+// A tube of the given radius around the curve where f = 0 and g = 0.
+// fVal and fGrad are the first field's value and gradient at the point,
+// and gVal and gGrad are the second field's.
 float opCurveTube(float fVal, vec3 fGrad, float gVal, vec3 gGrad, float radius){
     vec3  n = normalize(gGrad);
-    vec3  t = fGrad - dot(fGrad, n)*n;        //f's gradient, flattened into {g = 0}
+    vec3  t = fGrad - dot(fGrad, n)*n;        // f's gradient, flattened into {g = 0}
     float df = abs(fVal)/max(length(t), 1.0e-6);
     return 0.5*(sqrt(df*df + gVal*gVal) - radius);
 }

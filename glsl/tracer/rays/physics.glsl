@@ -1,5 +1,3 @@
-// REFLECTION AND REFRACTION
-
 // Schlick's approximation uses the angle on the lower-index side.
 // Gloss raises the minimum reflectivity and keeps the bright grazing rim.
 float reflectChance(float ratio, float cosine, float gloss){

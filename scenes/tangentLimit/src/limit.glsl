@@ -13,7 +13,7 @@ float tangentOrbitDistance(vec3 p, int steps, float size, bool adaptive){
     vec4 v = vec4(vec3(1./r), -1./(1. + r));
     float cap = 1e5;
     // Away from the mirrors a lower bound already gives a safe step.
-    // Near a contact we must keep walking to resolve neighbouring balls.
+    // Near a contact we must keep walking to resolve neighboring balls.
     int previous = -1;
     float parentBend = 0.;
     for(int i = 0; i < 384; i++){
