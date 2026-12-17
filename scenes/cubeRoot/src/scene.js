@@ -1,4 +1,4 @@
-import {complexSheets} from '../../complexSheets.js';
+import {complexSheets} from '../../shared/covers/complexSheets.js';
 
 export default complexSheets({
     order: 3, height: 1.05, spacing: 0.24, radial: true,

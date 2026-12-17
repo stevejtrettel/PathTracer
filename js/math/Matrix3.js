@@ -1,9 +1,9 @@
-// Trimmed copy of three.js's Matrix3 (https://github.com/mrdoob/three.js —
+// Trimmed copy of three.js's Matrix3 (https://github.com/mrdoob/three.js,
 // MIT License, Copyright 2010-2023 three.js authors). Only the methods this
-// project actually calls are kept; their implementations are verbatim.
-// Storage is column-major in .elements; set() takes row-major arguments.
+// project calls are kept, and their implementations are verbatim.
+// Storage is column-major in .elements, and set() takes row-major arguments.
 
-class Matrix3 {
+export class Matrix3 {
 
 	constructor() {
 
@@ -162,5 +162,3 @@ class Matrix3 {
 	}
 
 }
-
-export { Matrix3 };

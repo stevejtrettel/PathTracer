@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {glass, metal} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 import source from './group.glsl?raw';
 
 const {branches} = shapes(source);
@@ -15,7 +15,6 @@ const angle = knob('angle', {
     label: 'Pairing angle',
     min: 0,
     max: 6.283,
-    step: 0.01,
     value: 0.12,
 });
 const levels = knob('levels', {

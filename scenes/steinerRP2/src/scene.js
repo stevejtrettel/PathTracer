@@ -7,7 +7,6 @@ const sssScatter = knob('sssScatter', {
     label: 'Scatter',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.769129,
 });
 const sssMeanFreePath = knob('sssMeanFreePath', {

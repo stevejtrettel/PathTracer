@@ -1,5 +1,5 @@
 import {varieties, knob} from '../../../js/scenegen/index.js';
-import {minimalStudy} from '../../minimalStudy.js';
+import {minimalStudy} from '../../shared/minimalSurfaces/minimalStudy.js';
 
 const scherkFirstScale = knob('scherkFirstScale', {label: 'First surface scale', min: 1/8, max: 1/1.5, step: 0.001, value: 1/5.6});
 const scherkSecondScale = knob('scherkSecondScale', {label: 'Second surface scale', min: 1/8, max: 1/1.5, step: 0.001, value: 1/5.3});

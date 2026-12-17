@@ -2,14 +2,13 @@
 // of the cubic. Set them all to zero for the reflected Markoff level 4.
 import {scene, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {isoline, isolines} from '../../../js/presets/index.js';
-import {studio, enamel, gold, traceSurface} from '../../characterStudy.js';
+import {studio, enamel, gold, traceSurface} from '../../shared/studies/characterStudy.js';
 
 function boundary(letter, value){
     return knob('trace' + letter, {
         label: 'Trace ' + letter,
         min: -2,
         max: 2,
-        step: 0.01,
         value,
     });
 }
@@ -24,7 +23,6 @@ const section = knob('sectionTrace', {
     label: 'Trace of AB',
     min: -3,
     max: 3,
-    step: 0.01,
     value: 0.5,
 });
 const repeat = knob('repeatSections', {label: 'Repeat sections', type: 'bool', value: false});

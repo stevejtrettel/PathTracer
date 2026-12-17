@@ -432,7 +432,7 @@ a triangle symbol. Use `tileData.z` for the distance of the tile center
 from the central one and `tileData.w` for triangle parity. A two-coloring
 of neighboring polygons is impossible with odd q.
 
-The [disk and band examples](../scenes/tilingStudy.js) use coloring 0 for
+The [disk and band examples](../scenes/shared/tilings/tilingStudy.js) use coloring 0 for
 a solid color, 1 for alternating tiles, 2 for radial shading and 3 for
 alternating reflection triangles. The [open lattice](../scenes/triangleTiling/src/scene.js)
 uses `chamberData.corners` to color the three kinds of vertices.

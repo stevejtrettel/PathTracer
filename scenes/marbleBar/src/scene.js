@@ -1,7 +1,7 @@
 // Two glass marbles on a stone bar, each with a two-colored surface inside.
 import {scene, solid, surface, lib, varieties, glsl} from '../../../js/scenegen/index.js';
 import {glass, gloss, sphereLight, marble as stone} from '../../../js/presets/index.js';
-import {barRoom, bottle, tumbler, gin, polish} from '../../bar.js';
+import {barRoom, bottle, tumbler, gin, polish} from '../../shared/bar/bar.js';
 
 const enamel = rgb => gloss({diffuse: rgb.map(v => 0.7*v/255), gloss: 0.2, roughness: 0.01});
 

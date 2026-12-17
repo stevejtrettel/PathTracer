@@ -15,10 +15,4 @@ export default {
         exposure: 1,
         fov: 33,
     },
-
-    values: {
-        kleinR: 1.8,
-        kleinI: 1.8,
-        detail: 17,
-    },
 };

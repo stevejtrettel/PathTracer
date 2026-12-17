@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import {metal, glass, grid} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../../shared/studios/glassStudio.js';
 import source from './sine.glsl?raw';
 
 const {sineGlass} = shapes(source);

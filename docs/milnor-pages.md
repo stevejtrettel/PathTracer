@@ -1,6 +1,6 @@
 # Milnor pages
 
-[Photography plan](math-photography.md#7-seifert-surfaces-milnor-fibrations-knots-and-links) · [Portrait helper](../scenes/milnorPortrait.js) · [Distance estimator](../glsl/library/shapes/sdf/topology/milnor.glsl)
+[Photography plan](math-photography.md#7-seifert-surfaces-milnor-fibrations-knots-and-links) · [Portrait helper](../scenes/shared/milnor/milnorPortrait.js) · [Distance estimator](../glsl/library/shapes/sdf/topology/milnor.glsl)
 
 Math → Knots, links and fibrations features [the trefoil](gallery/trefoilGlass.jpg),
 [Solomon’s link](gallery/solomonGlass.jpg) and [the (3,4) close-up](gallery/milnorGlass.jpg).
@@ -56,8 +56,8 @@ and show the whole boundary. Run either with `npm run dev` and the scene name.
 | [trefoilGlass](../scenes/trefoilGlass/src/scene.js) | [trefoilPage](../scenes/trefoilPage/src/scene.js) | Follow the pale gold strand through the three emerald lobes. |
 | [solomonGlass](../scenes/solomonGlass/src/scene.js) | [solomonLink](../scenes/solomonLink/src/scene.js) | The silver and gold rings meet the same blue glass sheet. Follow one ring behind the other at each crossing. |
 
-The [glass shape](../scenes/linkGlass.glsl) takes the exponent n and
-half-width in the F-plane. Both [portraits](../scenes/linkGlass.js)
+The [glass shape](../scenes/shared/milnor/linkGlass.glsl) takes the exponent n and
+half-width in the F-plane. Both [portraits](../scenes/shared/milnor/linkGlass.js)
 use a warm spot behind the sculpture and a cooler one below it. Compare
 the window reflections as you change the glass index.
 
@@ -75,7 +75,7 @@ In [hopfTangle](../scenes/hopfTangle/src/scene.js), fifteen points spiral
 over a spherical cap at golden-angle increments. Lower **Radius in S³** to
 follow individual strands. **Glaze crackle** changes the ceramic finish.
 
-The [shared shape](../scenes/ceramicFibers.js) finds the nearest base point
+The [shared shape](../scenes/shared/hopf/ceramicFibers.js) finds the nearest base point
 on S², then evaluates the tube around its fiber. If the smallest angle
 between base points is α, the closest pair of fibers in S³ is α/2 apart.
 The radius slider stops just below α/4 to keep the tubes disjoint.

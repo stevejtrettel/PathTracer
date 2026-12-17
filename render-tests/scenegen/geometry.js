@@ -59,7 +59,7 @@ void main(){
     const one = shape => scene({objects: [object('a', shape)]});
     checkMathematics(check, one);
 
-    // Just inside one grid cell, the *next* knot is closer. Its outer
+    // Just inside one grid cell, the next knot is closer. Its outer
     // tip lies at z = -1.72 + (0.48 + 0.2 + 0.135) = -0.905.
     check('first trefoil across a row boundary', trefoils, `
         vec3 p = vec3(0.86, 0.335, -0.859);
@@ -423,7 +423,7 @@ void main(){
                          float(path.hit.backID - ID_SHELL), path.hit.back.ior);
     `, [0,1.7,0,1.4]);
     // A mirror inside tinted glass reflects the ray back into the glass.
-    // Absorption was sampled at entry, not at the mirror.
+    // Absorption is sampled at entry, not at the mirror.
     check('reflection keeps the entry tint', scene({objects: [
         object('mirror', sphere, {nestedIn: 'shell', material: material({gloss: 1})}),
         object('shell', lib.ball({radius: 2}), {material: glass({absorb: glsl`vec3(abs(q.x))`})}),
@@ -1096,8 +1096,9 @@ void main(){
         `, [...expected,1]);
     }
 
-    // Two camera rays just before the old five-replacement search skipped
-    // a white and a blue sphere. The alternate word must respect the cut.
+    // Two camera rays near a change of branch in the replacement search, one
+    // toward a white sphere and one toward a blue. The alternate word must
+    // respect the cut.
     check('Soddy branch change', one(lib.soddy({steps: 5, cut: 0.4, tilt: 12})), `
         vec3 p = vec3(-0.725870855,-0.105923816,0.634970522);
         vec3 q = vec3(-0.688537472,0.266378835,0.617330685);

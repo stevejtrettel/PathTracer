@@ -23,12 +23,12 @@ const seeds = {
     truncatedIcosidodecahedron: [5, [1, 1, 1]],
 };
 
-function radius(name, value, defaultRadius){
+function radius(where, name, value, defaultRadius){
     if(value === true) return defaultRadius;
     if(value === false) return 0;
     if(value?.__knob && value.min >= 0 && ['float', 'int'].includes(value.type)) return value;
     if(Number.isFinite(value) && value >= 0) return value;
-    fail(`polyhedron(): ${name} needs a boolean or a nonnegative radius`);
+    fail(`${where}: ${name} needs a boolean or a nonnegative radius`);
 }
 
 export function polyhedron(name, options){
@@ -48,15 +48,15 @@ export function wythoff(options){
         fail('wythoff(): give three nonnegative weights, at least one positive');
     }
     if(!(size?.__knob ? size.min > 0 : Number.isFinite(size) && size > 0)) fail('wythoff(): size must be positive');
-    const parts = polyParts(faces, edges, vertices);
+    const parts = polyParts('wythoff()', faces, edges, vertices);
     return lib.reflectionPolyhedron({group, weights, size, parts});
 }
 
-function polyParts(faces, edges, vertices){
-    if(typeof faces !== 'boolean') fail('polyhedron(): faces must be true or false');
-    const e = radius('edges', edges, 0.025);
-    const v = radius('vertices', vertices, 0.055);
-    if(!faces && !(e?.min ?? e) && !(v?.min ?? v)) fail('polyhedron(): enable faces, edges or vertices');
+function polyParts(where, faces, edges, vertices){
+    if(typeof faces !== 'boolean') fail(`${where}: faces must be true or false`);
+    const e = radius(where, 'edges', edges, 0.025);
+    const v = radius(where, 'vertices', vertices, 0.055);
+    if(!faces && !(e?.min ?? e) && !(v?.min ?? v)) fail(`${where}: enable faces, edges or vertices`);
     return glsl`vec3(${faces ? 1 : 0}, ${e}, ${v})`;
 }
 
@@ -78,14 +78,14 @@ export function hyperbolicPolyhedron(name, options){
     const [group, weights] = seeds[name];
     const limit = Math.atanh(ratios[name]);
     const ideal = inradius === 'ideal';
-    if(ideal && vertices) fail('ideal vertices lie at infinity, use a finite inradius for vertex balls');
+    if(ideal && vertices) fail('hyperbolicPolyhedron(): ideal vertices lie at infinity. Use a finite inradius for vertex balls.');
     if(!ideal && !inRange(inradius, limit)){
         fail(`hyperbolicPolyhedron(): inradius must be positive and below ${limit}, or 'ideal'`);
     }
     if(!inRange(cutRadius, 1)) fail('hyperbolicPolyhedron(): cutRadius must lie strictly between 0 and 1');
     return lib.hypPolyhedron({
         group, dual: weights[2], inradius: ideal ? -1 : inradius, cutRadius,
-        parts: polyParts(faces, edges, vertices),
+        parts: polyParts('hyperbolicPolyhedron()', faces, edges, vertices),
     });
 }
 

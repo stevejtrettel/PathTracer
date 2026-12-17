@@ -1,7 +1,7 @@
 import {sceneFiles} from './scripts/sceneFiles.mjs';
 import glsl from 'vite-plugin-glsl';
-import { createServer, defineConfig, normalizePath } from 'vite';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {createServer, defineConfig, normalizePath} from 'vite';
+import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {root as projectRoot, hasScene, listScenes, sceneSource} from './scripts/scenes.mjs';
 import {frontImage, galleryHtml, galleryRoutes} from './scripts/gallery.mjs';
@@ -153,10 +153,10 @@ function scenesPlugin(gallery){
 }
 
 
-// Dev-only endpoint for the GUI's "Save to Scene" button: writes the posted
-// settings.js contents to scenes/<name>/src/settings.js. Only the GUI's own
-// localhost page may write (JSON + local Host + same Origin blocks CSRF / DNS
-// rebinding).
+// The dev server's endpoint for the GUI's "Save to Scene" button writes the
+// posted text to scenes/<name>/src/settings.js. Only the GUI's own localhost
+// page may write. Requiring JSON, a local Host and the same Origin blocks
+// CSRF and DNS rebinding.
 function isOwnPage(req){
     let host   = req.headers.host ?? '';
     let local  = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);

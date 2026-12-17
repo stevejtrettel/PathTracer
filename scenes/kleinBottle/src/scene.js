@@ -6,7 +6,6 @@ const bottleSize = knob('bottleSize', {
     label: 'Bottle Size',
     min: 0.2,
     max: 1.6,
-    step: 0.01,
     value: 0.9,
 });
 const wallThick = knob('wallThick', {
@@ -25,7 +24,7 @@ export default scene({
             // Turn the handle toward the camera. Straight on, the bottle reads as a plain vase.
             rotate: {axis: [0, 1, 0], angle: 60},
             shape: lib.kleinBottle({size: bottleSize, thickness: wallThick}),
-            material: glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
+            material: glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`}),
         }),
     ],
     lights: [

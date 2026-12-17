@@ -1,7 +1,7 @@
 # The shape library
 
 `glsl/library/shapes/` is the library scenes draw their shapes from. This file says
-how it is organised, how a shape file is written, and what is worth knowing
+how it is organized, how a shape file is written, and what is worth knowing
 about particular files. Using a shape in a scene:
 [scene-authoring.md](scene-authoring.md) §3. How the generator reads these
 files: [generator.md](generator.md) §5.
@@ -224,12 +224,12 @@ for a circular cross-section, `halfSize` for a box and `halfHeight` or
 and preserves the outside dimensions. The separate shape operation
 `.round(r)` offsets a field outward.
 
-| Primitive | Converting an older scene |
+| Primitive | Dimensions |
 |---|---|
-| `cylinder` | Set `halfHeight` to the old `height + rounded`, and rename `rounded` to `rounding`. In GLSL add the old fourth argument to the third. |
-| `cone`, `doubleCone` | Rename `height` to `halfHeight`. The ends are at ±halfHeight on y. |
-| `triangle` | Rename `side` to `radius` (centroid to vertex) and `thickness` to `halfDepth` on z. |
-| `boxFrame` | Rename `edge` to `halfThickness`. The strut is twice that width. |
+| `cylinder` | `radius`, `halfHeight` along y (including the rounding) and `rounding`. In GLSL the rounding is the fourth argument. |
+| `cone`, `doubleCone` | `halfHeight`. The ends are at ±halfHeight on y. |
+| `triangle` | `radius` from the centroid to a vertex, and `halfDepth` on z. |
+| `boxFrame` | `halfSize` and `halfThickness`. The strut is twice that width. |
 
 Use a cylinder rounding radius between zero and the smaller of its radius
 and half-height. Existing composite glassware keeps its own proportions.

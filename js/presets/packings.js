@@ -10,18 +10,18 @@ function rootBends(bends){
     const scale = Math.max(...bends.map(Math.abs));
     if(!scale) fail('apollonianPacking(): the bends cannot all be zero');
     // A power of two preserves exact integer relations during reduction.
-    const unit = 2 ** Math.min(1023,Math.floor(Math.log2(scale)));
-    const root = bends.map(x => x/unit);
-    const sum = root.reduce((s,x) => s+x,0);
-    const squares = root.reduce((s,x) => s+x*x,0);
+    const unit = 2 ** Math.min(1023, Math.floor(Math.log2(scale)));
+    const root = bends.map(x => x / unit);
+    const sum = root.reduce((s, x) => s + x, 0);
+    const squares = root.reduce((s, x) => s + x*x, 0);
     if(sum <= 0 || Math.abs(sum*sum - 2*squares) > 1e-10){
         fail('apollonianPacking(): expected a Descartes quadruple with positive sum and (sum b)² = 2 sum(b²)');
     }
 
-    for(let i=0; i<4096; i++){
-        const [a,b,c,d] = root.sort((x,y) => x-y);
-        if(d <= a+b+c + 1e-12) return root.map(x => x*unit);
-        root[3] = 2*(a+b+c)-d;
+    for(let i = 0; i < 4096; i++){
+        const [a, b, c, d] = root.sort((x, y) => x - y);
+        if(d <= a + b + c + 1e-12) return root.map(x => x * unit);
+        root[3] = 2*(a + b + c) - d;
     }
     fail('apollonianPacking(): reduction lost precision, try smaller root bends');
 }

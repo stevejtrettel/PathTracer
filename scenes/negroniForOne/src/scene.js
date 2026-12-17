@@ -13,7 +13,7 @@ const bottle = (name, {at, glassAbsorb, liquidAbsorb, ...dimensions}) => solid(n
     at,
     shape: lib.filledBottle(dimensions),
     materials: {
-        glass: glass({absorb: glassAbsorb, ior: 1.5}),
+        glass: glass({absorb: glassAbsorb}),
         liquid: glass({absorb: liquidAbsorb, ior: 1.3}),
     },
 });
@@ -30,7 +30,7 @@ export default scene({
                 level: 1/3,
             }),
             materials: {
-                glass: glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
+                glass: glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`}),
                 liquid: glass({absorb: negroniDrink, ior: 1.2}),
             },
         }),
@@ -80,9 +80,5 @@ export default scene({
     lights: [
         sphereLight({at: [-7, 3, 2], radius: 0.75, color: [1, 1, 1], power: 200}),
     ],
-    environment: room({
-        center: [-5.75, 6.5, -5],
-        half: [14.25, 7.5, 15],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [-5.75, 6.5, -5], half: [14.25, 7.5, 15]}),
 });

@@ -1,5 +1,6 @@
-// Diagnostic rays for docs/path-tracer-audit.md. Return measurements so a
-// change can be evaluated without making today's failure the expected value.
+// Diagnostic rays through an ellipsoid, a bumped mirror and a graded lens.
+// It reports measurements rather than passing or failing.
+// Run with node scripts/render-diff.mjs --transport-audit.
 import Camera, {orbitView} from '../../js/Camera.js';
 import FloatImage from '../../js/FloatImage.js';
 import ComputeShader from '../../js/ComputeShader.js';

@@ -1,4 +1,5 @@
-// Read-only inventory of what a scene reader sees and what the generator writes.
+// Read-only inventory of every scene: how its files are organised, how long
+// its generated GLSL is, and any saved control that is unknown or out of range.
 // Run with node scripts/audit-scenes.mjs [scene ...]. No browser required.
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';

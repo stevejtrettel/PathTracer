@@ -26,7 +26,7 @@ alternatives for refinement.
 The archived [catenoid and helicoid](../scenes/catenoidHelicoid/src/scene.js),
 [Scherk surfaces](../scenes/scherk/src/scene.js), [three periodic fields](../scenes/periodicSurfaces/src/scene.js)
 and [four more](../scenes/periodicLace/src/scene.js) share a
-[comparison layout](../scenes/minimalStudy.js). It cuts every surface with
+[comparison layout](../scenes/shared/minimalSurfaces/minimalStudy.js). It cuts every surface with
 a ball and emphasizes the circular cut in gold. For individual scenes,
 choose the boundary to suit the surface. Leave the comparison scenes intact.
 

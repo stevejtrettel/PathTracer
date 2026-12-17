@@ -1,7 +1,7 @@
 // One cut of walnut. Switch off the pigment to read the grain in reflection alone.
 import {knob} from '../../../js/scenegen/index.js';
 import {walnut} from '../../../js/presets/index.js';
-import {slabStudy, sampleCoat} from '../../slabStudy.js';
+import {slabStudy, sampleCoat} from '../../shared/studies/slabStudy.js';
 
 const pigment = knob('woodColor', {label: 'Wood color', type: 'bool', value: true});
 const figure = knob('figure', {label: 'Grain distortion', max: 1.6, value: 0.86});

@@ -1,6 +1,6 @@
 // Four wheel-thrown bowls. The foot and the curved wall are drawn in
 // [radius, height] and fired as a single continuous piece.
-import {scene, solid, profile, lib, glsl, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, profile, glsl, knob} from '../../../js/scenegen/index.js';
 import {celadon, stoneware, gloss, oak, windowRoom} from '../../../js/presets/index.js';
 
 const radius = 1.34;

@@ -1,6 +1,6 @@
 import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
 import {marble, matte, gloss, metal, metals, sphereLight} from '../../../js/presets/index.js';
-import {dish} from '../../dishStudy.js';
+import {dish} from '../../shared/studies/dishStudy.js';
 
 const scale = knob('cellSize', {
     label: 'Fragment size',

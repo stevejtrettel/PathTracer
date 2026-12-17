@@ -1,12 +1,5 @@
-import {Vector3} from "./math/index.js";
-import {isTypingTarget} from "./browser.js";
-
-
-//-------------------------------------------------
-// CAMERA CONTROLS  (keyboard + mouse, one shared pivot)
-//-------------------------------------------------
-// drives a Camera from both keyboard and mouse so flying and orbiting feel
-// like one seamless instrument:
+// Camera controls. The keyboard and the mouse drive one Camera and share
+// one pivot.
 //
 //   Keyboard
 //     Arrows         forward / back / left / right
@@ -19,16 +12,17 @@ import {isTypingTarget} from "./browser.js";
 //     left drag              orbit around the pivot
 //     right / shift drag     pan camera and pivot together
 //     scroll / pinch         dolly toward / away from the pivot
-//     Alt-click / dblclick   snap pivot & Focus Distance to the clicked surface
+//     Alt-click / dblclick   snap pivot and Focus Distance to the clicked surface
 //
 // The pivot starts at the saved camera target or the subject center. Keyboard
-// strafing pans the pivot with you, keyboard turning aims it ahead of you,
-// and forward flying/scrolling pushes it ahead if you pass through it — so
-// grabbing the mouse after flying always orbits naturally around what you
-// are looking at.
+// strafing pans the pivot with the camera, keyboard turning aims it ahead,
+// and flying or scrolling forward through it pushes it ahead. The mouse then
+// orbits around whatever the camera is looking at.
 
+import {Vector3} from './math/index.js';
+import {isTypingTarget} from './browser.js';
 
-//--- bindings & speeds ------------------------------------------------------
+// Bindings and speeds.
 
 const MOVE_KEYS = {
     ArrowRight: [ 1,  0,  0],
@@ -56,7 +50,6 @@ const WHEEL_SPEED = 0.0015;   // fraction of pivot distance / wheel px
 const PINCH_SPEED = 0.01;     // fraction of pivot distance / pinch unit
 const MIN_DIST    = 0.2;      // closest approach before pushing pivot ahead
 
-
 class Controls {
     constructor(canvas, camera, opts){
         this.canvas  = canvas;
@@ -67,19 +60,19 @@ class Controls {
         this.onMove  = opts.onMove;    // called when mouse moves the camera
         this.onFocus = opts.onFocus;   // (planeDist) -> sets Focus Distance
 
-        //user-facing toggles (Camera tab)
+        // Toggles shown in the Camera tab.
         this.speed        = 1;         // fly speed multiplier
         this.mouseEnabled = true;
 
-        //shared orbit/zoom pivot
+        // The pivot shared by orbit and zoom.
         this.homePivot = new Vector3().fromArray(opts.target ?? [0, 0, 0]);
         this.pivot     = this.homePivot.clone();
 
-        //keyboard state
+        // Keyboard state.
         this._held    = new Set();
         this._boosted = false;
 
-        //mouse drag state
+        // Mouse drag state.
         this._drag  = null;            // 'orbit' | 'pan' | null
         this._lastX = 0;
         this._lastY = 0;
@@ -108,17 +101,18 @@ class Controls {
         return Math.max(this.camera.position.clone().sub(this.pivot).length(), MIN_DIST);
     }
 
-    //pan both camera and pivot by (dx, dy) in camera-frame world units
+    // Pan both camera and pivot by (dx, dy) in camera-frame world units.
     _pan(dx, dy){
-        let step = new Vector3(dx, dy, 0).applyMatrix3(this.camera.facing);
+        const step = new Vector3(dx, dy, 0).applyMatrix3(this.camera.facing);
         this.camera.position.add(step);
         this.pivot.add(step);
     }
 
-    //dolly forward by `amount` (> 0 = closer to pivot); if we pass through the
-    //pivot, push it ahead with us so we never get stuck at distance 0
+    // Dolly forward by `amount`, where positive is closer to the pivot.
+    // Passing through the pivot pushes it ahead, so the distance never
+    // sticks at zero.
     _dolly(amount){
-        let dist = this._pivotDist();
+        const dist = this._pivotDist();
         this.camera.moveLocal(0, 0, -amount);
         if(amount > dist - MIN_DIST){
             this.pivot.addScaledVector(this.camera.forward(), amount);
@@ -146,8 +140,7 @@ class Controls {
         this._drag = null;
     }
 
-
-    //--- keyboard -----------------------------------------------------------
+    // Keyboard.
 
     _onKeyDown(e){
         if(this.locked() || e.repeat || isTypingTarget(e.target) || e.metaKey || e.ctrlKey) return;
@@ -156,28 +149,28 @@ class Controls {
     }
 
     _onKeyUp(e){
-        //macOS drops keyup for keys released while Cmd is held
+        // macOS drops keyup for keys released while Cmd is held.
         if(e.key === 'Meta'){ this.releaseAll(); return; }
         if(e.code === 'ShiftLeft' || e.code === 'ShiftRight'){ this._boosted = false; return; }
         this._held.delete(e.code);
     }
 
-    //called once per frame by PathTracer; returns true if held keys moved the camera
+    // Called once per frame by PathTracer. Returns true if held keys moved the camera.
     update(dt){
         if(this.locked() || this._held.size === 0) return false;
 
-        let step = FLY_SPEED * this.speed * (this._boosted ? BOOST : 1) * dt;
+        const step = FLY_SPEED * this.speed * (this._boosted ? BOOST : 1) * dt;
         let dx = 0, dy = 0, dz = 0;
         let aimed = false;
-        let dist  = this._pivotDist();
+        const dist  = this._pivotDist();
 
-        for(let code of this._held){
-            let m = MOVE_KEYS[code];
+        for(const code of this._held){
+            const m = MOVE_KEYS[code];
             if(m){ dx += m[0] * step; dy += m[1] * step; dz += m[2] * step; }
-            let axis = TURN_KEYS[code];
+            const axis = TURN_KEYS[code];
             if(axis){
                 this.camera.turnLocal(axis, TURN_SPEED * dt);
-                if(axis.z === 0) aimed = true;   //yaw/pitch re-aims the pivot ahead
+                if(axis.z === 0) aimed = true;   // yaw and pitch re-aim the pivot ahead
             }
         }
         if(dx || dy) this._pan(dx, dy);
@@ -188,13 +181,12 @@ class Controls {
         return true;
     }
 
-
-    //--- mouse & trackpad ---------------------------------------------------
+    // Mouse and trackpad.
 
     _onMouseDown(e){
         if(!this._canMouse()) return;
 
-        //Alt/Option-click: snap pivot and Focus Distance to the clicked surface
+        // Alt-click snaps the pivot and Focus Distance to the clicked surface.
         if(e.altKey && e.button === 0){
             e.preventDefault();
             this._focusAt(e.clientX, e.clientY);
@@ -220,19 +212,19 @@ class Controls {
         if(!this._drag) return;
         if(!this._canMouse()){ this._drag = null; return; }
 
-        let dx = e.clientX - this._lastX;
-        let dy = e.clientY - this._lastY;
+        const dx = e.clientX - this._lastX;
+        const dy = e.clientY - this._lastY;
         this._lastX = e.clientX;
         this._lastY = e.clientY;
 
-        let dist = this._pivotDist();
+        const dist = this._pivotDist();
         if(this._drag === 'orbit'){
-            //constant angular speed up close; cap linear swing speed when far
-            let rate = ORBIT_SPEED * Math.min(1, 8 / dist);
+            // Constant angular speed up close, capped linear swing speed when far.
+            const rate = ORBIT_SPEED * Math.min(1, 8 / dist);
             this.camera.orbitAround(this.pivot, -dx * rate, -dy * rate);
         } else {
-            let rect       = this.canvas.getBoundingClientRect();
-            let worldPerPx = (2 * dist * Math.tan((this.fov() * Math.PI) / 360)) / Math.max(rect.width, 1);
+            const rect       = this.canvas.getBoundingClientRect();
+            const worldPerPx = (2 * dist * Math.tan((this.fov() * Math.PI) / 360)) / Math.max(rect.width, 1);
             this._pan(-dx * worldPerPx, dy * worldPerPx);
         }
         this.onMove();
@@ -242,8 +234,8 @@ class Controls {
         if(!this._canMouse()) return;
         e.preventDefault();
 
-        let scale = e.ctrlKey ? PINCH_SPEED : WHEEL_SPEED;
-        let delta = Math.max(-120, Math.min(120, e.deltaY));
+        const scale = e.ctrlKey ? PINCH_SPEED : WHEEL_SPEED;
+        const delta = Math.max(-120, Math.min(120, e.deltaY));
         this._dolly(-delta * scale * this._pivotDist());
         this.onMove();
     }
@@ -254,13 +246,12 @@ class Controls {
     }
 
     _focusAt(clientX, clientY){
-        let hit = this.pick(clientX, clientY);
+        const hit = this.pick(clientX, clientY);
         if(hit.hit && hit.planeDist > 0){
             this.pivot.copy(hit.point);
             this.onFocus?.(hit.planeDist);
         }
     }
 }
-
 
 export default Controls;

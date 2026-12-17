@@ -1,20 +1,18 @@
 // At k = 4 the central component meets four outer sheets at the nodes
 // (±2, ±2, ±2) with an even number of minus signs.
 import {scene, varieties, knob} from '../../../js/scenegen/index.js';
-import {studio, enamel, traceSurface} from '../../characterStudy.js';
+import {studio, enamel, traceSurface} from '../../shared/studies/characterStudy.js';
 
 const level = knob('markoffLevel', {
     label: 'Level k',
     min: -1,
     max: 7,
-    step: 0.01,
     value: 4,
 });
 const radius = knob('windowRadius', {
     label: 'Window radius',
     min: 5.5,
     max: 6.5,
-    step: 0.01,
     value: 5.6,
 });
 

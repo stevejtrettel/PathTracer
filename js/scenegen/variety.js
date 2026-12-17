@@ -1,51 +1,45 @@
-//-------------------------------------------------
-// VARIETIES — a shape from an equation
-//
-// A surface draws F = level. A solid fills F < level. The default level is zero.
+// Varieties: a shape from an equation. A surface draws F = level, a solid
+// fills F < level, and the default level is zero.
 //
 //     varieties.kummer({view: 'affine', params: {muSqr: 1.5}})
 //     tangle({params: {c}})   // from const {tangle} = formulas(source)
 //     variety('x^3 + y^3 + z^3 - 3*a*x*y*z', {params: {a}})
 //
-// a formula is plain float GLSL: float name(float x, float y, float z, ...).
-// it is never compiled as it stands. equations.js translates it into GLSL
+// A formula is plain float GLSL: float name(float x, float y, float z, ...).
+// It is never compiled as written. equations.js translates it into GLSL
 // that gives the value and the gradient together, and the distance to the
 // surface is estimated from those two (glsl/library/shapes/variety.glsl).
 //
 //   params    a value for each parameter of the formula after x, y, z: a number
-//             or a knob. a formula in a file may give defaults:
+//             or a knob. A formula in a file may give defaults:
 //                 //@default kummer.muSqr 1.5
 //   view      a formula in x, y, z, w is homogeneous: a surface in projective
 //             space. 'stereo' (the default) shows all of it, drawn on the
-//             3-sphere and projected; 'affine' shows the part where w = 1.
-//             a formula in x, y, z has only the affine view
+//             3-sphere and projected. 'affine' shows the part where w = 1.
+//             A formula in x, y, z has only the affine view.
 //
-// in place of a formula, glsl`...` gives the body of
-// vec4 data(vec3 p) directly: it returns vec4(gradient, value).
+// In place of a formula, glsl`...` gives the body of vec4 data(vec3 p)
+// directly: it returns vec4(gradient, value).
 //
 // Use clip: to show only part of a variety. The equation alone is enough
 // to draw it, whether its zero set is bounded or unbounded.
-//-------------------------------------------------
 
 import {isGlsl, bodyText, indent, lit} from './glsl.js';
 import {fail, take} from './check.js';
 import {Shape} from './shapes.js';
 import {parseEquation, parseFunctions, checkParams, emitEquation, emitFunctions, emitJet} from './equations.js';
 
+// Formulas.
 
-//-------------------------------------------------
-// formulas
-//-------------------------------------------------
-
-//equations.js says what is wrong with a formula; this adds which one
+// equations.js says what is wrong with a formula. This adds which one.
 function reading(where, read){
     try{ return read(); }
     catch(e){ fail(`${where}: ${e.message}`); }
 }
 
-//every formula in a source, by name. `shared` says where its translation is
-//written: once for the scene, ahead of the objects (a library formula), or in
-//front of the first object that uses it (one of the scene's own)
+// Every formula in a source, by name. `shared` says where its translation is
+// written: once for the scene, ahead of the objects (a library formula), or in
+// front of the first object that uses it (one of the scene's own).
 function read(src, from, shared){
     const defaults = Object.create(null);
     for(const m of src.matchAll(/^\s*\/\/@default\s+(\w+)\.(\w+)\s+(-?[\d.eE+]+)\s*$/gm)){
@@ -64,7 +58,7 @@ function read(src, from, shared){
     return formulas;
 }
 
-//the formulas in glsl/library/shapes/varieties/
+// The formulas in glsl/library/shapes/varieties/.
 const FILES = import.meta.glob('../../glsl/library/shapes/varieties/*.glsl', {query: '?raw', import: 'default', eager: true});
 
 const library = Object.create(null);
@@ -75,7 +69,7 @@ for(const [path, src] of Object.entries(FILES)){
     }
 }
 
-//A formula's source and defaults stay private to its shape constructor.
+// A formula's source and defaults stay private to its shape constructor.
 function constructors(definitions){
     const shapes = Object.create(null);
     for(const f of Object.values(definitions)){
@@ -86,14 +80,14 @@ function constructors(definitions){
 
 export const varieties = constructors(library);
 
-//the formulas in a GLSL file kept beside a scene:
-//    const {tangle} = formulas(source);
+// The formulas in a GLSL file kept beside a scene:
+//     const {tangle} = formulas(source);
 export function formulas(source){
     if(typeof source !== 'string') fail('formulas(source): needs the text of a GLSL file. Import the file with ?raw.');
     return constructors(read(source, 'formulas(source)', false));
 }
 
-//for `npm run gen -- --catalogue`
+// For `npm run gen -- --catalogue`.
 export function varietiesInfo(){
     const lines = ['formulas — varieties.<name>({view, params, level}):'];
     for(const file of [...new Set(Object.values(library).map(f => f.from))].sort()){
@@ -106,12 +100,9 @@ export function varietiesInfo(){
     return lines.join('\n');
 }
 
+// The shape.
 
-//-------------------------------------------------
-// the shape
-//-------------------------------------------------
-
-//The equation translator needs each parameter as a GLSL expression.
+// The equation translator needs each parameter as a GLSL expression.
 function parameterRefs(where, formula, params){
     reading(where, () => checkParams(formula, params));
     const refs = {};
@@ -152,7 +143,7 @@ function varietyShape(args, level, jetSpec, writeData){
     }
     const shift = level === 0 ? '' : ` - vec4(0.0, 0.0, 0.0, ${lit('float',level)})`;
     const field = (b, p) => `${b.dataFor(writeData)}(${p})${shift}`;
-    // The existing per-object writer also caches the second-order evaluator.
+    // The per-object writer also caches the second-order evaluator.
     const writeJet = name => {
         if(!jetSpec) fail('geometryData needs a parsed variety formula or equation');
         return {text: emitJet({name, ...jetSpec})};
@@ -167,7 +158,7 @@ function varietyShape(args, level, jetSpec, writeData){
     });
 }
 
-//a formula in x, y, z has only the affine view. one in x, y, z, w has both
+// A formula in x, y, z has only the affine view. One in x, y, z, w has both.
 function viewOf(where, arity, view){
     if(view !== null && view !== 'stereo' && view !== 'affine'){
         fail(`${where}: view is 'affine' or 'stereo', not ${JSON.stringify(view)}`);

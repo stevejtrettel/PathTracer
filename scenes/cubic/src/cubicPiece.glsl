@@ -61,7 +61,6 @@ float cubicExceptionalDist(vec3 p, float r){
 
 // The figure is cut to a ball, and the surface blends softly into the cut.
 const float CUBIC_BALL = 2.0;
-const float CUBIC_ZOOM = 1.0;
 // The surface is a shell of this depth, grown inward.
 const float CUBIC_SHELL = 0.01;
 const float CUBIC_BLEND = 0.05;
@@ -72,9 +71,8 @@ const float CUBIC_RING = 0.05;
 void cubicFigureDistance(vec3 p, out float surface, out float pairs, out float conics,
                          out float exceptional, out float ring){
     float ball = length(p) - CUBIC_BALL;
-    vec3 s = CUBIC_ZOOM*p;
-    float val = cubicF(s);
-    vec3 grad = cubicGrad(s)*CUBIC_ZOOM;
+    float val = cubicF(p);
+    vec3 grad = cubicGrad(p);
 
     // A first-order distance estimate to the surface, thickened into a shell.
     float de = val/(length(grad) + 0.001);
@@ -150,7 +148,7 @@ const float PLATE_ROUND = 0.02;
 const float PLATE_TOP = 0.05;
 const float PLATE_CURVE = 0.02;
 const float CHECK_R = 0.06;
-const float CHECK_HALF = 0.02;
+const float CHECK_HALF = 0.028;
 const float CHECK_ROUND = 0.008;
 const float CHECK_Y = 0.07;
 

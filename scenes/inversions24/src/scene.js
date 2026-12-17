@@ -1,6 +1,6 @@
 import {scene} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, sphereLight} from '../../../js/presets/index.js';
-import {spatialOrbit} from '../../spatialOrbit.js';
+import {spatialOrbit} from '../../shared/inversions/spatialOrbit.js';
 
 // Project caps of angular radius pi/6 centered at the 24-cell vertices.
 // The stereographic pole lies in a gap. Scale all coordinates by 1/5.

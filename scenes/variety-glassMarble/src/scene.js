@@ -14,7 +14,6 @@ const veilGloss = knob('veilGloss', {
     label: 'Veil Sheen',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.3,
 });
 
@@ -38,7 +37,7 @@ export default scene({
         solid('marble', {
             at: [0, 1.5, 0],
             shape: lib.ball({radius: 1.25}),
-            material: glass({absorb: absorbFor([0.78, 0.86, 0.95], 2.5), ior: 1.5}),
+            material: glass({absorb: absorbFor([0.78, 0.86, 0.95], 2.5)}),
         }),
     ],
     lights: [

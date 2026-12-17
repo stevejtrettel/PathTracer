@@ -1,6 +1,6 @@
 import {scene, solid, knob} from '../../../js/scenegen/index.js';
 import {glass, gloss} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 import {necklaceShapes} from './geometry.js';
 import source from './glass.glsl?raw';
 
@@ -24,7 +24,6 @@ const seat = knob('seat', {
     label: 'Pearl exposure',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.99,
 });
 const thickness = knob('thickness', {

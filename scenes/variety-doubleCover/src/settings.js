@@ -14,16 +14,4 @@ export default {
         exposure: 1,
         fov: 72,
     },
-
-    values: {
-        kummerScale: 1,
-        shellIn: 0.1,
-        shellOut: 0.04,
-        lampPower: 30,
-        roomLight: 1,
-        floorColor: [0.1006, 0.1194, 0.1412],
-        warmColor: [0.1006, 0.1194, 0.1412],
-        coolColor: [0.1006, 0.1194, 0.1412],
-        wallColor: [0.1006, 0.1194, 0.1412],
-    },
 };

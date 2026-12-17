@@ -21,7 +21,6 @@ const tintDepth = knob('tintDepth', {
     label: 'Color follows Height',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 1,
 });
 

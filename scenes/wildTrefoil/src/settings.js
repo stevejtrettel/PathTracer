@@ -4,5 +4,4 @@ export default {
     camera: orbitView({target: [0, -0.11, 0], distance: 3.85, azimuth: -5, elevation: 3}),
     aspect: 1.25,
     uiParams: {fov: 38, focusDistance: 4, aperture: 0.002, exposure: 1, maxBounces: 6},
-    values: {depth: 1},
 };

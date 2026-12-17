@@ -9,7 +9,7 @@ const iterations = knob('detail', {
     max: 90,
     value: 64,
 });
-const cool = knob('cool', {label: 'Warm backlight', type: 'bool', value: true});
+const warm = knob('warm', {label: 'Warm backlight', type: 'bool', value: true});
 
 const stone = gloss({
     diffuse: glsl`mix(
@@ -28,7 +28,7 @@ const {position, facing: m} = settings.camera;
 const vector = (x, y, z) => position.map((_, i) => x*m[3*i] + y*m[3*i + 1] + z*m[3*i + 2]);
 const D = 0.39;
 const place = (x, y, z) => vector(x, y, z - D).map((v, i) => v + position[i]);
-const backlight = glsl`${cool} ? vec3(0.36, 0.111, 0.024) : vec3(0.018, 0.11, 0.18)`;
+const backlight = glsl`${warm} ? vec3(0.36, 0.111, 0.024) : vec3(0.018, 0.11, 0.18)`;
 const center = [-0.35366, 1, 0];
 
 export default scene({

@@ -25,7 +25,6 @@ const height = knob('jointHeight', {
     label: 'Joint height',
     min: 1.3,
     max: 3,
-    step: 0.01,
     value: 2,
 });
 const panel = knob('panelDepth', {

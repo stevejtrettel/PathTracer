@@ -1,6 +1,6 @@
 import {scene, solid, knob, glsl} from '../../../js/scenegen/index.js';
 import {kleinianStandardBox, sphereLight, gloss, metal} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 
 const kleinR = knob('kleinR', {
     label: 'Klein R',

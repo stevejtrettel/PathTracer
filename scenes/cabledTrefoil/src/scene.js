@@ -14,7 +14,7 @@ const shift = knob('shift', {
     label: 'Extra wire spacings per lap', type: 'int', min: -2, max: 2, step: 1, value: 1,
 });
 const fill = knob('fill', {
-    label: 'Wire thickness', min: 0.35, max: 0.95, step: 0.01, value: 0.77,
+    label: 'Wire thickness', min: 0.35, max: 0.95, value: 0.77,
 });
 
 const bundleRadius = 0.118;

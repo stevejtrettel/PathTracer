@@ -10,8 +10,8 @@ const one   = (shape, more = {}) => scene({objects: [solid('a', {at: [0, 1, 0], 
 const pint  = () => lib.filledPint({height: 2, base: 0.75, flare: 1.5, thickness: 0.01, level: 1});
 const ball2 = () => lib.ball({radius: 2});
 
-//the generated text is compared with every run of spaces as one, so a case
-//does not depend on how far the = signs of a material were moved to line up
+// Compare generated text with every run of spaces as one, so a case does
+// not depend on how the = signs of a material are aligned.
 const flat  = (text) => text.replace(/\s+/g, ' ');
 const has   = (text, piece) => flat(text).includes(flat(piece)) ? null : `missing: ${piece}`;
 const count = (text, piece) => flat(text).split(flat(piece)).length - 1;
@@ -19,7 +19,6 @@ const count = (text, piece) => flat(text).split(flat(piece)).length - 1;
 const refuses = (name, build, message) => ({name, build, throws: message});
 const accepts = (name, build) => ({name, build, check: () => null});
 const writes  = (name, build, check) => ({name, build, check});
-
 
 const testColor = glsl`
     // vec3 example(vec3 ignored){ }

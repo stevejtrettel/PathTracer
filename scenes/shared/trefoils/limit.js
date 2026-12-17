@@ -1,6 +1,6 @@
 import {scene} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
-import {spatialOrbit} from '../../spatialOrbit.js';
+import {spatialOrbit} from '../inversions/spatialOrbit.js';
 
 // Balls centered on a trefoil knot, each tangent to its two neighbors.
 // For an odd cycle r_i + r_(i+1) = edge_i has a unique solution.

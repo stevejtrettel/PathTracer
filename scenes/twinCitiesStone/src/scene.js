@@ -15,7 +15,7 @@ const pentagons = knob('pentagonRise', {
     max: 0.7,
     value: 0.31,
 });
-const towers = knob('cityTowers', {type: 'bool', label: 'Original towers', value: false});
+const towers = knob('cityTowers', {type: 'bool', label: 'Towers', value: false});
 const wire = knob('bridgeRadius', {
     label: 'Bridge radius',
     min: 0,

@@ -83,7 +83,7 @@ export default scene({
             at: [-2.2, 1, 3.2],
             shape: lib.box({halfSize: [1, 1, 1]})
                 .subtract(scoop, {blend: 0.08}),
-            material: glass({absorb: [0.03, 0.005, 0.02], ior: 1.5}),
+            material: glass({absorb: [0.03, 0.005, 0.02]}),
         }),
         // Diagonal grooves on a rounded block.
         solid('reef', {

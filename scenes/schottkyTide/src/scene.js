@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {glass, metal} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../../shared/studios/glassStudio.js';
 import source from './tide.glsl?raw';
 
 const {tide} = shapes(source);

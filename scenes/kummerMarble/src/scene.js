@@ -15,7 +15,7 @@ export default scene({
 
         solid('marble', {
             shape: lib.ball({radius: 2}),
-            material: glass({ior: 1.5, absorb: [0, 0, 0]}),
+            material: glass({absorb: [0, 0, 0]}),
         }),
     ],
 

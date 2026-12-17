@@ -1,7 +1,7 @@
 // Compare smooth and textured cuts under one window.
 import {knob, glsl} from '../../../js/scenegen/index.js';
 import {slate, granite, lapis, agate, marble} from '../../../js/presets/index.js';
-import {slabStudy, sampleCoat} from '../../slabStudy.js';
+import {slabStudy, sampleCoat} from '../../shared/studies/slabStudy.js';
 
 const stone = knob('stone', {label: 'Stone', type: 'int', min: 0, max: 5, value: 0,
     choices: ['Slate', 'Granite', 'Lapis lazuli', 'Agate (smooth)', 'Agate (textured)', 'Marble (smooth)']});

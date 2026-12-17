@@ -1,7 +1,5 @@
-//-------------------------------------------------
-// EQUATIONS -> DUAL-NUMBER GLSL
-//
-// a formula is a plain float GLSL function with no loops or branches:
+// Equations as dual-number GLSL. A formula is a plain float GLSL function
+// with no loops or branches:
 //
 //     float kummer(float x, float y, float z, float w, float muSqr){
 //         float x2 = x*x;
@@ -9,27 +7,25 @@
 //         return <expression>;
 //     }
 //
-// this writes the same function over dual numbers: every value that depends
+// This writes the same function over dual numbers: every value that depends
 // on x, y, z or w becomes a vec4 (value, d/dx, d/dy, d/dz), so one call gives
-// the value and the gradient. the arithmetic is in glsl/library/math/dualNumbers.glsl.
+// the value and the gradient. The arithmetic is in glsl/library/math/dualNumbers.glsl.
 //
-// an equation may also be given as one expression, 'x^3 + y^3 - a*x*y*z'.
+// An equation may also be given as one expression, 'x^3 + y^3 - a*x*y*z'.
 //
-// allowed in a formula: `float a = ...;`, `a = ...;`, `return ...;`, the
+// Allowed in a formula: `float a = ...;`, `a = ...;`, `return ...;`, the
 // operators + - * /, brackets, a whole-number power with ^ (in an expression
-// string), and sqrt sin cos tan exp sinh cosh. a formula that needs more (a loop, a
-// branch) is written by hand over dual numbers: variety(glsl`...`).
+// string), and sqrt sin cos tan exp sinh cosh. A formula that needs more (a
+// loop, a branch) is written by hand over dual numbers: variety(glsl`...`).
 //
-// used by variety.js. tested by render-tests/equations/check.mjs, which
+// Used by variety.js. Tested by render-tests/equations/check.mjs, which
 // runs every translated formula against its original.
-//-------------------------------------------------
 
 import {withoutComments} from './readGLSL.js';
 
 const FUNCTIONS = {sqrt: 'dSqrt', sin: 'dSin', cos: 'dCos', tan: 'dTan', exp: 'dExp', sinh: 'dSinh', cosh: 'dCosh'};
 
-
-//---- reading ----------------------------------------------------------------
+// Reading.
 
 function tokens(src){
     src = src.trim();
@@ -42,7 +38,7 @@ function tokens(src){
     return out;
 }
 
-//an expression, as a tree: {num} | {id} | {neg, a} | {op, a, b} | {pow, a, n} | {call, a}
+// An expression as a tree: {num} | {id} | {neg, a} | {op, a, b} | {pow, a, n} | {call, a}.
 function expression(src){
     const t = tokens(src), i = {at: 0};
     const e = read(t, i, 0);
@@ -91,7 +87,7 @@ function read(t, i, tight){
     }
 }
 
-//every `float name(...){ ... }` in a source, by name
+// Every `float name(...){ ... }` in a source, by name.
 export function parseFunctions(src){
     const found = new Map();
     const pattern = /\s*float\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*\{([^}]*)\}/y;
@@ -119,14 +115,14 @@ export function parseFunctions(src){
         if(!lines.at(-1)?.ret || lines.slice(0, -1).some(s => s.ret))
             throw new Error(`${name}: expected one return at the end`);
         if(found.has(name)) throw new Error(`duplicate formula '${name}'`);
-        found.set(name, {name, formula: true, arity: coords.length, coords,
+        found.set(name, {name, arity: coords.length, coords,
                          trailing: names.slice(coords.length).map(n => ({name: n, type: 'float'})), lines});
     }
     if(!found.size) throw new Error('no formula found: expected float name(float x, float y, float z, ...){ ... }');
     return found;
 }
 
-//one expression: the names that are not x y z w are its parameters
+// One expression. The names that are not x y z w are its parameters.
 export function parseEquation(src){
     const e = expression(src);
     const ids = new Set();
@@ -141,14 +137,13 @@ export function checkParams(eq, given = {}){
     for(const n of Object.keys(given)) if(!need.includes(n)) throw new Error(`the equation has no parameter '${n}'`);
 }
 
-
-//---- writing ----------------------------------------------------------------
+// Writing.
 
 const float  = (s) => /[.eE]/.test(s) ? s : s + '.0';
 const lifted = (s) => `vec4(${s}, 0.0, 0.0, 0.0)`;
 const wrap   = (x, power) => x.power < power ? `(${x.text})` : x.text;
 
-//an expression as GLSL: {text, dual, power}. `dual` says whether it depends on the point
+// An expression as GLSL: {text, dual, power}. `dual` says whether it depends on the point.
 function write(n, kinds, save, lift){
     if(n.num !== undefined) return {text: float(n.num), dual: false, power: 99};
     if(n.id  !== undefined){
@@ -164,7 +159,7 @@ function write(n, kinds, save, lift){
         const a = write(n.a, kinds, save, lift);
         if(n.n === 0) return {text: '1.0', dual: false, power: 99};
         if(n.n === 1) return a;
-        //Repeated squaring. Save a compound base if it will be used again.
+        // Repeated squaring. Save a compound base if it will be used again.
         const repeats = !a.dual || !Number.isInteger(Math.log2(n.n));
         const base = repeats && !n.a.id && !n.a.num ? save(a.text, a.dual) : a.text;
         function raise(k){
@@ -191,7 +186,7 @@ function write(n, kinds, save, lift){
         case '*':
             if(a.dual && b.dual && a.text === b.text) return {text: `dSqr(${a.text})`, dual, power: 99};
             if(a.dual && b.dual) return {text: `dMul(${a.text}, ${b.text})`, dual, power: 99};
-            return {text: `${wrap(a, 20)}*${wrap(b, 21)}`, dual, power: 20};      //a float times anything
+            return {text: `${wrap(a, 20)}*${wrap(b, 21)}`, dual, power: 20};      // a float times anything
         case '/':
             if(a.dual && b.dual) return {text: `dDiv(${a.text}, ${b.text})`, dual, power: 99};
             if(b.dual)           return {text: `${wrap(a, 20)}*dInv(${b.text})`, dual, power: 20};
@@ -199,8 +194,8 @@ function write(n, kinds, save, lift){
     }
 }
 
-//Read each assignment using the previous bindings. GLSL fixes a variable's
-//type at declaration, so a change of type needs a fresh local name.
+// Read each assignment using the previous bindings. GLSL fixes a variable's
+// type at declaration, so a change of type needs a fresh local name.
 function bodyLines(f, refs, result = 'return ', second = false){
     const dualType = second ? 'mat4' : 'vec4';
     const lift = second ? x => `jet(${x})` : lifted;
@@ -237,8 +232,8 @@ function bodyLines(f, refs, result = 'return ', second = false){
     return lines;
 }
 
-//the three coordinates as duals, and the fourth for a projective formula:
-//w = 1 (the affine patch), or the point lifted to the 3-sphere (stereo)
+// The three coordinates as duals, and the fourth for a projective formula:
+// w = 1 (the affine patch), or the point lifted to the 3-sphere (stereo).
 function seeds(arity, view, second = false){
     const type = second ? 'mat4' : 'vec4';
     const d = (c, k) => {
@@ -253,8 +248,8 @@ function seeds(arity, view, second = false){
             ...(arity === 4 ? [`    ${type} w = ${second ? "jet(1.0)" : lifted("1.0")};  //the affine patch: w = 1`] : [])];
 }
 
-//a formula from a source of functions: its dual twin, and a function `name`, which
-//seeds the coordinates, calls it, and returns vec4(gradient, value)
+// A formula from a source of functions: its dual twin, and a function `name`
+// that seeds the coordinates, calls it, and returns vec4(gradient, value).
 export function emitFunctions({name, src, formula, refs = {}, view = null}){
     const all = parseFunctions(src);
     const f   = formula ? all.get(formula) : [...all.values()][0];
@@ -266,7 +261,7 @@ export function emitFunctions({name, src, formula, refs = {}, view = null}){
     return {wrapper, twin};
 }
 
-//one expression: written straight into the function `name`
+// One expression, written straight into the function `name`.
 export function emitEquation({name, src, refs = {}, view = null}){
     const eq = parseEquation(src);
     const v = bodyLines(eq, refs, 'vec4 v = ').join('\n');

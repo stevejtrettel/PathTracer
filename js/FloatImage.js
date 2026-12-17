@@ -66,6 +66,6 @@ export default class FloatImage {
         const gl = this.gl;
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.FLOAT, data);
-        if(gl.getError() !== gl.NO_ERROR) throw Error("Could not upload the image");
+        if(gl.getError() !== gl.NO_ERROR) throw Error('Could not upload the image');
     }
 }

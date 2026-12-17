@@ -9,7 +9,7 @@ function loadState(){
     catch { return {}; }
 }
 
-//The header and render controls stay put. Only the active tab scrolls.
+// The header and render controls stay put. Only the active tab scrolls.
 export default class Panel{
     constructor(title, meter, files){
         const saved = loadState();

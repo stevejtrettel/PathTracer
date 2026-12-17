@@ -8,7 +8,7 @@ export default scene({
     objects: [
         solid('bottle', {
             at: [1, 0.48, 2],
-            // The liquid fills the cavity to 60% of the height of the base.
+            // The liquid fills the body to about 80% of its height.
             shape: lib.filledBottle({
                 baseRadius: 1.25,
                 baseHeight: 1.5,
@@ -21,17 +21,13 @@ export default scene({
                 fill: 0.6,
             }),
             materials: {
-                glass: glass({absorb: glsl`0.5*vec3(0.3, 0.05, 0.08)`, ior: 1.5}),
+                glass: glass({absorb: glsl`0.5*vec3(0.3, 0.05, 0.08)`}),
                 liquid: glass({absorb: glsl`vec3(0.1, 0.05, 0.0)`, ior: 1.3}),
             },
         }),
     ],
     lights: [
-        sphereLight({at: [-6, 3, 0], radius: 1, color: [0.9, 0.9, 0.9], power: 150}),
+        sphereLight({at: [-6, 3, 0], radius: 1, power: 150}),
     ],
-    environment: room({
-        center: [-5.75, 6.5, -5],
-        half: [14.25, 7.5, 15],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [-5.75, 6.5, -5], half: [14.25, 7.5, 15]}),
 });

@@ -2,7 +2,7 @@
 // side of the bar, visible in reflection.
 import {scene, solid, lib} from '../../../js/scenegen/index.js';
 import {glass, metal, light, sphereLight, quadLight} from '../../../js/presets/index.js';
-import {barRoom, bottle, tumbler, gin, campari, vermouth, shot} from '../../bar.js';
+import {barRoom, bottle, tumbler, gin, campari, vermouth, shot} from '../../shared/bar/bar.js';
 
 const bronze = metal({specular: [0.38, 0.22, 0.11], roughness: 0.23});
 const filament = (name, at) => solid(name, {
@@ -27,7 +27,7 @@ function lamp(name, x, y, z){
             shape: lib.ball({radius: 1})
                 .union(neck.translate([0, 0.97, 0]), {blend: 0.28})
                 .shell({inward: 0.035, outward: 0}),
-            material: glass({absorb: [0.03, 0.01, 0.05], ior: 1.5}),
+            material: glass({absorb: [0.03, 0.01, 0.05]}),
         }),
         solid(name + 'Socket', {
             at: [x, top - 0.15, z],

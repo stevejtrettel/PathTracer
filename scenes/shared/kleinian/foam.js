@@ -8,21 +8,18 @@ const density = knob('density', {
     label: 'Pigment density',
     min: 0,
     max: 2,
-    step: 0.01,
     value: 1,
 });
 const flight = knob('flight', {
     label: 'Mean free path',
     min: 0.02,
     max: 1,
-    step: 0.01,
     value: 0.22,
 });
 const scatter = knob('sssScatter', {
     label: 'Interior scatter',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.26,
 });
 const back = knob('backPower', {

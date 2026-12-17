@@ -20,17 +20,17 @@ function checkShape(name, {shape, clip}){
     }
 }
 
-//one region of space. a shape with several regions (a glass and the liquid
-//in it) takes materials: {glass: ..., liquid: ...} in place of material:, and
-//its regions are named <object>_<region>
+// One region of space. A shape with several regions (a glass and the liquid
+// in it) takes materials: {glass: ..., liquid: ...} in place of material:, and
+// its regions are named <object>_<region>.
 export function solid(name, spec){
     nameOK('solid', name);
     const o = take(`solid '${name}'`, spec, {
-        at: [0, 0, 0], rotate: null, scale: null,     //where it sits
+        at: [0, 0, 0], rotate: null, scale: null,     // where it sits
         shape: REQUIRED, clip: null,
-        material: null, materials: null,              //one of the two
-        bound: null,                                  //a glsl`` expression of q, to use in place of the shape's own
-        nestedIn: null,                               //the name of the object this one is inside
+        material: null, materials: null,              // one of the two
+        bound: null,                                  // a glsl`` expression of q, used in place of the shape's own
+        nestedIn: null,                               // the name of the object this one is inside
         comment: null,
     });
     const where = `solid '${name}'`;
@@ -62,7 +62,7 @@ export function solid(name, spec){
     return new SceneObject({__node: 'solid', name, ...parts, initial: {rotate, scale}});
 }
 
-//a surface with two faces and no inside
+// A surface with two faces and no inside.
 export function surface(name, spec){
     nameOK('surface', name);
     const o = take(`surface '${name}'`, spec, {
@@ -76,7 +76,7 @@ export function surface(name, spec){
     }
     if(o.shape.regions) fail(`surface '${name}': a surface cannot have a shape with several regions`);
     const front = materialOf(`surface '${name}': front`, o.front), back = materialOf(`surface '${name}': back`, o.back);
-    //a surface has no inside: what is on either side of it is whatever it sits in
+    // A surface has no inside: either side of it is whatever it sits in.
     for(const [face, m] of [['front', front], ['back', back]]){
         if(m.hasMedium) fail(`surface '${name}': ${face} sets the inside of its material (ior, absorb, meanFreePath, ...), and a surface has no inside. Give it a material with no interior, or make this a solid().`);
     }
@@ -120,11 +120,11 @@ function unpackEnvironment(description){
 export function scene(spec){
     const description = take('scene', spec, {
         objects: REQUIRED,
-        lights: [],                           //optional: one entry or a list of entries
-        environment: [],                      //optional: one entry or a list (room, floor, backdrop, ...)
-        sky: undefined, march: undefined,     //passed on to the harness as they are
-        glsl: [],                             //the scene's own helper GLSL
-        ambient: null,                        //fog: the medium of the open air
+        lights: [],                           // optional: one entry or a list of entries
+        environment: [],                      // optional: one entry or a list (room, floor, backdrop, ...)
+        sky: undefined, march: undefined,     // passed on to the harness as they are
+        glsl: [],                             // the scene's own helper GLSL
+        ambient: null,                        // fog: the medium of the open air
     });
     checkObjects('scene', description.objects);
     unpackEnvironment(description);

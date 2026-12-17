@@ -1,19 +1,16 @@
-//-------------------------------------------------
-// SHAPES
-//
-// a shape comes from the library (lib.ball({radius: 1.2})) or from an
-// equation (variety(...), in variety.js), and everything done to it is a method on it, read
-// left to right:
+// A shape comes from the library (lib.ball({radius: 1.2})) or from an
+// equation (variety(...), in variety.js). Everything done to it is a method
+// on it, read left to right:
 //
 //     lib.box({halfSize: [0.35, 1.2, 0.35]})
 //         .carve({erosion: 0.85})         carve the box,
 //         .radial(7)                      then repeat it round: seven carved boxes
 //
-// each method returns a new shape, and the order is the order things happen.
-// swap those two lines and the box is repeated first, then the whole column
+// Each method returns a new shape, and the order is the order things happen.
+// Swap those two lines and the box is repeated first, then the whole ring
 // is carved.
 //
-// inside, a shape is a small object that writes its own GLSL:
+// Inside, a shape is a small object that writes its own GLSL:
 //
 //     dist(b, p)     text of the signed distance at the point p
 //     shellField(inward, outward)   optional distance writer for a shell
@@ -22,13 +19,12 @@
 //     data           what a material may ask the shape (which face, which cell)
 //     args           constructor inputs to scan for knobs and fields
 //
-// a shape with several regions has `regions` (their names) and, in place of
+// A shape with several regions has `regions` (their names) and, in place of
 // dist, fill(b, p, into): one statement filling a variable for each.
 //
-// p is the NAME of a vec3 variable, and b is the function being written:
+// p is the name of a vec3 variable, and b is the function being written:
 // b.let(type, expr) adds one line to it and returns the new variable's name.
-// a method asks the shape it was called on first, and uses the answer.
-//-------------------------------------------------
+// A method asks the shape it was called on first, and uses the answer.
 
 import {Rotatable} from './transforms.js';
 import {dependencies, inputs} from './declare.js';
@@ -37,7 +33,7 @@ import {factor, fnum, isGlsl, resolveGlsl, lit, F, vec, rotatePoint, scalePoint,
 import {catalogue, readShapes} from './catalogue.js';
 import {fail, take, REQUIRED} from './check.js';
 
-//a bound for anything that lies inside s: its own bound, or s itself
+// A bound for anything that lies inside s: its own bound, or s itself.
 const outer = (s) => s.bound ?? s.dist;
 
 // If the new region lies in d <= reach, d - reach bounds it. Use the
@@ -46,7 +42,7 @@ function offset(s, reach){
     return (b, p) => `${b.let('float', s.dist(b, p))} - ${factor(reach)}`;
 }
 
-//the other shape a method is given
+// The other shape a method is given.
 function shapeOf(where, x){
     if(x instanceof Shape) return x.single(where);
     fail(`${where}: needs a shape first — lib.<name>({...}) or variety(...), with or without methods applied`);
@@ -89,7 +85,7 @@ export function shellDistance(shape, width){
     };
 }
 
-//Check the full travel of a control, including its starting value.
+// Check the full travel of a control, including its starting value.
 function inRange(x, valid){
     return (x?.__knob ? [x.min, x.value, x.max] : [x]).every(v => Number.isFinite(v) && (!valid || valid(v)));
 }
@@ -131,25 +127,21 @@ export class Shape extends Rotatable{
         Object.assign(this, parts);
     }
 
-    //a shape with several regions (glass and liquid from one call) is placed
-    //by its object and takes no methods: there is no one distance to change
+    // A shape with several regions (glass and liquid from one call) is placed
+    // by its object and takes no methods: there is no single distance to change.
     single(where){
         if(!this.regions) return this;
         fail(`${where}: a shape with several regions (${this.regions.join(', ')}) cannot be changed or combined`);
     }
 
-    //---------------------------------------------
-    // move the point
-    //---------------------------------------------
-    // the shape is asked at a new point. so is everything else about it:
-    // its bound and its data.
-
+    // Move the point. The shape is asked at a new point, and so are its
+    // bound and its data.
     #moved(where, args, inside, back = null, scale = null){
         this.single(where);
         const at = (fn) => (b, p) => {
             const q = b.let('vec3', inside(p));
             const d = fn(b, q);
-            //Only a change of scale affects the distance on the way back.
+            // Only a change of scale affects the distance on the way back.
             return back ? back(b.let('float', d), p) : d;
         };
 
@@ -169,7 +161,7 @@ export class Shape extends Rotatable{
         });
     }
 
-    //a grid of copies, `spacing` apart, `limit` cells out from the middle each way
+    // A grid of copies, `spacing` apart, `limit` cells out from the middle each way.
     repeat(options){
         const {spacing, limit} = take('.repeat()', options, {spacing: REQUIRED, limit: REQUIRED});
         if(!isGlsl(spacing) && !inRange(spacing, x => x > 0)) fail('.repeat(): spacing must be positive');
@@ -180,16 +172,16 @@ export class Shape extends Rotatable{
         return this.#moved('.repeat()', options, p => `opRepLim(${p}, ${F(spacing)}, ${lit('vec3', limit)})`);
     }
 
-    //reflect across coordinate planes: 'x', 'xz', 'xyz', ...
+    // Reflect across coordinate planes: 'x', 'xz', 'xyz', ...
     mirror(axes){
         if(!['x', 'y', 'z', 'xy', 'xz', 'yz', 'xyz'].includes(axes)) fail(`.mirror(): needs the axes to reflect across — 'x', 'xz', 'xyz', ... — not ${JSON.stringify(axes)}`);
         return this.#moved('.mirror()', axes, p => `opSym${axes.toUpperCase()}(${p})`);
     }
 
-    //n copies round an axis
+    // Make n copies round an axis.
     radial(n, options){
         const {axis} = take('.radial()', options, {axis: 'y'});
-        //Only a whole number of equal wedges will meet up.
+        // Only a whole number of equal wedges will meet up.
         if((n?.__knob && n.type !== 'int') || !inRange(n, x => Number.isInteger(x) && x >= 2)){
             fail('.radial(): use a whole number of at least 2, or an int knob that stays in that range');
         }
@@ -218,13 +210,9 @@ export class Shape extends Rotatable{
             (d, p) => `opInvertDistance(${p}, ${d})`);
     }
 
-
-    //---------------------------------------------
-    // change the distance
-    //---------------------------------------------
-
-    //write(d, p) is the new distance, given the old one in the variable d.
-    //Supply a bound only when we know a cheaper way to enclose the result.
+    // Change the distance. write(d, p) is the new distance, given the old
+    // one in the variable d. Supply a bound only when we know a cheaper way
+    // to enclose the result.
     #changed(where, args, write, bound = null){
         const s = this.single(where);
         return new Shape({
@@ -235,7 +223,7 @@ export class Shape extends Rotatable{
         });
     }
 
-    //take the level set d = r. For a signed distance this rounds convex edges.
+    // Take the level set d = r. For a signed distance this rounds convex edges.
     round(r){
         if(r === undefined) fail(`.round(): needs how far, e.g. .round(0.1)`);
         const radius = factor(F(r));
@@ -266,7 +254,7 @@ export class Shape extends Rotatable{
     // Trace the zero set of another shape or a bounded scalar field.
     engrave(cutter, options){
         const where = '.engrave()';
-        const {width, depth} = take(where, options, {width:0.025, depth:0.012});
+        const {width, depth} = take(where, options, {width: 0.025, depth: 0.012});
         const size = grooveSize(where, width, depth);
         let cut;
         if(cutter?.__field){
@@ -274,26 +262,26 @@ export class Shape extends Rotatable{
             if(cutter.type !== 'float' || !(bound?.__glsl || inRange(bound, x => x > 0))){
                 fail(where + ': a scalar field needs a positive gradBound');
             }
-            cut = (b,p) => `${cutter.name}(${p})/(${F(bound)})`;
-        } else {
+            cut = (b, p) => `${cutter.name}(${p})/(${F(bound)})`;
+        }else{
             const shape = shapeOf(where, cutter);
             cut = shape.dist;
         }
-        return this.#changed(where, [cutter, options], (d,p,b) =>
-            `opEngrave(${d}, ${cut(b,p)}, ${size})`, outer(this));
+        return this.#changed(where, [cutter, options], (d, p, b) =>
+            `opEngrave(${d}, ${cut(b, p)}, ${size})`, outer(this));
     }
 
     // Use the same V profile on Voronoi seams, or split the solid through.
     crack(options){
         const where = '.crack()';
         const {scale, width, depth, seed, through} = take(where, options, {
-            scale:0.32, width:0.009, depth:0.025, seed:0, through:false,
+            scale: 0.32, width: 0.009, depth: 0.025, seed: 0, through: false,
         });
         if(!inRange(scale, x => x > 0)) fail(where + ': scale must be positive');
         if(typeof through !== 'boolean') fail(where + ': through must be true or false');
         if(through && options.depth !== undefined) fail(where + ': choose depth or through');
         const size = grooveSize(where, width, depth);
-        return this.#changed(where, options, (d,p) => {
+        return this.#changed(where, options, (d, p) => {
             const edge = `crackEdge(${p}, ${F(scale)}, ${F(seed)})`;
             return through ? `opSplit(${d}, ${edge}, ${F(width)})`
                            : `opEngrave(${d}, ${edge}, ${size})`;
@@ -311,7 +299,7 @@ export class Shape extends Rotatable{
 
     // Parallel cuts measured along a unit vector across the grooves.
     flute(options){
-        const {direction, spacing, depth} = take('.flute()', options, {direction: [1,0,0], spacing: 0.1, depth: 0.015});
+        const {direction, spacing, depth} = take('.flute()', options, {direction: [1, 0, 0], spacing: 0.1, depth: 0.015});
         if(!inRange(spacing, x => x > 0)) fail('.flute(): spacing must be positive');
         if(!inRange(depth, x => x >= 0)) fail('.flute(): depth must be nonnegative');
         const axis = unitDirection('.flute()', direction);
@@ -322,7 +310,7 @@ export class Shape extends Rotatable{
     // Weather the whole solid, including exposed cut faces.
     weather(options){
         const {scale, depth, layers, direction, seed} = take('.weather()', options, {
-            scale: 0.25, depth: 0.042, layers: 1, direction: [0,0,1], seed: 0,
+            scale: 0.25, depth: 0.042, layers: 1, direction: [0, 0, 1], seed: 0,
         });
         if(!inRange(scale, x => x > 0)) fail('.weather(): scale must be positive');
         if(!inRange(depth, x => x >= 0)) fail('.weather(): depth must be nonnegative');
@@ -332,8 +320,8 @@ export class Shape extends Rotatable{
             `opWeather(${p}, ${d}, ${F(scale)}, ${F(depth)}, ${F(layers)}, ${axis}, ${F(seed)})`, outer(this));
     }
 
-    //add amp times a height field (declare.js). the sum is not a distance any
-    //more, so it is divided by how fast it can change: 1 + amp*(the field's largest gradient)
+    // Add amp times a height field (declare.js). The sum is not a distance,
+    // so divide it by how fast it can change: 1 + amp*(the field's largest gradient).
     displace(field, amp){
         if(amp === undefined) fail('.displace(): needs a depth, e.g. .displace(bumps, 0.2)');
         checkDisplacement('.displace()', field, amp);
@@ -350,9 +338,9 @@ export class Shape extends Rotatable{
         return result;
     }
 
-    //a change written in the scene: a glsl`` expression of d (the distance)
-    //and q (the point). The author promises the result lies in d <= grow.
-    //Left out, the surface stays inside.
+    // A change written in the scene: a glsl`` expression of d (the distance)
+    // and q (the point). The author promises the result lies in d <= grow.
+    // With grow left out, the surface stays inside.
     modify(expr, options){
         const {grow} = take('.modify()', options, {grow: null});
         if(!expr || !expr.__glsl) fail('.modify(): needs a glsl`...` expression of d and q first');
@@ -372,10 +360,7 @@ export class Shape extends Rotatable{
         return this.#changed('.modify()', [expr, grow], expression, grow === null ? outer(this) : offset(this, F(grow)));
     }
 
-
-    //---------------------------------------------
-    // two shapes
-    //---------------------------------------------
+    // Two shapes.
 
     // Even a blended intersection fits inside both shapes.
     intersect(other, options){
@@ -413,25 +398,19 @@ export class Shape extends Rotatable{
     }
 }
 
-
-//-------------------------------------------------
-// where shapes come from
-//-------------------------------------------------
+// Where shapes come from.
 
 // One GLSL definition gives one JS function, such as ball({radius: 1.2}).
 function makeShape(def){
     const {stem, params, local, regions} = def;
     const names = params.map(p => p.name);
 
-    return function(values = {}){
-        for(const key of Object.keys(values)){
-            if(!names.includes(key)) fail(`scenegen: ${stem}: no parameter '${key}' (it takes: ${names.join(', ')})`);
-        }
+    const required = Object.fromEntries(names.map(name => [name, REQUIRED]));
+
+    return function(given){
+        const values = take(`${stem}()`, given, required);
         const args = {};
-        for(const {name, type} of params){
-            if(values[name] === undefined) fail(`scenegen: ${stem}: missing parameter '${name}'`);
-            args[name] = lit(type, values[name]);
-        }
+        for(const {name, type} of params) args[name] = lit(type, values[name]);
 
         // Each GLSL function takes its own subset of the shape's parameters.
         function call(fn, first, inputs, outputs = []){

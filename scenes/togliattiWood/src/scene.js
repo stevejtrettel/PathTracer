@@ -2,13 +2,13 @@ import {scene, solid, lib, varieties, knob, glsl} from '../../../js/scenegen/ind
 import {portraitStudio, walnut, metal, marble} from '../../../js/presets/index.js';
 
 const cut = knob('cutRadius', {
-    label: 'Cut radius', min: 2.95, max: 3.28, step: 0.01, value: 3.1,
+    label: 'Cut radius', min: 2.95, max: 3.28, value: 3.1,
 });
 const radius = knob('nodeRadius', {
     label: 'Node radius', min: 0, max: 0.22, step: 0.005, value: 0.075,
 });
 const grain = knob('grain', {
-    label: 'Metal grain', min: 0, max: 1, step: 0.01, value: 0.72,
+    label: 'Metal grain', min: 0, max: 1, value: 0.72,
 });
 
 // Solve F = Fx = Fz = 0 on y = 0, where symmetry gives Fy = 0.

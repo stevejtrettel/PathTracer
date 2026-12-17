@@ -60,7 +60,7 @@ const float PLATE_THICK = 0.05;
 const float PLATE_ROUND = 0.02;
 // The curves lie on the top face of the plate and the checkers stand above it.
 const float PLATE_TOP = 0.05;
-const float CHECK_HALF = 0.03;
+const float CHECK_HALF = 0.04;
 const float CHECK_ROUND = 0.01;
 const float CHECK_Y = 0.08;
 

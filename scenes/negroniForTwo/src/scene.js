@@ -2,7 +2,7 @@
 import {scene, solid, lib, trace, glsl, knob} from '../../../js/scenegen/index.js';
 import {glass, gloss, walnut, quadLight, pointCloudDistance} from '../../../js/presets/index.js';
 import {rocksGlass, pour} from './rocksGlass.js';
-import {barRoom, bottle, polish} from '../../bar.js';
+import {barRoom, bottle, polish} from '../../shared/bar/bar.js';
 
 const cut = knob('facetDepth', {
     label: 'Crystal cuts',
@@ -15,7 +15,6 @@ const strength = knob('strength', {
     label: 'Bitters',
     min: 0.3,
     max: 2,
-    step: 0.01,
     value: 1,
 });
 

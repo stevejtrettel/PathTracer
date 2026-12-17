@@ -1,4 +1,4 @@
-import {ceramicFibers} from '../../ceramicFibers.js';
+import {ceramicFibers} from '../../shared/hopf/ceramicFibers.js';
 
 // Sample a spherical cap at equal height intervals with the golden angle.
 const points = Array.from({length: 15}, (_, i) => {

@@ -95,7 +95,6 @@ float    sdf_<name>(vec3 p);                            // signed field
 Material material_<name>(vec3 p, inout vec3 n);         // solid
 Material material_<name>(vec3 p, inout vec3 n, bool front);  // sheet
 float    bound_<name>(vec3 p);                          // optional bound
-float    march_<name>(vec3 p);                          // clipped sheet only
 ```
 
 The scene as a whole supplies `sdfAll`, `sdfOf`, `materialOf`,
@@ -109,11 +108,11 @@ Two facts about the structure:
 - **One shape can fill several regions.** An object with several materials
   is one evaluation feeding several regions
   (`sdf_cocktail(p, out cocktail_glass, out cocktail_liquid)`), so `sdfAll` is
-  organised by shape, not by region. Splitting them would evaluate the shape
+  organized by shape, not by region. Splitting them would evaluate the shape
   twice.
 - **Bounds are for marching only, and live only in `sdf_Scene`.** Never in
   `sdfAll`: the classifier tests `|sdf| < HIT_TOLERANCE`, so a distance cut short
-  by a bound there would stop an object being recognised at its own surface.
+  by a bound there would stop an object being recognized at its own surface.
 
 The generator works out what an author would forget: the divisor for a
 displacement, how far each change pushes a bound, and the switches for transport and light aiming.

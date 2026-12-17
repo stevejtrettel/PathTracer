@@ -1,6 +1,6 @@
 import {scene, solid, surface, shapes, lib, knob, glsl, material} from '../../../js/scenegen/index.js';
 import {milnor, metal, metals} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../../shared/studios/glassStudio.js';
 import distance from '../../shared/milnor/distance.glsl?raw';
 import source from '../../shared/milnor/pages.glsl?raw';
 import value from '../../shared/milnor/value.glsl?raw';

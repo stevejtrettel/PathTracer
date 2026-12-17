@@ -1,6 +1,6 @@
 import {scene} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
-import {spatialOrbit} from '../../spatialOrbit.js';
+import {spatialOrbit} from '../../shared/inversions/spatialOrbit.js';
 
 // Four mutually tangent balls at the corners of a regular tetrahedron,
 // and the small ball that fits between them.

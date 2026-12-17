@@ -1,19 +1,17 @@
-// scenegen dump / check tool. Loads a scene's description through vite (so
-// import.meta.glob and ?raw imports behave exactly as in the browser), emits
-// the GLSL chunk, and prints it or runs one of the gates below.
+// Prints a scene's generated GLSL or runs one of the generator checks. Scenes
+// load through Vite, so import.meta.glob and ?raw imports behave as they do
+// in the browser.
 //
-// usage:
-//   node scripts/gen.mjs <scene>              print the emitted chunk
-//   node scripts/gen.mjs <scene> --out <f>    write it to a file
+//   node scripts/gen.mjs <scene>                   print the generated GLSL
+//   node scripts/gen.mjs <scene> --out <file>      write it to a file
 //   node scripts/gen.mjs <scene> --export <name>   create an editable GLSL scene
-//   node scripts/gen.mjs --catalogue          print the parsed shape catalogue
-//   node scripts/gen.mjs --materials          print the parsed material catalogue
-//   node scripts/gen.mjs --equations          check every variety formula's
-//                                             translation against its original
-//                                             (render-tests/equations/check.mjs)
-//   node scripts/gen.mjs --checks             check scene inputs and renderer options
-import { createServer } from 'vite';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+//   node scripts/gen.mjs --catalogue               print the parsed shape catalogue
+//   node scripts/gen.mjs --materials               print the parsed material catalogue
+//   node scripts/gen.mjs --equations               check each variety formula's translation
+//                                                  (render-tests/equations/check.mjs)
+//   node scripts/gen.mjs --checks                  check scene inputs and renderer options
+import {createServer} from 'vite';
+import {readFileSync, writeFileSync, existsSync, mkdirSync} from 'node:fs';
 import {settingsText} from '../js/saveSettings.js';
 import {root, hasScene, sceneSource, validSceneName} from './scenes.mjs';
 import path from 'node:path';
@@ -50,8 +48,7 @@ if(!wantCatalogue && !wantMaterials && !wantEquations && !wantChecks && !sceneNa
 }
 
 
-//---- load through vite ----------------------------------------------------
-
+// Load through Vite.
 const server = await createServer({
     root,
     server: {middlewareMode: true, ws: false},
@@ -101,8 +98,8 @@ try{
         console.log('  Use proceduralColor(source, options) for RGB or recipe(source, defaults) for a finish.');
     }
     else if(wantEquations){
-        //every formula, translated and run against its original
-        //(render-tests/equations/check.mjs, which also runs on its own)
+        // Translate every formula and run it against its original. The check
+        // file also runs on its own.
         await import('../render-tests/equations/check.mjs');
     }
     else if(wantChecks){

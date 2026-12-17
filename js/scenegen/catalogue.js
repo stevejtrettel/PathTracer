@@ -113,8 +113,8 @@ function catalogueOf(files, read){
 export const catalogue = catalogueOf(SDF, readSdf);
 export const traceCatalogue = catalogueOf(TRACE, readTrace);
 
-//the shapes in a file kept beside a scene (imported with ?raw), by name.
-//A scene can use several shapes from the same source. Collect it once.
+// The shapes in a file kept beside a scene (imported with ?raw), by name.
+// A scene can use several shapes from the same source. Collect it once.
 export function readShapes(src){
     if(typeof src !== 'string') fail('shapes(source): import a GLSL file with ?raw.');
     const shapes = readSdf('(the scene)', src);

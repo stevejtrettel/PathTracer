@@ -185,9 +185,9 @@
   text-align: right;
   font-size: 12px;
   cursor: text;
+  appearance: textfield;
 }
 .gui .knob-value:hover { border-color: #ffffff50; }
-.gui .knob-value { appearance: textfield; }
 .knob-value::-webkit-inner-spin-button { appearance: none; }
 .knob-num { width: 105px; text-align: right; }
 .knob-select { max-width: 55%; cursor: pointer; }
@@ -248,7 +248,7 @@
 .gui-keys .key { justify-self: start; padding: 2px 6px; background: #ffffff0e; border-radius: 4px; }
 .gui-keys .desc { color: #c4c9d2; }
 
-/* Render status and actions */
+/* Render status and actions. */
 .gui-status {
   justify-content: space-between;
   gap: 12px;
@@ -260,7 +260,7 @@
 .gui-samples { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 600; }
 .gui-samples::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
 .paused .gui-samples { color: #ffd594; }
-.gui-footer { padding: 2px 16px 14px; flex: none; }
+.gui-footer { padding: 2px 16px 14px; flex: none; overflow-y: auto; max-height: calc(100dvh - 170px); }
 .gui-actions { gap: 7px; margin: 6px 0 0; }
 :is(.gui-body, .gui-footer) .gui-btn {
   width: 100%;
@@ -274,7 +274,6 @@
 }
 .gui-body > .gui-btn, .gui-footer > .gui-btn { margin-top: 7px; }
 .gui-actions .gui-btn { flex: 1; }
-.gui-actions .knob-select { align-self: stretch; padding: 0 8px; border-radius: 8px; }
 
 .gui-footer .gui-note { overflow-wrap: anywhere; }
 .gui .gui-footer .gui-render { width: 100%; }
@@ -291,7 +290,6 @@
   border-color: #92e6cd75;
 }
 
-.gui-footer { overflow-y: auto; max-height: calc(100dvh - 170px); }
 @media (max-width: 640px) and (min-height: 511px) {
   .gui-footer { max-height: calc(64dvh - 158px); }
 }
@@ -315,7 +313,7 @@
   .gui-status { padding-top: 5px; }
   .gui-footer { padding-bottom: 7px; }
 }
-/* shader compile-error overlay (see ErrorOverlay.js) */
+/* The shader compile-error overlay (see ErrorOverlay.js). */
 .shader-error {
   display: none;
   flex-direction: column;
@@ -359,7 +357,7 @@
   tab-size: 4;
 }
 
-/* transient notice while the tracer shader compiles (createScene) */
+/* A notice shown while the tracer shader compiles (createScene). */
 .pt-notice {
   position: fixed;
   left: 50%;

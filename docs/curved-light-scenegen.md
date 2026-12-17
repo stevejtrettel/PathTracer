@@ -34,9 +34,8 @@ supply it. A handwritten material body runs only at the boundary.
 
 ## Why per-region, not a global field
 
-The engine used to take a single global `indexField(p)`. That can't express two
-different media in one scene — which is why three black holes had to be summed by
-hand into one function. The per-region model keys the field to the region:
+A single global index field cannot express two different media in one scene. The
+engine keys the field to the region instead:
 
 ```glsl
 bool  isMedium(int id);              // is this region a curved medium?

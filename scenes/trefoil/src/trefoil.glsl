@@ -6,9 +6,6 @@
 // itself only after two turns, which closes the curve as a trefoil. Folding
 // by PI selects the nearer of two opposite square profiles.
 
-// The returned distance is never more than this.
-const float TREFOIL_FAR = 100.0;
-
 // Rotate q by the angle a.
 vec2 trefoil_rot2d(vec2 q, float a){
     return q*cos(a) + q.yx*sin(a)*vec2(-1.0, 1.0);
@@ -16,8 +13,6 @@ vec2 trefoil_rot2d(vec2 q, float a){
 
 // The knot at unit scale, about a center circle of radius ring.
 float trefoil_tube(vec3 p, float ring){
-    float dMin = TREFOIL_FAR;
-
     vec3 q = p;
     // The angle about y.
     float a = atan(q.z, q.x);
@@ -29,10 +24,7 @@ float trefoil_tube(vec3 p, float ring){
     q.x -= 1.0;
 
     float d = abs(sdBox2D(q.xz, vec2(0.2))) - 0.05;
-    if(d < dMin){
-        dMin = d;
-    }
-    return 0.4*dMin;
+    return 0.4*d;
 }
 
 // p is in the knot's own coordinates: origin at the center, axis y.

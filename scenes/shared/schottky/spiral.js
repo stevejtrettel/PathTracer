@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {glass, metal} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 import source from './spiral.glsl?raw';
 
 const {spiral} = shapes(source);

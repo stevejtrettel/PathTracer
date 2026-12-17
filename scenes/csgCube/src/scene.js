@@ -3,7 +3,7 @@ import {windowRoom, matte} from '../../../js/presets/index.js';
 
 // The sphere reaches the faces at 1, the edges at sqrt(2) and the corners at sqrt(3).
 const radius = knob('cutRadius', {
-    label: 'Sphere radius', min: 0.9, max: 1.6, step: 0.01, value: 1.28,
+    label: 'Sphere radius', min: 0.9, max: 1.6, value: 1.28,
 });
 
 const cube = lib.box({halfSize: [1, 1, 1]});

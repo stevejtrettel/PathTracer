@@ -29,7 +29,6 @@ export default class Denoiser {
             const {snapshot, denoise} = await import('./denoise.js');
             signal.throwIfAborted();
             const inputs = snapshot(render, guides);
-            job.samples = inputs.samples;
             const output = await denoise(inputs, highQuality, signal, status);
             signal.throwIfAborted();
 

@@ -11,7 +11,6 @@ const coreRadius = knob('coreRadius', {
     label: 'Hollow Core',
     min: 0,
     max: 0.35,
-    step: 0.01,
     value: 0,
 });
 
@@ -34,15 +33,11 @@ export default scene({
             at: AT,
             scale: SCALE,
             shape: lib.ball({radius: 1}),
-            material: glass({absorb: [0.06, 0.01, 0.04], ior: 1.5}),
+            material: glass({absorb: [0.06, 0.01, 0.04]}),
         }),
     ],
     lights: [
         sphereLight({name: 'key', at: [-8, 9, 6], radius: 2, power: 220}),
     ],
-    environment: room({
-        center: [0, 5.75, -5],
-        half: [20, 8.25, 15],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [0, 5.75, -5], half: [20, 8.25, 15]}),
 });

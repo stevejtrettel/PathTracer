@@ -1,16 +1,13 @@
 # Tracer notes: why some lines are the way they are
 
-The comments in `glsl/tracer/` say what the code does. This file holds what
-used to sit beside them: the bugs that led to a line, the things that were
-tried and taken back, and the reasoning behind a number. It is organised by
-file. If you are about to simplify a line that looks fussy, look here first.
+The comments in `glsl/tracer/` say what the code does. This file holds the
+bugs that led to a line, the things that were tried and taken back, and the
+reasoning behind a number. It is organized by file. If you are about to simplify a line that looks fussy, look here first.
 
 Longer write-ups live elsewhere: marching in [marching.md](marching.md), the
-material model in [material-system.md](material-system.md), curved light in
-[curved-light-blackhole.md](curved-light-blackhole.md), light aiming in
-[light-sampling-deferred.md](light-sampling-deferred.md), the camera in
-[camera-plan.md](camera-plan.md), the debug views in
-[debug-suite.md](debug-suite.md).
+material model in [material-system.md](material-system.md) and curved light in
+[curved-light-blackhole.md](curved-light-blackhole.md). Light aiming is under
+[interact/aimLights.glsl](#interactaimlightsglsl) below.
 
 ---
 
@@ -271,28 +268,3 @@ the light before it enters the path, so changing it restarts accumulation.
   frame rate was the same. Most of the noise comes from later bounces, which
   it never touched. It cost about 60 lines and a first-hit branch in
   `scatter`, so it went. The commit that removed it has the code.
-
-## rays/camera.glsl
-
-- **Tiled HD rendering was removed in December 2026.** An image larger than
-  one buffer used to be rendered as a square grid of tiles and stitched. The
-  shader carried the tile in the camera's `Film` (a `tilePixel` mapping) and
-  in the random seed, so tiles did not repeat each other's noise. A big render
-  is now one image (`js/BigRender.js`), limited by memory to about 4,000
-  pixels on a side. Two things to know if tiles ever come back: the tile's row
-  and column must be computed with rounding (`sqrt` and `floor(fract(...))`
-  can land a hair below a whole number on some GPUs, which rendered one tile
-  twice and another never), and the jitter must go on before the tile mapping
-  or it becomes a blur.
-
-## rays/physics.glsl
-
-- `vRefract` returns the reflected ray under total internal reflection.
-  Callers normally never reach that, because Fresnel sends such rays to the
-  reflect branch first.
-
-## trace/debugPass.glsl
-
-- In the bound-shell view, exact surfaces are shown flat. Shading them needs
-  the gradient of the marched sdf, which is constant at such a hit in a scene
-  with no bounded objects, and normalising zero painted the whole screen.

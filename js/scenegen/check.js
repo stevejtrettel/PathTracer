@@ -1,36 +1,26 @@
-//-------------------------------------------------
-// CHECKS — catching a mistake in a scene file
+// Checks that catch a mistake in a scene file. Each call (solid(...),
+// .intersect(...), knob(...)) checks its own input with take(): an unknown
+// key or option, a missing value. Mistakes that need the whole scene, such
+// as two things with one name, are caught by checkScene() in emit.js.
 //
-// a mistake is caught by whichever part is first to know about it:
-//
-//   when you call something     solid(...), .intersect(...), knob(...): a key or
-//                               an option it does not have, a value missing.
-//                               each checks its own input, with take()
-//   when the scene is put       two things with one name, a nested object in
-//   together                    the wrong place: checkScene() in emit.js
-//
-// every message has the same form: where, what is wrong, what to write. it is
-// thrown at once, so for the first kind the error points at the line of the
-// scene file. the on-screen error box shows it (js/gui/ErrorOverlay.js).
-//
-// the test is render-tests/scenegen/checks.mjs: each mistake once, with the
-// message it must give.
-//-------------------------------------------------
+// Every message has the same form: where, what is wrong, what to write. It
+// is thrown at once, so a mistake in a call points at its line of the scene
+// file, and the error overlay shows it (js/gui/ErrorOverlay.js). The test is
+// render-tests/scenegen/checks.mjs.
 
-
-//the one way a mistake in a scene is reported
+// Every mistake in a scene is reported through fail().
 export function fail(message){
     throw new Error(message);
 }
 
 
-//the value for a key that must be given
+// Marks a key that must be given.
 export const REQUIRED = Symbol('required');
 
-//read the keys or options of something. `defaults` lists every one it takes,
-//each with its default, or REQUIRED. what comes back has them all
+// Read the keys or options of a call. `defaults` lists every one it takes,
+// each with its default or REQUIRED. The result has them all.
 //
-//    const {blend} = take('.intersect()', options, {blend: 0});
+//     const {blend} = take('.intersect()', options, {blend: 0});
 export function take(where, given = {}, defaults){
     const takes = Object.keys(defaults);
     const kind  = where.startsWith('.') ? 'option' : 'key';
@@ -51,10 +41,10 @@ export function take(where, given = {}, defaults){
 }
 
 
-//the names generated GLSL uses for itself: the locals of the functions it
-//writes (d, d2, d3, ... and q, q2, ... are made as needed), and GLSL's own
-//words. a knob or a field with one of these names would be silently hidden
-//inside those functions
+// Names the generated GLSL uses itself: the locals of the functions it
+// writes (d, d2, d3, ... and q, q2, ... are made as needed) and GLSL
+// keywords. A knob or field with one of these names would be hidden inside
+// those functions.
 const TAKEN = new Set([
     'p', 'n', 'm', 'id', 'ray', 'front',
     'in', 'out', 'inout', 'uniform', 'const', 'void', 'float', 'int', 'bool',

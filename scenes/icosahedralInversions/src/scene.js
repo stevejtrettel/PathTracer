@@ -1,6 +1,6 @@
 import {scene} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
-import {spatialOrbit} from '../../spatialOrbit.js';
+import {spatialOrbit} from '../../shared/inversions/spatialOrbit.js';
 
 // Twelve tangent balls at the vertices of an icosahedron, around a central ball that touches them.
 const r = Math.sqrt((1 - 1/Math.sqrt(5))/2);

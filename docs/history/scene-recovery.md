@@ -11,13 +11,13 @@ Six studies are available in the gallery. Run `npm run dev marbleBar` to open on
 | [permutohedronDiamond](../../scenes/permutohedronDiamond/src/scene.js) | f430bcfb | A turnable Wythoff construction with dispersion |
 | [goldBand](../../scenes/goldBand/src/scene.js) | 189bd8a1 | Polished gold on walnut |
 
-The four bar scenes share [vessel recipes](../../scenes/bar.js). For the December 30 close-up, the two drinks move together and the three bottles sit behind the plane of focus. The counter is now at y = 0, with new cameras, studio lighting and modern glass interfaces. The hanging lamps wind a luminous tube around a torus five times per lap. The two jewelry studies are new interpretations.
+The four bar scenes share [vessel recipes](../../scenes/shared/bar/bar.js). For the December 30 close-up, the two drinks move together and the three bottles sit behind the plane of focus. The counter is now at y = 0, with new cameras, studio lighting and modern glass interfaces. The hanging lamps wind a luminous tube around a torus five times per lap. The two jewelry studies are new interpretations.
 
 ### Exploring the finishes
 
 - **Crystal cuts** in `negroniForTwo` controls the depth of the diamonds. The [rocks glass](../../scenes/negroniForTwo/src/rocksGlass.js) revolves two cross-sections. It engraves the outside with a mirrored, repeated plane, then removes the inner profile. The drink reuses that profile, including the rounded bottom. Subtracting the full ice cube from the drink keeps the trapped bubbles dry. **Bitters** controls how strongly the drinks absorb light.
 - In **Ice**, **Melt depth** softens the cube with broad weathering and **Dimple depth** adds small hammer marks. Set both to zero for clear, evenly rounded cubes. Each drink uses a different seed.
-- In the other bar scenes, **Tumbler cut** varies the depth of the sixteen flat facets. At zero the glass is round. The [local shape](../../scenes/cutTumbler.glsl) starts with the shared filled glass and trims only its outside. Even at maximum cut the deepest point on the largest glass leaves 0.04 units of wall.
+- In the other bar scenes, **Tumbler cut** varies the depth of the sixteen flat facets. At zero the glass is round. The [local shape](../../scenes/shared/bar/cutTumbler.glsl) starts with the shared filled glass and trims only its outside. Even at maximum cut the deepest point on the largest glass leaves 0.04 units of wall.
 - **Counter roughness** softens reflections in the walnut or the cooler marble under the two mathematical spheres. The bottle collars use a material choice on the outer neck.
 - **Gold roughness** takes the domed wedding band from a mirror finish to satin. Its profile uses separate arcs for the crown and the inside of the ring.
 - **Edge radius** adds a raised glass bead along each edge of the diamond. Set it to zero for sharp facets. Use **Turn** to see the two long lights move across the facets.

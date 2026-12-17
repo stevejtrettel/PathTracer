@@ -22,10 +22,4 @@ export default {
         skyIntensity: 1,
         dispersion: 0,
     },
-
-    values: {
-        contraction: 0.917,
-        twist: 0.375,
-        depth: 68,
-    },
 };

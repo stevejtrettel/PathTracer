@@ -9,8 +9,4 @@ export default {
         exposure: 1,
         fov: 45,
     },
-
-    values: {
-        mass: 0.25,
-    },
 };

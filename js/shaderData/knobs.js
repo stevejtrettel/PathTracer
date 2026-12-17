@@ -1,21 +1,17 @@
-//-------------------------------------------------
-// KNOBS
-//-------------------------------------------------
-// a knob is one control, written once as data:
+// A knob is one control, written once as data:
 //
 //     { name, label, type, min, max, step, value, group }
 //
-// from a list of them this file makes
+// From a list of them this file makes
 //     1. the GLSL uniform declarations        knobUniformDecls()
 //     2. the uniforms' starting values        knobUniforms()
-// (the panel's sliders are made from the same list, in js/UI.js)
+// js/UI.js makes the panel's sliders from the same list.
 //
 // type is float | int | bool | color | vec2
 
-import {Vector3} from "../math/index.js";
+import {Vector3} from '../math/index.js';
 
-
-// the GLSL type of each knob type
+// The GLSL type of each knob type.
 export const GLSL_TYPE = {
     float: 'float',
     int:   'int',
@@ -24,15 +20,14 @@ export const GLSL_TYPE = {
     vec2:  'vec2',
 };
 
-
-//Scene declarations and engine controls fill in their defaults once,
-//before the panel and the shader see them.
+// Scene declarations and engine controls fill in their defaults once,
+// before the panel and the shader see them.
 export function knobDefaults(name, type = 'float', value){
     return {type, label: name, min: 0, max: 1, step: type === 'int' ? 1 : 0.01, value, group: 'scene'};
 }
 
-// a knob's value as the shader wants it
-function toUniformValue(k, value){
+// A knob's value in the form the shader takes.
+export function toUniformValue(k, value){
     switch(k.type){
         case 'color': return new Vector3(value[0], value[1], value[2]);
         case 'vec2':  return {x: value[0], y: value[1]};
@@ -40,33 +35,30 @@ function toUniformValue(k, value){
     }
 }
 
-
 // Generated controls keep their public settings key and a separate GLSL
-// symbol. Handwritten scenes and engine controls use their original names.
+// symbol. Handwritten scenes and engine controls use the knob's name.
 export const uniformName = k => k.uniform ?? k.name;
 
-// 1. the `uniform float name;` lines
-function knobUniformDecls(knobs){
+// 1. The `uniform float name;` lines.
+export function knobUniformDecls(knobs){
     return knobs
         .map(k => `uniform ${GLSL_TYPE[k.type]} ${uniformName(k)};`)
         .join('\n');
 }
 
-
-// 2. uniforms:  { name: value, ... }
-function knobUniforms(knobs){
-    let uniforms = {};
+// 2. The uniforms, as { name: value, ... }.
+export function knobUniforms(knobs){
+    const uniforms = {};
     for(const k of knobs){
         uniforms[uniformName(k)] = toUniformValue(k, k.value);
     }
     return uniforms;
 }
 
-
-//each knob with its saved value (settings.js), or the value it was declared
-//with. a saved value that no longer fits is warned about and not refused: a
-//scene must still run after a knob is renamed or changes type, but the value
-//it loses should not go without a word
+// Each knob with its saved value from settings.js, or else the value it is
+// declared with. A saved value that does not fit gives a warning and not an
+// error: a scene must still run after a knob is renamed or changes type,
+// but the lost value should not pass silently.
 export function sceneKnobs(knobs, saved = {}){
     const fits = (k, v) => {
         const numbers = (n) => Array.isArray(v) && v.length === n && v.every(Number.isFinite);
@@ -91,5 +83,3 @@ export function sceneKnobs(knobs, saved = {}){
         return {...k, value: Array.isArray(v) ? [...v] : v};
     });
 }
-
-export {knobUniformDecls, knobUniforms, toUniformValue};

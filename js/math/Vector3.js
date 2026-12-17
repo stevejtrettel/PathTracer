@@ -1,24 +1,14 @@
-// Trimmed copy of three.js's Vector3 (https://github.com/mrdoob/three.js —
+// Trimmed copy of three.js's Vector3 (https://github.com/mrdoob/three.js,
 // MIT License, Copyright 2010-2023 three.js authors). Only the methods this
-// project actually calls are kept; their implementations are verbatim.
+// project calls are kept, and their implementations are verbatim.
 
-class Vector3 {
+export class Vector3 {
 
 	constructor( x = 0, y = 0, z = 0 ) {
 
 		this.x = x;
 		this.y = y;
 		this.z = z;
-
-	}
-
-	set( x, y, z ) {
-
-		this.x = x;
-		this.y = y;
-		this.z = z;
-
-		return this;
 
 	}
 
@@ -133,5 +123,3 @@ class Vector3 {
 	}
 
 }
-
-export { Vector3 };

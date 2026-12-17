@@ -1,4 +1,4 @@
-import {milnorPortrait} from '../../milnorPortrait.js';
+import {milnorPortrait} from '../../shared/milnor/milnorPortrait.js';
 import {metal, metals, grid, isolines, gloss} from '../../../js/presets/index.js';
 import {glsl, knob, material} from '../../../js/scenegen/index.js';
 

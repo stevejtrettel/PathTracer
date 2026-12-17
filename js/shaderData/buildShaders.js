@@ -1,9 +1,11 @@
-import {Vector3} from "../math/index.js";
-import {knobUniformDecls, knobUniforms} from "./knobs.js";
-import tracerSource from "../../glsl/tracer/tracer.glsl";
-import {View, Quantity} from "../views.js";
-import displaySource from "../../glsl/display/display.glsl";
+// Assemble the tracer and display shaders for one scene, with their uniforms.
 
+import {Vector3} from '../math/index.js';
+import {toLinear} from '../denoise/images.js';
+import {knobUniformDecls, knobUniforms} from './knobs.js';
+import tracerSource from '../../glsl/tracer/tracer.glsl';
+import {View, Quantity} from '../views.js';
+import displaySource from '../../glsl/display/display.glsl';
 
 // Scene authors specify sky colors in sRGB. Convert those two literals
 // once so interpolation and illumination both happen in linear light.
@@ -11,10 +13,7 @@ function skyColor(rgb){
     if(!Array.isArray(rgb) || rgb.length !== 3 || !rgb.every(Number.isFinite)){
         throw new Error('Sky colors need three RGB components');
     }
-    return new Vector3(...rgb.map(c => {
-        c = Math.min(1, Math.max(0, c));
-        return c < 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    }));
+    return new Vector3(...rgb.map(c => toLinear(Math.min(1, Math.max(0, c)))));
 }
 
 export function skyUniforms(sky = {type: 'solid', color: [0.05, 0.05, 0.07]}){
@@ -28,11 +27,9 @@ export function skyUniforms(sky = {type: 'solid', color: [0.05, 0.05, 0.07]}){
     throw new Error("Scene sky must be {type: 'solid', color} or {type: 'gradient', top, bottom}");
 }
 
-
-//---------------------------------------------------------------- marching
-//the marching numbers a scene may set (`march: {...}` in its scene.js),
-//as GLSL constants. everything worked out from them is in
-//glsl/tracer/constants.glsl. see docs/marching.md
+// The marching numbers a scene may set with `march: {...}` in its scene.js,
+// written as GLSL constants. The values derived from them are in
+// glsl/tracer/constants.glsl. See docs/marching.md.
 const MARCH_DEFAULTS = {epsilon: 0.001, normalEpsilon: 0.0002, maxDist: 100, maxSteps: 2000};
 
 function marchBlock({interior = 'endpoint', ...march} = {}){
@@ -68,8 +65,7 @@ function marchBlock({interior = 'endpoint', ...march} = {}){
         + `const int   maxMarchSteps = ${m.maxSteps};\n\n`;
 }
 
-
-//put `text` where the tracer has the line `#pragma <name>` (glsl/tracer/tracer.glsl)
+// Put `text` where the shader has the line `#pragma <name>`.
 function fillIn(shader, name, text){
     const line = `#pragma ${name}`;
     if(shader.split(line).length !== 2){
@@ -78,7 +74,6 @@ function fillIn(shader, name, text){
     return shader.replace(line, () => text);
 }
 
-
 // Give GLSL the same names we use in the panel.
 function constants(prefix, entries){
     return Object.entries(entries).map(([name, value]) =>
@@ -86,8 +81,8 @@ function constants(prefix, entries){
     ).join('');
 }
 
-//The passes share a camera and one set of controls. Display controls
-//can change without restarting the path trace.
+// The passes share a camera and one set of controls. Display controls
+// can change without restarting the path trace.
 export default function buildShaders(scene, camera, knobs){
     const tracer = [], display = [];
     for(const group of Object.values(knobs)){

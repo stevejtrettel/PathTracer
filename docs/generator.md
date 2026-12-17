@@ -142,7 +142,7 @@ and never index `gSDF`.
 
 A bound must not appear in `sdfAll`. The classifier tests
 `abs(gSDF[i]) < HIT_TOLERANCE`; a distance cut short by a bound there would stop
-an object being recognised at its own surface.
+an object being recognized at its own surface.
 
 Every subject contributes to both functions. Traced lamps and backdrops
 contribute to neither.
@@ -271,10 +271,14 @@ function through `sdfOf`.
 | `index.js` | no code: what a scene file imports |
 | `check.js` | `fail`, `take`, `nameOK`: catching a mistake in a scene file (§8) |
 | `readGLSL.js` | reads function signatures and masks comments without changing source offsets |
+| `wrapGLSL.js` | breaks long generated lines at outer separators |
 | `glsl.js` | the `` glsl`...` `` tag; `lit(type, value)`, the one rule for a value as GLSL text; positions; indenting |
 | `declare.js` | `knob()` and `field()`: what a scene declares by name |
 | `catalogue.js` | reads GLSL files into shape definitions |
 | `shapes.js` | builds `lib` and `shapes(source)`, defines shapes and their methods (§4) |
+| `trace.js` | traced lamps and backdrops with direct normals |
+| `profiles.js` | 2D profiles, revolution and extrusion |
+| `transforms.js` | shared rotations, placement and `group()` instances |
 | `variety.js` | a shape from an equation ([varieties.md](varieties.md)) |
 | `equations.js` | an equation as GLSL that gives its value and gradient |
 | `materials.js` | what a material is, `.with()` and `.where()` (§6) |
@@ -399,19 +403,15 @@ distance estimators the author has to judge how reliable the estimate is.
 
 ### 4.4 What a shape may ask of its object
 
-A shape is written into one object's functions. `b.owner` is that object:
+A shape is written into one object's functions. `b.dataFor(write)` asks the
+object to emit a helper function once, however many of its functions need it
+(the sdf, the bound and the clipped sheet all call `dist`). `write(name)`
+receives a name unique to the object (`data_rock`, then `data2_rock`) and
+returns the function's `text` and, optionally, a `formula` to share. A shared
+formula is written once when several objects use it. Two different texts under
+one name are refused.
 
-- `name`
-- `once(key, make)`: do something once for this object, however many of its
-  functions ask (the sdf, the bound and the march all call `dist`)
-- `fresh(stem)`: a function name no other function of the object has
-  (`data_rock`, then `data_rock2`)
-- `define(text)`: GLSL to put in front of the object's sdf
-- `function({name, text, from, shared})`: a GLSL function several objects may
-  want, written once. Ahead of every object when `shared`; else in front of
-  the first object that asks. Two different texts under one name are refused
-
-Only `variety.js` uses the last three.
+Only `variety.js` uses this.
 
 ### 4.5 Adding a method
 
@@ -452,8 +452,9 @@ GLSL files. Names may repeat across the two sets.
 `emit()` sends subjects to `writeObject` and traced entries to `writeTraced`.
 
 The tracer includes [library.glsl](../glsl/library/library.glsl) before
-the scene. We [measured the cost of including unused functions](shape-library.md#why-we-include-the-whole-library)
-before removing dependency scanning. The generator collects local shape sources alongside knobs and
+the scene, with every function in it; see
+[why the whole library is included](shape-library.md#why-we-include-the-whole-library).
+The generator collects local shape sources alongside knobs and
 fields, writing each source once even if several objects use it.
 
 **An equation** (`variety.js`): [varieties.md](varieties.md).
@@ -524,7 +525,7 @@ For each leaf, `writeObject` does the following.
    and scale already, so only chained and group scales affect its multiplier.
 2. writes `sdf_<name>`, by starting a function with `vec3 q = <local>;` and
    asking the shape for `dist`.
-3. writes a separate march function for a clipped sheet.
+3. for a clipped sheet, writes the step of `sdf_Scene` that marches it.
 4. writes `bound_<name>`: the `bound:` written in the scene, with `q` as
    `relative`, or the shape's own, with `q` as `local`.
 5. returns the regions, bound status, lookup code and march step.
@@ -551,7 +552,7 @@ This is found by looking for the word in the text. It follows from letting a
 material's value be a piece of text with an implied `q`.
 
 A material's `q` is the object's own point, not one moved by `.repeat()` or
-`.radial()`. What the shape says about a point (`cellData`) *is* asked at the
+`.radial()`. What the shape says about a point (`faceData`) *is* asked at the
 moved point, so each copy answers for itself.
 
 When both faces of a sheet produce the same material code, the generator

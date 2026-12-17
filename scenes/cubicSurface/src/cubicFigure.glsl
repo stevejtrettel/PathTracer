@@ -60,10 +60,9 @@ float cubicExceptionalDist(vec3 p, float r){
     return d;
 }
 
-// The radius of the ball the figure is cut to, the scale of the surface
-// inside it, and how softly the surface meets the cut.
+// The radius of the ball the figure is cut to, and how softly the surface
+// meets the cut.
 const float CUBIC_BALL = 2.0;
-const float CUBIC_ZOOM = 1.0;
 const float CUBIC_BLEND = 0.05;
 
 // p is in the figure's own coordinates, with the origin at the center of the ball.
@@ -71,9 +70,8 @@ void cubicFigureDistance(vec3 p, float shellDepth, float lineRadius, float ringR
                          out float surface, out float pairs, out float conics,
                          out float exceptional, out float ring){
     float ball = length(p) - CUBIC_BALL;
-    vec3 s = CUBIC_ZOOM*p;
-    float val = cubicF(s);
-    vec3 grad = cubicGrad(s)*CUBIC_ZOOM;
+    float val = cubicF(p);
+    vec3 grad = cubicGrad(p);
 
     // A first-order distance estimate to the surface, thickened into a shell
     // and then cut to the ball.

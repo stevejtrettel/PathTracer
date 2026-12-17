@@ -6,7 +6,7 @@ depends on wavelength. Companion to [material-fields.md](material-fields.md)
 (the `waveLength` global is available to material fields) and the spectral
 design notes in [spectral.glsl](../glsl/tracer/rays/spectral.glsl).
 
-> TL;DR — today every spectral ray is born tinted by a saturated one-channel
+> TL;DR — today every dispersive ray is born tinted by a saturated one-channel
 > weight (~4× peak), so every path in the scene pays heavy chroma variance
 > ("confetti") even when nothing on its route disperses. The fix: draw the
 > wavelength **lazily, at the first refraction through a dispersing interface**
@@ -16,6 +16,25 @@ design notes in [spectral.glsl](../glsl/tracer/rays/spectral.glsl).
 > two **base** indices stored in `LocalData` (the ratio alone can't be re-shifted)
 > and a three-line resolution hook in `scatter()`'s refract branch. Off-switch
 > behavior is unchanged: `spectral` off stays byte-identical.
+
+## Where this stands in the current tracer
+
+This design is not implemented. The body below was written against an earlier
+tracer, so read its names through this table.
+
+| in the text below | in the code now |
+|---|---|
+| `spectral` switch | none: dispersion is on when `dispersion > 0` |
+| `waveLength`, `waveResolved` | `wavelength` (`rays/spectral.glsl`), drawn at birth in `main.glsl` |
+| `dat.IOR`, `iorCur`, `iorEnt`, `LocalData` | `iorRatio(hit)` in `interact/path.glsl`, computed at each hit from `hit.front.ior` and `hit.back.ior` through `iorAt` |
+| `scatterPath.glsl`, `vRefract` | `interact/scatter.glsl`, which refracts with `ratio` and handles total reflection by Fresnel |
+| `setImpactData.glsl` | `trace/hit.glsl`, which classifies both sides of each interface |
+| debug lenses | the views in `js/views.js` |
+
+Because the ratio is recomputed from the two media at every hit, step 1 and 2
+of "What changes" (storing base indices) are not needed. The resolution rule
+needs only `dispersion > 0` and a refraction across an interface whose two
+indices differ.
 
 ## The problem: variance with no matching integrand
 

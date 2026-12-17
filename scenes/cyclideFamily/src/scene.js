@@ -8,7 +8,6 @@ const offset = knob('middleOffset', {
     label: 'Middle offset',
     min: 0.1,
     max: 1.5,
-    step: 0.01,
     value: 0.22,
 });
 const ivory = gloss({diffuse: [0.86, 0.69, 0.46], gloss: 0.1, roughness: 0.17});
@@ -18,7 +17,6 @@ const slice = knob('spindleCut', {
     label: 'Spindle cut',
     min: -0.5,
     max: 1.1,
-    step: 0.01,
     value: 0,
 });
 const windowPlane = lib.halfSpace({normal: [0, 1, 0]}).translate([0, slice, 0]);

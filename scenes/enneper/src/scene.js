@@ -1,7 +1,7 @@
 import {scene, surface, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gloss, portraitStudio} from '../../../js/presets/index.js';
 
-const radius = knob('radius', {label: 'Cut radius', min: 1, max: 5, step: 0.01, value: 1.94});
+const radius = knob('radius', {label: 'Cut radius', min: 1, max: 5, value: 1.94});
 
 // Fit a variable piece of the surface inside a fixed spherical crop.
 const crop = 1.94;

@@ -48,7 +48,7 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({at: [-7, 4, 2], radius: 1.5, color: [0.9, 0.9, 0.9], power: 100}),
+        sphereLight({at: [-7, 4, 2], radius: 1.5}),
     ],
     environment: room({center: [-5.75, 6.5, -5], half: [14.25, 7.5, 15]}),
 });

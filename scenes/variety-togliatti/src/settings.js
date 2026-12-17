@@ -14,15 +14,4 @@ export default {
         exposure: 1,
         fov: 43,
     },
-
-    values: {
-        varScale: 0.2857142857142857,
-        sssScatter: 0.857476,
-        sssMeanFreePath: 0.1238,
-        roomLight: 0.25,
-        floorColor: [0.02, 0.02, 0.02],
-        wallColor: [0.02, 0.02, 0.02],
-        warmColor: [0.02, 0.02, 0.02],
-        coolColor: [0.02, 0.02, 0.02],
-    },
 };

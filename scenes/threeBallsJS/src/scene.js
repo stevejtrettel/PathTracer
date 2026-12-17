@@ -19,7 +19,7 @@ export default scene({
         solid('glassBall', {
             at: [2.25, 1, 0],
             shape: lib.ball({radius: 1}),
-            material: glass({ior: 1.5, absorb: [0.6, 0.08, 0.12]}),
+            material: glass({absorb: [0.6, 0.08, 0.12]}),
         }),
     ],
 

@@ -6,7 +6,6 @@ const sssScatter = knob('sssScatter', {
     label: 'Scatter',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.769129,
 });
 const sssMeanFreePath = knob('sssMeanFreePath', {
@@ -69,13 +68,12 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({at: [-7, 8, 2], radius: 1, color: [0.9, 0.9, 0.9], power: 100}),
+        sphereLight({at: [-7, 8, 2], radius: 1}),
     ],
     environment: room({
         center: [-5.75, 6.5, -5],
         half: [14.25, 7.5, 15],
         knobs: {
-            roomLight: {value: 0.5},
             floorColor: {value: skyWall},
             wallColor: {value: skyWall},
             warmColor: {value: skyWall},

@@ -1,6 +1,6 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
-import {opticalGrid} from '../../opticalGrid.js';
+import {opticalGrid} from '../../shared/optics/opticalGrid.js';
 
 // A glass cube whose refractive index follows the black-hole profile
 // n = (1 + M/r)². It is a real block in flat space: its faces refract by the

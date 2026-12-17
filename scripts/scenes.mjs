@@ -1,5 +1,5 @@
-//The gallery, CLI, generator and render tests all use the same scene list.
-//Read it on demand so a new scene appears without restarting Vite.
+// The gallery, CLI, generator and render tests all use the same scene list.
+// Read it on demand so a new scene appears without restarting Vite.
 import {existsSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';

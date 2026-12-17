@@ -1,4 +1,4 @@
-import {dish} from '../../dishStudy.js';
+import {dish} from '../../shared/studies/dishStudy.js';
 import {scene, lib, trace, solid, knob} from '../../../js/scenegen/index.js';
 import {recipe, matte, sphereLight} from '../../../js/presets/index.js';
 import source from './porcelain.glsl?raw';

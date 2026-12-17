@@ -1,2 +1,2 @@
-import {quadraticStudy} from '../../quadraticStudy.js';
+import {quadraticStudy} from '../../shared/studies/quadraticStudy.js';
 export default quadraticStudy(false);

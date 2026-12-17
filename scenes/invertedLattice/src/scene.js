@@ -3,7 +3,7 @@ import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
 
 const wire = knob('wire', {label: 'Wire radius', min: 0, max: 0.18, step: 0.001, value: 0.035});
 const bead = knob('bead', {label: 'Vertex radius', min: 0, max: 0.45, step: 0.005, value: 0.13});
-const shift = knob('shift', {label: 'Grid shift', min: -1, max: 1, step: 0.01, value: 0});
+const shift = knob('shift', {label: 'Grid shift', min: -1, max: 1, value: 0});
 
 const gold = metal({specular: [0.98, 0.62, 0.22], gloss: 0.68, roughness: 0.16});
 const jade = gloss({diffuse: [0.025, 0.36, 0.34], gloss: 0.21, roughness: 0.09});

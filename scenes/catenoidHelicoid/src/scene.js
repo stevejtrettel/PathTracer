@@ -1,5 +1,5 @@
 import {varieties, knob} from '../../../js/scenegen/index.js';
-import {minimalStudy} from '../../minimalStudy.js';
+import {minimalStudy} from '../../shared/minimalSurfaces/minimalStudy.js';
 
 const catenoidScale = knob('catenoidScale', {label: 'Catenoid scale', min: 1/8, max: 1/1.5, step: 0.001, value: 1/2.5});
 const helicoidScale = knob('helicoidScale', {label: 'Helicoid scale', min: 1/8, max: 1/1.5, step: 0.001, value: 1/5.6});

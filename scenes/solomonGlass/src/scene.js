@@ -1,4 +1,4 @@
-import {linkGlass} from '../../linkGlass.js';
+import {linkGlass} from '../../shared/milnor/linkGlass.js';
 import {metal, metals} from '../../../js/presets/index.js';
 import {glsl} from '../../../js/scenegen/index.js';
 

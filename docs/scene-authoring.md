@@ -122,13 +122,14 @@ export default {
 };
 ```
 
-Only `distance` is required by `orbitView`. It starts on the +z side of
+Only `distance` (or `position`) is required by `orbitView`. It starts on the +z side of
 the target (the origin by default). Positive `azimuth` swings toward +x
 and positive `elevation` lifts toward +y. Both angles default to zero
 degrees. `roll` tips the camera counterclockwise about its own axis. For a
 subject whose vertical is z, pass `up: 'z'`: the camera then starts on the
 -y side and `elevation` lifts toward +z. The target is also the pivot for
-mouse orbit. Focus distance
+mouse orbit. To stand at a known point instead, pass `position` in place of
+`target` and `distance`. The angles then only turn the camera. Focus distance
 (`focusDistance`) is independent, so you can focus in front of the target.
 
 **Copy Pose** and **Save to Scene** keep the exact `position`, the row-major
@@ -141,10 +142,8 @@ Only `camera` is required in the settings file. Leave out
 `aspect` to fill the window. **Save to Scene** also writes the scene's knob
 values under `values`.
 
-For an older scene, move `location` to `camera` in the default export and
-keep `uiParams`, `values` and `aspect` alongside it. Put `sky` and `march`
-in `scene.js`. Remove saved `defines` because the generator derives them
-from the scene.
+Keep `uiParams`, `values` and `aspect` alongside `camera`. `sky` and `march`
+belong in `scene.js`. The generator derives the shader switches from the scene.
 
 The smallest real scene:
 
@@ -246,8 +245,7 @@ lib.cylinder({radius: 1, halfHeight: 0.4, rounding: 0.05})
 Boxes and frames take `halfSize`. The frame's square struts are
 `2 * halfThickness` across. Both cones take `halfHeight`. A triangular
 prism takes the radius from its center to a vertex and `halfDepth` along z.
-The [shape library](shape-library.md#primitive-dimensions) gives the conversions
-for older scenes.
+The [shape library](shape-library.md#primitive-dimensions) lists the dimensions of every primitive.
 
 ### Placing objects
 
@@ -576,7 +574,7 @@ do this with two short loops. See the [measured example](geometry-audit.md#the-n
 **Surface modifiers.** The [workshop](../scenes/modifierWorkshop/src/scene.js)
 shows the same dish untouched, shallowly carved, deeply carved and finely carved. Run
 `npm run dev modifierWorkshop` to try the controls. Every scene can call the
-[modifier functions](../glsl/library/modifiers) directly.
+[modifier functions](../glsl/library/modifiers/) directly.
 
 ```js
 const stone = lib.ball({radius: 1}).carve({scale: 0.12, depth: 0.02, octaves: 2})
@@ -984,28 +982,14 @@ An edit before `.where()` changes just the original finish. An edit after
 it reaches every branch, including the fallback and any metal flecks in
 lapis. Edit handwritten GLSL directly.
 
-### Updating an older scene
-
-| Former spelling | Current spelling |
-| --- | --- |
-| `marble({tint: rgb})` | `marble({pigment: rgb})` |
-| `glow({emit})` | `material({transmit: 1, glow: emit})` |
-| `stone.roughness(x)` | `stone.with({roughness: x})` |
-| `clear.absorption({tint, depth})` | `clear.with({tint, depth})` |
-| `stone.bump(null)` | `stone.with({bump: null})` |
-| `stone.bumpMap` | `stone.bump` |
-| `stone.subsurface()` on a plain finish | `stone.with({transmit: 1, ior: 1.4, meanFreePath: 0.1})` |
-| `stone.transparent()` on a plain finish | `stone.with({transmit: 1, ior: 1.5})` |
-| `choose([rim, gold], [stripe, blue], clay)` | `clay.where(stripe, blue).where(rim, gold)` |
-
-When converting `choose()`, reverse the masks to preserve priority.
-For existing interiors, set `meanFreePath: 0` to stop scattering. Setting
-`transmit: 0` closes the surface and leaves the medium intact. To reuse
-a single finish on a sheet or backdrop, omit the medium entirely.
+To reuse a single finish on a sheet or backdrop, omit the medium entirely.
 
 ```js
 const sheet = material({surface: stone.surface, bump: stone.bump}).with({transmit: 0});
 ```
+
+Set `meanFreePath: 0` to stop scattering. Setting `transmit: 0` closes the
+surface and leaves the medium intact.
 
 ### Optical properties
 
@@ -1053,11 +1037,8 @@ two controls.
 on the same side of the surface. Like `scatter`, it is a linear mixing
 weight. The tracer normalizes the result to get a unit direction.
 
-For older scenes, rename `mfp` to `meanFreePath` and `blur` to `scatter`.
-Square the old blur and roughness values once, including any saved slider
-values, to keep the previous mixing weights. The old `scatterAtSurface`
-field is gone. For an example of a thin milky layer, see how the beer
-scene shortens the mean free path near the top of the glass.
+For an example of a thin milky layer, see how the beer scene shortens the
+mean free path near the top of the glass.
 
 Set surface properties directly on a preset. `glass`, `gradedIndex` and `subsurface`
 take `roughness`, `gloss` and `transmit`. The optional `name` appears as a
@@ -1072,9 +1053,8 @@ const frosted = material({
 });
 ```
 
-Presets return ordinary values. To migrate a scene, replace `.withSurface()`
-and `.withInterior()` with direct arguments or spread the fields as above.
-In handwritten GLSL the members are `m.surface` and `m.medium`.
+Presets return ordinary values. In handwritten GLSL the members are
+`m.surface` and `m.medium`.
 
 **A value need not be a constant.** It may be an expression of `q`, worked
 out afresh at every hit ([material-fields.md](material-fields.md)):
@@ -1089,8 +1069,7 @@ material: gloss({
 
 An expression may call the noise and pattern functions in
 `glsl/tracer/math/noise.glsl`, a `field()`, a function from the scene's
-`glsl:` list, and whatever the shape says about the point (`faceData`,
-`cellData`, ...: [shape-data.md](shape-data.md)).
+`glsl:` list, and whatever the shape says about the point (`faceData`, ...: [shape-data.md](shape-data.md)).
 
 For contours, grids, checkers, color ramps, cyclic palettes and point
 inlays, see [reusable patterns](material-fields.md#reusable-patterns).

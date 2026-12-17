@@ -73,7 +73,7 @@ The other collections let you pick a topic directly.
 | --- | --- |
 | Shapes | Cut a hole through a block in the shape workshop. |
 | Materials | Compare basic finishes, vary one property, explore procedural patterns and combine materials. |
-| Math | Explore [twelve classical surfaces and nine more groups](docs/math-gallery.md), from singularities to complex dynamics. |
+| Math | Explore [thirteen classical surfaces and thirteen more groups](docs/math-gallery.md), from singularities to complex dynamics. |
 | Showcase | Explore selected finished renders. |
 
 **Archive** keeps the existing collection and any new scenes outside the lessons.
@@ -244,7 +244,7 @@ with direct normals. Build subjects from the [SDF library](glsl/library/shapes/s
 See the [gallery style guide](docs/gallery-style.md)
 for a complete example. Controls are declared where they
 are used with `knob()`:
-each is a GLSL uniform, a labelled slider in the panel, and a line in the saved
+each is a GLSL uniform, a labeled slider in the panel, and a line in the saved
 settings. A shape of the scene's own is a `.glsl` file beside it; short pieces of
 GLSL (a color that depends on the point, a bound) are written in the scene file as
 `` glsl`...` ``. The complete guide is `docs/scene-authoring.md`; how the generator

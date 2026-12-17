@@ -9,7 +9,7 @@ const cutRadius = knob('cutRadius', {
     label: 'Ball cutoff', min: 0.54, max: 0.96, step: 0.005, value: 0.825,
 });
 const glassIndex = knob('glassIndex', {
-    label: 'Glass IOR', min: 1, max: 1.6, step: 0.01, value: 1.10,
+    label: 'Glass IOR', min: 1, max: 1.6, value: 1.10,
 });
 
 const space = honeycomb([5, 3, 4], {cut: cutRadius});

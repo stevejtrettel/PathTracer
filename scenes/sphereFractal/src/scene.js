@@ -8,7 +8,6 @@ const emission = knob('emission', {
     label: 'Wall Emission',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.368,
 });
 
@@ -68,13 +67,12 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({at: [-10, 5, -5], radius: 1.5, color: [0.9, 0.9, 0.9], power: 50}),
+        sphereLight({at: [-10, 5, -5], radius: 1.5, power: 50}),
     ],
     environment: room({
         center: [-5.75, 5.5, -5],
         half: [14.25, 8.5, 15],
         knobs: {
-            roomLight: {value: 0.5},
             floorColor: {value: skyWall},
             wallColor: {value: skyWall},
             warmColor: {value: skyWall},

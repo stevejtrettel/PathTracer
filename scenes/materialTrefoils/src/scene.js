@@ -1,5 +1,5 @@
 import {lib} from '../../../js/scenegen/index.js';
-import {materialStudy} from '../../materialStudy.js';
+import {materialStudy} from '../../shared/studies/materialStudy.js';
 
 const trefoil = lib.torusKnot({
     ringRadius: 0.435,

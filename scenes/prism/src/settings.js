@@ -16,14 +16,4 @@ export default {
         dispersion: 0.15,
         maxBounces: 24,
     },
-
-    values: {
-        ior: 1.52,
-        lightPower: 320,
-        roomLight: 0,
-        floorColor: [0.55, 0.55, 0.55],
-        warmColor: [0.012, 0.012, 0.012],
-        coolColor: [0.012, 0.012, 0.012],
-        wallColor: [0.012, 0.012, 0.012],
-    },
 };

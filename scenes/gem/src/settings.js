@@ -16,15 +16,4 @@ export default {
         maxBounces: 32,
         dispersion: 0.2,
     },
-
-    values: {
-        ior: 2.42,
-        gemTilt: 12,
-        lightPower: 400,
-        roomLight: 0,
-        floorColor: [0.55, 0.55, 0.55],
-        warmColor: [0.012, 0.012, 0.012],
-        coolColor: [0.012, 0.012, 0.012],
-        wallColor: [0.012, 0.012, 0.012],
-    },
 };

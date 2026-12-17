@@ -8,7 +8,7 @@ export default scene({
         solid('lens', {
             at: [-0.45, 0.88, 0.25],
             shape: lib.ball({radius: 0.88}),
-            material: glass({ior: 1.5, tint: [0.75, 0.93, 0.96], depth: 1}),
+            material: glass({tint: [0.75, 0.93, 0.96], depth: 1}),
         }),
         solid('ring', {
             at: [0.74, 1, -0.78],

@@ -28,18 +28,16 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
   `math/noise.glsl`); every material is a JS bundle, emitted as `defaultMaterial()` +
   field assignments. The [scene API](docs/scene-authoring.md#creating-a-material)
   accepts a flat `material({...})`. Presets return the same kind of value.
-  Use `.with()` or chained setters for edits and `.where()` for conditions.
-  The [design study](docs/material-api-study/README.md) records the reasoning.
-  Named materials in `js/presets/materials.js` (8 presets and
+  Use `.with()` for edits and `.where()` for conditions.
+  The [design study](docs/history/material-api-study/README.md) records the reasoning.
+  Named materials in `js/presets/materials.js` (seven presets and
   a table of metal reflectances). The procedural examples live in
-  `glsl/library/materials/`. The GLSL constructors, `presets.glsl`, thin
-  film, coat lobe, and `transmitTint` were removed in December 2026.
-  (`docs/material-system.md`, `docs/material-fields.md`, `docs/generator.md` §6)
-- **Camera & unified controls.** Single thin-lens camera (`CAMERA_OFFSET` baked into
-  settings and removed), pure `js/Camera.js` pose geometry, and unified `js/Controls.js`
-  sharing one persistent orbit/zoom pivot across keyboard flying and mouse/trackpad
-  controls (orbit, pan, scroll/pinch zoom, Alt-click/double-click focus via tracer
-  alpha depth, Level Camera).
+  `glsl/library/materials/`.  (`docs/material-system.md`, `docs/material-fields.md`, `docs/generator.md` §6)
+- **Camera & unified controls.** One thin-lens camera, pure `js/Camera.js` pose
+  geometry (`orbitView` frames a `target` or stands at a `position`), and unified
+  `js/Controls.js` sharing one orbit/zoom pivot across keyboard flying and
+  mouse/trackpad controls (orbit, pan, scroll/pinch zoom, Alt-click/double-click focus
+  via tracer alpha depth, Level Camera). The saved focus is `focusDistance`.
 - **Comments and notes.** The comments in `glsl/tracer/` and in the JS harness say what
   the code does; the bug history and reasoning behind particular lines is in
   `docs/tracer-notes.md` and `docs/harness-notes.md`.
@@ -101,7 +99,7 @@ this list when something is set aside; take an entry out when it is finished.
 - **Render menu usability.** Revisit the flow from framing to locking a
   render, comparing a denoised result and saving. Keep the existing samples
   when the resolution stays the same.
-- **A material preset pass (optional).** The 8 archetypes and 8 measured metals are
+- **A material preset pass (optional).** The seven presets and eight measured metals are
   solid; if curated named dielectric/subsurface presets are ever wanted again, build
   them by eye with explicit `absorb` and scale-aware parameters.
 - **A by-eye pass over every scene.** Owed since the scenes were converted, and
@@ -116,9 +114,9 @@ this list when something is set aside; take an entry out when it is finished.
   (draw λ lazily at the first dispersing refraction), not implemented — spectral rays
   still pay chroma variance on non-dispersing paths.
 - **Operators with no method.** `opRep` (endless repeat), `opElongate` and
-  `opTwist` exist in `glsl/library/shapes/ops/` and
+  `opTwist` exist in `glsl/library/shapes/ops/fold.glsl` and
   no method on a shape uses them: kept on purpose, to be given one when wanted
-  (`docs/generator.md` §4.5 says why twist is not simple). No number for the cell
+  (a twist needs the bound derived for twisted profiles in `docs/generator.md`). No number for the cell
   comes out of `opRep/opRepLim`, so the copies of a `.repeat()` are necessarily
   identical; that is the known gap if it is ever wanted.
 

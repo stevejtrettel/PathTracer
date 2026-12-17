@@ -1,6 +1,6 @@
-// The equation check: for every formula, translate it (js/scenegen/equations.js),
-// then RUN the translated GLSL text, with GLSL's own rules for vec4 arithmetic,
-// and compare with the original float formula:
+// The equation check. Translate every formula with js/scenegen/equations.js,
+// run the translated GLSL text under GLSL's rules for vec4 arithmetic, and
+// compare it with the original float formula:
 //
 //   the value        at 200 random points
 //   the gradient     against the original differentiated numerically
@@ -10,7 +10,7 @@
 // It covers the library and a standalone formula with a free parameter.
 // A parameter with no //@default is given a random value.
 //
-//   node render-tests/equations/check.mjs        (or: npm run gen -- --equations)
+// Run with node render-tests/equations/check.mjs or npm run gen -- --equations.
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -22,8 +22,7 @@ const dir   = path.join(root, 'glsl/library/shapes/varieties');
 const files = [...readdirSync(dir).filter(f => f.endsWith('.glsl')).map(f => path.join(dir, f)),
                fileURLToPath(new URL('./tangle.glsl', import.meta.url))];
 
-
-//---- a small interpreter for the translated GLSL, with GLSL's semantics ------
+// A small interpreter for the translated GLSL, with GLSL's semantics.
 const isV = Array.isArray;
 const bin = (f) => (a, b) => isV(a) ? a.map((x, i) => f(x, isV(b) ? b[i] : b)) : isV(b) ? b.map(y => f(a, y)) : f(a, b);
 const add = bin((x, y) => x + y), sub = bin((x, y) => x - y), mul = bin((x, y) => x*y), div = bin((x, y) => x/y);
@@ -86,7 +85,7 @@ function runTwin(text, env){
     }
 }
 
-//---- the original float formula, run as JavaScript -----------------------------
+// The original float formula, run as JavaScript.
 function original(src, name){
     const code = src.replace(/\/\/[^\n]*/g, '');
     const m = code.match(new RegExp(`float\\s+${name}\\s*\\(([^)]*)\\)\\s*\\{([^}]*)\\}`));
@@ -94,7 +93,6 @@ function original(src, name){
     const body = m[2].replace(/\bfloat\s+/g, 'let ').replace(/\b(sqrt|sin|cos|tan|exp|sinh|cosh)\(/g, 'Math.$1(');
     return new Function(...params, body);
 }
-
 
 // A correct translation can still be the wrong surface. At regular points
 // of a minimal surface the unit normal has zero divergence (twice H).
@@ -297,7 +295,7 @@ for(const file of files){
             for(let k = 0; k < 200; k++){
                 const c = f.coords.map(() => 3*rand() - 1.5);
                 const env = Object.fromEntries(f.trailing.map((t, j) => [t.name, par[j]]));
-                //x, y, z carry their own derivative; a fourth coordinate is a constant here
+                // x, y and z carry their own derivatives. A fourth coordinate is constant here.
                 f.coords.forEach((n, j) => env[n] = [c[j], j === 0 ? 1 : 0, j === 1 ? 1 : 0, j === 2 ? 1 : 0]);
                 const got = runTwin(twin, env);
                 const val = F(...c, ...par);
@@ -311,7 +309,7 @@ for(const file of files){
             }
             if(bad) failed.push(`${f.name}: value or gradient disagrees at ${bad} of 200 points`);
 
-            //a formula in four coordinates must be homogeneous
+            // A formula in four coordinates must be homogeneous.
             if(f.arity === 4){
                 let degree = null, off = 0;
                 for(let k = 0; k < 40; k++){

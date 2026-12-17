@@ -40,7 +40,7 @@ export default scene({
             shape: cubicFigure({shellDepth, lineRadius, ringRadius}),
             materials: {
                 // The surface is listed first, so it sets the finish of the walls it shares.
-                surface: glass({absorb: [0.5, 0.3, 0.1], ior: 1.5}),
+                surface: glass({absorb: [0.5, 0.3, 0.1]}),
                 pairs: metal({specular: [0.55, 0.55, 0.55], gloss: 0.8, roughness: 0.01}),
                 conics: metal({specular: [0.2, 0.45, 0.9], gloss: 0.8, roughness: 0.01}),
                 exceptional: metal({specular: [0.9, 0.25, 0.2], gloss: 0.8, roughness: 0.01}),
@@ -51,9 +51,5 @@ export default scene({
     lights: [
         sphereLight({name: 'key', at: [-12, 8, 2], radius: 1.5, color: [1, 1, 1], power: 60}),
     ],
-    environment: room({
-        center: [-5.75, 5.75, -3],
-        half: [14.25, 8.25, 17],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [-5.75, 5.75, -3], half: [14.25, 8.25, 17]}),
 });

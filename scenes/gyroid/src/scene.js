@@ -19,7 +19,6 @@ const ior = knob('ior', {
     label: 'IOR',
     min: 1,
     max: 2.2,
-    step: 0.01,
     value: 1.5,
 });
 

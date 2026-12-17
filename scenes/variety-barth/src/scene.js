@@ -19,7 +19,6 @@ const sheetGloss = knob('sheetGloss', {
     label: 'Sheen',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.3,
 });
 
@@ -34,13 +33,7 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({
-            name: 'light',
-            at: [-7, 4, 2],
-            radius: 1.5,
-            color: [0.9, 0.9, 0.9],
-            power: 100,
-        }),
+        sphereLight({at: [-7, 4, 2], radius: 1.5}),
     ],
     environment: room({
         center: [-5.75, 6.5, -5],

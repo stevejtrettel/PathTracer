@@ -10,7 +10,6 @@ const polish = knob('polish', {
     label: 'Marble Polish',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.25,
 });
 
@@ -33,7 +32,7 @@ export default scene({
             at: [-2.9, 1.3, 0],
             shape: tumbler(),
             materials: {
-                cup: glass({absorb: absorbFor([0.86, 0.9, 0.88], 1.2), ior: 1.5}),
+                cup: glass({absorb: absorbFor([0.86, 0.9, 0.88], 1.2)}),
                 drink: glass({absorb: absorbFor([0.75, 0.22, 0.12], 0.8), ior: 1.34}),
             },
         }),

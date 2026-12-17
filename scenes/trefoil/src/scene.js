@@ -26,5 +26,5 @@ export default scene({
     lights: [
         sphereLight({name: 'key', at: [8, 16, 12], radius: 3.5, power: 135}),
     ],
-    environment: room({center: [0, 11, 0], half: [16, 11, 26], knobs: {roomLight: {value: 0.5}}}),
+    environment: room({center: [0, 11, 0], half: [16, 11, 26]}),
 });

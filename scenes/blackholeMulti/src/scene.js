@@ -1,6 +1,6 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
-import {opticalGrid} from '../../opticalGrid.js';
+import {opticalGrid} from '../../shared/optics/opticalGrid.js';
 
 // Three black holes in static equilibrium. In the Majumdar–Papapetrou solution
 // extremal holes can rest at any positions and their optical index sums:

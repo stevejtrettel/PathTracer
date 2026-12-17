@@ -1,8 +1,4 @@
-// Tone mapping and gamma for the display shader.
-
-vec3 gammaCorrect(vec3 color){
-    return pow(color, vec3(0.4545));
-}
+// Tone mapping and the sRGB curve for the display shader.
 
 // The exact sRGB curve, with its linear toe.
 vec3 linearToSRGB(vec3 rgb){

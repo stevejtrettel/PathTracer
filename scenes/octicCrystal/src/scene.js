@@ -3,7 +3,7 @@ import {gloss, sphereLight} from '../../../js/presets/index.js';
 
 // Color both sides of the sheet by position around its central opening.
 const saturation = knob('saturation', {
-    label: 'Glaze saturation', min: 0, max: 1.6, step: 0.01, value: 1.42,
+    label: 'Glaze saturation', min: 0, max: 1.6, value: 1.42,
 });
 const pigment = glsl`
     vec3 octicColor(vec3 p){

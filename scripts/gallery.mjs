@@ -1,5 +1,6 @@
 // The lesson order is intentional. Everything else remains browsable in the
-// archive, including scenes selected for Showcase. No changes to scene paths.
+// archive, including scenes selected for Showcase. A scene's path does not
+// depend on where it is listed.
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {sceneFiles} from './sceneFiles.mjs';
@@ -407,7 +408,7 @@ function categoryHtml({id, entries, groups}, names, archive){
 
 // Each route gets just its own markup and a shared search index. The scene
 // files and settings are only read on pages that actually display them.
-export function galleryPage(url = '/'){
+function galleryPage(url = '/'){
     const names = listScenes();
     const keywords = new Map();
     for(const chapter of chapters){
@@ -446,7 +447,7 @@ export function galleryPage(url = '/'){
     };
 }
 
-// Include old collection URLs so existing bookmarks still work.
+// The examples and mathematics routes serve the materials and math collections.
 export const galleryRoutes = ['', ...categories.map(c => c.id), 'archive', 'examples', 'mathematics'];
 
 export function galleryHtml(template, url){

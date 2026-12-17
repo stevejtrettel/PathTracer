@@ -1,7 +1,4 @@
-//-------------------------------------------------
-// WIDGETS
-//-------------------------------------------------
-// the pieces the panel is built from. a widget knows nothing about the path
+// The pieces the panel is built from. A widget knows nothing about the path
 // tracer: it makes an element and calls onChange(newValue) when it is used.
 // js/UI.js decides what onChange does (see `wire` there).
 //
@@ -10,18 +7,16 @@
 //   button/numberField/select   for things that are not knobs
 //   el(tag, cls, text)          short for createElement
 
-
-// short for createElement: el('div', 'gui-body', 'text')
-function el(tag, cls, text){
-    let node = document.createElement(tag);
+// Short for createElement: el('div', 'gui-body', 'text').
+export function el(tag, cls, text){
+    const node = document.createElement(tag);
     if(cls)  node.className = cls;
     if(text != null) node.textContent = text;
     return node;
 }
 
-
-//Every value control returns a row. row.set(value) updates the display.
-//Only a user edit calls onChange, so two controls can follow each other.
+// Every value control returns a row. row.set(value) updates the display.
+// Only a user edit calls onChange, so two controls can follow each other.
 function knobRow({label, value}, onChange){
     const row = el('div', 'knob');
     row.label = el('span', 'knob-label', label);
@@ -37,8 +32,8 @@ function knobRow({label, value}, onChange){
     return row;
 }
 
-//The same number input sits beside a slider and on its own in Render.
-//Typing can be more precise than the slider step. Commit on blur or Enter.
+// The same number input sits beside a slider and on its own in Render.
+// Typing can be more precise than the slider step. Commit on blur or Enter.
 function numberInput({label, min, max, type}, onChange){
     const input = el('input', 'knob-num');
     input.type = 'number';
@@ -89,7 +84,7 @@ function slider(knob, onChange){
     range.addEventListener('input', () => row.change(range.valueAsNumber));
     row.label.addEventListener('click', () => range.focus());
 
-    //Leave the arrow keys to the camera. Use + and - for a focused slider.
+    // Leave the arrow keys to the camera. Use + and - for a focused slider.
     range.addEventListener('keydown', e => {
         if(e.ctrlKey || e.metaKey) return;
         if(e.key.startsWith('Arrow')) e.preventDefault();
@@ -105,7 +100,7 @@ function slider(knob, onChange){
     return row;
 }
 
-function toggle({label, value}, onChange){
+export function toggle({label, value}, onChange){
     const row = knobRow({label, value}, onChange);
     const input = el('input', 'knob-check');
     input.type = 'checkbox';
@@ -117,7 +112,7 @@ function toggle({label, value}, onChange){
     return row;
 }
 
-//The native picker takes hex. The shader takes three numbers in [0,1].
+// The native picker takes hex. The shader takes three numbers in [0,1].
 function colorPicker({label, value}, onChange){
     const row = knobRow({label, value}, onChange);
     const input = el('input', 'knob-color');
@@ -138,7 +133,7 @@ function colorPicker({label, value}, onChange){
     return row;
 }
 
-//Both axes share one range. The bottom left corner is (min, min).
+// Both axes share one range. The bottom left corner is (min, min).
 function xyPad({label, min, max, value}, onChange){
     const row = knobRow({label, value}, onChange);
     row.classList.add('knob-xy');
@@ -171,7 +166,7 @@ function xyPad({label, min, max, value}, onChange){
     return row;
 }
 
-function control(knob, onChange){
+export function control(knob, onChange){
     if(knob.choices){
         const options = knob.choices.map((text, i) => [text, knob.min+i]);
         return select(knob.label, options, knob.value, onChange, knob.value);
@@ -184,7 +179,7 @@ function control(knob, onChange){
     }
 }
 
-function numberField(label, value, onChange, min = 0){
+export function numberField(label, value, onChange, min = 0){
     const row = knobRow({label}, onChange);
     const input = numberInput({label, min, type: 'int'}, row.change);
     row.set = input.set;
@@ -193,8 +188,8 @@ function numberField(label, value, onChange, min = 0){
     return row;
 }
 
-//Options are [label, value] pairs. The value can even be null (fill window).
-function select(label, options, value, onChange, resetValue){
+// Options are [label, value] pairs. A value may be null, as for Fill.
+export function select(label, options, value, onChange, resetValue){
     const row = knobRow({label, value: resetValue}, onChange);
     const menu = el('select', 'knob-select');
     menu.setAttribute('aria-label', label);
@@ -210,14 +205,12 @@ function select(label, options, value, onChange, resetValue){
     return row;
 }
 
-function button(label, action){
+export function button(label, action){
     const b = el('button', 'gui-btn', label);
     b.addEventListener('click', action);
     return b;
 }
 
-function section(title){
+export function section(title){
     return el('div', 'gui-section', title);
 }
-
-export {el, control, toggle, button, numberField, select, section};

@@ -1,18 +1,13 @@
-//-------------------------------------------------
-// Studio presets: the room, the light, and fog
-//
-// A preset is a plain function over the public scene vocabulary, written
-// once and imported by any scene. Presets import from the generator; the
-// generator never imports a preset.
-//-------------------------------------------------
+// Studio presets: the room, the lights and fog. Presets import from the
+// generator. The generator never imports a preset.
 
 import {trace, knob, glsl, isGlsl, lit, scalar, take, REQUIRED, fail} from '../scenegen/index.js';
 import {light, matte, gloss} from './materials.js';
 
 
-//fog in the open air, for a scene's `ambient:` key. The fields are the Medium
-//model's own. meanFreePath sets the average flight length and scatter the turn.
-//absorb and emit are optional [r,g,b]. One left out is not emitted.
+// Fog in the open air, for a scene's `ambient:` key. The fields are those of
+// the Medium model. meanFreePath sets the average flight length and scatter
+// the turn. absorb and emit are optional [r,g,b]. A field left out is not emitted.
 export function fog(spec){
     return take('fog()', spec, {meanFreePath: REQUIRED, scatter: 0.49, absorb: undefined, emit: undefined});
 }
@@ -55,15 +50,15 @@ export function quadLight(options){
 }
 
 
-// A closed room seen from inside. Its material depends on the wall hit. It declares
-//the room knobs; each scene's values for them are in its settings.js.
+// A closed room seen from inside. Its material depends on the wall hit.
+// It declares the room knobs. Each scene's values for them are in its settings.js.
 const ROOM_KNOBS = ['roomLight', 'floorColor', 'warmColor', 'coolColor', 'wallColor'];
 
 export function room(options){
     const {center, half, knobs} = take('room()', options, {center: undefined, half: undefined, knobs: {}});
-    //a scene may change a knob's declaration (its range, its starting value):
-    //for a brighter ceiling, pass knobs: {roomLight: {max: 3}}. A name the room
-    //does not have is an error.
+    // A scene may change a knob's declaration, such as its range or starting
+    // value. For a brighter ceiling, pass knobs: {roomLight: {max: 3}}. A name
+    // the room does not have is an error.
     for(const name of Object.keys(knobs)){
         if(!ROOM_KNOBS.includes(name)){
             throw new Error(`room(): no knob '${name}' to override (have: ${ROOM_KNOBS.join(', ')})`);
@@ -71,14 +66,14 @@ export function room(options){
     }
     const k = (name, defaults) => knob(name, {group: 'Room', ...defaults, ...(knobs[name] ?? {})});
 
-    const slate = [0.1006, 0.1194, 0.1412];      //every wall starts this color
+    const slate = [0.1006, 0.1194, 0.1412];      // every wall starts this color
     const roomLight  = k('roomLight',  {label: 'Room Light', min: 0, max: 2, step: 0.01, value: 0.5});
     const floorColor = k('floorColor', {type: 'color', label: 'Floor',      value: slate});
     const warmColor  = k('warmColor',  {type: 'color', label: 'Left Wall',  value: slate});
     const coolColor  = k('coolColor',  {type: 'color', label: 'Right Wall', value: slate});
     const wallColor  = k('wallColor',  {type: 'color', label: 'Walls',      value: slate});
-    //there is no roughness knob: the walls are matte, so they have no
-    //reflection for roughness to blur
+    // There is no roughness knob: the walls are matte, so they have no
+    // reflection for roughness to blur.
 
     const bounds = {at: center, halfSize: half};
     const ceiling = trace.roomPanel('ceiling', {
@@ -195,38 +190,44 @@ export function windowRoom(options){
     });
     if(!Number.isFinite(size) || size <= 0) fail('windowRoom(): size must be positive');
     if(!Number.isFinite(windowZ)) fail('windowRoom(): windowZ must be a number');
-    if(![power,fill].every(x => Number.isFinite(x) && x >= 0 && x <= 16)){
+    if(![power, fill].every(x => Number.isFinite(x) && x >= 0 && x <= 16)){
         fail('windowRoom(): power and fill must be between 0 and 16');
     }
     const scale = v => v.map(x => x*size);
-    const panel = (name,at,u,v,material) => trace.quad(name, {
+    const panel = (name, at, u, v, material) => trace.quad(name, {
         at: scale(at), u: scale(u), v: scale(v), material,
     });
-    const brightness = (name,label,value) => knob(name, {
+    const brightness = (name, label, value) => knob(name, {
         label, value, group: 'Daylight', min: 0, max: 16, step: 0.05,
     });
-    const frame = matte({diffuse: [0.056,0.042,0.03]});
-    const plaster = matte({diffuse: [0.67,0.59,0.49]});
+    const frame = matte({diffuse: [0.056, 0.042, 0.03]});
+    const plaster = matte({diffuse: [0.67, 0.59, 0.49]});
     return {
         lights: [
-            quadLight({name: 'window', at: scale([-6.2,3.4,windowZ]),
-                u: scale([0,2.8,0]), v: scale([0,0,2.52]), color: [1,0.863,0.698],
-                power: brightness('daylight','Window',power)}),
-            quadLight({name: 'skylight', at: scale([6.2,3.8,-2.7]),
-                u: scale([0,2.75,0]), v: scale([0,0,1.22]), color: [0.7,0.835,1],
-                power: brightness('skyFill','Cool fill',fill)}),
+            quadLight({
+                name: 'window', at: scale([-6.2, 3.4, windowZ]),
+                u: scale([0, 2.8, 0]), v: scale([0, 0, 2.52]),
+                color: [1, 0.863, 0.698],
+                power: brightness('daylight', 'Window', power),
+            }),
+            quadLight({
+                name: 'skylight', at: scale([6.2, 3.8, -2.7]),
+                u: scale([0, 2.75, 0]), v: scale([0, 0, 1.22]),
+                color: [0.7, 0.835, 1],
+                power: brightness('skyFill', 'Cool fill', fill),
+            }),
         ],
         environment: [
-            trace.halfSpace('table', {normal: [0,1,0], material: table}),
-            panel('mullion',[-6.14,3.4,windowZ],[0,2.83,0],[0,0,0.122],frame),
-            panel('rail',[-6.13,3.02,windowZ],[0,0.112,0],[0,0,2.54],frame),
-            panel('reveal',[-6.17,3.45,windowZ+4.35],[0,3.45,0],[0,0,1.83],plaster),
-            panel('bounce',[6.2,4,2.55],[0,4,0],[0,0,3.96],plaster),
-            panel('farWall',[0,4.5,13],[8,0,0],[0,4.5,0],plaster),
+            trace.halfSpace('table', {normal: [0, 1, 0], material: table}),
+            panel('mullion', [-6.14, 3.4, windowZ], [0, 2.83, 0], [0, 0, 0.122], frame),
+            panel('rail', [-6.13, 3.02, windowZ], [0, 0.112, 0], [0, 0, 2.54], frame),
+            panel('reveal', [-6.17, 3.45, windowZ + 4.35], [0, 3.45, 0], [0, 0, 1.83], plaster),
+            panel('bounce', [6.2, 4, 2.55], [0, 4, 0], [0, 0, 3.96], plaster),
+            panel('farWall', [0, 4.5, 13], [8, 0, 0], [0, 4.5, 0], plaster),
             // A dark upper cabinet breaks up broad reflections on polished metal.
-            panel('cabinet',[3.45,5.6,-5.2],[2.13,0,0],[0,2.4,0],frame),
+            panel('cabinet', [3.45, 5.6, -5.2], [2.13, 0, 0], [0, 2.4, 0], frame),
         ],
-        sky: {type: 'gradient', top: [0.47,0.51,0.595], bottom: [0.108,0.09,0.079]},
+        sky: {type: 'gradient', top: [0.47, 0.51, 0.595], bottom: [0.108, 0.09, 0.079]},
     };
 }
 

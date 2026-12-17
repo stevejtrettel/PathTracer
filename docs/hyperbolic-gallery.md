@@ -43,7 +43,7 @@ For the caustic study, the small light on the left sends light through
 the glass onto the existing tan stoneware finish. A black flag near
 the lamp reduces spill. Try **Wall distance** between 0.36 and 0.74 to see the patches spread
 out. Allow time for the refracted paths to accumulate. The [sampling
-notes](light-sampling-deferred.md) explain why these converge slowly.
+notes](history/light-sampling-deferred.md) explain why these converge slowly.
 Compare the original studio lighting and the caustics with the same
 criterion. Can you still follow the squares around the central vertex?
 

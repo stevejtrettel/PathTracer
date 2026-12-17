@@ -1,5 +1,7 @@
-// Certify the exact decimal balls in the generated GLSL, independently
-// of the renderer's floating-point distance estimator.
+// Certifies that the mirror balls of the inversion scenes stay apart, using
+// the exact decimals in the generated GLSL rather than the renderer's
+// floating-point distance estimate.
+// Run with node scripts/check-inversion-mirrors.mjs. No browser required.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';

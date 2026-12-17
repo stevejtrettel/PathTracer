@@ -20,7 +20,7 @@ finishes on the same knot. Run `npm run dev materialPortrait` and vary
 building stones and the front row the gems and ceramics.
 
 For the two archived comparisons, run `npm run dev materialPlates` or
-`npm run dev materialTrefoils`. Both [studies](../scenes/materialStudy.js)
+`npm run dev materialTrefoils`. Both [studies](../scenes/shared/studies/materialStudy.js)
 share the same lighting, sample positions and controls. Read each row from left to right.
 
 | Row | Finishes |
@@ -107,9 +107,9 @@ const relief = walnut({bump: 0.002});
 const both = walnut({textured: true, bump: 0.002});
 ```
 
-For older scenes that used a numeric bump depth or slider to select the
-full finish, add `textured: true`. A custom `bump: {pattern, depth}` works
-as before. To remove relief while keeping the finish use `.with({bump: null})`.
+`textured: true` selects the full finish. A custom `bump: {pattern, depth}`
+replaces the relief. To remove relief while keeping the finish use
+`.with({bump: null})`.
 
 ### Inside a preset
 

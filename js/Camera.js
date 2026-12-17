@@ -1,13 +1,9 @@
-import {Vector3, Matrix3} from "./math/index.js";
+// The camera's world pose: `position` is the lens center and `facing` is an
+// orthogonal 3x3 whose columns are right, up and back (minus forward).
+// Keyboard flying, the mouse, Reset, Level and the settings export all work
+// on this one object.
 
-
-//-------------------------------------------------
-// CAMERA
-//-------------------------------------------------
-// owns the camera's world pose: `position` (lens center) and `facing`
-// (orthogonal 3x3 whose columns are right, up, and back = -forward).
-// keyboard flying, mouse controls, Reset/Level, and settings export all
-// work on this one object.
+import {Vector3, Matrix3} from './math/index.js';
 
 const WORLD_UP  = new Vector3(0, 1, 0);
 const MAX_ELEV  = Math.PI / 2 - 0.08;    // stay just off the vertical poles
@@ -16,11 +12,17 @@ const MAX_ELEV  = Math.PI / 2 - 0.08;    // stay just off the vertical poles
 // toward +x with azimuth and rise toward +y with elevation. The horizon is
 // level unless roll tips the camera counterclockwise about its own axis.
 // With up: 'z' the vertical is z: start on -y and rise toward +z.
-export function orbitView({target = [0, 0, 0], distance, azimuth = 0, elevation = 0, roll = 0, up = 'y'}){
-    if(!Array.isArray(target) || target.length !== 3 || !target.every(Number.isFinite)){
+// To stand at a known point instead, give position in place of target and
+// distance. The angles then only turn the camera.
+export function orbitView({target = [0, 0, 0], distance, position, azimuth = 0, elevation = 0, roll = 0, up = 'y'}){
+    const point = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+    if(!point(target)){
         throw new Error('orbitView needs a target [x, y, z]');
     }
-    if(!Number.isFinite(distance) || distance <= 0){
+    if(position !== undefined && (!point(position) || distance !== undefined)){
+        throw new Error('orbitView takes a position [x, y, z] in place of a distance');
+    }
+    if(position === undefined && (!Number.isFinite(distance) || distance <= 0)){
         throw new Error('orbitView needs a positive distance');
     }
     if(![azimuth, elevation, roll].every(Number.isFinite) || Math.abs(elevation) > 90){
@@ -40,19 +42,20 @@ export function orbitView({target = [0, 0, 0], distance, azimuth = 0, elevation 
     const right = world(level.map((x, i) => x*Math.cos(r) + rise[i]*Math.sin(r)));
     const top = world(rise.map((x, i) => x*Math.cos(r) - level[i]*Math.sin(r)));
     const back = world([Math.sin(a)*Math.cos(e), Math.sin(e), Math.cos(a)*Math.cos(e)]);
+    const facing = [
+        right[0], top[0], back[0],
+        right[1], top[1], back[1],
+        right[2], top[2], back[2],
+    ];
+    if(position) return {position: [...position], facing};
     return {
         target: [...target],
         position: target.map((x, i) => x + distance*back[i]),
-        facing: [
-            right[0], top[0], back[0],
-            right[1], top[1], back[1],
-            right[2], top[2], back[2],
-        ],
+        facing,
     };
 }
 
-
-class Camera {
+export default class Camera {
     constructor(pose){
         this.home = {
             position: [...pose.position],
@@ -63,63 +66,62 @@ class Camera {
         this.reset();
     }
 
-    //restore the saved pose from settings.js
+    // Restore the saved pose from settings.js.
     reset(){
         this.position.fromArray(this.home.position);
         this.facing.fromRowMajor(this.home.facing).orthonormalize();
     }
 
-    //camera frame basis vectors in world coordinates (columns of `facing`)
-    right(){   let e = this.facing.elements; return new Vector3( e[0],  e[1],  e[2]); }
-    up(){      let e = this.facing.elements; return new Vector3( e[3],  e[4],  e[5]); }
-    forward(){ let e = this.facing.elements; return new Vector3(-e[6], -e[7], -e[8]); }
+    // Camera axes in world coordinates, read from the columns of `facing`.
+    right(){   const e = this.facing.elements; return new Vector3( e[0],  e[1],  e[2]); }
+    forward(){ const e = this.facing.elements; return new Vector3(-e[6], -e[7], -e[8]); }
 
-    //translate in the camera's own coordinates (+x right, +y up, -z forward)
+    // Translate in the camera's own coordinates: +x right, +y up, -z forward.
     moveLocal(dx, dy, dz){
-        let step = new Vector3(dx, dy, dz).applyMatrix3(this.facing);
+        const step = new Vector3(dx, dy, dz).applyMatrix3(this.facing);
         this.position.add(step);
     }
 
-    //rotate in place about an axis in the camera's own frame
+    // Rotate in place about an axis in the camera's own frame.
     turnLocal(axis, angle){
-        let rot = new Matrix3().makeRotationAxis(axis, angle);
+        const rot = new Matrix3().makeRotationAxis(axis, angle);
         this.facing.multiply(rot).orthonormalize();
     }
 
-    //apply a world-space rotation R about `pivot` to both position and facing
+    // Apply a world rotation R about `pivot` to both position and facing.
     _swingAbout(pivot, R){
-        let rel = this.position.clone().sub(pivot).applyMatrix3(R);
+        const rel = this.position.clone().sub(pivot).applyMatrix3(R);
         this.position.copy(pivot).add(rel);
         this.facing.premultiply(R).orthonormalize();
     }
 
-    //orbit about a 3D world point: yaw around world up, pitch around the
-    //horizontal right axis, stopping short of the poles
+    // Orbit a world point: yaw about world up, then pitch about the
+    // horizontal right axis, stopping short of the poles.
     orbitAround(pivot, yaw, pitch){
         if(yaw !== 0){
             this._swingAbout(pivot, new Matrix3().makeRotationAxis(WORLD_UP, yaw));
         }
         if(pitch !== 0){
-            let fwd   = this.forward();
+            const fwd   = this.forward();
             let right = new Vector3().crossVectors(fwd, WORLD_UP);
             if(right.length() < 1e-4) right = this.right();
             else                      right.normalize();
 
-            let R      = new Matrix3().makeRotationAxis(right, pitch);
-            let newFwd = fwd.clone().applyMatrix3(R);
-            let elev   = Math.asin(Math.max(-1, Math.min(1, newFwd.y)));
+            const R      = new Matrix3().makeRotationAxis(right, pitch);
+            const newFwd = fwd.clone().applyMatrix3(R);
+            const elev   = Math.asin(Math.max(-1, Math.min(1, newFwd.y)));
             if(elev > -MAX_ELEV && elev < MAX_ELEV){
                 this._swingAbout(pivot, R);
             }
         }
     }
 
-    //remove roll: keep the current look direction and make the horizon level
+    // Remove roll: keep the look direction and make the horizon level.
     level(){
-        let fwd = this.forward();
+        const fwd = this.forward();
         if(Math.abs(fwd.y) > 0.999) return;
-        let right = new Vector3().crossVectors(fwd, WORLD_UP).normalize();
-        let up    = new Vector3().crossVectors(right, fwd).normalize();
+        const right = new Vector3().crossVectors(fwd, WORLD_UP).normalize();
+        const up    = new Vector3().crossVectors(right, fwd).normalize();
         this.facing.set(
             right.x, up.x, -fwd.x,
             right.y, up.y, -fwd.y,
@@ -127,20 +129,19 @@ class Camera {
         ).orthonormalize();
     }
 
-    //unit world ray direction for normalized screen coordinates (u: 0..1 left
-    //to right, v: 0..1 bottom to top), matching glsl/tracer/rays/camera.glsl
+    // The unit world ray through screen point (u, v), with u from 0 at the
+    // left to 1 and v from 0 at the bottom to 1. This matches
+    // glsl/tracer/rays/camera.glsl.
     rayDir(u, v, fovDeg, aspect){
-        let x = u * 2 - 1;
-        let y = (v * 2 - 1) / aspect;
-        let z = -1 / Math.tan((fovDeg * Math.PI) / 360);
+        const x = u * 2 - 1;
+        const y = (v * 2 - 1) / aspect;
+        const z = -1 / Math.tan((fovDeg * Math.PI) / 360);
         return new Vector3(x, y, z).normalize().applyMatrix3(this.facing);
     }
 
-    //Settings store the rows of the matrix. WebGL stores its columns.
+    // Settings store the rows of the matrix. WebGL stores its columns.
     pose(){
         const {x, y, z} = this.position;
         return {position: [x, y, z], facing: [...this.facing.clone().transpose().elements]};
     }
 }
-
-export default Camera;

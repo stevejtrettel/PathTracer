@@ -1,6 +1,6 @@
 # Math gallery
 
-[Proposed subjects and rendering methods](math-photography.md) · [Gallery plan](gallery-plan.md) · [House style](gallery-style.md) · [Live selection](../scripts/gallery.mjs)
+[Proposed subjects and rendering methods](math-photography.md) · [Gallery plan](history/gallery-plan.md) · [House style](gallery-style.md) · [Live selection](../scripts/gallery.mjs)
 
 Make each picture work as a photograph and give the reader one mathematical
 experiment. A material can mark an exact locus, distinguish components or

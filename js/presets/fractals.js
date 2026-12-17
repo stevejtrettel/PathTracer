@@ -4,8 +4,8 @@
 import {lib, take, REQUIRED} from '../scenegen/index.js';
 
 
-//the "standard box" (shadertoy "kleinian escape", Muhammad Ahmad): unit wrap
-//box, the inversion sphere on the x axis, full fold
+// The standard box, from the Shadertoy "kleinian escape" by Muhammad Ahmad:
+// a unit wrap box, the inversion sphere on the x axis and a full fold.
 const STANDARD_BOX = {
     box:             [1.0, 1.0],
     inversionCenter: [1.0, 0.96, 0.0],
@@ -15,12 +15,12 @@ const STANDARD_BOX = {
     fudge:           0.8,
 };
 
-//Jos Leys' seahorse box (shadertoy XlVXzh): a narrower, skewed wrap, the
-//inversion sphere off the axis, and a gentler fold.
+// Jos Leys' seahorse box (Shadertoy XlVXzh): a narrower, skewed wrap, the
+// inversion sphere off the axis and a gentler fold.
 //
-//fudge: the source marched at 0.55 with its derivative floored at 2.0. This
-//estimator floors it at 1.0, so 0.55/2 never steps further than the source
-//did. It can be raised by eye.
+// The source marched with a fudge of 0.55 and its derivative floored at 2.0.
+// This estimator floors it at 1.0, so 0.55/2 never steps further than the
+// source did. It can be raised by eye.
 const SEAHORSE_BOX = {
     box:             [-0.8089, 0.68],     // vec2(-0.40445, 0.34)*2
     inversionCenter: [0.0, 1.0, 1.0],
@@ -31,7 +31,7 @@ const SEAHORSE_BOX = {
 };
 
 
-//a box preset, as a shape builder: the scene supplies the group and the slice
+// A box preset as a shape builder. The scene supplies the group and the slice.
 const kleinianIn = (name, boxPreset) => (spec) => {
     const given = take(`${name}()`, spec, {kleinR: REQUIRED, kleinI: REQUIRED, iterations: REQUIRED, offset: REQUIRED});
     return lib.kleinian({...boxPreset, ...given});

@@ -1,6 +1,6 @@
 import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, quadLight} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 
 // An ellipsoid inverted in the unit sphere has polar radius |direction/radii|.
 // Bound the radial residual using the smallest possible radius along

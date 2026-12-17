@@ -9,8 +9,4 @@ export default {
         exposure: 1,
         fov: 21,
     },
-
-    values: {
-        breath: 0.5,
-    },
 };

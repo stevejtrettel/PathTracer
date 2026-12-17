@@ -1,5 +1,5 @@
 // Tidal charts. The longer the critical orbit stays inside radius 4,
-// the higher the terrace. A fine brass seam separates the enamel layers.
+// the higher the terrace. A fine gold seam separates the enamel layers.
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, sphereLight} from '../../../js/presets/index.js';
 
@@ -10,7 +10,7 @@ const rise = knob('terraceRise', {
     step: 0.005,
     value: 0.061,
 });
-const inlay = knob('brassSeams', {label: 'Brass seams', type: 'bool', value: true});
+const inlay = knob('goldSeams', {label: 'Gold seams', type: 'bool', value: true});
 const chart = knob('showChart', {label: 'Trace periods 1 and 2', type: 'bool', value: true});
 
 // Exact boundaries of the attracting fixed-point component and the
@@ -26,7 +26,7 @@ const coast = glsl`
     }
 `;
 
-const brass = metal({specular: metals.gold, gloss: 0.56, roughness: 0.24});
+const gold = metal({specular: metals.gold, gloss: 0.56, roughness: 0.24});
 const layers = [
     [3, [0.01, 0.022, 0.094]],
     [4, [0.012, 0.073, 0.20]],
@@ -40,12 +40,12 @@ const layers = [
 
 const terraces = layers.map(([iterations, diffuse], i) => {
     const enamel = gloss({diffuse, gloss: 0.04, roughness: 0.25})
-        .where(glsl`${inlay} && q.z < -0.23*${rise}`, brass);
+        .where(glsl`${inlay} && q.z < -0.23*${rise}`, gold);
     const top = i === layers.length - 1;
     return solid('tide' + i, {
         at: [0, 0, glsl`${i + 0.5}*${rise}`],
         shape: lib.mandelbrotCutout({iterations, halfDepth: glsl`0.5*${rise} - 0.0002`}),
-        material: top ? enamel.where(glsl`${chart} && onCoast(q.xy)`, brass) : enamel,
+        material: top ? enamel.where(glsl`${chart} && onCoast(q.xy)`, gold) : enamel,
     });
 });
 

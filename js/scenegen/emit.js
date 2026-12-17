@@ -1,8 +1,6 @@
-//-------------------------------------------------
-// WRITING THE SCENE
-//
-// a scene.js builds SDF subjects and traced lamps and backdrops. emit() turns
-// the list into the GLSL the tracer needs (glsl/tracer/trace/hit.glsl):
+// Writing the scene. A scene.js builds SDF subjects and traced lamps and
+// backdrops. emit() turns the list into the GLSL the tracer needs
+// (glsl/tracer/trace/hit.glsl):
 //
 //   for each object, in order    its position, SDF, bound and material
 //   then the lists               sdfAll, sdfOf, isSheet, materialOf
@@ -11,7 +9,6 @@
 //
 // Shapes write their distance and bound. materials.js supplies the GLSL
 // for each material and tells us which kinds of transport it needs.
-//-------------------------------------------------
 
 import {wrapGLSL} from './wrapGLSL.js';
 import {bareCode} from './readGLSL.js';
@@ -20,15 +17,12 @@ import {materialBody, ambientMedium} from './materials.js';
 import {expandObjects} from './transforms.js';
 import {fail} from './check.js';
 
-
-//-------------------------------------------------
-// a function being written
-//-------------------------------------------------
+// A function being written.
 
 class Body{
     constructor(dataFor){ this.dataFor = dataFor; this.lines = []; this.count = {}; }
 
-    //add `type name = expr;` and return the name: q, q2, q3 for points, d, d2, d3 for the rest
+    // Add `type name = expr;` and return the name: q, q2, q3 for points, d, d2, d3 for the rest.
     let(type, expr){
         const stem = (type === 'vec3' || type === 'vec2') ? 'q' : 'd';
         const n = (this.count[stem] = (this.count[stem] ?? 0) + 1);
@@ -40,12 +34,9 @@ class Body{
     text(result){ return [...this.lines, `    return ${result};`].join('\n'); }
 }
 
-
-//-------------------------------------------------
-// where an entry sits
-//-------------------------------------------------
-// A relative point is measured from the object's center in its parent frame.
-// A local point also undoes the object's initial rotation and scale.
+// Where an entry sits. A relative point is measured from the object's center
+// in its parent frame. A local point also undoes the object's initial
+// rotation and scale.
 function translation(name, at, defs, point = 'p'){
     const where = `'${name}'`;
     let center = vec(at, where);
@@ -90,13 +81,10 @@ function placement({name, at, initial, transforms}, defs){
     return {relative, local, distanceScale, boundScale};
 }
 
+// One entry: its GLSL, and a few facts about it.
 
-//-------------------------------------------------
-// one entry -> its GLSL, and a few facts about it
-//-------------------------------------------------
-
-//A shape measures distance in its own coordinates. Convert it back to
-//world units before returning it, for the sdf, the march and the bound.
+// A shape measures distance in its own coordinates. Convert it back to
+// world units before returning it, for the sdf, the march and the bound.
 function distanceFunction(name, write, dataFor, {local, distanceScale}){
     const body = new Body(dataFor);
     const q = body.let('vec3', local);
@@ -244,8 +232,8 @@ function marchStep(name, bound, distance, displaced){
     d = min(d, (b_${name} > ${margin}) ? b_${name} : ${distance(`b_${name}`)});`;
 }
 
-//an object whose shape gives several regions from one call: one function
-//fills them all, and each region also gets a function of its own for its normal
+// An object whose shape gives several regions from one call. One function
+// fills them all, and each region also gets its own function for its normal.
 function writeSeveral(node, s, frame, defs, dataFor){
     const {local, distanceScale} = frame;
     const {name} = node;
@@ -298,12 +286,9 @@ function marchSeveral(name, bound, names){
     else${block}`;
 }
 
-
-//-------------------------------------------------
-// a region's material
-//-------------------------------------------------
-// each region gets one function: its Surface and the Medium inside it. the
-// body comes from materials.js. Here we supply its local variables.
+// A region's material. Each region gets one function: its Surface and the
+// Medium inside it. The body comes from materials.js. Here we supply its
+// local variables.
 
 // Read each face separately. Keep comments in the emitted GLSL, but ignore
 // them and member names such as color.q when looking for material inputs.
@@ -371,17 +356,14 @@ function writeMaterial(r, inputs){
         return definitions() + `Material material_${r.name}(vec3 p, inout vec3 n, bool front){\n`
              + `${branch}${locals(back, r)}${back}\n}`;
     }
-    //where light bends, the index is a function of its own, and the material calls it
+    // Where light bends, the index is its own function, and the material calls it.
     const body = materialBody(r.material, bump, r.material.index ? `indexField_${r.name}(${r.local})` : null);
     return definitions() + `Material material_${r.name}(vec3 p, inout vec3 n){\n${locals(body, r)}${body}\n}`;
 }
 
+// The whole scene.
 
-//-------------------------------------------------
-// the whole scene
-//-------------------------------------------------
-
-//what can only be seen with the whole list in hand
+// Checks that need the whole list.
 function checkScene(objects, regions, fields){
     // Each object owns its name and any region names it generates.
     // IDs and position constants use uppercase names.
@@ -390,7 +372,6 @@ function checkScene(objects, regions, fields){
         const key = name.toUpperCase();
         const prev = seen.get(key);
         if(prev && prev.name !== name) fail(`'${prev.name}' and '${name}' differ only by case. Give them different names.`);
-        if(prev && prev.owner === owner) fail(`'${name}' is the name of 2 objects. Every object needs its own name.`);
         if(prev) fail(`'${name}' is used by both '${prev.owner}' and '${owner}'. Rename one object to avoid a region name collision.`);
         seen.set(key, {name, owner});
     }
@@ -425,7 +406,7 @@ function checkNesting(regions){
     regions.forEach((r, i) => {
         if(!r.nestedIn) return;
         const outer = regions.findIndex(x => x.name === r.nestedIn);
-        if(outer === -1) fail(`'${r.name}' is nestedIn '${r.nestedIn}', and there is no object of that name`);
+        if(outer === -1) fail(`'${r.name}' is nestedIn '${r.nestedIn}', which has several regions. Name the region that encloses it.`);
         if(regions[outer].surface) fail(`'${r.name}' is nestedIn '${r.nestedIn}', but a surface has no interior. Name a solid instead.`);
         if(outer < i)    fail(`'${r.name}' is nested in '${r.nestedIn}' but comes after it. List the inner object first.`);
     });
@@ -434,8 +415,8 @@ function checkNesting(regions){
 
 const banner = (title) => `//--- ${title} ${'-'.repeat(Math.max(3, 66 - title.length))}`;
 
-//`if(id == ID_A) return ...;` for each region. with no `otherwise` the
-//last region is the plain return
+// `if(id == ID_A) return ...;` for each region. With no `otherwise` the
+// last region is the plain return.
 function byId(regions, each, otherwise = null){
     const rows = regions.map((r, i) => {
         const last = otherwise === null && i === regions.length - 1;
@@ -455,7 +436,7 @@ function writeLists(objects, regions, walk, media, ambient){
             + `${byId(regions, r => `material_${r.name}(p, n${r.surface ? ', front' : ''})`)}\n}`,
     ];
     if(walk){
-        //inside a region: inside its surface, and outside everything nested in it
+        // Inside a region means inside its surface and outside everything nested in it.
         const children = r => regions.filter(child => child.nestedIn === r.name);
         function inside(r){
             if(r.surface) return 'false';
@@ -602,7 +583,7 @@ export function emit(description){
             return `${f.type} ${f.name}(vec3 q${params});`;
         }).join('\n'));
     }
-    for(const block of description.glsl) out.push(bodyText(block));     //the scene's own helper GLSL
+    for(const block of description.glsl) out.push(bodyText(block));     // the scene's own helper GLSL
 
     out.push(banner('Objects, inner to outer') + `\n\n`
         + ids.map((r, i) => `const int ID_${r.NAME} = ${i};`).join('\n')
@@ -622,7 +603,7 @@ export function emit(description){
     if(environment.length) out.push(writeEnvironment(lights, backdrops));
     out.push(marchScene(objects), writeLights(lights));
 
-    //Orbit around the average of the subjects with known positions.
+    // Orbit around the average of the subjects with known positions.
     const subjects = subjectList.filter(o => Array.isArray(o.at) && o.at.every(x => typeof x === 'number'));
     const target = [0, 0, 0];
     for(const subject of subjects){

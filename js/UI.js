@@ -1,21 +1,16 @@
-import {View, Quantity} from "./views.js";
-import Panel from "./gui/Panel.js";
-import {icon} from "./gui/icons.js";
-import {fitAspect, isTypingTarget} from "./browser.js";
-import {el, control, toggle, button, numberField, select, section} from "./gui/widgets.js";
-import {toUniformValue, uniformName} from "./shaderData/knobs.js";
-import {cameraText, sceneName, saveToScene, downloadSettings} from "./saveSettings.js";
+// The control panel: four tabs and Help, each built by its own function.
 
+import {View, Quantity} from './views.js';
+import Panel from './gui/Panel.js';
+import {icon} from './gui/icons.js';
+import {fitAspect, isTypingTarget} from './browser.js';
+import {el, control, toggle, button, numberField, select, section} from './gui/widgets.js';
+import {toUniformValue, uniformName} from './shaderData/knobs.js';
+import {cameraText, sceneName, saveToScene, downloadSettings} from './saveSettings.js';
 
-//-------------------------------------------------
-// THE PANEL
-//-------------------------------------------------
-// buildPanel makes the panel: four tabs and Help, each built by its own function below.
+export default function buildPanel(pathtracer, knobs, meter, files){
 
-
-function buildPanel(pathtracer, knobs, meter, files){
-
-    //X saves an image, P pauses and resumes (not while typing in a field)
+    // X saves an image and P pauses or resumes, except while typing in a field.
     window.addEventListener('keydown', (e) => {
         if(e.repeat || e.metaKey || e.ctrlKey || isTypingTarget(document.activeElement)) return;
         if(e.key === 'x' || e.key === 'X') pathtracer.saveImage();
@@ -31,8 +26,8 @@ function buildPanel(pathtracer, knobs, meter, files){
     const peaking = toggle({label: 'Focus Peaking', value: pathtracer.selectedView === View.FOCUS},
         on => selectView(on ? View.FOCUS : previousView));
 
-    //what a widget calls when its knob changes: record the value, send it
-    //to the shader, and start the render over
+    // A widget calls this when its knob changes. Record the value, send it
+    // to the shader and start the render over.
     const wire = (knob, view) => (value) => {
         // Display and diagnostic controls leave the light samples intact.
         if(pathtracer.rendering && knob.pass !== 'display' && !view) return;
@@ -180,17 +175,13 @@ function renderControls(panel, {pathtracer: pt, knobs, wire}, settings){
     };
 }
 
-
-//show a message on a button for a moment, then its own label again
+// Show a message on a button for a moment, then its own label again.
 function flash(btn, msg){
     btn.textContent = msg;
     setTimeout(() => { btn.textContent = btn.dataset.label; }, 1200);
 }
 
-
-//-------------------------------------------------
-// Scene: the scene's knobs
-//-------------------------------------------------
+// Scene: the scene's knobs.
 
 function sceneTab(tab, {pathtracer, knobs, wire}){
     if(!knobs.scene.length) tab.append(el('p', 'gui-note', 'This scene has no adjustable parameters.'));
@@ -213,8 +204,8 @@ function sceneTab(tab, {pathtracer, knobs, wire}){
     tab.append(section('Sky'));
     for(const k of knobs.render.filter(k => k.name.startsWith('sky'))) tab.append(control(k, wire(k)));
     tab.append(section('Scene settings'));
-    //Save to Scene writes settings.js through the dev server, so it is
-    //only there in development. Download Settings works anywhere.
+    // Save to Scene writes settings.js through the dev server, so it only
+    // appears in development. Download Settings works anywhere.
     if(import.meta.env.DEV){
         const saveBtn = button('Save to Scene', () => {
             saveToScene(pathtracer, knobs).then((how) => flash(saveBtn, how));
@@ -225,10 +216,7 @@ function sceneTab(tab, {pathtracer, knobs, wire}){
     tab.append(button('Download Settings', () => downloadSettings(pathtracer, knobs)));
 }
 
-
-//-------------------------------------------------
-// Camera: the lens, focus peaking, flying, and where the camera is
-//-------------------------------------------------
+// Camera: the lens, focus peaking, flying and the pose.
 
 function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
 
@@ -236,7 +224,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
         if(k.name === 'exposure') continue;
         const row = control(k, wire(k));
         tab.append(row);
-        //Alt-click or double-click focuses the camera at the picked point.
+        // Alt-click or double-click focuses the camera at the picked point.
         if(k.name === 'focusDistance'){
             pathtracer.controls.onFocus = dist => {
                 row.change(Math.min(k.max, Math.max(k.min, Math.round(dist * 100) / 100)));
@@ -249,19 +237,18 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
     tab.append(section('Focus Aid'), peaking);
     tab.append(control(focusBandKnob, wire(focusBandKnob, View.FOCUS)));
 
-    //how fast the keys fly the camera (not saved)
+    // How fast the keys fly the camera. This is not saved.
     tab.append(section('Navigation'));
     tab.append(control({label: 'Speed', type: 'float', min: 0.1, max: 10, step: 0.1, value: pathtracer.controls.speed},
         (v) => { pathtracer.controls.speed = v; }));
     tab.append(toggle({label: 'Mouse Controls', value: pathtracer.controls.mouseEnabled},
         (on) => { pathtracer.controls.mouseEnabled = on; }));
 
-    //where the camera is
     tab.append(section('Pose'));
     const pose = el('div', 'gui-pose');
     tab.append(pose);
 
-    //level the horizon (zero roll), or return to the scene's saved pose
+    // Level the horizon, or return to the scene's saved pose.
     const tools = el('div', 'gui-actions');
     tab.append(tools);
     const level = button('Level Camera', () => {
@@ -274,7 +261,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
     });
     tools.append(level, reset);
 
-    //copy the camera's position and facing, to paste into a settings.js
+    // Copy the camera's position and facing to paste into a settings.js.
     const copyBtn = button('Copy Pose', () => {
         navigator.clipboard.writeText(cameraText(pathtracer.controls.pose())).then(
             () => flash(copyBtn, 'Copied!'),
@@ -287,15 +274,12 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
     return () => {
         if(tab.hidden) return;
         level.disabled = reset.disabled = pathtracer.paused;
-        let p = pathtracer.camera.position;
+        const p = pathtracer.camera.position;
         pose.textContent = `x ${p.x.toFixed(2)}   y ${p.y.toFixed(2)}   z ${p.z.toFixed(2)}`;
     };
 }
 
-
-//-------------------------------------------------
-// Views
-//-------------------------------------------------
+// Views.
 
 function viewsTab(tab, {pathtracer: pt, knobs, wire, selectView}, peaking){
     const choices = new Map();
@@ -351,12 +335,9 @@ function viewsTab(tab, {pathtracer: pt, knobs, wire, selectView}, peaking){
     };
 }
 
+// Render: quality, the size and shape of the image, and the samples.
 
-//-------------------------------------------------
-// Render: quality, the size and shape of the view, and the samples
-//-------------------------------------------------
-
-// the shapes the canvas can take: [label, width/height]. null = fill the window
+// The shapes the canvas can take, as [label, width/height]. Null fills the window.
 const ASPECTS = [
     ['Fill',        null],
     ['1:1',         1],
@@ -434,8 +415,7 @@ function renderTab(tab, {pathtracer: pt, knobs, wire}){
     };
 }
 
-
-// seconds as a short duration: "42s", "3m 12s", "1h 05m"
+// Seconds as a short duration: "42s", "3m 12s", "1h 05m".
 function fmtDuration(secs){
     secs = Math.max(0, Math.round(secs));
     if(secs < 60)   return `${secs}s`;
@@ -443,9 +423,7 @@ function fmtDuration(secs){
     return `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m`;
 }
 
-//-------------------------------------------------
-// Help: what the keys and the mouse do
-//-------------------------------------------------
+// Help: what the keys and the mouse do.
 
 const PANEL_KEYS = [
     ['H',      'expand / collapse panel'],
@@ -461,7 +439,7 @@ const KNOB_KEYS = [
     ['click value',        'type a value (Enter / Esc)'],
 ];
 
-// the same keys as js/Controls.js
+// The same keys as js/Controls.js.
 const CAMERA_KEYS = [
     ['↑ / ↓',      'move forward / back'],
     ['← / →',      'move left / right'],
@@ -482,8 +460,8 @@ const MOUSE_KEYS = [
 function helpTab(tab){
     const list = (title, keys) => {
         tab.append(section(title));
-        let box = el('div', 'gui-keys');
-        for(let [k, d] of keys) box.append(el('span', 'key', k), el('span', 'desc', d));
+        const box = el('div', 'gui-keys');
+        for(const [k, d] of keys) box.append(el('span', 'key', k), el('span', 'desc', d));
         tab.append(box);
     };
     list('Panel',       PANEL_KEYS);
@@ -491,6 +469,3 @@ function helpTab(tab){
     list('Camera Keys', CAMERA_KEYS);
     list('Mouse',       MOUSE_KEYS);
 }
-
-
-export default buildPanel;

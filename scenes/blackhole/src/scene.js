@@ -1,6 +1,6 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
-import {opticalGrid} from '../../opticalGrid.js';
+import {opticalGrid} from '../../shared/optics/opticalGrid.js';
 
 // A single Majumdar–Papapetrou black hole, as a sphere of graded index
 // n = (1 + M/r)² that contains the camera. Rays that fall in make the shadow.

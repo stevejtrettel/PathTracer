@@ -94,7 +94,7 @@ that argument to an arbitrary rescaled field would be unsafe.
 The filled bottle and pint now compute their shared body or cavity once.
 For example, `body + thickness` is zero exactly on the bottle's inner
 wall. Intersecting that region with the half-space below the fill line
-gives the drink. No second evaluation or separately modelled lining is needed.
+gives the drink. No second evaluation or separately modeled lining is needed.
 
 ### The generator changed the meaning of an expression
 

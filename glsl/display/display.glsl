@@ -10,7 +10,7 @@ out vec4 fragColor;
 
 // Only light passes through the camera's exposure and tone curve.
 vec3 displayColor(vec3 value){
-    if(quantity == SHOW_LIGHT)  return gammaCorrect(acesFilm(exposure * value));
+    if(quantity == SHOW_LIGHT)  return linearToSRGB(acesFilm(exposure * value));
     if(quantity == SHOW_ALBEDO) return linearToSRGB(value);
     if(quantity == SHOW_NORMAL) return 0.5 + 0.5 * value;
     return value;  // diagnostic colors

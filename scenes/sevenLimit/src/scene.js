@@ -10,7 +10,6 @@ const extent = knob('extent', {
     label: 'Viewing radius',
     min: 0.2,
     max: 10,
-    step: 0.01,
     value: 2.5,
 });
 const folds = knob('folds', {

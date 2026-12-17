@@ -1,5 +1,5 @@
 import {scene} from '../../../js/scenegen/index.js';
-import {barRoom, winterLights, bottle, tumbler, gin, campari, vermouth, shot} from '../../bar.js';
+import {barRoom, winterLights, bottle, tumbler, gin, campari, vermouth, shot} from '../../shared/bar/bar.js';
 
 export default scene({
     objects: [

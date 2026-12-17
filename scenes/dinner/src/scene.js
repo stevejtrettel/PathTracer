@@ -73,11 +73,11 @@ export default scene({
         }),
         solid('goblet', {
             shape: goblet, at: [0.86, tableGap, -1.16],
-            material: glass({ior: 1.5, absorb: [5.6, 1.5, 1.25]}),
+            material: glass({absorb: [5.6, 1.5, 1.25]}),
         }),
         solid('tumbler', {
             shape: tumbler, at: [1.74, tableGap, -0.63],
-            material: glass({ior: 1.5, absorb: [0.42, 2.8, 6.5]}),
+            material: glass({absorb: [0.42, 2.8, 6.5]}),
         }),
         solid('spoon', {
             shape: spoon.rotate([0, 1, 0], 19), at: [1.16, tableGap, 0.19],

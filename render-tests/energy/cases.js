@@ -1,32 +1,22 @@
-//-------------------------------------------------
-// THE WHITE-SKY ENERGY TEST (the "white furnace")
-// (run: node scripts/render-diff.mjs --energy)
+// The white-sky energy test. Run with node scripts/render-diff.mjs --energy.
 //
-// Most cases use an object that absorbs nothing, under a sky of radiance exactly
-// 1 in every direction. Light can bounce around inside and between surfaces as
-// much as it likes, but none is lost and none is made — so every pixel must
-// average to exactly 1, whatever the geometry or the material. A pixel darker
-// than 1 is light the tracer lost; brighter is light it invented.
-// The glowing slab gets its unit of light from its two faces under a black sky.
+// Most cases put an object that absorbs nothing under a sky of radiance 1 in
+// every direction. No light is lost and none is made, so every pixel must
+// average to 1 whatever the geometry or material. A darker pixel is light the
+// tracer lost and a brighter one is light it invented. A few cases use a black
+// sky and take their unit of light from an emitter instead. The expected
+// answer is exact, so the result means the same on any machine.
 //
-// The expected answer is known exactly, so unlike the render-diff references
-// this means the same thing on any machine, and runs in CI.
+// Most cases are exact: every path has weight 1, so the average is 1 to
+// rounding and a one-pixel dark ring fails. Cases marked `noisy` carry
+// per-sample weights that only average to 1, such as spectral tints and
+// light-aiming weights, and are checked on the image mean alone.
 //
-// Most cases are EXACT: every path returns exactly 1 (all weights are 1), so
-// the average is 1 to rounding and even a one-pixel dark ring fails. Cases
-// marked `noisy` carry per-sample weights that only average to 1 — spectral
-// tints or light-aiming weights — and are checked on
-// the image mean alone.
+// maxBounces is 100 rather than the engine's 50. Light trapped in rough or
+// frosted glass takes long paths, and past the cap roulette ends them with a
+// small, deliberate loss: rough glass averages 0.998 at 50 and 0.9999 at 100.
 //
-// maxBounces is 100, not the engine's 50: light trapped in rough or frosted
-// glass takes long paths, and past the cap the roulette tail stops them with
-// a small, deliberate loss (rough glass averaged 0.998 at 50, 0.9999 at 100).
-// That trade-off is the engine's by design; this test is after everything else.
-//
-// Each case is a function (built only when its page loads). It was a failing
-// case that first found each of: the black rim on marched glass (grazing
-// self-hits) and the light lost inside frosted glass (Sep 2026).
-//-------------------------------------------------
+// Each case is a function, built only when its page loads.
 
 import {scene, solid, surface, lib, trace, glsl, material, variety} from '../../js/scenegen/index.js';
 import {julia, mandelbrot, newtonCubic, curvature, matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
@@ -41,24 +31,24 @@ const whitePlastic = material({
 });
 
 // A unit ellipsoid exercises a different SDF from the ball cases.
-// Keep the historical Analytic case names usable from the CLI.
+// The cases named with Ball use lib.ball.
 const ball  = () => lib.ellipsoid({radii: [1.0, 1.0, 1.0]});
 
-//a scene of `objects` (a function: nodes are built when the case loads) under
-//the white sky, the camera framing the unit ball to fill most of the image
+// A scene of `objects` under the white sky, with the unit ball filling most
+// of the image. `objects` is a function, so nodes are built when the case loads.
 function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, lights = []} = {}){
     return () => ({
         noisy,
         description: scene({objects: objects(), lights, ambient, sky: {type: 'solid', color: sky}}),
         settings: {
             uiParams: {aperture: 0, focusDistance: 6, exposure: 1, fov: 20, maxBounces: 100, ...ui},
-            //camera at (0, 0, 6), looking down -z
+            // The camera sits at (0, 0, 6) and looks down -z.
             camera: {position: [0, 0, 6], facing: [1, 0, 0, 0, 1, 0, 0, 0, 1]},
         },
     });
 }
 
-//one object at the origin
+// One object at the origin.
 const one = (shape, mat, opts) => furnace(() => [solid('thing', {at: [0, 0, 0], shape: shape(), material: mat()})], opts);
 
 function whiteLamp(name, at, radius){
@@ -90,8 +80,8 @@ function lampSheet(){
     });
 }
 
-//The camera starts 0.00025 inside the surface, closer than GEO_EPS.
-//At near-normal incidence absorption should exactly cancel the extra glow.
+// The camera starts 0.00025 inside the surface, closer than GEO_EPS.
+// At near-normal incidence absorption should exactly cancel the extra glow.
 function closeSurface(shape){
     const glow = Math.exp(1000 * 0.00025);
     return furnace(() => [solid('shell', {
@@ -176,9 +166,8 @@ export default {
         float K = -r*r*r*r;
     `),
 
-
-    closeAnalytic: closeSurface(() => lib.ball({radius: 1})),
-    closeMarched:  closeSurface(ball),
+    closeBall:      closeSurface(() => lib.ball({radius: 1})),
+    closeEllipsoid: closeSurface(ball),
     // A dark wall at the far limit must leave the lamp 0.05 in front visible.
     distantLamp: furnace(() => [
         solid('wall', {
@@ -188,15 +177,15 @@ export default {
         }),
     ], {sky: CLEAR, lights: [whiteLamp('lamp', [0, 0, 6], 99.95)]}),
 
-    //---- opaque surfaces ------------------------------------------------
+    // Opaque surfaces.
     matte:         one(ball, () => matte({diffuse: WHITE})),
-    matteAnalytic: one(() => lib.ball({radius: 1.0}), () => matte({diffuse: WHITE})),
+    matteBall:     one(() => lib.ball({radius: 1.0}), () => matte({diffuse: WHITE})),
     gloss:         one(ball, () => gloss({diffuse: WHITE, gloss: 0.3, roughness: 0.16})),
     plastic:       one(ball, () => whitePlastic),
     roughMirror:   one(ball, () => metal({specular: WHITE, roughness: 0.25})),
 
-    //Check the material controls directly. A white sky alone cannot tell
-    //whether a ray reflected with the right probability or turned too far.
+    // Check the material controls directly. A white sky alone cannot tell
+    // whether a ray reflected with the right probability or turned too far.
     materialControls: one(ball, () => glsl`
         bool matte = reflectChance(1., 0., 0.) == 0.;
         bool rim = reflectChance(1., 0., 0.2) == 1.;
@@ -212,8 +201,8 @@ export default {
         return m;
     `),
 
-    //Draw until a half-weight path survives. The ball should be white: a
-    //survivor is restored to unit weight, and a black path never survives.
+    // Draw until a half-weight path survives. The ball should be white: a
+    // survivor is restored to unit weight, and a black path never survives.
     roulette: one(ball, () => glsl`
         Path test;
         for(int i = 0; i < 64; i++){
@@ -232,7 +221,7 @@ export default {
         return m;
     `),
 
-    //A long flight is still a scattering flight, even beyond the sky cutoff.
+    // A long flight is still a scattering flight, even beyond the sky cutoff.
     scatteringDistance: one(ball, () => glsl`
         Path test = initializePath(Ray(p, n));
         test.region = 0;
@@ -245,13 +234,13 @@ export default {
         return m;
     `),
 
-    //Five units of absorbing air cancel the lamp's extra glow.
-    //Leaving out meanFreePath must not introduce fog.
+    // Five units of absorbing air cancel the lamp's extra glow.
+    // Leaving out meanFreePath must not introduce fog.
     absorbingAir: one(() => lib.ball({radius: 1}),
                       () => material({surface: {emit: [Math.E, Math.E, Math.E], diffuse: CLEAR}}),
                       {ambient: {absorb: [0.2, 0.2, 0.2]}, sky: CLEAR, ui: {fov: 1}}),
 
-    //Weak absorption should add up over many short steps.
+    // Weak absorption should add up over many short steps.
     shortSteps: one(ball, () => glsl`
         Path whole = initializePath(Ray(p, n));
         whole.medium.absorb = vec3(0., 0.00005, 0.00007);
@@ -268,7 +257,7 @@ export default {
         return m;
     `),
 
-    //Faint glow through clear, weakly absorbing and strongly absorbing channels.
+    // Faint glow through clear, weakly absorbing and strongly absorbing channels.
     emission: one(ball, () => glsl`
         Path test = initializePath(Ray(p, n));
         test.medium.emit = vec3(0.00003);
@@ -299,12 +288,12 @@ export default {
         return m;
     `),
 
-    //---- glass: refraction, total internal reflection, frost ------------
+    // Glass: refraction, total internal reflection and frost.
     glass:         one(ball, () => glass({absorb: CLEAR, ior: 1.5})),
-    glassAnalytic: one(() => lib.ball({radius: 1.0}), () => glass({absorb: CLEAR, ior: 1.5})),
+    glassBall:     one(() => lib.ball({radius: 1.0}), () => glass({absorb: CLEAR, ior: 1.5})),
     diamond:       one(ball, () => glass({absorb: CLEAR, ior: 2.4})),
-    //a material function written by hand: its interior (the ior the exit
-    //needs) is read off the body, not written a second time
+    // A material function written by hand. Its interior, the ior the exit
+    // needs, is read from the body rather than written a second time.
     handWritten:   one(ball, () => glsl`
         Material m = defaultMaterial();
         m.surface.transmit = 1.0;
@@ -317,14 +306,14 @@ export default {
     spectralGlass: one(ball, () => glass({absorb: CLEAR, ior: 1.5}),
                        {ui: {dispersion: 0.1}, noisy: true}),
 
-    //---- regions: nesting, sheets, curved light, scattering --------------
+    // Regions: nesting, sheets, curved light and scattering.
     nestedGlass:   furnace(() => [
         solid('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.5, 0.5, 0.5]}),
                          material: glass({absorb: CLEAR, ior: 2.0}), nestedIn: 'shell'}),
         solid('shell', {at: [0, 0, 0], shape: ball(), material: glass({absorb: CLEAR, ior: 1.4})}),
     ]),
-    //a lacquer is a layer of glass: an opaque body (index-matched to the
-    //layer, so only the outer face reflects) nested in a clear shell
+    // A lacquer is a layer of glass: an opaque body nested in a clear shell.
+    // The body is index-matched to the layer, so only the outer face reflects.
     lacquered:     furnace(() => [
         solid('core',  {at: [0, 0, 0], shape: lib.ellipsoid({radii: [0.8, 0.8, 0.8]}),
                          material: whitePlastic, nestedIn: 'shell'}),
@@ -339,15 +328,15 @@ export default {
                         material: glass({absorb: CLEAR, ior: 1.5})}),
     ], {sky: CLEAR}),
 
-    //an index-matched sheet with a gloss sheen: reflects or passes, bends nothing
+    // An index-matched sheet with a gloss sheen reflects or passes and bends nothing.
     glossSheet:    furnace(() => [surface('bubble', {at: [0, 0, 0], shape: ball(),
         front: material({surface: {transmit: 1.0, gloss: 0.3}}),
         back:  material({surface: {transmit: 1.0, gloss: 0.3}})})]),
     luneburgLens:  one(() => lib.ball({radius: 1.0}),
                        () => gradedIndex({ior: glsl`sqrt(max(2.0 - dot(q, q), 0.0))`})),
 
-    //From the center of a radial lens every ray travels one radius.
-    //The surface glow cancels absorption over exactly 0.25 units.
+    // From the center of a radial lens every ray travels one radius.
+    // The surface glow cancels absorption over exactly 0.25 units.
     absorbingLens: furnace(() => [solid('lens', {
         at: [0, 0, 6], shape: lib.ball({radius: 0.25}),
         material: material({
@@ -356,13 +345,13 @@ export default {
         }),
     })], {sky: CLEAR}),
 
-    //Both faces emit half a unit. A long push after entry skips the far face.
+    // Both faces emit half a unit. A long push after entry skips the far face.
     thinSlab: one(() => lib.box({halfSize: [5, 5, 0.0045]}),
                   () => material({surface: {transmit: 1, emit: [0.5, 0.5, 0.5]}}),
                   {sky: CLEAR}),
 
-    //Both faces of this slab emit half a unit. The black sky adds nothing.
-    //A walk that skips the exit surface only gives half the expected light.
+    // Both faces of this slab emit half a unit. The black sky adds nothing.
+    // A walk that skips the exit surface only gives half the expected light.
     glowingSlab: one(() => lib.box({halfSize: [5, 5, 1]}),
                      () => material({surface: {transmit: 1, emit: [0.5, 0.5, 0.5]},
                                      medium: {meanFreePath: 0.2, scatter: 0}}), {sky: CLEAR}),
@@ -372,15 +361,14 @@ export default {
                                                medium: {ior: 1.5, meanFreePath: 0.05, scatter: 0.64}})),
     fog:           one(ball, () => matte({diffuse: WHITE}), {ambient: fog({meanFreePath: 4.0, scatter: 0.49})}),
 
-    //---- thin lens with open aperture ------------------------------------
-    //camera-independent by construction (every direction sees 1), so this
-    //checks the aperture-disc rays are all valid: no NaN, none lost
+    // Thin lens with an open aperture. Every direction sees 1 whatever the
+    // camera, so this checks that the aperture-disc rays are all valid: no NaN
+    // and none lost.
     thinLensCamera: one(ball, () => matte({diffuse: WHITE}), {ui: {aperture: 0.2, focusDistance: 5}}),
 
-    //---- light aiming ------------------------------------------------------
-    //a lamp of radiance exactly 1 (it emits 1 and reflects nothing) beside the
-    //ball: every direction still sees 1, so however diffuse bounces aim at the
-    //lamp, their weights must average back to exactly 1
+    // Light aiming. A lamp beside the ball emits 1 and reflects nothing, so
+    // every direction still sees 1. However diffuse bounces aim at the lamp,
+    // their weights must average back to 1.
     aimedLight:    furnace(() => [
         solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
     ], {noisy: true, lights: [
@@ -394,7 +382,7 @@ export default {
         noisy: true, lights: [whitePanel(), whiteLamp('lamp', [3.2, 2.2, 1.6], 1.0)],
     }),
 
-    //Two lights in the same direction and another on the far side of the ball.
+    // Two lights in the same direction and another on the far side of the ball.
     overlappingLights: furnace(() => [
         solid('thing', {at: [0, 0, 0], shape: ball(), material: matte({diffuse: WHITE})}),
     ], {noisy: true, lights: [
@@ -403,9 +391,9 @@ export default {
         whiteLamp('backLamp', [-2, 0, -1], 0.4),
     ]}),
 
-    //At the origin the two tiny lamps cover the same cap, with sin(angle)
-    //equal to 0.0001. Its cosine rounds to 1 in float32. Check the density
-    //directly, with aiming disabled for the actual render of the test ball.
+    // At the origin the two tiny lamps cover the same cap, with sin(angle)
+    // equal to 0.0001. Its cosine rounds to 1 in float32. Check the density
+    // directly, with aiming disabled for the actual render of the test ball.
     tinyCones: furnace(() => [
         solid('thing', {at: [0, 0, 0], shape: ball(), material: glsl`
             vec3 origin = vec3(0.);

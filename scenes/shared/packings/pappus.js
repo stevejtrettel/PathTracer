@@ -1,6 +1,6 @@
 import {scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import {apollonianPacking, glass, metal, gloss, quadLight} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 import source from './pappus.glsl?raw';
 
 const {pappus} = shapes(source);

@@ -12,7 +12,7 @@ const b = strut('strutB', 'B · Turquoise');
 const c = strut('strutC', 'C · Deep teal');
 const d = strut('strutD', 'D · Bronze');
 const joint = knob('jointRadius', {label: 'Joint radius', min: 0.01, max: 0.20, step: 0.001, value: 0.085});
-const height = knob('jointHeight', {label: 'Joint height', min: 1.3, max: 3, step: 0.01, value: 2});
+const height = knob('jointHeight', {label: 'Joint height', min: 1.3, max: 3, value: 2});
 const panel = knob('panelDepth', {label: 'Panel thickness', max: 0.08, step: 0.001, value: 0.028});
 const ink = knob('goldWidth', {label: 'Floor inlay', max: 0.02, step: 0.0001, value: 0.003345});
 

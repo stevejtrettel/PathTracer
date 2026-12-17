@@ -91,7 +91,7 @@ per distance query and bounds the distance to the others.
 
 ## Four further groups of sphere inversions
 
-[Mirror checks and controls](../scenes/spatialOrbit.js) · [Distance estimator](../scenes/spatialOrbit.glsl)
+[Mirror checks and controls](../scenes/shared/inversions/spatialOrbit.js) · [Distance estimator](../scenes/shared/inversions/spatialOrbit.glsl)
 
 All four use disjoint inversion balls. The orientation-preserving subgroups
 consist of the even words. As in the octahedral study, the photographs show

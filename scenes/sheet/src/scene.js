@@ -1,4 +1,4 @@
-import {opticalGrid} from '../../opticalGrid.js';
+import {opticalGrid} from '../../shared/optics/opticalGrid.js';
 import {scene, solid, surface, lib, knob, material, absorbFor} from '../../../js/scenegen/index.js';
 import {glass} from '../../../js/presets/index.js';
 
@@ -17,7 +17,6 @@ const ballIOR = knob('ballIOR', {
     label: 'Ball IOR',
     min: 1,
     max: 2.4,
-    step: 0.01,
     value: 1.5,
 });
 

@@ -1,6 +1,6 @@
 # Math gallery · proposed subjects and rendering methods
 
-[Math gallery record](math-gallery.md) · [Gallery plan](gallery-plan.md) · [Current selection](../scripts/gallery.mjs)
+[Math gallery record](math-gallery.md) · [Gallery plan](history/gallery-plan.md) · [Current selection](../scripts/gallery.mjs)
 
 ## Before making another photograph
 
@@ -29,7 +29,7 @@ demonstrates a technique can stay a test. Review before adding it to Math.
 
 ## Current work
 
-The [nine minimal surface scenes](minimal-surfaces.md#test-scenes) are
+The [nine minimal surface scenes](minimal-surfaces.md#math-gallery-selection) are
 working renders. Work has moved to [hyperbolic tilings](hyperbolic-gallery.md#tiling-review).
 Both groups are outside the published selection. The scene files and
 these notes are the durable record. Local review images are ignored by Git.
@@ -94,7 +94,7 @@ See the [photograph proposals and archive review](hyperbolic-gallery.md).
 
 | Subject | What to render | Support |
 | --- | --- | --- |
-| Regular tilings of H² | The same {p,q} tiling in the Poincaré disk and band, with a shared hyperbolic translation. Start with {5,4}. | Existing [disk](../scenes/poincareDisk/src/scene.js), [band](../scenes/poincareBand/src/scene.js) and [shared controls](../scenes/tilingStudy.js). A unique marker for a corresponding tile needs a separate check. |
+| Regular tilings of H² | The same {p,q} tiling in the Poincaré disk and band, with a shared hyperbolic translation. Start with {5,4}. | Existing [disk](../scenes/poincareDisk/src/scene.js), [band](../scenes/poincareBand/src/scene.js) and [shared controls](../scenes/shared/tilings/tilingStudy.js). A unique marker for a corresponding tile needs a separate check. |
 | Hyperbolic polyhedra | Vary the inradius of the five regular polyhedra. Compare geodesic edges and faces in the ball. | Existing [five polyhedra](../scenes/hyperbolicPolyhedra/src/scene.js). |
 | Ideal octahedron and horoballs | Translate the octahedron while keeping the hyperbolic tube radius fixed. Vary the six horoball neighborhoods. | Already in Math [ideal octahedron](../scenes/poincare/src/scene.js). |
 | Regular honeycombs in H³ | Isolate {5,3,4}, {4,3,5} and {3,5,3}. Compare an edge skeleton with a repeated object at cell centers. | Existing [ball models](../scenes/honeycombBall/src/scene.js). |
@@ -160,9 +160,9 @@ height. Check the march there. The branch point is at the origin.
 ### Gold coordinate grids
 
 Run `npm run dev squareRoot`, `cubeRoot`, `ellipticRoot` or `logarithm`.
-Math includes the square root, cube root, two logarithm views, ellipticRoot and the immersive threefoldWide scene. The full portrait is available separately with `npm run dev threefoldCover`. The [root shader](../scenes/complexSheets.glsl)
+Math includes the square root, cube root, two logarithm views, ellipticRoot and the immersive threefoldWide scene. The full portrait is available separately with `npm run dev threefoldCover`. The [root shader](../scenes/shared/covers/complexSheets.glsl)
 evaluates all roots of wⁿ = P(z). Height is Re w except on the threefold cover, which uses Im w.
-Gold beads mark finite branch points. The [glass studio portraits](../scenes/complexSheets.js)
+Gold beads mark finite branch points. The [glass studio portraits](../scenes/shared/covers/complexSheets.js)
 give the sheets a vertical thickness. Overlapping parts of the projection
 fuse in the glass. Near branch points the marcher uses a local slope estimate.
 
@@ -260,7 +260,7 @@ The current Milnor preset covers a specific polynomial family.
 | Subject | What to render | Support |
 | --- | --- | --- |
 | Gaussian curvature | Compare sphere, cylinder and hyperbolic paraboloid. On a ring torus isolate the two parabolic circles separating positive and negative curvature. | Library [curvature fields](varieties.md) on implicit equations. Existing [torus example](../scenes/curvature/src/scene.js). |
-| Mean and Gaussian curvature | Apply both fields to the same surface. Compare the catenoid with the approximate Schwarz P field to test where H vanishes. | Existing [curvature study](../scenes/curvatureStudy.js) and [periodic example](../scenes/curvatureLattice/src/scene.js). |
+| Mean and Gaussian curvature | Apply both fields to the same surface. Compare the catenoid with the approximate Schwarz P field to test where H vanishes. | Existing [curvature study](../scenes/shared/studies/curvatureStudy.js) and [periodic example](../scenes/curvatureLattice/src/scene.js). |
 | Gauss map | Select a spherical cap of normal directions. Show its full inverse image on the torus beside the cap on S². | Library [curvature.normal](../js/presets/patterns.js). Use unit gradients in a common frame and exclude singular points. |
 | Principal curvatures and umbilics | On a triaxial ellipsoid, locate the four umbilics using the difference of the principal curvatures. | New implicit ellipsoid with three distinct semiaxes and a material mask on the curvature difference. |
 | Lines of curvature | Use both explicit circle families on a Dupin cyclide. Compare with the local principal directions on another regular implicit surface. | Existing [cyclide](../scenes/cyclide/src/scene.js) and [principal directions](../scenes/principalGallery/src/scene.js). General integration of principal lines is unresolved. |

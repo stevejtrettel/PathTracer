@@ -10,7 +10,7 @@ const width = knob('wall', {
     step: 0.001,
     value: 0.082,
 });
-const ior = knob('indexGlass', {label: 'Glass index', min: 1, max: 1.7, value: 1.47, step: 0.01});
+const ior = knob('indexGlass', {label: 'Glass index', min: 1, max: 1.7, value: 1.47});
 
 const offset = glsl`q.xy - vec2(3.9, -2.5)`;
 const glow = glsl`vec3(0.006, 0.009, 0.015)

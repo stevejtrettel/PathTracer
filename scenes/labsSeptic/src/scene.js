@@ -2,10 +2,10 @@ import {scene, solid, lib, varieties, knob, glsl} from '../../../js/scenegen/ind
 import {celadon, metal, metals, portraitStudio} from '../../../js/presets/index.js';
 
 const angle = knob('turn', {
-    label: 'Turn (°)', min: 0, max: 360/7, step: 0.01, value: 12.86,
+    label: 'Turn (°)', min: 0, max: 360/7, value: 12.86,
 });
 const size = knob('scale', {
-    label: 'Surface scale', min: 0.45, max: 1.45, step: 0.01, value: 0.77,
+    label: 'Surface scale', min: 0.45, max: 1.45, value: 0.77,
 });
 
 // Fold toward the nearest of the seven mirror planes, spaced π/7 apart.

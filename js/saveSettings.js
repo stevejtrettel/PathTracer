@@ -1,7 +1,9 @@
-import {downloadBlob} from "./browser.js";
+// Write a scene's camera, panel values and options as settings.js text.
 
-//Write the pose as a block you can also paste into another scene.
-//Six decimals place the camera far more finely than a pixel can show.
+import {downloadBlob} from './browser.js';
+
+// Write the pose as a block you can also paste into another scene.
+// Six decimals place the camera far more finely than a pixel can show.
 export function cameraText({position, facing, target}){
     const list = values => values.map(x => +x.toFixed(6)).join(', ');
     const pivot = target ? `        target: [${list(target)}],\n` : '';
@@ -41,8 +43,8 @@ function sceneBlock({knobs = [], ...options}){
     return `    scene: {\n${lines.join('\n')}\n    },`;
 }
 
-//One default export. Leave empty sections out so an unsaved knob keeps
-//following its declaration.
+// One default export. Leave empty sections out so an unsaved knob keeps
+// following its declaration.
 export function settingsText({camera, uiParams = {}, values = {}, aspect, scene}){
     const blocks = [cameraText(camera)];
     if(scene && Object.keys(scene).length) blocks.push(sceneBlock(scene));
@@ -60,18 +62,17 @@ function currentSettings(tracer, knobs){
     return settingsText({camera: tracer.controls.pose(), aspect: tracer.aspect, scene: tracer.sceneOptions, uiParams, values});
 }
 
-
-//the scene's folder name, from the page's address
-function sceneName(){
-    let m = window.location.pathname.match(/\/scenes\/([^/]+)\//);
+// The scene's folder name, read from the page's address.
+export function sceneName(){
+    const m = window.location.pathname.match(/\/scenes\/([^/]+)\//);
     return m ? m[1] : null;
 }
 
-
-//write the settings into the scene's settings.js, through the dev server
-//(vite.config.js). the page then reloads. gives back a word for how it went
-function saveToScene(pathtracer, knobs){
-    let scene = sceneName();
+// Write the settings into the scene's settings.js through the dev server
+// (vite.config.js), which then reloads the page. Resolves to a short
+// status word for the button.
+export function saveToScene(pathtracer, knobs){
+    const scene = sceneName();
     if(!scene){ return Promise.resolve('No scene?'); }
     return fetch('/__save-settings', {
         method:  'POST',
@@ -86,12 +87,8 @@ function saveToScene(pathtracer, knobs){
     );
 }
 
-
-//download the settings as a file
-function downloadSettings(pathtracer, knobs){
-    let contents = currentSettings(pathtracer, knobs);
+// Download the settings as a file.
+export function downloadSettings(pathtracer, knobs){
+    const contents = currentSettings(pathtracer, knobs);
     downloadBlob(new Blob([contents], {type: 'text/javascript'}), 'settingsNew.js');
 }
-
-
-export {sceneName, saveToScene, downloadSettings};

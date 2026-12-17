@@ -15,7 +15,6 @@ const tarnish = knob('tarnish', {
     label: 'Tarnish',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.64,
 });
 

@@ -1,3 +1,3 @@
-import {mosaicFloor} from '../../mosaicFloor.js';
+import {mosaicFloor} from '../../shared/tilings/mosaicFloor.js';
 
 export default mosaicFloor(0);

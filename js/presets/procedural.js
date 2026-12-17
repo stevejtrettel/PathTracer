@@ -1,9 +1,7 @@
 // A recipe binds a GLSL color function to a set of defaults.
 // A pattern supplies individual channels. A finish puts them on a material.
-import {colorField, inputs as dependencies} from '../scenegen/declare.js';
-import {checkProperty} from '../scenegen/materials.js';
-import {definitions} from '../scenegen/readGLSL.js';
-import {glsl, isGlsl, lit, scalar, take, fail, REQUIRED} from '../scenegen/index.js';
+import {glsl, isGlsl, lit, scalar, take, fail, REQUIRED,
+        colorField, inputs, checkProperty, definitions} from '../scenegen/index.js';
 import {gloss, metal, metals} from './materials.js';
 
 const sources = import.meta.glob('../../glsl/library/materials/*.glsl',
@@ -32,16 +30,16 @@ function position({point, scale, offset}){
 function pattern(source, defaults, relief, local){
     const field = colorField(source, {local});
     const where = local ? field.name : `patterns.${field.name.replace(/Color$/, '')}()`;
-    const inputs = {point: glsl`q`, scale: 1, offset: [0,0,0], pigment: [1,1,1]};
+    const options = {point: glsl`q`, scale: 1, offset: [0,0,0], pigment: [1,1,1]};
     for(const {name} of field.parameters){
-        if(name in inputs || ['gloss', 'roughness', 'bump', 'textured'].includes(name)){
+        if(name in options || ['gloss', 'roughness', 'bump', 'textured'].includes(name)){
             fail(`${where}: '${name}' is already a finish option`);
         }
-        inputs[name] = REQUIRED;
+        options[name] = REQUIRED;
     }
     for(const [key, value] of Object.entries(defaults)){
-        if(!Object.hasOwn(inputs, key)) fail(`${where}: unknown recipe default '${key}'`);
-        if(value !== undefined) inputs[key] = value;
+        if(!Object.hasOwn(options, key)) fail(`${where}: unknown recipe default '${key}'`);
+        if(value !== undefined) options[key] = value;
     }
     let heightFunction;
     if(relief){
@@ -53,11 +51,11 @@ function pattern(source, defaults, relief, local){
         }
         heightFunction = glsl([relief.height]);
         // A .with() edit may leave only relief using the local shader file.
-        if(local) heightFunction[dependencies] = [field];
+        if(local) heightFunction[inputs] = [field];
     }
 
     return function sample(cut){
-        const values = take(where, cut, inputs);
+        const values = take(where, cut, options);
         const {pigment} = values;
         lit('vec3', pigment);
         const point = position(values);

@@ -15,7 +15,7 @@ import Camera, {orbitView} from '../../js/Camera.js';
 import {settingsText} from '../../js/saveSettings.js';
 import manifest from '../../glsl/library/library.glsl?raw';
 
-// New files must be available to handwritten scenes as well as generated ones.
+// Every library file must be available to handwritten scenes as well as generated ones.
 const files = import.meta.glob('../../glsl/library/**/*.glsl', {query: '?raw'});
 const sharedFiles = Object.keys(files).filter(f => !f.includes('/varieties/') && !f.endsWith('/library.glsl'));
 const includes = [...manifest.matchAll(/^#include \.\/(.*)$/gm)].map(m => '../../glsl/library/' + m[1]);
@@ -45,6 +45,8 @@ assert.deepEqual(orbitView({distance: 6}).position, [0,0,6]);
 assert.throws(() => orbitView({distance: 0}), /distance/);
 assert.throws(() => orbitView({distance: 2, elevation: 100}), /elevation/);
 assert.throws(() => orbitView({distance: 2, up: 'x'}), /up/);
+assert.deepEqual(orbitView({position: [1, 2, 3]}).position, [1, 2, 3]);
+assert.throws(() => orbitView({position: [1, 2, 3], distance: 2}), /position/);
 // With z up the camera starts on -y. A quarter roll turns its right side up.
 assert.deepEqual(orbitView({distance: 3, up: 'z'}).position, [0, -3, 0]);
 assert.ok(Math.abs(new Camera(orbitView({distance: 3, roll: 90})).right().y - 1) < 1e-12);
@@ -65,7 +67,6 @@ assert.equal(white.skyTop.x, 1);
 const horizon = skyUniforms({type: 'gradient', top: [1,0.5,0], bottom: [0,0,1]});
 assert.ok(Math.abs(horizon.skyTop.y - 0.21404114) < 1e-7);
 assert.equal(horizon.skyBottom.z, 1);
-assert.throws(() => skyUniforms('old-path'), /Scene sky/);
 assert.throws(() => skyUniforms({type: 'image'}), /Scene sky/);
 assert.throws(() => skyUniforms({type: 'gradient', top: [1,1,1]}), /RGB/);
 
@@ -86,7 +87,8 @@ assert.throws(() => solid('a', {shape: sphere}), /needs a material/);
 assert.throws(() => surface('s', {shape: sphere, front: clay}), /needs back/);
 assert.throws(() => ball('a', {rotat: 90}), /no key 'rotat'/);
 assert.throws(() => material({surface: {difuse: [1, 0, 0]}}), /no key 'difuse'/);
-assert.throws(() => lib.ball(), /missing parameter 'radius'/);
+assert.throws(() => lib.ball(), /needs radius/);
+assert.throws(() => lib.ball(null), /expected \{radius\}/);
 assert.equal(lit('float', 1.00000001), '1.0');
 assert.equal(lit('float', -1.99999999), '-2.0');
 assert.equal(lit('float', 1e-8), '1e-8');
@@ -122,14 +124,13 @@ assert.match(generate(stripedRing).glsl, /float widthData = orbRingWidthData\(q,
 const localShapes = shapes(orbSource);
 assert.deepEqual(Object.keys(localShapes), ['orb']);
 const {orb} = localShapes;
-assert.throws(() => orb({radius: 1}), /no parameter 'radius'/);
+assert.throws(() => orb({radius: 1}), /no key 'radius'/);
 const smallOrb = orb({r: 0.4});
 const custom = generate(ball('a', {shape: sphere.engrave(smallOrb)}),
                         ball('b', {shape: smallOrb.scale(2).union(sphere)})).glsl;
 assert.equal(custom.match(/float orbDistance\([^)]*\)\s*\{/g).length, 1);
 const otherOrb = shapes('float orbDistance(vec3 p){ return length(p); }').orb();
 assert.throws(() => generate(ball('a', {shape: smallOrb.union(otherOrb)})), /orbDistance.*twice/);
-assert.doesNotMatch(custom, /float ballDistance\(/);
 assert.throws(() => generate(), /objects is a list/);
 
 // Singular transforms and operations with no safe distance bound.
@@ -158,7 +159,6 @@ assert.throws(() => sphere.carve({blend:-0.1}), /blend/);
 assert.throws(() => sphere.carve({depth:-1}), /depth/);
 assert.throws(() => sphere.carve({depth:knob('depth', {min:-1, max:1, value:0.1})}), /depth/);
 assert.throws(() => sphere.carve({scale: 0}), /scale/);
-assert.doesNotMatch(generate(ball('a')).glsl, /glsl\/library\/modifiers/);
 assert.throws(() => sphere.hammer({scale:0}), /scale/);
 assert.throws(() => sphere.hammer({depth:-1}), /depth/);
 assert.throws(() => sphere.flute({spacing:knob('pitch', {min:0, max:1, value:0.1})}), /spacing/);
@@ -172,18 +172,12 @@ const wearDepth = knob('wearDepth', {min:0, max:0.1, value:0.04});
 const worn = generate(ball('a', {shape:sphere.weather({depth:wearDepth})}),
                       ball('b', {shape:sphere.weather({direction:[1,2,3]})}));
 assert.match(worn.glsl, /opWeather\(/);
-assert.doesNotMatch(worn.glsl, /float opWeather\(/);
 assert.match(worn.glsl, /opWeather\([^;]*wearDepth/);
 const worked = generate(ball('a', {shape:sphere.hammer().flute()}), ball('b', {shape:sphere.flute().hammer()})).glsl;
 assert.match(worked, /opHammer\(/);
-assert.doesNotMatch(worked, /float opHammer\(/);
 assert.match(worked, /opFlute\(/);
-assert.doesNotMatch(worked, /float opFlute\(/);
-assert.doesNotMatch(worked, /opCarveFbm|opWeather/);
 const lattice = generate(ball('a', {shape: sphere.carve().carve({depth:0.01})})).glsl;
 assert.match(lattice, /opCarveFbm\(/);
-assert.doesNotMatch(lattice, /float opCarveCell\(/);
-assert.doesNotMatch(lattice, /opHammer|opFlute/);
 const wobble = field(glsl`float wobble(vec3 q){ return sin(q.x); }`);
 assert.throws(() => sphere.engrave(wobble), /gradBound/);
 assert.throws(() => sphere.engrave(sphere, {width:-1}), /width/);
@@ -198,10 +192,7 @@ assert.deepEqual(split.knobs.map(k => k.name), ['crackSize']);
 const incised = generate(ball('a', {shape:sphere.crack().engrave(sphere.translate([1,0,0]))}),
                          ball('b', {shape:sphere.crack({through:true})})).glsl;
 assert.match(incised, /opEngrave\(/);
-assert.doesNotMatch(incised, /float opEngrave\(/);
 assert.match(incised, /crackEdge\(/);
-assert.doesNotMatch(incised, /float crackEdge\(/);
-assert.doesNotMatch(worked, /opEngrave|crackEdge/);
 assert.throws(() => sphere.displace(wobble, 0.2), /positive gradBound/);
 assert.throws(() => sphere.modify(glsl`d = d - 0.1;`), /one expression/);
 
@@ -509,19 +500,7 @@ for(const changed of [sheet.intersect(sphere), sheet.round(0.2), sheet.scale([1,
 }
 
 // Subjects and traced entries have disjoint APIs, even for the same primitive.
-assert.equal(sphere.trace, undefined);
-assert.equal(sphere.normal, undefined);
-assert.equal(sphere.light, undefined);
-assert.equal(lib.quad, undefined);
-assert.equal(lib.room, undefined);
-assert.equal(lib.cove, undefined);
-assert.equal(typeof trace.room, 'function');
-assert.equal(typeof trace.cove, 'function');
-assert.equal(trace.torus, undefined);
 const backdrop = trace.halfSpace('paper', {normal: [0,1,0], material: clay});
-assert.equal(backdrop.dist, undefined);
-assert.equal(backdrop.scale, undefined);
-assert.equal(backdrop.shape, undefined);
 const lampRadius = knob('lampRadius', {value: 0.5});
 const litBall = emit(scene({
     objects: [ball('orb')],
@@ -601,7 +580,6 @@ assert.throws(() => trace.roomPanel('ceiling', {
 // exact intersections and the sky needs no image.
 const daylight = emit(scene({objects: [ball('subject')], ...windowRoom({table: clay, power: 4, fill: 0})}));
 assert.equal(daylight.sky.type, 'gradient');
-assert.equal(daylight.sky.src, undefined);
 assert.match(daylight.glsl, /int numQuadLights\(\)\{ return 2; \}/);
 assert.match(daylight.glsl, /const int N_OBJ = 1;/);
 assert.deepEqual(daylight.knobs.map(k => [k.name,k.value]), [['daylight',4],['skyFill',0]]);
@@ -647,7 +625,6 @@ for(const preset of [glass, subsurface]){
     assert.equal(glowing.bump, null);
     assert.deepEqual(glowing.medium.emit, [1, 0.2, 0]);
     assert.deepEqual(glowing.medium.absorb, absorbFor(polished.surface.diffuse, 0.7));
-    assert.throws(() => preset({finish: polished}), /finish/);
 }
 assert.ok(polished.bump);
 

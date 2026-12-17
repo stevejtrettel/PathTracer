@@ -16,3 +16,15 @@ measured, and what was turned down.
 | `shape-library-migration.md` | moving the shape library from `glsl/objects/` to `glsl/shapes/`, summer 2026 |
 | `webgl-migration.md` | replacing the three.js renderer with raw WebGL2 |
 | `scenegen-review.md` | the publication review of scene syntax, automatic differentiation and marching |
+| `camera-plan.md` | the four-lens camera design that preceded the single thin lens |
+| `debug-suite.md` | the design for the debug views and `debugPass` |
+| `bounding-volumes.md` | the bounding-volume system of the earlier object model |
+| `gui-design.md` | an earlier design of the control panel |
+| `light-sampling-deferred.md` | a light-list sampling design that was not built; the forward-only `aimLights` replaced it |
+| `gallery-plan.md` | the handoff note for building the gallery |
+| `path-tracer-audit.md` | the December 2026 audit of ray transport and materials, with every finding fixed |
+| `material-api-study/` | the study behind editing a finished material with `.with()`, with lamp renders |
+| `scene-recovery.md` | scenes recovered from earlier commits |
+| `hdr-environment-plan.md` | the plan for HDR environments |
+| `material-system-plan.md` | the July 2026 material design, including the microfacet, coat and thin-film ideas that were dropped |
+| `glsl-library-benchmark.csv` | translated-source sizes and timings for library scenes |

@@ -1,5 +1,5 @@
 // Shallow dishes show the same pattern across a flat rim and a curved cut.
-import {dishStudy} from '../../dishStudy.js';
+import {dishStudy} from '../../shared/studies/dishStudy.js';
 import {knob, glsl} from '../../../js/scenegen/index.js';
 import {oak, walnut, burl, celadon, stoneware} from '../../../js/presets/index.js';
 

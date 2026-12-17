@@ -14,15 +14,4 @@ export default {
         exposure: 1,
         fov: 72,
     },
-
-    values: {
-        bite: 0.08,
-        gap: 0.35,
-        lampPower: 30,
-        roomLight: 1,
-        floorColor: [0.1006, 0.1194, 0.1412],
-        warmColor: [0.1006, 0.1194, 0.1412],
-        coolColor: [0.1006, 0.1194, 0.1412],
-        wallColor: [0.1006, 0.1194, 0.1412],
-    },
 };

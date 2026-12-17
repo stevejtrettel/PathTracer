@@ -96,7 +96,6 @@ export const fixture = {
                 ior: 1.46,
                 tint: [1, 0.95, 0.84],
                 depth: 0.08,
-                scatter: 1,
                 meanFreePath: milk,
                 roughness: 0.19,
             }),

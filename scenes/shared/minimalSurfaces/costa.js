@@ -1,6 +1,6 @@
 import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, quadLight} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../studios/glassStudio.js';
 
 export function portrait(angle, crop){
     const radius = knob('radius', {

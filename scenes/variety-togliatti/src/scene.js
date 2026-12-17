@@ -15,7 +15,6 @@ const sssScatter = knob('sssScatter', {
     label: 'Scatter',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.857476,
 });
 const sssMeanFreePath = knob('sssMeanFreePath', {
@@ -48,7 +47,7 @@ export default scene({
     lights: [
         sphereLight({name: 'light1', at: [7, 5, 10], radius: 1.2, color: [0.8, 0.8, 0.8], power: 140}),
         sphereLight({name: 'light2', at: [-10, 3, 10], radius: 1, color: [1, 1, 1], power: 120}),
-        sphereLight({name: 'light3', at: [-3, 5, 8], radius: 0.8, color: [1, 1, 1], power: 100}),
+        sphereLight({name: 'light3', at: [-3, 5, 8], radius: 0.8, color: [1, 1, 1]}),
     ],
     environment: room({
         center: [-6.75, 6.625, 9],

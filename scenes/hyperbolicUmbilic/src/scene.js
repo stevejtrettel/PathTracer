@@ -1,5 +1,5 @@
 import {varieties, glsl} from '../../../js/scenegen/index.js';
-import {discriminantStudy} from '../../discriminantStudy.js';
+import {discriminantStudy} from '../../shared/studies/discriminantStudy.js';
 
 // Exclude the negative half-axes at z = 0. Within the window
 // |u| and |v| are below 4.5, so x and y are at least -9|z|.

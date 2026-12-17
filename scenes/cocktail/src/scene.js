@@ -17,7 +17,7 @@ export default scene({
                 level: 1/3,
             }),
             materials: {
-                glass: glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
+                glass: glass({absorb: glsl`0.1*vec3(0.3, 0.05, 0.2)`}),
                 liquid: glass({
                     absorb: glsl`3.0*(vec3(1.0) - vec3(204.0, 142.0, 105.0)/255.0 + 0.25*vec3(0.2, 1.0, 0.6))`,
                     ior: 1.2,
@@ -26,7 +26,7 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({at: [-7, 4, 2], radius: 1.5, color: [0.9, 0.9, 0.9], power: 100}),
+        sphereLight({at: [-7, 4, 2], radius: 1.5}),
     ],
     environment: room({center: [-5.75, 6.5, -5], half: [14.25, 7.5, 15]}),
 });

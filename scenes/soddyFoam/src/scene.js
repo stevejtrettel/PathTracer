@@ -1,6 +1,6 @@
 import {scene, solid, knob, lib, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, quadLight} from '../../../js/presets/index.js';
-import {glassStudio} from '../../glassStudio.js';
+import {glassStudio} from '../../shared/studios/glassStudio.js';
 
 const steps = knob('steps', {
     label: 'Replacements',

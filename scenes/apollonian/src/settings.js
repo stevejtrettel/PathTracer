@@ -14,8 +14,4 @@ export default {
         exposure: 1,
         fov: 67,
     },
-
-    values: {
-        morph: 1.2,
-    },
 };

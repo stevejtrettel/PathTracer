@@ -8,49 +8,42 @@ const solidSize = knob('solidSize', {
     label: 'Platonic Radius',
     min: 0.4,
     max: 2,
-    step: 0.01,
     value: 1.1,
 });
 const coneTop = knob('coneTop', {
     label: 'Cone Top Radius',
     min: 0,
     max: 1.4,
-    step: 0.01,
     value: 0.35,
 });
 const rimRound = knob('rimRound', {
     label: 'Cylinder Rim',
     min: 0,
     max: 0.6,
-    step: 0.01,
     value: 0.12,
 });
 const tubeRadius = knob('tubeRadius', {
     label: 'Torus Tube',
     min: 0.1,
     max: 0.8,
-    step: 0.01,
     value: 0.38,
 });
 const capRadius = knob('capRadius', {
     label: 'Capsule Radius',
     min: 0.1,
     max: 0.9,
-    step: 0.01,
     value: 0.42,
 });
 const frameEdge = knob('frameEdge', {
     label: 'Strut Half-thickness',
     min: 0.02,
     max: 0.4,
-    step: 0.01,
     value: 0.11,
 });
 const hourFlare = knob('hourFlare', {
     label: 'Hourglass Flare',
     min: 0.2,
     max: 1.3,
-    step: 0.01,
     value: 0.8,
 });
 
@@ -79,9 +72,5 @@ export default scene({
     lights: [
         sphereLight({name: 'key', at: [8, 16, 12], radius: 3.2, power: 160}),
     ],
-    environment: room({
-        center: [0, 12, 0],
-        half: [16, 12, 34],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [0, 12, 0], half: [16, 12, 34]}),
 });

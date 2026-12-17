@@ -15,7 +15,6 @@ const rotation = knob('rotation', {
     label: 'Rotation',
     min: 0,
     max: 1,
-    step: 0.01,
     value: 0.73,
 });
 
@@ -38,7 +37,7 @@ export default scene({
             rotate: {axis: [0, 1, 0], angle: glsl`360.0*${rotation}`},
             shape: cubicFigure(),
             materials: {
-                surface: glass({absorb: [0.6, 0.1, 0.4], ior: 1.5}),
+                surface: glass({absorb: [0.6, 0.1, 0.4]}),
                 pairs: greyMetal,
                 conics: blueMetal,
                 exceptional: redMetal,
@@ -49,7 +48,7 @@ export default scene({
             at: [-1, -2.4, 0],
             shape: blowUpDiagram(),
             materials: {
-                plate: glass({absorb: [0.3, 0.05, 0.2], ior: 1.5}),
+                plate: glass({absorb: [0.3, 0.05, 0.2]}),
                 checkers: redMetal,
                 lines: greyMetal,
                 conics: blueMetal,
@@ -59,9 +58,5 @@ export default scene({
     lights: [
         sphereLight({name: 'key', at: [-12, 8, 2], radius: 1.5, color: [1, 1, 1], power: 60}),
     ],
-    environment: room({
-        center: [0, 5.75, -5],
-        half: [20, 8.25, 15],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [0, 5.75, -5], half: [20, 8.25, 15]}),
 });

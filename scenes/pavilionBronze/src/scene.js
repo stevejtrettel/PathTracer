@@ -16,7 +16,7 @@ const rise = knob('roofHeight', {
     max: 3.6,
     value: 1.91,
 });
-const ornate = knob('ornatePosts', {label: 'Original columns', type: 'bool', value: false});
+const ornate = knob('ornatePosts', {label: 'Ornate columns', type: 'bool', value: false});
 const post = knob('postRadius', {
     label: 'Column radius',
     min: 0.02,

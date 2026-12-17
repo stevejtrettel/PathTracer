@@ -11,20 +11,18 @@ export function printStudy({jade = false} = {}){
         label: 'Mean free path',
         min: 0.05,
         max: 3,
-        step: 0.01,
         value: jade ? 0.25 : 0.2,
     });
     const scatter = knob('sssScatter', {
         label: 'Interior scatter',
         min: 0,
         max: 1,
-        step: 0.01,
         value: 0.25,
     });
 
-    const brown = [204, 142, 105].map(c => 1 - c/255);
-    const red = [0.2, 1, 0.6];
-    const original = brown.map((b, i) => 3 * (b + 0.25 * red[i]));
+    const brownAbsorb = [204, 142, 105].map(c => 1 - c/255);
+    const redAbsorb = [0.2, 1, 0.6];
+    const original = brownAbsorb.map((b, i) => 3 * (b + 0.25 * redAbsorb[i]));
 
     const coral = jade ? subsurface({
         absorb: [0.9, 0.15, 0.6],

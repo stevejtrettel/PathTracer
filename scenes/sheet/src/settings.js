@@ -14,11 +14,4 @@ export default {
         exposure: 1,
         fov: 45,
     },
-
-    values: {
-        frontTint: [1, 0.72, 0.42],
-        backTint: [0.42, 0.72, 1],
-        sheetGloss: 0.06,
-        ballIOR: 1.5,
-    },
 };

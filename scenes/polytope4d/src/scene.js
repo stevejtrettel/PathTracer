@@ -61,9 +61,5 @@ export default scene({
     lights: [
         sphereLight({name: 'key', at: [-12, 8, 2], radius: 1.5, color: [1, 1, 1], power: 60}),
     ],
-    environment: room({
-        center: [0, 5.75, -5],
-        half: [20, 8.25, 15],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [0, 5.75, -5], half: [20, 8.25, 15]}),
 });

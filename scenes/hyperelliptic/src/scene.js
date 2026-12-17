@@ -1,4 +1,4 @@
-import {complexSheets} from '../../complexSheets.js';
+import {complexSheets} from '../../shared/covers/complexSheets.js';
 
 // w² = z⁵ − 1. Five finite branch points and one at infinity.
 export default complexSheets({

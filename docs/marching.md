@@ -1,8 +1,8 @@
 # Marching efficiency
 
 How the tracer finds the next surface, and the two levers we have for making it
-faster without a spatial hierarchy (BVH). Companion to
-[bounding-volumes.md](bounding-volumes.md) and [debug-suite.md](debug-suite.md).
+faster without a spatial hierarchy (BVH). The earlier bounding-volume design
+is recorded in [history/bounding-volumes.md](history/bounding-volumes.md).
 
 > TL;DR — the marcher is over-relaxed sphere tracing with adaptive cone epsilon
 > (Keinert et al. 2014), in [raymarch.glsl](../glsl/tracer/trace/raymarch.glsl).
@@ -21,7 +21,7 @@ These are two independent levers:
 
 - **Cheaper steps** — `sdf_Scene` is a `min` over the scene's objects, and each
   bounded object skips its (possibly expensive) real SDF when the ray is outside
-  its `bound()` (see [bounding-volumes.md](bounding-volumes.md)). This is what a
+  its `bound()` (see [generator.md](generator.md#2--what-a-scenes-glsl-is)). This is what a
   BVH would also attack — but only helps when the per-step cost is dominated by
   *object count*. Our scenes are typically **one hard hero field** (a fractal, an
   algebraic variety, a Kleinian limit set), so there is no object-count factor to

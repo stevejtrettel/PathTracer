@@ -1,2 +1,2 @@
-import {cutoutStudy} from '../../cutoutStudy.js';
+import {cutoutStudy} from '../../shared/studies/cutoutStudy.js';
 export default cutoutStudy(true);

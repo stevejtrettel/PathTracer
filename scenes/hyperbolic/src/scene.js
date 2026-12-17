@@ -8,14 +8,12 @@ const dihedral = knob('dihedral', {
     label: 'Cube n (3 = ideal)',
     min: 2,
     max: 3.9,
-    step: 0.01,
     value: 3,
 });
 const coreRadius = knob('coreRadius', {
     label: 'Hollow Core',
     min: 0,
     max: 0.9,
-    step: 0.01,
     value: 0,
 });
 
@@ -42,9 +40,5 @@ export default scene({
     lights: [
         sphereLight({name: 'key', at: [7, 15, 11], radius: 3, power: 155}),
     ],
-    environment: room({
-        center: [0, 11, 0],
-        half: [15, 11, 28],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [0, 11, 0], half: [15, 11, 28]}),
 });

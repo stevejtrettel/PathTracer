@@ -3,7 +3,7 @@ import {gloss, metal, metals, portraitStudio} from '../../../js/presets/index.js
 
 // Shrinking the cell size puts more of each surface in the same ball.
 const period = knob('period', {
-    label: 'Period length', min: 0.52, max: 3.2, step: 0.01, value: 1.08,
+    label: 'Period length', min: 0.52, max: 3.2, value: 1.08,
 });
 const trim = knob('trim', {label: 'Trim ends', type: 'bool', value: true});
 const porcelain = gloss({diffuse: [0.83, 0.75, 0.6], gloss: 0.1, roughness: 0.17});

@@ -1,36 +1,37 @@
-import "../style.css";
+// Build the page for one scene: compile its shaders, start the path tracer
+// and attach the control panel.
 
-import FpsMeter from "./FpsMeter.js";
-import {el} from "./gui/widgets.js";
-import {watchErrors} from "./gui/ErrorOverlay.js";
+import '../style.css';
 
-import {savedView} from "./views.js";
-import PathTracer from "./PathTracer.js";
-import buildPanel from "./UI.js";
+import FpsMeter from './gui/FpsMeter.js';
+import {el} from './gui/widgets.js';
+import {watchErrors} from './gui/ErrorOverlay.js';
 
-import Camera from "./Camera.js";
-import {prepareKnobs} from "./shaderData/engineKnobs.js";
-import buildShaders from "./shaderData/buildShaders.js";
+import {savedView} from './views.js';
+import PathTracer from './PathTracer.js';
+import buildPanel from './UI.js';
 
-//show any error on screen (gui/ErrorOverlay.js)
+import Camera from './Camera.js';
+import {prepareKnobs} from './shaderData/engineKnobs.js';
+import buildShaders from './shaderData/buildShaders.js';
+
+// Show any error on screen (gui/ErrorOverlay.js).
 watchErrors();
 
-//resolves after the browser has painted the next frame
+// Resolves after the browser has painted the next frame.
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-
-async function createScene(scene, settings, files){
+export default async function createScene(scene, settings, files){
     const camera = new Camera(settings.camera);
     const knobs = prepareKnobs(scene.knobs, settings);
     const shaders = buildShaders(scene, camera, knobs);
 
-    //compiling the tracer can take a few seconds and freezes the page:
-    //put a notice up first
-    let notice = el('div', 'pt-notice', 'Compiling shader…');
+    // Compiling the tracer can freeze the page for a few seconds, so put
+    // a notice up first.
+    const notice = el('div', 'pt-notice', 'Compiling shader…');
     document.body.append(notice);
     await nextPaint();
 
-    //build and run the path tracer
     const stats = new FpsMeter();
     const pathtracer = new PathTracer(shaders, camera, {
         view: savedView(settings.uiParams?.view),
@@ -42,14 +43,14 @@ async function createScene(scene, settings, files){
     updatePanel();
     notice.remove();
 
-    //The render tests drive the tracer for a fixed number of samples.
+    // The render tests drive the tracer for a fixed number of samples.
     if(import.meta.env.DEV && window.runRenderTest){
         window.runRenderTest(pathtracer, updatePanel);
         return pathtracer;
     }
 
-    //keep the canvas fitted to the window, once the window stops changing
-    //size (each fit restarts the render)
+    // Refit the canvas once the window stops changing size, because each
+    // fit restarts the render.
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
@@ -72,6 +73,3 @@ async function createScene(scene, settings, files){
 
     return pathtracer;
 }
-
-
-export default createScene;

@@ -1,14 +1,13 @@
 import Denoiser from './denoise/Denoiser.js';
-import {View} from "./views.js";
-import Display from "./Display.js";
-import Film, {Sampler} from "./Film.js";
-import Guides from "./Guides.js";
-import SampleBatch from "./SampleBatch.js";
-import {showError} from "./gui/ErrorOverlay.js";
-import Controls from "./Controls.js";
-import {fitAspect, downloadBlob} from "./browser.js";
-import {sceneName} from "./saveSettings.js";
-
+import {View} from './views.js';
+import Display from './Display.js';
+import Film, {Sampler} from './Film.js';
+import Guides from './Guides.js';
+import SampleBatch from './SampleBatch.js';
+import {showError} from './gui/ErrorOverlay.js';
+import Controls from './Controls.js';
+import {fitAspect, downloadBlob} from './browser.js';
+import {sceneName} from './saveSettings.js';
 
 // Wait this long after the last move before returning to Render.
 const MOTION_SETTLE_MS = 200;
@@ -23,9 +22,8 @@ function loadPreviewPref(){
     return View.OPTICAL_PREVIEW;
 }
 
-
-//class to run the path tracer from
-class PathTracer{
+// Owns the canvas, the films and the camera controls, and draws each frame.
+export default class PathTracer{
     constructor(shaders, camera, {aspect, target, sceneOptions, view = View.RENDER}){
 
         this.camera = camera;
@@ -34,8 +32,8 @@ class PathTracer{
         const res = fitAspect(this.aspect);
 
         // Automatic saves count Render samples in Live and while locked.
-        //  saveEvery > 0   save a PNG every N samples and keep going
-        //  stopAt    > 0   save once at N samples and pause (keeping the image)
+        //   saveEvery > 0   save a PNG every N samples and keep going
+        //   stopAt    > 0   save once at N samples and pause, keeping the image
         this.saveEvery = 0;
         this.stopAt    = 0;
 
@@ -49,7 +47,7 @@ class PathTracer{
         this.resetPending = false;
         this.pendingSize = null;
 
-        //when the last frame was, so flying goes by seconds and not by frames
+        // The time of the last frame, so flying goes by seconds and not by frames.
         this.lastFrameTime = performance.now();
 
         this.batch = new SampleBatch();
@@ -57,9 +55,10 @@ class PathTracer{
         // Lock the composition independently of pausing or changing size.
         this.rendering = false;
 
-        //the canvas and its WebGL2 context. preserveDrawingBuffer lets the
-        //image be saved; the float buffers need EXT_color_buffer_float.
-        //(no antialias or depth: every pass draws one full-screen triangle)
+        // The canvas and its WebGL2 context. preserveDrawingBuffer lets the
+        // image be saved, and the float buffers need EXT_color_buffer_float.
+        // Every pass draws one full-screen triangle, so there is no
+        // antialiasing or depth buffer.
         this.canvas = document.createElement('canvas');
         this.gl = this.canvas.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false, depth: false});
         if(!this.gl || !this.gl.getExtension('EXT_color_buffer_float')){
@@ -91,18 +90,18 @@ class PathTracer{
             showError('WebGL context lost', 'Reload the page and try a smaller size.');
         });
 
-        //unified keyboard + mouse camera controls
+        // Keyboard and mouse camera controls.
         this.controls = new Controls(this.canvas, this.camera, {
             target,
             pick:    (x, y) => this.pickPoint(x, y),
             fov:     () => this.tracer.values.fov,
             locked:  () => this.rendering || this.paused,
             onMove:  () => this.cameraMoved(),
-            onFocus: null,   //wired by UI.js so Focus Distance slider stays in sync
+            onFocus: null,   // set by UI.js to keep the Focus Distance slider in sync
         });
     }
 
-    //set the canvas's size in pixels, and on screen to match
+    // Set the canvas size in pixels, and on screen to match.
     _setCanvasSize(res){
         this.canvas.width  = res.x;
         this.canvas.height = res.y;
@@ -120,40 +119,40 @@ class PathTracer{
         this.canvas.style.height = box.y + 'px';
     }
 
-    //The uniforms already point at the camera's position and facing.
+    // The uniforms already point at the camera's position and facing.
     cameraMoved(){
         this.reset();
         this.noteMotion();
     }
 
-    //read the 3D surface point under a canvas click from the film's alpha
-    //channel (first-hit world distance, 0 for sky)
+    // Find the surface point under a canvas click. The film's alpha channel
+    // holds the first-hit world distance, or 0 for sky.
     pickPoint(clientX, clientY){
-        let rect = this.canvas.getBoundingClientRect();
+        const rect = this.canvas.getBoundingClientRect();
         if(rect.width <= 0 || rect.height <= 0) return {hit: false, dist: 0, planeDist: 0, point: null};
-        let u    = (clientX - rect.left) / rect.width;
-        let v    = 1 - (clientY - rect.top) / rect.height;
+        const u    = (clientX - rect.left) / rect.width;
+        const v    = 1 - (clientY - rect.top) / rect.height;
         const source = this.display.source;
         const px = source?.samples ? source.image.readPixel(u, v) : null;
-        let dist = px ? px[3] : 0;
+        const dist = px ? px[3] : 0;
         if(!(dist > 0) || !Number.isFinite(dist)) return {hit: false, dist: 0, planeDist: 0, point: null};
 
-        let dir       = this.camera.rayDir(u, v, this.tracer.values.fov, rect.width / rect.height);
-        let point     = this.camera.position.clone().addScaledVector(dir, dist);
-        let fwd       = this.camera.forward();
-        let planeDist = dist * (dir.x * fwd.x + dir.y * fwd.y + dir.z * fwd.z);
+        const dir       = this.camera.rayDir(u, v, this.tracer.values.fov, rect.width / rect.height);
+        const point     = this.camera.position.clone().addScaledVector(dir, dist);
+        const fwd       = this.camera.forward();
+        const planeDist = dist * (dir.x * fwd.x + dir.y * fwd.y + dir.z * fwd.z);
         return {hit: true, dist, planeDist, point};
     }
 
-    //each frame: fly by the keys that are held, for the time since last frame.
-    //returns {now, frameMs} with the uncapped frame interval for batch tuning
+    // Each frame, fly by the held keys for the time since the last frame.
+    // Returns {now, frameMs} with the uncapped interval for batch tuning.
     handleInput(){
-        let now     = performance.now();
-        let frameMs = now - this.lastFrameTime;
+        const now     = performance.now();
+        const frameMs = now - this.lastFrameTime;
         this.lastFrameTime = now;
 
-        //(capped, so one slow frame cannot fling the camera)
-        let dt = Math.min(frameMs / 1000, 0.1);
+        // The step is capped so one slow frame cannot fling the camera.
+        const dt = Math.min(frameMs / 1000, 0.1);
         if(this.controls.update(dt)){
             this.cameraMoved();
         }
@@ -292,9 +291,9 @@ class PathTracer{
         this.batch.reset();
     }
 
-    //download the canvas as <label>.png (default: <scene>_<spp>spp_<W>x<H>.png).
-    //returns a promise of the PNG
-    saveImage(label){
+    // Download the canvas as <scene>_<spp>spp_<W>x<H>.png, with a suffix for
+    // a denoised image or another view. Returns a promise of the PNG.
+    saveImage(){
         const scene = sceneName();
         const {source, samples, denoised} = this.display;
         if(!source?.samples || this.gl.isContextLost()) return Promise.resolve(null);
@@ -302,7 +301,7 @@ class PathTracer{
         const suffix = view === View.RENDER
             ? (denoised ? '_denoised' : '')
             : '_' + view.label.replaceAll(' ', '_');
-        const name  = label || `${scene ? scene + '_' : ''}${samples}spp_${this.canvas.width}x${this.canvas.height}${suffix}`;
+        const name  = `${scene ? scene + '_' : ''}${samples}spp_${this.canvas.width}x${this.canvas.height}${suffix}`;
 
         return new Promise((resolve) => {
             this.canvas.toBlob((blob) => {
@@ -312,7 +311,6 @@ class PathTracer{
             }, 'image/png');
         });
     }
-
 
     matchesFilm({x, y}){
         return x === this.tracer.res.x && y === this.tracer.res.y;
@@ -415,10 +413,8 @@ class PathTracer{
         }
     }
 
-    //back to path tracing once the camera has been still for a moment
+    // Return to path tracing once the camera has been still for a moment.
     _settleMotion(now){
         if(now - this.lastMotion > MOTION_SETTLE_MS) this.moving = false;
     }
 }
-
-export default PathTracer;

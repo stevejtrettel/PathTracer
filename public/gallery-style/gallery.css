@@ -112,7 +112,6 @@ pre {padding:1rem; background:var(--panel); border-radius:6px; overflow:auto; wh
 .thumbnails {grid-template-columns:repeat(auto-fill,minmax(min(174px,100%),1fr)); gap:22px 16px}
 .thumbnails img {aspect-ratio:4/3; margin-bottom:6px}
 #page-showcase ul {grid-template-columns:repeat(2,minmax(0,1fr))}
-#empty {margin-top:35px}
 #page-getting-started > h2 {margin-bottom:12px}
 .intro p {max-width:74ch}
 .chapters {display:grid; grid-template-columns:repeat(3,1fr); gap:9px 20px; margin:24px 0 8px}

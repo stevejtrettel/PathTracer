@@ -1,25 +1,18 @@
-//-------------------------------------------------
-// GLSL TEXT
+// Everything that turns a value from a scene file into GLSL text.
 //
-// everything that turns something from a scene file into GLSL text:
-//
-//   glsl`...`            GLSL written in a scene file. it stays as it is until
-//                        the scene is written; a ${value} in it is filled then
-//   lit(type, value)     a value as the text that fills a slot of that type.
-//                        the one rule for what a value is: a number, a boolean, an array,
-//                        a knob, a field, a glsl`` fragment, or a named value
+//   glsl`...`            GLSL written in a scene file. A ${value} in it is
+//                        filled in when the scene is written.
+//   lit(type, value)     a value as the text that fills a slot of that type:
+//                        a number, a boolean, an array, a knob, a field, a
+//                        glsl`` fragment or a named value
 //   vec, rotatePoint, scalePoint    positions and changes of coordinates
-//   factor               brackets round an expression only where it needs them
+//   factor               brackets round an expression only where needed
 //   indent, dedent       laying text out
-//-------------------------------------------------
 
 import {GLSL_TYPE} from '../shaderData/knobs.js';
 import {fail} from './check.js';
 
-
-//-------------------------------------------------
-// numbers
-//-------------------------------------------------
+// Numbers.
 
 // Use the fewest significant digits that keep the same float32 value.
 // For example, 0.1 + 0.2 becomes 0.3. A decimal point or an exponent
@@ -39,17 +32,14 @@ export function fnum(x){
     return /[.e]/.test(text) ? text : text + '.0';
 }
 
-//a vector of n numbers. one whose parts are all equal is written with one: vec3(0.9)
+// A vector of n numbers. One whose parts are all equal is written with one: vec3(0.9).
 function fvec(n, v){
     if(!Array.isArray(v) || v.length !== n) fail(`expected ${n} numbers [${'xyzw'.slice(0, n).split('').join(', ')}], got ${JSON.stringify(v)}`);
     if(v.every(x => x === v[0])) return `vec${n}(${fnum(v[0])})`;
     return `vec${n}(${v.map(fnum).join(', ')})`;
 }
 
-
-//-------------------------------------------------
-// glsl`...` and values
-//-------------------------------------------------
+// glsl`...` and values.
 
 export function glsl(strings, ...values){
     return {__glsl: true, strings, values};
@@ -57,7 +47,7 @@ export function glsl(strings, ...values){
 
 export const isGlsl = (x) => !!(x && x.__glsl === true);
 
-//a fragment as text, each ${value} filled in
+// A fragment as text, with each ${value} filled in.
 export function resolveGlsl(frag, bind){
     let text = frag.strings[0];
     for(let i = 0; i < frag.values.length; i++){
@@ -66,20 +56,20 @@ export function resolveGlsl(frag, bind){
     return frag.local && bind ? bind(frag, text) : text;
 }
 
-//a GLSL body written in a scene (or the text of a file imported with ?raw),
-//with the indentation it has in the scene file removed
+// A GLSL body written in a scene, or the text of a file imported with ?raw,
+// with its scene-file indentation removed.
 export function bodyText(x){
     if(isGlsl(x)) return dedent(resolveGlsl(x));
     if(typeof x === 'string') return dedent(x);
     fail(`expected glsl\`...\` or the text of a GLSL file, got ${JSON.stringify(x)}`);
 }
 
-//a value as the text that fills a slot of GLSL type `type`. with no type
-//(a ${value} inside glsl`...`) it is written as what it is.
+// A value as the text that fills a slot of GLSL type `type`. With no type
+// (a ${value} inside glsl`...`) it is written as what it is.
 //
 //   number, bool or array     a literal
-//   a knob                    its uniform's name. it must fit the slot; a
-//                             whole-number knob in a float slot is cast
+//   a knob                    its uniform's name. It must fit the slot. A
+//                             whole-number knob in a float slot is cast.
 //   a field                   its function's name
 //   glsl`...`                 its text
 //   {name: value}             the value, with its name as a comment in front:
@@ -123,17 +113,14 @@ export function scalar(value){
     return value?.type === 'int' ? glsl`float(${value})` : value;
 }
 
-//a float slot
+// A float slot.
 export const F = (v) => lit('float', v);
 
+// Positions.
 
-//-------------------------------------------------
-// positions
-//-------------------------------------------------
-
-//an expression ready to be multiplied or divided: in brackets only if it
-//needs them, which is when it has a + or - (or a comparison, or ?:) outside
-//every bracket of its own. `p - A_P` does; `ballDistance(q, 1.0)` does not
+// An expression ready to be multiplied or divided. It gets brackets only
+// when it has a + or - (or a comparison, or ?:) outside every bracket of
+// its own: `p - A_P` does, `ballDistance(q, 1.0)` does not.
 export function factor(text){
     let depth = 0;
     for(const c of text){
@@ -144,8 +131,8 @@ export function factor(text){
     return text;
 }
 
-//a position: all numbers make one vec3 literal; a knob or a fragment among
-//them is written in place; a whole position may also be one fragment
+// A position. All numbers make one vec3 literal, a knob or a fragment among
+// them is written in place, and a whole position may also be one fragment.
 export function vec(at, where){
     if(isGlsl(at)) return `(${resolveGlsl(at)})`;
     if(!Array.isArray(at) || at.length !== 3) fail(`${where}: at is [x, y, z], not ${JSON.stringify(at)}`);
@@ -185,16 +172,13 @@ export function smallestScale(scale, where){
     return fnum(Math.min(...axes));
 }
 
+// Laying text out.
 
-//-------------------------------------------------
-// laying text out
-//-------------------------------------------------
-
-//a comment written in a scene: // in front of every line
+// A comment written in a scene, with // in front of every line.
 export const commentLines = (text) => text.split('\n').map(l => `//${l}`).join('\n');
 
-//remove the indentation a block has in common, and its blank first and last lines
-export function dedent(text){
+// Remove the indentation a block has in common, and its blank first and last lines.
+function dedent(text){
     const lines = text.split('\n');
     while(lines.length && lines[0].trim() === '') lines.shift();
     while(lines.length && lines[lines.length - 1].trim() === '') lines.pop();
@@ -203,5 +187,5 @@ export function dedent(text){
     return lines.map(l => l.slice(cut)).join('\n');
 }
 
-//indent every line that is not blank by n spaces
+// Indent every line that is not blank by n spaces.
 export const indent = (text, n) => text.split('\n').map(l => (l.trim() === '' ? '' : ' '.repeat(n) + l)).join('\n');

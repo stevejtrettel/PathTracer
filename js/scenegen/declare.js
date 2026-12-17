@@ -1,22 +1,19 @@
-//-------------------------------------------------
-// KNOBS AND FIELDS — what a scene declares by name
+// Knobs and fields: what a scene declares by name.
 //
 //   knob('amp', {min: 0, max: 2, value: 0.5})
-//       a control in the panel. it is a uniform in the shader, and can be
-//       written anywhere a number goes: a shape's parameter, a material's
-//       field, a ${...} in glsl`...`. the value here is where it starts;
-//       the value saved from the panel is in the scene's settings.js
+//       A control in the panel and a uniform in the shader. It can be written
+//       anywhere a number goes: a shape parameter, a material field, a ${...}
+//       in glsl`...`. The value given is where it starts. The value saved
+//       from the panel is in the scene's settings.js.
 //
 //   field(glsl`float rockHeight(vec3 q){ ... }`, {gradBound, range})
-//       a GLSL function of a point, so that one function can drive several
-//       things: the same height displaces a rock and colors it. a field that
+//       A GLSL function of a point, so one function can drive several things:
+//       the same height can displace a rock and color it. A field that
 //       displaces a shape must say how steep and how tall it is (gradBound,
-//       range): that cannot be read off its code. it is written into GLSL as
-//       ${rockHeight}(q)
+//       range). It is written into GLSL as ${rockHeight}(q).
 //
-// A scene collects the declarations its objects use. Keep the original
-// declaration order for the panel and for fields that call other fields.
-//-------------------------------------------------
+// A scene collects the declarations its objects use, in declaration order,
+// for the panel and for fields that call other fields.
 
 import {knobDefaults, GLSL_TYPE} from '../shaderData/knobs.js';
 import {bodyText} from './glsl.js';
@@ -27,7 +24,7 @@ export const inputs = Symbol('scenegen inputs');
 const order = Symbol('declaration order');
 let nextOrder = 0;
 
-//the kinds of control the panel has (js/gui/widgets.js)
+// The kinds of control the panel has (js/gui/widgets.js).
 const KNOB_TYPES = Object.keys(GLSL_TYPE);
 
 
@@ -53,14 +50,15 @@ export function knob(name, options){
     if(o.type === 'bool' && typeof v !== 'boolean') fail(`knob '${name}': a bool value must be true or false.`);
     if(o.type === 'int' && !Number.isInteger(v)) fail(`knob '${name}': an int value must be a whole number.`);
     if(o.type === 'float' && !Number.isFinite(v)) fail(`knob '${name}': a float value must be a finite number.`);
-    //an array is copied: one [r, g, b] may be given to several knobs, and their values must stay apart
+    // Copy an array: one [r, g, b] may be given to several knobs, and their
+    // values must stay apart.
     const k = {__knob: true, name, uniform: `ptKnob_${name}`, ...o, value: Array.isArray(o.value) ? [...o.value] : o.value};
     k[order] = nextOrder++;
     return k;
 }
 
 
-//the name is read from the function, unless one is given
+// The name is read from the function unless one is given.
 export function field(source, options){
     const o = take('field()', options, {name: null, gradBound: null, range: null});
     const body = bodyText(source);

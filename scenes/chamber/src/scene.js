@@ -63,32 +63,32 @@ const cut = knob('cut', {
 });
 
 const space = honeycomb([4, 4, 5], {model: 'halfSpace', cut});
-const original = knob('originalFloor', {
+const square = knob('squareFloor', {
     group: 'Floor',
-    label: 'Original mosaic',
+    label: 'Square mosaic',
     type: 'bool',
     value: true,
 });
 const clay = knob('clayTile', {
-    group: 'Original mosaic',
+    group: 'Square mosaic',
     label: 'Terracotta',
     type: 'color',
     value: [0.34, 0.13, 0.09],
 });
 const teal = knob('tealTile', {
-    group: 'Original mosaic',
+    group: 'Square mosaic',
     label: 'Teal',
     type: 'color',
     value: [0.06, 0.25, 0.28],
 });
 const gold = knob('goldLine', {
-    group: 'Original mosaic',
+    group: 'Square mosaic',
     label: 'Gold',
     type: 'color',
     value: [0.72, 0.55, 0.30],
 });
 const ink = knob('lineWeight', {
-    group: 'Original mosaic',
+    group: 'Square mosaic',
     label: 'Gold width',
     max: 0.02,
     step: 0.0001,
@@ -134,7 +134,7 @@ const enamel = gloss({diffuse: [0.014, 0.25, 0.29], gloss: 0.16, roughness: 0.11
 export default scene({
     glsl: [glsl`
         vec3 mosaic(vec3 tile){
-            if(${original}){
+            if(${square}){
                 if(tile.x < 0.0) return ${gold};
                 vec3 base = mix(${clay}, ${teal}, tile.x);
                 float w = ${ink};
@@ -161,7 +161,7 @@ export default scene({
                 .where(glsl`partData == 0`, pearl),
         }),
         solid('floor', {
-            shape: space.floor({squareInlay: original, bend: glsl`vec2(0, ${bend})`}),
+            shape: space.floor({squareInlay: square, bend: glsl`vec2(0, ${bend})`}),
             material: gloss({diffuse: glsl`mosaic(tileData)`, gloss: 0.025, roughness: 0.28}),
         }),
     ],

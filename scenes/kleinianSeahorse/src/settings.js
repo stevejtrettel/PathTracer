@@ -15,13 +15,4 @@ export default {
         exposure: 1,
         maxBounces: 12,
     },
-
-    values: {
-        detail: 70,
-        roomLight: 6,
-        floorColor: [0.55, 0.42, 0.3],
-        wallColor: [0.55, 0.42, 0.3],
-        warmColor: [0.55, 0.42, 0.3],
-        coolColor: [0.55, 0.42, 0.3],
-    },
 };

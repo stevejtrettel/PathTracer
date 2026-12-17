@@ -1,4 +1,4 @@
-import {linkGlass} from '../../linkGlass.js';
+import {linkGlass} from '../../shared/milnor/linkGlass.js';
 import {metal} from '../../../js/presets/index.js';
 
 export default linkGlass(3, {

@@ -1,6 +1,6 @@
 import {scene, surface, lib, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {pointCloudDistance} from '../../../js/presets/index.js';
-import {studio, enamel, gold} from '../../characterStudy.js';
+import {studio, enamel, gold} from '../../shared/studies/characterStudy.js';
 
 // Start on the compact component. Each Vieta involution replaces one
 // coordinate by the other root of the Markoff equation in that coordinate.

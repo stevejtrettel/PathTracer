@@ -1,6 +1,6 @@
 import {scene, solid, lib, trace, knob} from '../../../js/scenegen/index.js';
 import {metal, metals, matte, sphereLight, gloss} from '../../../js/presets/index.js';
-import {dish} from '../../dishStudy.js';
+import {dish} from '../../shared/studies/dishStudy.js';
 
 const knot = lib.torusKnot({
     ringRadius: 0.414,

@@ -23,7 +23,7 @@ export default scene({
             at: [-1, 1.3, -2],
             shape: lib.filledPint({height: 2, base: 0.75, flare: 1.5, thickness: 0.01, level}),
             materials: {
-                glass: glass({absorb: glsl`0.2*vec3(0.3, 0.05, 0.2)`, ior: 1.5}),
+                glass: glass({absorb: glsl`0.2*vec3(0.3, 0.05, 0.2)`}),
                 liquid: subsurface({
                     absorb: glsl`2.5*vec3(0.03, 0.15, 0.9)`,
                     ior: 1.2,
@@ -35,11 +35,7 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({at: [-8, 3, 0], radius: 1, color: [0.9, 0.9, 0.9], power: 150}),
+        sphereLight({at: [-8, 3, 0], radius: 1, power: 150}),
     ],
-    environment: room({
-        center: [-5.75, 6.5, -5],
-        half: [14.25, 7.5, 15],
-        knobs: {roomLight: {value: 0.5}},
-    }),
+    environment: room({center: [-5.75, 6.5, -5], half: [14.25, 7.5, 15]}),
 });

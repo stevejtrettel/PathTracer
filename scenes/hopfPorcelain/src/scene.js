@@ -1,4 +1,4 @@
-import {ceramicFibers} from '../../ceramicFibers.js';
+import {ceramicFibers} from '../../shared/hopf/ceramicFibers.js';
 
 // Equal steps in latitude give equal arc lengths on a loxodrome.
 // Longitude is linear in Mercator height, so the bearing is constant.

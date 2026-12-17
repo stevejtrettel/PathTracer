@@ -1,6 +1,6 @@
 import {surface, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {newtonCubic, gloss} from '../../../js/presets/index.js';
-import {dynamicsStudio} from '../../dynamicsStudio.js';
+import {dynamicsStudio} from '../../shared/studios/dynamicsStudio.js';
 
 const limit = knob('orbitLimit', {
     type: 'int',

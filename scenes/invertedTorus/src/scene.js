@@ -14,7 +14,6 @@ const cut = knob('cutRadius', {
     label: 'Window radius',
     min: 1.7,
     max: 4,
-    step: 0.01,
     value: 2.35,
 });
 const copper = metal({specular: [0.95, 0.47, 0.24], gloss: 0.61, roughness: 0.22});

@@ -1,13 +1,13 @@
-//adaptive batching: pack multiple samples into each animation frame while the
-//GPU stays within budget, backing off immediately if a frame runs long
+// Adaptive batching. Pack several samples into each animation frame while
+// the GPU stays within budget, and back off at once if a frame runs long.
 const LIVE_BUDGET_MS = 22;     // ~50-60 fps in normal window view
 const FULL_BUDGET_MS = 150;    // locked rendering and manual guide preparation
 const MAX_BATCH      = 32;     // cap samples per frame
 const RAMP_FRAMES    = 3;      // consecutive under-budget frames before +1
 const COOLDOWN_MS    = 2000;   // hold steady this long after backing off
 
-//Only use the time between ordinary tracing frames to choose a batch size.
-//A pause, preview or PNG download can take arbitrarily long.
+// Only use the time between ordinary tracing frames to choose a batch size.
+// A pause, preview or PNG download can take arbitrarily long.
 export default class SampleBatch{
     constructor(){
         this.reset();
@@ -23,7 +23,7 @@ export default class SampleBatch{
         this.start = performance.now();
     }
 
-    //How many samples can we fit in the next frame?
+    // How many samples can we fit in the next frame?
     next(now, frameMs, fullSpeed){
         if(!this.measuring) return this.size;
         if(frameMs > 2000){
@@ -47,7 +47,7 @@ export default class SampleBatch{
         return this.size;
     }
 
-    //Report samples per second twice a second, with an early first estimate.
+    // Report samples per second twice a second, with an early first estimate.
     record(now, count, saving){
         this.measuring = !saving;
         this.samples += count;
