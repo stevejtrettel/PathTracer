@@ -28,3 +28,4 @@ measured, and what was turned down.
 | `hdr-environment-plan.md` | the plan for HDR environments |
 | `material-system-plan.md` | the July 2026 material design, including the microfacet, coat and thin-film ideas that were dropped |
 | `glsl-library-benchmark.csv` | translated-source sizes and timings for library scenes |
+| `spectral-deferred.md` | the full derivation of deferred wavelength sampling, in the names of an earlier tracer |

@@ -79,7 +79,6 @@
 #include ./shapes/sdf/topology/costa.glsl
 #include ./shapes/sdf/topology/enneper.glsl
 #include ./shapes/sdf/topology/hopfFiber.glsl
-#include ./shapes/sdf/topology/kleinBottle.glsl
 #include ./shapes/sdf/topology/milnor.glsl
 #include ./shapes/sdf/topology/mobiusBand.glsl
 #include ./shapes/sdf/topology/torusKnot.glsl

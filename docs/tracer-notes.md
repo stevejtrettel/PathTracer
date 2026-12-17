@@ -57,7 +57,7 @@ material model in [material-system.md](material-system.md) and curved light in
 ## trace/pathTrace.glsl
 
 - **The roulette tail** (`RR_TAIL_LEN`, `RR_TAIL`). A hard stop at
-  `maxBounces` visibly darkened the glass Klein bottle at 6 bounces
+  `maxBounces` visibly darkens a thin-walled glass object at 6 bounces
   compared with 32. A path through clear glass can still carry full
   weight when it reaches that limit.
 

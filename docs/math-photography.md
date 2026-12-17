@@ -55,7 +55,7 @@ gradient vanishes and whether rays at grazing angles miss the surface.
 
 | Subject | What to render | Support |
 | --- | --- | --- |
-| Klein bottle | The passage of the neck through the wall in the hollow SDF model. Also examine the distinct algebraic immersion. | Existing [hollow model](../scenes/kleinBottle/src/scene.js). Library [kleinBottle](../glsl/library/shapes/varieties/nonorientable.glsl). |
+| Klein bottle | The algebraic immersion and where it passes through itself. | Library [kleinBottle](../glsl/library/shapes/varieties/nonorientable.glsl). |
 | Möbius bands | Compare the single and triple half-twist bands. Follow the boundary through the twist. | Existing [strip](../scenes/mobius/src/scene.js). Library [two polynomial models](../glsl/library/shapes/varieties/nonorientable.glsl). |
 | Whitney umbrella and cross-cap | The pinch point and double curve of x² = yz². Inspect the other real branches introduced by the algebraic model. | Existing [umbrella](../scenes/whitneyUmbrella/src/scene.js). Library [crossCap](../glsl/library/shapes/varieties/nonorientable.glsl). |
 | Cuspidal edge, swallowtail, elliptic and hyperbolic umbilics | Render the discriminant surfaces. For the elliptic umbilic, frame the family of shrinking deltoid sections. | Existing [cuspidal edge](../scenes/cuspidalEdge/src/scene.js), [swallowtail](../scenes/swallowtail/src/scene.js), [elliptic](../scenes/ellipticUmbilic/src/scene.js) and [hyperbolic](../scenes/hyperbolicUmbilic/src/scene.js) umbilics. Check [real critical values](varieties.md). |
@@ -277,7 +277,6 @@ The current Milnor preset covers a specific polynomial family.
 | {4,4,5} hyperbolic honeycomb | Follow the repeated joints toward the half-space boundary. | Close bronze joint in the foreground framing the smaller cells. |
 | Kleinian sphere orbit | Compare two values of μ with fixed fold settings. | Matte white material and grazing light to separate tangent spheres. |
 | Riemann surface of log((z−a)/(z+a)) | Check opposite winding and the phase inequality. | Two-sided sheet, low oblique view across both axes. |
-| Klein bottle | Follow the neck through the wall. | Start opaque, then try smoked glass with a long rectangular reflection. |
 
 Check the gallery thumbnail and a large render before selecting a scene.
 The mathematical subject should be identifiable from its title. The image

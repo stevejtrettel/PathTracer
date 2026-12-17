@@ -101,7 +101,7 @@ glsl/library/shapes/
                   ellipsoid boxFrame line doubleCone
     objects/      gem bottle bottleTorus cocktailGlass pint
                   filledBottle filledCocktailGlass filledPint
-    topology/     costa enneper kleinBottle mobiusBand hopfFiber
+    topology/     costa enneper mobiusBand hopfFiber
                   milnorBinding milnorPages torusKnot ribbonKnot cabledKnot
     polytopes/    tetrahedron octahedron dodecahedron icosahedron
                   reflectionPolyhedron polytope4D
@@ -393,11 +393,6 @@ closed unit ball in C² is m²|z|²ᵐ⁻² + n²|w|²ⁿ⁻² ≤ max(m,n)².
 Consequently the distance in the complex plane divided by max(m,n)
 bounds the chord to the target from below. Convert this chord to a
 Euclidean step with the same stereographic inequality as for Hopf fibers.
-
-[Breathe](../scenes/breathe/src/breathe.glsl) lives alongside its scene.
-Its folds and rotations preserve length. The offsets shrink by a factor of
-1.5 at each level in the original coordinates, so their lengths sum to at
-most twice the offset length. This bounds every phase of the animation.
 The scene subtracts an ellipsoid to hollow out the center.
 
 **The cubic surface** (`scenes/cubicSurface`, `cubicPlane`, `cubic`) is not
@@ -449,16 +444,11 @@ to what the code does. By file:
   but for R > 1 it overstepped by up to a factor R and left holes
   (kleinianSpiral's knob reaches 3). It is now `max(R, R²)`: the old value at
   R <= 1 and the true one above.
-- **`fractals/menger.glsl`, `topology/kleinBottle.glsl`.** The old files divided
+- **`fractals/menger.glsl`.** The old file divided
   p by `size` and did not scale the distance back, so for size < 1 the march
   could overstep. Menger now works in object units throughout. The
   initial box doubles as its bound. Each subdivision cuts away the
   points with at least two coordinates in the middle third of a cell.
-- **`topology/kleinBottle.glsl`.** The side handle's term changes up to 1.545
-  times as fast as distance (measured; the script it cited, `audit/distance/klein.mjs`,
-  is no longer in the repository). With only
-  the overall 0.8 the bottle was at 1.24 and a relaxed march could step through
-  a thin wall. Scaling that one term by 0.8 as well brings it to 0.99.
 - **`hyperbolic/hypCoxCube.glsl`.** The saved parameter `n = dihedral`
   gives an exterior angle of 2π/n. The interior angle is π − 2π/n.
   The cube is ideal at n = 3 and compact for 3 < n < 4. For example,
