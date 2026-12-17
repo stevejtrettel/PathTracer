@@ -91,10 +91,11 @@ try{
         const presets        = await server.ssrLoadModule('/js/presets/materials.js');
         console.log(materialInfo());
         console.log('\nnamed materials (js/presets/materials.js):\n  ' + Object.keys(presets).join(', '));
-        const {patterns} = await server.ssrLoadModule('/js/presets/procedural.js');
-        console.log('\nprocedural finishes (docs/material-fields.md):\n  ' + Object.keys(patterns).join(', '));
-        console.log('  pigment multiplies pattern color. tint sets absorption in the material.');
-        console.log('  patterns.walnut().color gives one channel.');
+        const procedural = await server.ssrLoadModule('/js/presets/procedural.js');
+        const finishes = Object.keys(procedural).filter(name => !['recipe', 'proceduralColor'].includes(name));
+        console.log('\nprocedural finishes (docs/material-fields.md):\n  ' + finishes.join(', '));
+        console.log('  pigment multiplies the finish color. tint sets absorption in the material.');
+        console.log('  depth alone absorbs toward the finish color.');
         console.log('  Use proceduralColor(source, options) for RGB or recipe(source, defaults) for a finish.');
     }
     else if(wantEquations){

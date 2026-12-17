@@ -1,5 +1,5 @@
 import {scene, solid, shapes, knob, trace, glsl} from '../../../js/scenegen/index.js';
-import {patterns, metal, gloss, sphereLight, quadLight} from '../../../js/presets/index.js';
+import {walnut, metal, gloss, sphereLight, quadLight} from '../../../js/presets/index.js';
 import source from '../../shared/tilings/relief.glsl?raw';
 
 const {carving} = shapes(source);
@@ -30,20 +30,23 @@ const strength = knob('grainBump', {
     value: 10,
 });
 
-const grain = patterns.walnut({
+const grain = walnut({
     scale: 0.81,
     ringsPerUnit: 19,
     figure: 1.55,
     offset: [0.19, -0.08, 0.12],
+    textured: true,
+    roughness: 0.32,
+    bump: 1,
 });
 
 // The contrast knob stretches the grain color about a mid brown.
 const wood = gloss({
-    diffuse: glsl`clamp((${grain.texturedColor} - vec3(0.14, 0.058, 0.023))*${contrast}
+    diffuse: glsl`clamp((${grain.surface.diffuse} - vec3(0.14, 0.058, 0.023))*${contrast}
         + vec3(0.15, 0.064, 0.025), vec3(0.02, 0.006, 0.002), vec3(0.6, 0.29, 0.11))`,
-    bump: {pattern: grain.height, depth: glsl`0.00042*${strength}`},
+    bump: {pattern: grain.bump.pattern, depth: glsl`0.00042*${strength}`},
     gloss: 0.045,
-    roughness: grain.roughness(0.32),
+    roughness: grain.surface.roughness,
 });
 const brass = metal({specular: [0.98, 0.54, 0.16], roughness: 0.23, gloss: 0.82});
 

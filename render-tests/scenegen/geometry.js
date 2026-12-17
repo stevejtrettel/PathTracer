@@ -1,6 +1,6 @@
 // Evaluate the tracer's scene functions directly. One float pixel holds
 // four measurements, with no camera, random samples or tone mapping.
-import {patterns, recipe, proceduralColor, slate, granite, lapis} from '../../js/presets/procedural.js';
+import {recipe, proceduralColor, slate, granite, lapis} from '../../js/presets/procedural.js';
 import {room, studio, quadLight, sphereLight} from '../../js/presets/studio.js';
 import {gloss, metal, glass, gradedIndex, light, subsurface} from '../../js/presets/materials.js';
 import {fbmHeight, fbm2Height} from '../../js/presets/fields.js';
@@ -859,19 +859,6 @@ void main(){
         Surface s = materialOf(ID_ROCK,p,n,true).surface;
         fragColor = vec4(s.diffuse.r,s.roughness,graniteHeight(vec3(0),14.,0.25),sdfOf(ID_ROCK,p));
     `, [0.024,0.43,0.48,0]);
-
-    // One cut of granite in three independent slots. Leave the normal alone.
-    const mineral = patterns.granite({offset:[0,1,0], scale:2});
-    const polish = knob('micaPolish', {value: 0.2});
-    check('borrow pigment, grain and polish independently', scene({objects: [
-        object('stone', sphere, {material: glass({
-            tint: mineral.color, gloss: mineral.grain, roughness: mineral.roughness(polish),
-        })}),
-    ]}), `
-        vec3 p = vec3(0,1,0), n = p;
-        Material m = materialOf(ID_STONE,p,n,true);
-        fragColor = vec4(exp(-m.medium.absorb.r),m.surface.gloss,m.surface.roughness,length(n-p));
-    `, [0.024,1,0.43,0], [[{ptKnob_micaPolish: 0.5}, [0.024,1,0.73,0]]]);
 
     check('zero contrast or calcite leaves the normal unchanged', scene({objects: [
         object('shale', sphere, {material:slate({contrast:0, bump:0.005})}),

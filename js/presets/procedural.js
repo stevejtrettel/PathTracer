@@ -29,7 +29,7 @@ function position({point, scale, offset}){
 // A height channel, when present, samples the same cut as the pigment.
 function pattern(source, defaults, relief, local){
     const field = colorField(source, {local});
-    const where = local ? field.name : `patterns.${field.name.replace(/Color$/, '')}()`;
+    const where = local ? field.name : `${field.name.replace(/Color$/, '')}()`;
     const options = {point: glsl`q`, scale: 1, offset: [0,0,0], pigment: [1,1,1]};
     for(const {name} of field.parameters){
         if(name in options || ['gloss', 'roughness', 'bump', 'textured'].includes(name)){
@@ -124,18 +124,12 @@ function makeRecipe(source, defaults, relief, local){
         texture.darken = operand(scalar(texture.darken));
     }
     const sample = pattern(source, cut, texture && {...texture, roughness}, local);
-    const preset = options => finish(sample, {gloss, roughness}, options).material;
-    preset.pattern = sample;
-    return preset;
+    return options => finish(sample, {gloss, roughness}, options).material;
 }
-
-export const patterns = {};
 
 function library(name, defaults, relief){
     const source = sources[`../../glsl/library/materials/${name}.glsl`];
-    const preset = makeRecipe(source, defaults, relief, false);
-    patterns[name] = preset.pattern;
-    return preset;
+    return makeRecipe(source, defaults, relief, false);
 }
 
 export const walnut = library('walnut',
@@ -167,13 +161,12 @@ const lapisDefaults = {gloss: 0.06, roughness: 0.12};
 const blue = pattern(sources['../../glsl/library/materials/lapis.glsl'], {calcite: 0.055},
     {height: 'lapisHeight', variation: 0.18, roughness: lapisDefaults.roughness}, false);
 
-patterns.lapis = function({flecks = 1.35, ...cut} = {}){
+function lapisStone({flecks = 1.35, ...cut} = {}){
     const stone = blue(cut);
     return {...stone, pyrite: glsl`lapisPyrite(${stone.point}, ${scalar(flecks)})`};
-};
+}
 
 export function lapis(options){
-    const {material, channels, roughness} = finish(patterns.lapis, lapisDefaults, options);
+    const {material, channels, roughness} = finish(lapisStone, lapisDefaults, options);
     return material.where(channels.pyrite, metal({specular: metals.gold, roughness}));
 }
-lapis.pattern = patterns.lapis;

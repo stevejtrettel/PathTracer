@@ -1,6 +1,6 @@
 import {scene, group, solid, lib, trace, knob} from '../../../js/scenegen/index.js';
 import {
-    patterns,
+    marble,
     subsurface,
     metal,
     metals,
@@ -43,7 +43,7 @@ const stone = subsurface({
     gloss: 0.17,
     roughness: 0.065,
 });
-const veins = patterns.marble({width, scale: 1.6}).color;
+const veins = marble({width, scale: 1.6}).surface.diffuse;
 // Left, tint light as it crosses the surface.
 const surface = stone.with({diffuse: veins});
 // Right, sample the tint at entry and absorb light over the distance traveled.

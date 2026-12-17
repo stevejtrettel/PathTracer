@@ -881,8 +881,10 @@ Omitted properties keep the tracer defaults. Set `transmit` to let light
 enter a scattering material. For a preset with those defaults already
 chosen, use `subsurface()`.
 
-Use `pigment` to multiply a pattern's surface color. Use `tint` with
-`depth` for absorption as light travels through the interior.
+Use `pigment` to multiply a finish's surface color. Use `tint` with
+`depth` for absorption of a chosen color as light travels through the
+interior. `depth` alone fades the light toward the material's own surface
+color.
 
 ```js
 const jade = marble({pigment: [0.09, 0.86, 0.49]});
@@ -892,9 +894,9 @@ const translucent = jade.with({
 });
 ```
 
-Each of the twelve procedural finishes has a matching
-[pattern](material-fields.md#patterns-and-finishes). Use `walnut()` as a
-complete material or `patterns.walnut().color` when you only need its color.
+Each of the twelve procedural finishes is a complete material. Read
+`walnut().surface.diffuse` when you only need its color, as in
+[reading a finish](material-fields.md#reading-a-finish).
 
 Import these presets from `js/presets/index.js`. Use any one of the following
 expressions as the `material` of a solid.
@@ -937,7 +939,7 @@ uses `.with()` to polish a marble preset and shows two edits side by side.
 [Gold-rimmed porcelain](../scenes/porcelainTeacup/src/scene.js) adds a second
 material at the lip of the cup.
 
-Pass pattern controls like vein width and grain scale to the constructor.
+Pass cut controls like vein width and grain scale to the constructor.
 Use `.with({gloss: 0.2, roughness: 0.1})` to replace those two properties.
 Any earlier expression or slider on either property goes away. Everything
 else stays the same.
@@ -1086,7 +1088,7 @@ const floor = slate()
 ```
 
 The brass lines cross both colors of square. The mask can be a boolean
-GLSL expression, a pattern such as `patterns.lapis().pyrite`, or a bool knob.
+GLSL expression, a comparison on a finish's color such as `(${wood.surface.diffuse}).r < 0.075`, or a bool knob.
 Use ordinary JavaScript to make a choice that is fixed when building a scene.
 The [inlay](../scenes/gildedWalnut/src/scene.js) and [lens chart](../scenes/gradedLens/src/scene.js)
 show a single mask and overlapping masks respectively.

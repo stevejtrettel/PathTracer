@@ -71,7 +71,9 @@ function propertiesOf(patch, caller){
         if(patch.absorb !== undefined) fail(`${caller}: choose tint or absorb, not both`);
         next.medium.absorb = absorbFor(patch.tint, patch.depth);
     }else if(patch.depth !== undefined){
-        fail(`${caller}: depth needs a tint`);
+        // Depth alone absorbs toward the material's own color.
+        if(patch.absorb !== undefined) fail(`${caller}: choose depth or absorb, not both`);
+        next.depth = patch.depth;
     }
     for(const [key, value] of Object.entries(patch)){
         if(!propertyKeys.has(key)) fail(`${caller}: unknown material property '${key}'.`);
@@ -103,6 +105,13 @@ function asMaterial(value){
     return value.with === withProperties ? value : material(value);
 }
 
+// With depth and no tint, light inside fades toward the surface color.
+function ownTint(surface, medium, depth, caller){
+    if(depth === undefined) return medium;
+    if(surface.diffuse === undefined) fail(`${caller}: depth needs a tint or a diffuse color`);
+    return {...medium, absorb: absorbFor(surface.diffuse, depth)};
+}
+
 // A change after .where() applies to every finish, including the fallback.
 function edit(value, patch){
     if(value?.cases){
@@ -113,9 +122,11 @@ function edit(value, patch){
         fail('Cannot edit a hand-written GLSL material. Edit its shader body directly.');
     }
     const base = asMaterial(value);
+    const surface = Object.keys(patch.surface).length ? {...base.surface, ...patch.surface} : base.surface;
+    const medium = Object.keys(patch.medium).length ? {...base.medium, ...patch.medium} : base.medium;
     return withMethods({
-        surface: Object.keys(patch.surface).length ? {...base.surface, ...patch.surface} : base.surface,
-        medium: Object.keys(patch.medium).length ? {...base.medium, ...patch.medium} : base.medium,
+        surface,
+        medium: ownTint(surface, medium, patch.depth, '.with()'),
         name: base.name,
         bump: patch.bump === undefined ? base.bump : patch.bump,
     });
@@ -154,8 +165,8 @@ export function material(parts = {}){
     }
     if(!('surface' in parts || 'medium' in parts)){
         const {name = null, ...patch} = parts;
-        const {surface, medium, bump = null} = propertiesOf(patch, 'material()');
-        return withMethods({surface, medium, name, bump});
+        const {surface, medium, depth, bump = null} = propertiesOf(patch, 'material()');
+        return withMethods({surface, medium: ownTint(surface, medium, depth, 'material()'), name, bump});
     }
     // Reuse a surface and an interior independently, e.g. gold over porcelain.
     const {surface, medium, name, bump} = take('material()', parts, {

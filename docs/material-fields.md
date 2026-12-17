@@ -42,63 +42,42 @@ import {walnut} from '../../../js/presets/index.js';
 const board = walnut({ringsPerUnit: 8, figure: 0.4, roughness: 0.27});
 ```
 
-### Patterns and finishes
+### Reading a finish
 
-Each of the twelve finishes has a matching pattern. Use the finish directly
-on a solid. Use the pattern to supply one or more values to another material.
+A finish is an ordinary material, so its fields can be read and handed to
+another material. `walnut(cut).surface.diffuse` is its color expression.
+With `textured: true`, `.surface.roughness` follows the grain, and a finish
+built with `bump` has `.bump.pattern`, its height expression. All of them
+share the cut, and only the fields you use add calls and controls to the
+generated scene.
 
-For a combination, start with the complete finish. In
-[Honey agate](../scenes/honeyAgate/src/scene.js), a single cut keeps the
-polished face and the tint at entry aligned. The agate preset supplies the
-surface. The scene adds scattering and absorption.
+For a translucent stone, start with the complete finish. In
+[Honey agate](../scenes/honeyAgate/src/scene.js), the agate preset supplies
+the polished surface and the scene adds scattering. Giving `depth` without a
+`tint` makes light inside the stone fade toward the color of the band it
+entered through. The tracer samples that color at the [boundary](#volume-fields).
 
 ```js
-import {agate, patterns} from '../../../js/presets/index.js';
+import {agate} from '../../../js/presets/index.js';
 
-const cut = {bands: 11, scale: 1.35};
-const honey = agate({...cut, roughness: 0.075}).with({
-    transmit: 0.62, ior: 1.48, meanFreePath: 0.22,
-    tint: patterns.agate(cut).color, depth: 0.82,
+const honey = agate({bands: 11, scale: 1.35, roughness: 0.075}).with({
+    transmit: 0.62, ior: 1.48, meanFreePath: 0.22, scatter: 1,
+    depth: 0.82,
 });
 ```
 
-The tracer samples the tint at the [boundary](#volume-fields).
-For a new finish built from individual channels, use a pattern directly.
-
-```js
-import {patterns, walnut, glass, metal} from '../../../js/presets/index.js';
-
-const timber = walnut();
-const tinted = glass({tint: patterns.walnut()});
-
-const wood = patterns.walnut({scale: 1.6, figure: 0.9});
-const brushed = metal({roughness: wood.roughness(0.08)});
-const embossed = metal({bump: {pattern: wood.height, depth: 0.002}});
-```
-
-The pattern itself is its RGB expression. Write `wood.color` when using
-several channels together. Give the pattern the coordinates, pigment multiplier and
-recipe controls such as `figure` or `bands`. Give the material the optical
-settings and bump depth. All channels share the cut. Only the channels
-you use contribute calls and controls to the generated scene.
-
-| Channel | Available on | Meaning |
-|---|---|---|
-| `.color` | All twelve | Linear RGB pigment, including the `pigment` multiplier |
-| `.height` | Walnut, maple, granite, slate, agate, lapis | Signed relief for bump mapping. Positive values recede at positive depth. |
-| `.grain` | The same six | Smooth mask from 0 to 1, strongest in the recesses |
-| `.roughness(base)` | The same six | The textured finish's variation added to a base roughness, capped at 1. Omit the base to use the preset default. |
-| `.texturedColor` | Walnut and maple | Pigment with the pores darkened as in the textured wood preset |
-| `.pyrite` | Lapis | Boolean mask for the metallic flecks, usable in `.where()` |
+To use `tint` with `depth` for a chosen color, see [volume fields](#volume-fields).
+`depth` and `absorb` cannot be combined.
 
 [One grain, three finishes](../scenes/walnutLayers/src/scene.js)
-holds pigment fixed while adding roughness variation and then relief.
+holds the color fixed by reading `wood.surface.diffuse`, then adds roughness
+variation from `wood.surface.roughness` and finally the full relief.
 
 ### Texture and bump
 
 `textured: true` varies the roughness across the grain. On walnut and maple
 it also darkens the pores. `bump` tilts the shading normal independently.
-Both options use the same height pattern. Neither changes the silhouette.
+Both options use the same height function. Neither changes the silhouette.
 
 ```js
 const smooth = walnut();
@@ -117,8 +96,8 @@ Follow lapis through the three layers.
 
 1. [GLSL](../glsl/library/materials/lapis.glsl) computes the folded rock,
    calcite veins and positions of pyrite grains.
-2. The [pattern](../js/presets/procedural.js) binds the coordinates and
-   controls once, exposing color, height, grain, roughness and the pyrite mask.
+2. The [recipe](../js/presets/procedural.js) binds the coordinates and
+   controls once, supplying color, relief, roughness and the pyrite mask.
 3. The [finished material](../js/presets/procedural.js) combines the polished
    blue stone and gold reflector with `.where()`. To change the metal, edit the pyrite branch in `lapis()`. To move the flecks, edit `lapisPyrite()`.
 
@@ -194,9 +173,9 @@ boundary alone. Setting depth to zero leaves the pigment and roughness unchanged
 
 To add a textured preset, give its height function the same arguments
 as its color function and share the mineral calculation between them.
-In the [pattern library](../js/presets/procedural.js), supply
+In the [preset library](../js/presets/procedural.js), supply
 an explicit height function and roughness variation, as in
-`{height: 'graniteHeight', variation: 0.23}`. The pattern passes
+`{height: 'graniteHeight', variation: 0.23}`. The recipe passes
 the same `point`, offset, scale and mineral parameters to both functions.
 The [finish](../js/presets/procedural.js) uses the base roughness on a smooth
 stone and adds the variation in recesses on a textured stone. Positive
@@ -281,7 +260,7 @@ import {recipe, metal} from '../../../js/presets/index.js';
 const stripes = recipe(source, {spacing: 0.25, gloss: 0.08, roughness: 0.2});
 const wide = stripes({spacing: 0.5});
 const narrow = stripes().with({roughness: 0.1});
-const alloy = metal({specular: stripes.pattern().color});
+const alloy = metal({specular: stripes().surface.diffuse});
 ```
 
 Parameters without defaults are required at each call. Reserve `point`,
@@ -311,7 +290,7 @@ The tracer supplies [noise functions](#choosing-noise) to every scene.
    `export const stripes = library('stripes', {spacing: 0.25, gloss: 0.08, roughness: 0.2})`.
    The optional third argument is the same as for `recipe()`.
 3. Run `npm test` and `node scripts/gen.mjs --materials`. The preset index
-   exports the finish and the library adds `patterns.stripes` automatically.
+   exports the finish.
 
 ### Calling an existing helper
 
@@ -448,8 +427,7 @@ returns a new material. The original stays available for comparison.
 ```js
 const cut = {scale: 1.62, figure: 1.2};
 const wood = walnut({...cut, roughness: 0.22});
-const grain = patterns.walnut(cut);
-const darkFibers = glsl`(${grain.color}).r < 0.075`;
+const darkFibers = glsl`(${wood.surface.diffuse}).r < 0.075`;
 const inlaid = wood.where(darkFibers, metal({specular: metals.gold}));
 ```
 
@@ -550,16 +528,7 @@ of broken white veins and `flecks` scales the pyrite grains concentrated near
 them. Set either to zero to see the other in isolation.
 
 The [preset](../js/presets/procedural.js) gives the pyrite a gold reflector.
-Use the same mask with another metal to change only the flecks.
-
-```js
-import {patterns, gloss, metal, metals} from '../../../js/presets/index.js';
-
-const rock = patterns.lapis({calcite: 0.055, flecks: 1.35});
-const silver = metal({specular: metals.silver, roughness: 0.12});
-const blue = gloss({diffuse: rock.color, roughness: 0.12});
-const inlaid = blue.where(rock.pyrite, silver);
-```
+To change the metal, edit the pyrite branch in `lapis()`.
 
 ## Volume fields
 

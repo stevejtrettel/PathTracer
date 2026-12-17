@@ -1,5 +1,5 @@
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {agate, patterns, studio} from '../../../js/presets/index.js';
+import {agate, studio} from '../../../js/presets/index.js';
 
 const bands = knob('bands', {
     label: 'Bands',
@@ -18,11 +18,10 @@ const transmission = knob('transmission', {
     value: 0.62,
 });
 
-// Use the same bands for the polished face and the tint at entry.
-const cut = {bands, scale: 1.35};
-const honey = agate({...cut, roughness: 0.075}).with({
+// Depth alone fades the light inside toward the color of the band it entered through.
+const honey = agate({bands, scale: 1.35, roughness: 0.075}).with({
     meanFreePath: flight, transmit: transmission, ior: 1.48, scatter: 1,
-    tint: patterns.agate(cut).color, depth: 0.82,
+    depth: 0.82,
 });
 
 // Matching slices with different thicknesses.

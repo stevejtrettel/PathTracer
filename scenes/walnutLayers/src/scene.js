@@ -1,5 +1,5 @@
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
-import {patterns, gloss, rakingLight} from '../../../js/presets/index.js';
+import {walnut, gloss, rakingLight} from '../../../js/presets/index.js';
 
 const depth = knob('grainDepth', {
     label: 'Bump depth',
@@ -7,15 +7,19 @@ const depth = knob('grainDepth', {
     step: 0.0001,
     value: 0.005,
 });
-const wood = patterns.walnut({
+// The full finish: grain in the color, in the polish and in the relief.
+const wood = walnut({
     scale: 1.6,
     offset: [0.4, -0.55, 1.9],
+    textured: true,
+    gloss: 0.11,
+    roughness: 0.08,
+    bump: depth,
 });
 
 // Hold the pigment fixed as the reflection changes across the three boards.
-const pigment = {diffuse: wood.texturedColor, gloss: 0.11, roughness: 0.08};
-const polish = {...pigment, roughness: wood.roughness(0.08)};
-const relief = {...polish, bump: {pattern: wood.height, depth}};
+const pigment = {diffuse: wood.surface.diffuse, gloss: 0.11, roughness: 0.08};
+const polish = {...pigment, roughness: wood.surface.roughness};
 
 const board = lib.box({halfSize: [0.89, 0.16, 1.5]}).round(0.035);
 
@@ -31,7 +35,7 @@ export default scene({
     objects: [
         sample('colorOnly', -1.96, gloss(pigment)),
         sample('variedPolish', 0, gloss(polish)),
-        sample('fullGrain', 1.96, gloss(relief)),
+        sample('fullGrain', 1.96, wood),
     ],
     environment: rakingLight(),
 });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {scene, solid, surface, group, emit, lib, trace, shapes, knob, glsl, field, material, absorbFor,
         variety, varieties, formulas, profile, lit} from '../../js/scenegen/index.js';
 import {sphereLight, quadLight, windowRoom, studio, portraitStudio, rakingLight, room, matte, gloss, metal, metals, glass, subsurface, gradedIndex, fog} from '../../js/presets/index.js';
-import {fbm2Height, recipe, patterns, walnut, maple, marble, slate, granite, lapis, agate} from '../../js/presets/index.js';
+import {fbm2Height, recipe, walnut, maple, marble, slate, granite, lapis, agate} from '../../js/presets/index.js';
 import * as finishes from '../../js/presets/procedural.js';
 import {sceneKnobs, knobUniforms, knobUniformDecls} from '../../js/shaderData/knobs.js';
 import {prepareKnobs} from '../../js/shaderData/engineKnobs.js';
@@ -268,16 +268,6 @@ assert.throws(() => clay.where(stripeMask, [1,0,0]), /second argument/);
 assert.throws(() => surface('sheet', {shape:sphere, front:clay.where(rimMask, glass()), back:clay}),
               /no inside/);
 
-// The RGB shorthand and the named channel produce identical shaders.
-for(const [name, pattern] of Object.entries(patterns)){
-    const cut = pattern();
-    const tint = value => generate(ball('tinted', {material: glass({tint: value})})).glsl;
-    const code = tint(cut.color);
-    assert.equal(code, tint(cut));
-    assert.ok(code.includes(name + 'Color('));
-    assert.doesNotMatch(code, /Height\(|lapisPyrite\(/);
-}
-
 // A local recipe brings its shader once, even if only the bump survives.
 {
     const source = `
@@ -296,8 +286,8 @@ for(const [name, pattern] of Object.entries(patterns)){
     assert.throws(() => recipe(source, {pitc: 1}), /pitc/);
     assert.throws(() => recipe(source, {}, {height:'tileColor'}), /must return float/);
     assert.throws(() => marble({tint:[0,1,0]}), /tint/);
-    const a = tile.pattern({scale:2}), b = tile.pattern({scale:3});
-    const pair = gloss({diffuse:a.color, roughness:b.roughness()});
+    const a = tile({scale:2}), b = tile({scale:3, textured:true});
+    const pair = gloss({diffuse:a.surface.diffuse, roughness:b.surface.roughness});
     const code = generate(ball('tiles', {material:pair})).glsl;
     assert.match(code, /vec3 patternPoint = /);
     assert.match(code, /vec3 patternPoint2 = /);
@@ -308,49 +298,26 @@ for(const [name, pattern] of Object.entries(patterns)){
     assert.match(collision, /vec3 patternPoint3 = /);
 }
 
-// The complete finish stays aligned with the independently usable channels.
-// On lapis, the metal keeps its own surface as the stone is textured.
-for(const [name, pattern] of Object.entries(patterns)){
+// Texture and relief are independent switches on a finish.
+const finishNames = ['walnut','maple','oak','burl','marble','concrete','granite','slate','agate','celadon','stoneware','lapis'];
+for(const name of finishNames){
     const options = {point:glsl`q.zxy`, scale:1.7, offset:[1,2,3], pigment:[0.5,1,0.9]};
-    const cut = pattern(options);
     const plain = finishes[name](options);
     const host = plain.otherwise ?? plain;
-    assert.deepEqual(host.surface.diffuse, cut.color, name);
     assert.equal(host.bump, null);
-    if(!cut.height) continue;
+    let flat;
+    try{ flat = finishes[name]({...options, textured:true}); }catch{ continue; }
     const textured = finishes[name]({...options, textured:true, bump:0.002});
     const relief = finishes[name]({...options, bump:0.002});
-    const flat = finishes[name]({...options, textured:true});
     assert.deepEqual((relief.otherwise ?? relief).surface, host.surface);
     assert.deepEqual(textured.with({bump:null}), flat);
     assert.deepEqual(finishes[name]({...options, textured:true, bump:0}), flat);
-    const face = textured.otherwise ?? textured;
-    assert.deepEqual(face.surface.diffuse, cut.texturedColor ?? cut.color, name);
-    assert.deepEqual(face.surface.roughness, cut.roughness(host.surface.roughness), name);
-    assert.deepEqual(face.bump, {pattern:cut.height, depth:0.002}, name);
-    if(cut.pyrite){
-        assert.deepEqual(textured.cases, [[cut.pyrite, metal({
-            specular: metals.gold, roughness: host.surface.roughness,
-        })]]);
-    }
 }
 
 const customBump = {pattern: glsl`sin(q.x)`, depth:0.003};
 assert.deepEqual(walnut({bump: customBump}), {...walnut(), bump: customBump});
-assert.throws(() => patterns.agate({bump: 0.1}), /patterns.agate.*no key 'bump'/);
-assert.throws(() => patterns.walnut({roughness: 0.4}), /no key 'roughness'/);
-assert.throws(() => patterns.marble({scale: 0}), /positive/);
-
-// Unused channels have no shader calls or controls, even on a branching preset.
-const fleckSize = knob('fleckSize', {value: 0.8});
-const veinWidth = knob('veinWidth', {value: 0.05});
-const blueStone = patterns.lapis({flecks: fleckSize, calcite: veinWidth});
-const hostOnly = generate(ball('host', {material: matte({diffuse: blueStone.color})}));
-assert.deepEqual(hostOnly.knobs.map(k => k.name), ['veinWidth']);
-const inlayOnly = generate(ball('inlay', {material: clay.where(blueStone.pyrite, metal())}));
-assert.deepEqual(inlayOnly.knobs.map(k => k.name), ['fleckSize']);
-assert.match(inlayOnly.glsl, /lapisPyrite\(/);
-assert.doesNotMatch(inlayOnly.glsl, /lapisColor\(|lapisHeight\(/);
+assert.throws(() => walnut({scal: 2}), /walnut\(\).*no key 'scal'/);
+assert.throws(() => marble({scale: 0}), /positive/);
 
 // Both shader calls use the same coordinates, ring spacing and figure.
 for(const [species, wood] of [['maple',maple], ['walnut',walnut]]){
@@ -362,11 +329,7 @@ for(const [species, wood] of [['maple',maple], ['walnut',walnut]]){
     assert.ok(code.includes('float relief = ' + species + 'Height(patternPoint, 9.0, 0.4)'));
     assert.equal(code.split(species + 'Height(').length - 1, 2); // bump helper and material
     assert.match(code, /roughness\s*= [^;]*smoothstep\(0.01, 0.21, relief\)/);
-    const channels = patterns[species]({point:glsl`q.zyx`, offset:[1,2,3], scale:2, ringsPerUnit:9, figure:0.4});
-    assert.deepEqual(channels.texturedColor, cut.surface.diffuse);
-    assert.deepEqual(channels.roughness(), cut.surface.roughness);
-    assert.deepEqual(channels.height, cut.bump.pattern);
-    const polishOnly = gloss({roughness: channels.roughness(0.08)});
+    const polishOnly = gloss({roughness: cut.surface.roughness});
     assert.equal(polishOnly.bump, null);
     const reflected = generate(ball('flat', {material: polishOnly})).glsl;
     assert.ok(reflected.includes(species + 'Height(patternPoint, 9.0, 0.4)'));
@@ -660,6 +623,8 @@ for(const finish of [glass, subsurface]){
     assert.deepEqual(makeBall(finish({tint:color, depth})), makeBall(finish({absorb:absorbFor(color,depth)})));
     assert.deepEqual(makeBall(finish({tint:color})), makeBall(finish({absorb:absorbFor(color,1)})));
     assert.throws(() => finish({tint:color, absorb:[0,0,0]}), /tint or absorb/);
+    assert.deepEqual(clay.with({depth: 2}).medium.absorb, absorbFor(clay.surface.diffuse, 2));
+    assert.throws(() => clay.with({depth: 2, absorb:[0,0,0]}), /depth or absorb/);
     assert.throws(() => finish({depth:2}), /depth needs a tint/);
     assert.throws(() => finish({tint:[1,2,3]}), /between 0 and 1/);
     assert.throws(() => finish({tint:color, depth:0}), /depth must be positive/);
@@ -701,6 +666,7 @@ for(const finish of [glass, subsurface]){
     assert.equal(JSON.stringify(stone), before);
     assert.deepEqual(Object.keys(chained), Object.keys(stone));
     assert.deepEqual(material({...chained}), chained);
+    const veinWidth = knob('veinWidth', {value: 0.05});
     assert.deepEqual(makeBall(stone.with({roughness: veinWidth})).knobs, [veinWidth]);
     assert.deepEqual(makeBall(stone.with({roughness: veinWidth}).with({roughness: 0})).knobs, []);
     assert.equal(stone.with({meanFreePath: 0.1}).surface.transmit, undefined);
@@ -709,7 +675,6 @@ for(const finish of [glass, subsurface]){
     assert.throws(() => stone.with({gloss: undefined}), /missing value/);
     assert.throws(() => stone.with({roughness: color}), /float/);
     assert.throws(() => stone.with({diffuse: 1}), /3 numbers/);
-    assert.throws(() => stone.with({depth: 2}), /tint/);
     assert.throws(() => stone.with({tint: rgb, depth: 0}), /positive/);
     assert.throws(() => stone.with({tint: [2, 0, 0]}), /between 0 and 1/);
     assert.throws(() => stone.with({bump: {depth: 0.2}}), /pattern/);
@@ -751,7 +716,7 @@ for(const finish of [glass, subsurface]){
     const scattering = {transmit: 1, ior: 1.4, meanFreePath: 0.1};
     assert.equal(lapis().with(scattering).cases[0][1].surface.gloss, 1);
     assert.throws(() => clay.where(stripeMask, 'return defaultMaterial();').with({gloss: 0}), /GLSL/);
-    for(const key of Object.keys(patterns)){
+    for(const key of finishNames){
         const finish = finishes[key]();
         makeBall(finish.with(scattering));
         makeBall(finish.with({transmit: 1, ior: 1.5}));

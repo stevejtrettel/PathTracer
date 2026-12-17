@@ -92,35 +92,34 @@ const gilded = porcelain.where(glsl`q.y > 1.025`, gilding);
   from a preset. Set transmission and scattering with `.with()` to
   keep its color, polish and bump. Apply `.where()` last to leave the gold
   rim untouched. The last matching condition wins.
-- `surface.diffuse` colors diffuse **and transmitted** events. Set `tint` and
-  `depth` only when you also want distance-dependent absorption. [Honey agate](../scenes/honeyAgate/src/scene.js)
-  deliberately reuses the pattern at the boundary for both. The ray carries
-  the resulting absorption during its flight. The tracer does not sample
+- `surface.diffuse` colors diffuse **and transmitted** events. Set `depth`
+  only when you also want distance-dependent absorption. [Honey agate](../scenes/honeyAgate/src/scene.js)
+  gives `depth` with no `tint`, so the band color at the boundary also sets the
+  absorption. The ray carries that absorption during its flight. The tracer does not sample
   new mineral bands along that flight.
-- [Frosted crystal](../scenes/frostedCrystal/src/scene.js) borrows a pattern
-  solely for roughness. The knot in [Light and glow](../scenes/emissionStudy/src/scene.js)
+- [Frosted crystal](../scenes/frostedCrystal/src/scene.js) borrows the agate
+  bands solely for roughness. The knot in [Light and glow](../scenes/emissionStudy/src/scene.js)
   sets `glow` on glass for emission per unit distance. `light({emit})` emits
   at the surface.
 
-### Pattern studies in the Archive
+### Finish studies in the Archive
 
 Start with the complete finish. When a scene also needs a piece of that
-finish, share one set of pattern controls. In [Gilded walnut](../scenes/gildedWalnut/src/scene.js)
-both bowls use `walnut({...cut, roughness: 0.22})`. The inlay follows the
-dark fibers in `patterns.walnut(cut).color`.
+finish, read it from the finish itself so every part shares one cut. In
+[Gilded walnut](../scenes/gildedWalnut/src/scene.js) both bowls use
+`walnut({...cut, roughness: 0.22})`. The inlay follows the dark fibers in
+`wood.surface.diffuse`.
 
-Reach for
-[patterns](material-fields.md#patterns-and-finishes) when the picture
-depends on borrowing one part. Name the pattern once when several parts
-share a cut, as in [one grain, three finishes](../scenes/walnutLayers/src/scene.js).
+Read a field when the picture depends on borrowing one part, as in
+[one grain, three finishes](../scenes/walnutLayers/src/scene.js).
 In [Reflected grain](../scenes/reflectedGrain/src/scene.js) the grain affects
 only the blur in the reflection.
 
 ```js
-const wood = patterns.walnut({scale: 1.8, figure});
+const wood = walnut({scale: 1.8, figure, textured: true, roughness: polish});
 const finish = gloss({
     diffuse: [0.045, 0.05, 0.06],
     gloss: 0.15,
-    roughness: wood.roughness(polish),
+    roughness: wood.surface.roughness,
 });
 ```

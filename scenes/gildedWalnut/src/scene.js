@@ -1,5 +1,5 @@
 import {scene, solid, profile, glsl, knob} from '../../../js/scenegen/index.js';
-import {walnut, patterns, metal, metals, studio} from '../../../js/presets/index.js';
+import {walnut, metal, metals, studio} from '../../../js/presets/index.js';
 
 const threshold = knob('goldThreshold', {
     label: 'Gold coverage',
@@ -8,12 +8,11 @@ const threshold = knob('goldThreshold', {
     value: 0.075,
 });
 const cut = {scale: 1.62, figure: 1.2};
-const grain = patterns.walnut(cut);
 const wood = walnut({...cut, roughness: 0.22});
 const gold = metal({specular: metals.gold, roughness: 0.14});
 
 // Replace the darkest fibers with gold, following the grain around the rim.
-const darkFibers = glsl`(${grain.color}).r < ${threshold}`;
+const darkFibers = glsl`(${wood.surface.diffuse}).r < ${threshold}`;
 const inlay = wood.where(darkFibers, gold);
 const cup = profile
     .arc({radius: 1.28, halfAngle: 69})
