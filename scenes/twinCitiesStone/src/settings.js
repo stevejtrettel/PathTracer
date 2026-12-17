@@ -1,10 +1,7 @@
-const tilt = 42 * Math.PI / 180;
-const s = Math.sin(tilt), c = Math.cos(tilt);
+import {orbitView} from '../../../js/Camera.js';
+
 export default {
-    camera: {
-        position: [0, -0.63, 1.16],
-        facing: [1, 0, 0, 0, s, -c, 0, c, s],
-    },
+    camera: orbitView({target: [0, 0.239479, 0.377117], distance: 1.17, elevation: 42, up: 'z'}),
     aspect: 16/9,
-    uiParams: {fov: 92, aperture: 0.003, focalLength: 1.17, exposure: 1.32, maxBounces: 5},
+    uiParams: {fov: 92, aperture: 0.003, focusDistance: 1.17, exposure: 1.32, maxBounces: 5},
 };

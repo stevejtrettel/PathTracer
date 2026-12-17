@@ -10,7 +10,7 @@ export default {
 
     uiParams: {
         aperture: 0,
-        focalLength: 10,
+        focusDistance: 10,
         exposure: 1,
         fov: 85,
     },

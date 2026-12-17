@@ -12,7 +12,7 @@ export class Sampler extends ComputeShader {
     // The sample number seeds the ray and weights the average.
     // Bind both inputs even for a draw that only uses the first.
     setSample(view, number, image, normal = image){
-        this.values.uView = view.id;
+        this.values.view = view.id;
         this.values.sampleNumber = number;
         this.values.previousImage = image.texture;
         this.values.previousNormal = normal.texture;

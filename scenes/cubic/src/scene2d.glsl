@@ -1,7 +1,6 @@
-// Auto-generated blowup diagram data (2D scene).
-// Assumes: struct Line2D { vec2 point; vec2 dir; };
-// Assumes: struct Conic2D { float a, b, c, d, e, f; };
-//   represents a*x^2 + b*xy + c*x + d*y^2 + e*y + f = 0
+// The blow-up diagram: six points, the 15 lines through pairs of them and the
+// 6 conics through five of the six. A conic is the zero set of
+// c0*x^2 + c1*x*y + c2*x + c3*y^2 + c4*y + c5.
 
 const vec2 POINTS[6] = vec2[6](
   vec2(-0.69999999, -0.50000000),

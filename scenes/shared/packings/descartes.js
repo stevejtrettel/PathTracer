@@ -1,6 +1,9 @@
 // The four spherical caps v·u > 1 of the tetrahedral packing.
 export const tetrahedralCaps = [
-    [1, 1, 1, 1], [1,-1,-1, 1], [-1, 1,-1, 1], [-1,-1, 1, 1],
+    [1, 1, 1, 1],
+    [1, -1, -1, 1],
+    [-1, 1, -1, 1],
+    [-1, -1, 1, 1],
 ];
 
 // Reflect one circle in a Descartes quadruple. The same formula works

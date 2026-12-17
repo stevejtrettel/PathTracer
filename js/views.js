@@ -1,5 +1,5 @@
 // A view tells the sampler what to compute and the display how to read it.
-// The numbers also appear in older scene settings as uDebugMode.
+// Settings save the selected view by its id, as uiParams.view.
 export const Quantity = { LIGHT: 0, ALBEDO: 1, NORMAL: 2, COLOR: 3 };
 
 export const View = {

@@ -3,10 +3,10 @@ export default {
         target: [0, 0.223, 0],
         position: [0.5, 5.453, 6.9],
         facing: [
-            0.9973848, -0.0435852, 0.0576533,
-            0, 0.7977011, 0.6030531,
-            -0.0722743, -0.6014759, 0.7956149,
+            0.997385, -0.043585, 0.057653,
+            0, 0.797701, 0.603053,
+            -0.072274, -0.601476, 0.795615,
         ],
     },
-    uiParams: {fov: 37.1, focalLength: 8.1, aperture: 0.088, exposure: 1.15, maxBounces: 16},
+    uiParams: {fov: 37.1, focusDistance: 8.1, aperture: 0.088, exposure: 1.15, maxBounces: 16},
 };

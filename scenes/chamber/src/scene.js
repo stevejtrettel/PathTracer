@@ -6,28 +6,126 @@ const {lanterns} = shapes(source);
 
 // Slice the chamber, then move across the rectangle in that slice.
 // Stop short of the outer vertex and ideal cell centre of {4,4,5}.
-const slice = knob('sliceDepth', {group: 'Joint', label: 'Slice', min: 0.05, max: 0.95, value: 0.55});
-const u = knob('jointU', {group: 'Joint', label: 'Across', max: 0.68, value: 0.27});
-const v = knob('jointV', {group: 'Joint', label: 'Along', max: 0.90, value: 0.46});
+const slice = knob('sliceDepth', {
+    group: 'Joint',
+    label: 'Slice',
+    min: 0.05,
+    max: 0.95,
+    value: 0.55,
+});
+const u = knob('jointU', {
+    group: 'Joint',
+    label: 'Across',
+    max: 0.68,
+    value: 0.27,
+});
+const v = knob('jointV', {
+    group: 'Joint',
+    label: 'Along',
+    max: 0.90,
+    value: 0.46,
+});
 
-const bead = knob('beadSize', {group: 'Details', label: 'Bead radius', max: 0.22, step: 0.002, value: 0.064});
-const bar = knob('barSize', {group: 'Details', label: 'Bar radius', min: 0.008, max: 0.10, step: 0.002, value: 0.020});
-const tile = knob('tileSize', {group: 'Details', label: 'Enamel depth', max: 0.08, step: 0.002, value: 0.012});
-const bend = knob('bend', {label: 'Bend view', min: -0.6, max: 0.8, value: -0.25});
-const cut = knob('cut', {label: 'Lowest height', min: 0.02, max: 0.35, step: 0.005, value: 0.18});
+const bead = knob('beadSize', {
+    group: 'Details',
+    label: 'Bead radius',
+    max: 0.22,
+    step: 0.002,
+    value: 0.064,
+});
+const bar = knob('barSize', {
+    group: 'Details',
+    label: 'Bar radius',
+    min: 0.008,
+    max: 0.10,
+    step: 0.002,
+    value: 0.020,
+});
+const tile = knob('tileSize', {
+    group: 'Details',
+    label: 'Enamel depth',
+    max: 0.08,
+    step: 0.002,
+    value: 0.012,
+});
+const bend = knob('bend', {
+    label: 'Bend view',
+    min: -0.6,
+    max: 0.8,
+    value: -0.25,
+});
+const cut = knob('cut', {
+    label: 'Lowest height',
+    min: 0.02,
+    max: 0.35,
+    step: 0.005,
+    value: 0.18,
+});
 
 const space = honeycomb([4, 4, 5], {model: 'halfSpace', cut});
-const original = knob('originalFloor', {group: 'Floor', label: 'Original mosaic', type: 'bool', value: true});
-const clay = knob('clayTile', {group: 'Original mosaic', label: 'Terracotta', type: 'color', value: [0.34, 0.13, 0.09]});
-const teal = knob('tealTile', {group: 'Original mosaic', label: 'Teal', type: 'color', value: [0.06, 0.25, 0.28]});
-const gold = knob('goldLine', {group: 'Original mosaic', label: 'Gold', type: 'color', value: [0.72, 0.55, 0.30]});
-const ink = knob('lineWeight', {group: 'Original mosaic', label: 'Gold width', max: 0.02, step: 0.0001, value: 0.003345});
+const original = knob('originalFloor', {
+    group: 'Floor',
+    label: 'Original mosaic',
+    type: 'bool',
+    value: true,
+});
+const clay = knob('clayTile', {
+    group: 'Original mosaic',
+    label: 'Terracotta',
+    type: 'color',
+    value: [0.34, 0.13, 0.09],
+});
+const teal = knob('tealTile', {
+    group: 'Original mosaic',
+    label: 'Teal',
+    type: 'color',
+    value: [0.06, 0.25, 0.28],
+});
+const gold = knob('goldLine', {
+    group: 'Original mosaic',
+    label: 'Gold',
+    type: 'color',
+    value: [0.72, 0.55, 0.30],
+});
+const ink = knob('lineWeight', {
+    group: 'Original mosaic',
+    label: 'Gold width',
+    max: 0.02,
+    step: 0.0001,
+    value: 0.003345,
+});
 
-const even = knob('evenTile', {group: 'Hyperbolic inlay', label: 'Even', type: 'color', value: [0.018, 0.055, 0.083]});
-const odd = knob('oddTile', {group: 'Hyperbolic inlay', label: 'Odd', type: 'color', value: [0.055, 0.22, 0.22]});
-const trim = knob('tileTrim', {group: 'Hyperbolic inlay', label: 'Inlay', type: 'color', value: [0.84, 0.48, 0.17]});
-const width = knob('trimWidth', {group: 'Hyperbolic inlay', label: 'Inlay width', max: 0.08, step: 0.001, value: 0.018});
-const triangles = knob('tileTriangles', {group: 'Hyperbolic inlay', label: 'Outline triangles', type: 'bool', value: false});
+const even = knob('evenTile', {
+    group: 'Hyperbolic inlay',
+    label: 'Even',
+    type: 'color',
+    value: [0.018, 0.055, 0.083],
+});
+const odd = knob('oddTile', {
+    group: 'Hyperbolic inlay',
+    label: 'Odd',
+    type: 'color',
+    value: [0.055, 0.22, 0.22],
+});
+const trim = knob('tileTrim', {
+    group: 'Hyperbolic inlay',
+    label: 'Inlay',
+    type: 'color',
+    value: [0.84, 0.48, 0.17],
+});
+const width = knob('trimWidth', {
+    group: 'Hyperbolic inlay',
+    label: 'Inlay width',
+    max: 0.08,
+    step: 0.001,
+    value: 0.018,
+});
+const triangles = knob('tileTriangles', {
+    group: 'Hyperbolic inlay',
+    label: 'Outline triangles',
+    type: 'bool',
+    value: false,
+});
 
 const pearl = gloss({diffuse: [0.96, 0.76, 0.47], gloss: 0.22, roughness: 0.12});
 const brass = metal({specular: [0.96, 0.57, 0.21], roughness: 0.21, gloss: 0.82});

@@ -1,7 +1,15 @@
-// 60b276a4: camera.glsl startPos and js/uniforms.js startup values.
+import {orbitView} from '../../../js/Camera.js';
+
 export default {
-    camera: {position: [-2,0,6], facing: [1,0,0, 0,1,0, 0,0,1], target: [-2,0,-2]},
+    camera: orbitView({target: [-2, 0, -2], distance: 8}),
     aspect: 4/3,
-    uiParams: {aperture: 0, focalLength: 5, cameraVisibleLights: false, fov: 37, exposure: 1, maxBounces: 50},
+    uiParams: {
+        aperture: 0,
+        focusDistance: 5,
+        cameraVisibleLights: false,
+        fov: 37,
+        exposure: 1,
+        maxBounces: 50,
+    },
     values: {jade: true},
 };

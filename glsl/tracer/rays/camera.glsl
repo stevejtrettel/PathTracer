@@ -37,8 +37,8 @@ struct Camera {
 // where a ray would be aimed at its own starting point
 Camera buildCamFromUniforms(){
     return Camera(
-        Film(iResolution),
-        Lens(fov, aperture, max(focalLength, 1e-4)),
+        Film(resolution),
+        Lens(fov, aperture, max(focusDistance, 1e-4)),
         Pose(location, facing)
     );
 }

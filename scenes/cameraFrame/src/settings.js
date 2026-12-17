@@ -6,7 +6,7 @@ export default {
     aspect: 1.5,
     uiParams: {
         fov: 34,         // horizontal field of view in degrees
-        focalLength: 8,  // Focus Distance in the Camera tab
+        focusDistance: 8,  // Focus Distance in the Camera tab
         aperture: 0,     // pinhole, everything is in focus
         exposure: 1,
     },

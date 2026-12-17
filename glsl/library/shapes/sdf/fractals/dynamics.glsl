@@ -1,6 +1,5 @@
-// Scenes can request these functions for a material, a Julia stack, or both.
-#ifndef COMPLEX_DYNAMICS
-#define COMPLEX_DYNAMICS
+// Quadratic and Newton iteration in the complex plane, for materials and
+// for the Julia and Mandelbrot shapes.
 
 struct QuadraticOrbit {
     vec2 z;
@@ -113,4 +112,3 @@ float juliaCutoutDistance(vec3 p, vec2 c, int iterations, float halfDepth){
 vec2 juliaStackParameterData(vec3 q, vec2 center, vec2 slope){
     return center + q.z*slope;
 }
-#endif

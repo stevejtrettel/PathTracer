@@ -1,10 +1,8 @@
+import {orbitView} from '../../../js/Camera.js';
+
 // Look down the threefold axis when the four boundary traces agree.
-const a = 1/Math.sqrt(2), b = 1/Math.sqrt(6), c = 1/Math.sqrt(3);
 export default {
-    camera: {
-        position: [17*c,17*c,17*c],
-        facing: [a,-b,c, 0,2*b,c, -a,-b,c],
-    },
+    camera: orbitView({distance: 17, azimuth: 45, elevation: 35.26439}),
     aspect: 1,
-    uiParams: {fov: 37, focalLength: 17, aperture: 0, exposure: 1, maxBounces: 6},
+    uiParams: {fov: 37, focusDistance: 17, aperture: 0, exposure: 1, maxBounces: 6},
 };

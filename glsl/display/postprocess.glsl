@@ -1,46 +1,21 @@
-//-------------------------------------------------
-// Tone mapping + gamma for the display shader.
-// display.glsl uses ACESFilm + gammaCorrect; Uncharted2 and the exact
-// piecewise LinearToSRGB are kept as swappable alternates.
-//-------------------------------------------------
+// Tone mapping and gamma for the display shader.
 
 vec3 gammaCorrect(vec3 color){
     return pow(color, vec3(0.4545));
 }
 
-vec3 LinearToSRGB(vec3 rgb)
-{
-    rgb = clamp(rgb, 0.0f, 1.0f);
-
+// The exact sRGB curve, with its linear toe.
+vec3 linearToSRGB(vec3 rgb){
+    rgb = clamp(rgb, 0., 1.);
     return mix(
-    pow(rgb, vec3(1.0f / 2.4f)) * 1.055f - 0.055f,
-    rgb * 12.92f,
-    lessThan(rgb, vec3(0.0031308f))
+        1.055*pow(rgb, vec3(1./2.4)) - 0.055,
+        12.92*rgb,
+        lessThan(rgb, vec3(0.0031308))
     );
 }
 
-// ACES tone mapping curve fit to go from HDR to LDR
-//https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
-vec3 ACESFilm(vec3 x)
-{
-    float a = 2.51f;
-    float b = 0.03f;
-    float c = 2.43f;
-    float d = 0.59f;
-    float e = 0.14f;
-    return clamp((x*(a*x + b)) / (x*(c*x + d) + e), 0.0f, 1.0f);
-}
-
-//alternate tone map (unused by default; swap in via display.glsl)
-vec3 Uncharted2(in vec3 color) {
-    color *= 2.0;
-
-    float A = 0.15, B = 0.50, C = 0.10;
-    float D = 0.20, E = 0.02, F = 0.30;
-    color = (((A * color + C * B) * color + D * E) / ((A * color + B) * color + D * F)) - E / F;
-
-    //1.9335 is the precomputed white-point normalization (whiteMax = 4.0)
-    color *= 1.9335;
-
-    return color;
+// The ACES filmic curve brings bright light into the displayable range.
+// https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
+vec3 acesFilm(vec3 x){
+    return clamp(x*(2.51*x + 0.03) / (x*(2.43*x + 0.59) + 0.14), 0., 1.);
 }

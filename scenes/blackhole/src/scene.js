@@ -1,41 +1,31 @@
-//=====================================================================
-// BLACKHOLE — a single Majumdar–Papapetrou black hole.
-//
-// The first curved-light scene. A medium is now just an OBJECT whose interior
-// IOR varies with position: here one big sphere of graded index n = (1 + M/r)²
-// centred on the hole. The sphere is large enough that n ≈ 1 at its wall
-// (index-matched, seamless) and it contains the camera, so every ray curves
-// from the eye. The shadow is the ODE marcher's own capture — pure dynamics, no
-// drawn sphere. Escaped rays hit the luminous grid on the surrounding walls,
-// lensing it into an Einstein ring. mass = 0 → n = 1 everywhere (undistorted grid).
-//
-// No scene-level hooks, no flags: the field-valued `ior` is the whole signal
-// (docs/curved-light-scenegen.md). `q` is the object's own local frame.
-//=====================================================================
-
-import {opticalGrid} from '../../opticalGrid.js';
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
+import {opticalGrid} from '../../opticalGrid.js';
 
+// A single Majumdar–Papapetrou black hole, as a sphere of graded index
+// n = (1 + M/r)² that contains the camera. Rays that fall in make the shadow.
+// The rest bend on their way to the grid on the walls, giving an Einstein ring.
 
-const mass = knob('mass', {label: 'Mass', min: 0, max: 0.5, step: 0.005, value: 0.25});
-
+// With the mass at zero the index is 1 everywhere and the grid is undistorted.
+const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.5,
+    step: 0.005,
+    value: 0.25,
+});
 
 export default scene({
     objects: [
-
-        //the medium filling the visible space. Its interior IOR is a field, so the
-        //emitter makes it a curved medium: n = (1 + M/r)², M = the mass knob. Floor
-        //r at the singularity (NaN guard). Radius 40 keeps the far wall inside the
-        //marcher's arc budget and its index within ~1% of vacuum.
+        // Radius 40 keeps the wall within the marcher's range and its index
+        // within about 1% of vacuum. The max() keeps r away from zero at the hole.
         solid('space', {
-            at:    [0.0, 0.0, 0.0],
-            shape: lib.ball({radius: 40.0}),
+            at: [0, 0, 0],
+            shape: lib.ball({radius: 40}),
             material: gradedIndex({
                 ior: glsl`pow(1.0 + ${mass}/max(length(q), 1e-4), 2.0)`,
             }),
         }),
     ],
-
     environment: opticalGrid,
 });

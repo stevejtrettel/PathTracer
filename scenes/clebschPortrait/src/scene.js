@@ -17,20 +17,28 @@ const {clebsch, hessian} = formulas(`
     }
 `);
 
-const cut=lib.ball({radius:1.26});
-const scale=0.535;
-const gold=metal({specular:metals.gold,roughness:0.22});
-const ivory=gloss({diffuse:[0.86,0.78,0.63],gloss:0.115,roughness:0.2})
-    .where(glsl`length(q)>1.24`,gold);
-const blue=glass({ior:1.46,tint:[0.075,0.54,0.68],depth:0.056,roughness:0.009});
+const cut = lib.ball({radius: 1.26});
+const scale = 0.535;
+const gold = metal({specular: metals.gold, roughness: 0.22});
+const ivory = gloss({diffuse: [0.86, 0.78, 0.63], gloss: 0.115, roughness: 0.2})
+    .where(glsl`length(q) > 1.24`, gold);
+const blue = glass({ior: 1.46, tint: [0.075, 0.54, 0.68], depth: 0.056, roughness: 0.009});
+
 export default scene({
-    objects:[group('pair',[
-        surface('cubic',{shape:clebsch().scale(scale),clip:cut,front:ivory,back:ivory}),
-        solid('quartic', {
-            shape: hessian().scale(scale).shell(0.017).intersect(cut),
-            material: blue,
-        }),
-    ]).rotateZ(13).rotateX(49).rotateZ(-35)],
-    environment:portraitStudio({size:1.38,color:[0.039,0.051,0.075],key:6}),
-    march:{epsilon:0.000035,maxSteps:810},
+    objects: [
+        group('pair', [
+            surface('cubic', {
+                shape: clebsch().scale(scale),
+                clip: cut,
+                front: ivory,
+                back: ivory,
+            }),
+            solid('quartic', {
+                shape: hessian().scale(scale).shell(0.017).intersect(cut),
+                material: blue,
+            }),
+        ]).rotateZ(13).rotateX(49).rotateZ(-35),
+    ],
+    environment: portraitStudio({size: 1.38, color: [0.039, 0.051, 0.075], key: 6}),
+    march: {epsilon: 0.000035, maxSteps: 810},
 });

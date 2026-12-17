@@ -11,7 +11,7 @@ float gasketField(vec3 p, float r2, float foldOffset){
 
 // The open views limit long steps near the inversion pole.
 float carvedGasketDistance(vec3 p, float r2, float foldOffset, float width){
-    float gap = gasketField(p,r2,foldOffset) - width;
+    float gap = gasketField(p, r2, foldOffset) - width;
     return min(0.25*length(p), 0.18*gap);
 }
 
@@ -21,6 +21,6 @@ float clippedGasketBound(vec3 p){
 }
 
 float clippedGasketDistance(vec3 p, float r2, float foldOffset, float width, float stepScale){
-    float gap = gasketField(p,r2,foldOffset) - width;
+    float gap = gasketField(p, r2, foldOffset) - width;
     return max(clippedGasketBound(p), stepScale*gap);
 }

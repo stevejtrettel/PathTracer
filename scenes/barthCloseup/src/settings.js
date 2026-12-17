@@ -9,5 +9,5 @@ export default {
     },
     aspect: 4/3,
     // Focus through the near branches onto the five nodes across the opening.
-    uiParams: {fov: 72.25, focalLength: 3.04, aperture: 0.037, exposure: 1},
+    uiParams: {fov: 72.25, focusDistance: 3.04, aperture: 0.037, exposure: 1},
 };

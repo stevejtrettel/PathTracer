@@ -1,6 +1,6 @@
 export default {
     camera: {
-        position: [-9.22791496666451, 3.42588429714026, 4.35970773334],
+        position: [-9.227915, 3.425884, 4.359708],
         facing: [
             0.4272, 0.1422, -0.8929,
             0, 0.9875, 0.1573,
@@ -10,7 +10,7 @@ export default {
 
     uiParams: {
         aperture: 0,
-        focalLength: 10.3,
+        focusDistance: 10.3,
         exposure: 1,
         fov: 24,
         maxBounces: 16,

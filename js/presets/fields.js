@@ -9,9 +9,11 @@ function noiseHeight(name, freq, noise, slope){
     const f = scalar(freq);
     // A negative frequency mirrors the pattern. Engraving divides by the
     // slope, so keep the bound positive even for a constant field.
-    return field(glsl`float ${glsl([name])}(vec3 q){
-        return ${glsl([noise])}(${f}*q) - 0.5;
-    }`, {name, gradBound: glsl`max(${slope}*abs(${f}), 1e-6)`, range: [-0.5, 0.5]});
+    return field(glsl`
+        float ${glsl([name])}(vec3 q){
+            return ${glsl([noise])}(${f}*q) - 0.5;
+        }
+    `, {name, gradBound: glsl`max(${slope}*abs(${f}), 1e-6)`, range: [-0.5, 0.5]});
 }
 
 // Two octaves for cuts evaluated at every march step.

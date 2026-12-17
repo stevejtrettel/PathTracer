@@ -11,12 +11,9 @@ float smax(float a, float b, float k){
     return -smin(-a, -b, k);
 }
 
-float smin(float a, float b){ return smin(a, b, 0.1); }
-float smax(float a, float b){ return smax(a, b, 0.1); }
-
 float sq(float x){ return x*x; }
 
-float LInf_Norm(vec3 p){
+float maxComponent(vec3 p){
     p = abs(p);
     return max(p.x, max(p.y, p.z));
 }

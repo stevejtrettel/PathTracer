@@ -8,5 +8,5 @@ export default {
         ],
     },
     aspect: 193/108,
-    uiParams: {fov: 23, focalLength: 12.7, aperture: 0, exposure: 1},
+    uiParams: {fov: 23, focusDistance: 12.7, aperture: 0, exposure: 1},
 };

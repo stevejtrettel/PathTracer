@@ -24,5 +24,5 @@ export {apollonianPacking, descartesSeed} from './packings.js';
 export {curvature, diverging, isoline, isolines, grid, checker, colorRamp, cosinePalette, pointCloudDistance} from './patterns.js';
 export {milnor} from './milnor.js';
 export {ade} from './ade.js';
-export {complexDynamics, julia, mandelbrot, newtonCubic, juliaStack, juliaCutout, mandelbrotCutout} from './dynamics.js';
+export {julia, mandelbrot, newtonCubic, juliaStack, juliaCutout, mandelbrotCutout} from './dynamics.js';
 export * from './procedural.js';

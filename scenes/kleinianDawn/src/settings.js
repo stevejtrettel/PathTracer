@@ -1,4 +1,4 @@
-// Keep the original seahorse viewing direction. Shift the lens slightly
+// Use the viewing direction of kleinianSeahorse. Shift the lens slightly
 // left and up to frame the leading curl and its distant echo in 16:9.
 const position = [-1.464951310420919, -0.1543830697572576, -0.582869175333679];
 const facing = [
@@ -13,5 +13,5 @@ export default {
         position: position.map((v,i) => v - 0.09*facing[3*i] + 0.044*facing[3*i+1]),
     },
     aspect: 16/9,
-    uiParams: {fov: 33, focalLength: 1.566, aperture: 0.051, exposure: 1, maxBounces: 8},
+    uiParams: {fov: 33, focusDistance: 1.566, aperture: 0.051, exposure: 1, maxBounces: 8},
 };

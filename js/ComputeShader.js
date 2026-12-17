@@ -47,7 +47,7 @@ class ComputeShader {
 
     setSize(res){
         this.res = res;
-        if('iResolution' in this._locs) this.values.iResolution = {x: res.x, y: res.y};
+        if('resolution' in this._locs) this.values.resolution = {x: res.x, y: res.y};
     }
 
     _buildProgram(fragSrc){

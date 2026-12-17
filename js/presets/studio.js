@@ -28,7 +28,10 @@ function lamp(power, color){
 
 // Put these in lights to guide diffuse bounces. For a bulb that belongs
 // to a sculpture, an ordinary solid with light({emit}) is enough.
-export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, name = 'light', enabled} = {}){
+export function sphereLight(options){
+    const {at, radius, color, power, name, enabled} = take('sphereLight()', options, {
+        at: undefined, radius: undefined, color: [0.9, 0.9, 0.9], power: 100, name: 'light', enabled: undefined,
+    });
     return trace.ball(name, {
         at,
         radius,
@@ -39,7 +42,10 @@ export function sphereLight({at, radius, color = [0.9, 0.9, 0.9], power = 100, n
 
 
 // A two-sided softbox. u and v point from the centre to the edge midpoints.
-export function quadLight({at, u, v, color = [1, 1, 1], power = 100, name = 'light', enabled} = {}){
+export function quadLight(options){
+    const {at, u, v, color, power, name, enabled} = take('quadLight()', options, {
+        at: undefined, u: undefined, v: undefined, color: [1, 1, 1], power: 100, name: 'light', enabled: undefined,
+    });
     return trace.quad(name, {
         at,
         u, v,
@@ -53,7 +59,8 @@ export function quadLight({at, u, v, color = [1, 1, 1], power = 100, name = 'lig
 //the room knobs; each scene's values for them are in its settings.js.
 const ROOM_KNOBS = ['roomLight', 'floorColor', 'warmColor', 'coolColor', 'wallColor'];
 
-export function room({center, half, knobs = {}} = {}){
+export function room(options){
+    const {center, half, knobs} = take('room()', options, {center: undefined, half: undefined, knobs: {}});
     //a scene may change a knob's declaration (its range, its starting value):
     //for a brighter ceiling, pass knobs: {roomLight: {max: 3}}. A name the room
     //does not have is an error.
@@ -141,7 +148,8 @@ export function backlitTable(){
 // A tabletop studio. Look toward -z, with the subject at x = z = 0.
 // size is the radius of a typical object. Scale the lights with the room
 // so their apparent size stays the same.
-export function studio({floor = 0, size = 1, color = [0.075, 0.10, 0.14]} = {}){
+export function studio(options){
+    const {floor, size, color} = take('studio()', options, {floor: 0, size: 1, color: [0.075, 0.10, 0.14]});
     if(!(size > 0)) throw new Error('studio(): size must be positive');
     const power = (name, label, value) => knob(name, {
         group: 'Studio', label, min: 0, max: 20, step: 0.1, value,

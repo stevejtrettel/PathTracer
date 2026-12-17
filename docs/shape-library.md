@@ -156,7 +156,7 @@ float bowlDistance(vec3 p){
 The four filled profiles are negative inside. Use `abs(d) - t` for a
 wall of thickness `2*t`. Use `opExtrusion(d, p.z, halfDepth, rounding)` to
 make a solid. Set `rounding` to zero for sharp rims, as in the JavaScript
-default. The old three-argument GLSL overload rounds by 0.028.
+default.
 
 ## 3 · What a shape file holds
 

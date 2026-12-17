@@ -1,2 +1,2 @@
-// what the data in scene3d.glsl is made of (that file declares this as its one assumption)
+// The record that the data in scene3d.glsl is made of.
 struct Line { vec3 point; vec3 dir; };

@@ -5,7 +5,7 @@ export default {
     aspect: 1.5,
     uiParams: {
         fov: 33,
-        focalLength: 6.8,
+        focusDistance: 6.8,
         aperture: 0.055,
         maxBounces: 12,
         exposure: 1,

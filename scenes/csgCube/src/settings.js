@@ -7,5 +7,5 @@ export default {
             -0.5547, -0.3196, 0.7682,
         ],
     },
-    uiParams: {fov: 42, focalLength: 7.81, exposure: 1},
+    uiParams: {fov: 42, focusDistance: 7.81, exposure: 1},
 };

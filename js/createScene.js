@@ -33,7 +33,7 @@ async function createScene(scene, settings, files){
     //build and run the path tracer
     const stats = new FpsMeter();
     const pathtracer = new PathTracer(shaders, camera, {
-        view: savedView(settings.uiParams?.uDebugMode),
+        view: savedView(settings.uiParams?.view),
         aspect: settings.aspect,
         target: scene.target,
         sceneOptions: settings.scene,

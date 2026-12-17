@@ -79,9 +79,7 @@ npm run dev myGlass
 
 This writes a snapshot to a new folder. Keep just one source file per scene,
 either `scene.glsl` or `scene.js`. Use `--out file.glsl` for the shader alone.
-The exported GLSL includes its own switches. Older exports with a
-`scene.defines` array in settings still load. When migrating an older
-handwritten shader, put its switches in GLSL and remove that array.
+The exported GLSL includes its own switches.
 
 Subsurface walks use `insideOf` (`SCENE_SUBSURFACE`),
 media use `isMedium` and `indexFieldOf` (`SCENE_HAS_MEDIA`), and an ambient
@@ -120,20 +118,22 @@ import {orbitView} from '../../../js/Camera.js';
 export default {
     camera: orbitView({target: [0, 1, 0], distance: 8, elevation: 15}),
     aspect: 3/2,
-    uiParams: {fov: 35, focalLength: 8},
+    uiParams: {fov: 35, focusDistance: 8},
 };
 ```
 
 Only `distance` is required by `orbitView`. It starts on the +z side of
 the target (the origin by default). Positive `azimuth` swings toward +x
 and positive `elevation` lifts toward +y. Both angles default to zero
-degrees. The target is also the pivot for mouse orbit. Focus distance
-(`focalLength`) is independent, so you can focus in front of the target.
+degrees. `roll` tips the camera counterclockwise about its own axis. For a
+subject whose vertical is z, pass `up: 'z'`: the camera then starts on the
+-y side and `elevation` lifts toward +z. The target is also the pivot for
+mouse orbit. Focus distance
+(`focusDistance`) is independent, so you can focus in front of the target.
 
 **Copy Pose** and **Save to Scene** keep the exact `position`, the row-major
 `facing` matrix (including roll), and the current orbit `target`. You can
-also write these directly in `camera`. Older `scene.target` values still
-work when `camera.target` is absent. Without either, JS scenes use the
+also write these directly in `camera`. Without a target, JS scenes use the
 average of known top-level subject positions and handwritten GLSL uses
 the origin.
 

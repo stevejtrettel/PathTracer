@@ -1,5 +1,5 @@
-// Auto-generated cubic surface data (3D scene).
-// Assumes: struct Line { vec3 point; vec3 dir; };
+// The cubic surface: its 20 coefficients and its 27 lines in three classes.
+// Each line is a point and a unit direction.
 
 const float C[20] = float[20](
   0.00000000,

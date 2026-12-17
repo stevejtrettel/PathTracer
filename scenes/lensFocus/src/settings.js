@@ -6,7 +6,7 @@ export default {
     aspect: 1.5,
     uiParams: {
         fov: 34,         // horizontal field of view in degrees
-        focalLength: 7.55,  // near the front of the brass bead
+        focusDistance: 7.55,  // near the front of the brass bead
         aperture: 0.26,     // radius of the lens opening
         exposure: 1,
     },

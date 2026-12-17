@@ -187,7 +187,7 @@ The tracer's files are in four folders, joined in this order: `math/` (math, ran
 numbers, noise), `rays/` (the Ray struct, reflection and
 refraction, the camera, wavelengths), `interact/` (the material structs, the path, the
 sky, what happens at a surface, roulette, light aiming), and `trace/` (reading off a hit, raymarch and
-raytrace, the bounce loop, subsurface scattering, curved light, the debug views). The
+raytrace, the bounce loop, subsurface scattering, curved light, the views). The
 scene chunk goes in before `trace/`, so it may use anything in the first three plus the
 shape library.
 

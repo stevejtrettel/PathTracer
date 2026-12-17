@@ -11,8 +11,18 @@ studio.lights.push(quadLight({
 }));
 
 export function chainPortrait(rotate, {macro = false} = {}){
-    const steps = knob('steps', {label: 'Replacements', type: 'int', min: 0, max: 44, value: macro ? 34 : 20});
-    const infill = knob('infill', {label: macro ? 'Fill the gaps' : 'Porcelain in the gaps', type: 'bool', value: true});
+    const steps = knob('steps', {
+        label: 'Replacements',
+        type: 'int',
+        min: 0,
+        max: 44,
+        value: macro ? 34 : 20,
+    });
+    const infill = knob('infill', {
+        label: macro ? 'Fill the gaps' : 'Porcelain in the gaps',
+        type: 'bool',
+        value: true,
+    });
     const packing = apollonianPacking([-3, 4, 12, 13], {
         steps, geometry: circles => pappus({...circles, infill, macro}),
     });

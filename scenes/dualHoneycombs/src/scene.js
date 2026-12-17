@@ -9,8 +9,8 @@ const gold = knob('gold', {label: 'Cubic edges', min: 0.01, max: 0.14, value: 0.
 // Cell centre in Klein coordinates is (0,-k,-k). Convert to the ball.
 const k = Math.sqrt(2*Math.cos(Math.PI/5)**2 - 1);
 const t = k/(1+Math.sqrt(1-2*k*k));
-const center = [0,-t,-t];
-const ivory = gloss({diffuse: [0.84,0.78,0.67], gloss: 0.09, roughness: 0.14});
+const center = [0, -t, -t];
+const ivory = gloss({diffuse: [0.84, 0.78, 0.67], gloss: 0.09, roughness: 0.14});
 const wire = metal({specular: metals.gold, roughness: 0.2});
 
 export default scene({

@@ -44,11 +44,14 @@ assert.ok(Math.abs(camera.right().y) < 1e-12);
 assert.deepEqual(orbitView({distance: 6}).position, [0,0,6]);
 assert.throws(() => orbitView({distance: 0}), /distance/);
 assert.throws(() => orbitView({distance: 2, elevation: 100}), /elevation/);
+assert.throws(() => orbitView({distance: 2, up: 'x'}), /up/);
+// With z up the camera starts on -y. A quarter roll turns its right side up.
+assert.deepEqual(orbitView({distance: 3, up: 'z'}).position, [0, -3, 0]);
+assert.ok(Math.abs(new Camera(orbitView({distance: 3, roll: 90})).right().y - 1) < 1e-12);
 for(const source of [scene({objects: [ball('orb')]}), '// handwritten']){
     assert.deepEqual(prepareScene(source, {camera: orbit}).target, pivot);
-    assert.deepEqual(prepareScene(source, {scene: {target: pivot}}).target, pivot);
 }
-const savedPose = settingsText({camera: orbit, scene: {target: [0,0,0]}});
+const savedPose = settingsText({camera: orbit});
 assert.match(savedPose, /target: \[1, 2, 3\]/);
 assert.equal(savedPose.match(/target:/g).length, 1);
 
@@ -601,7 +604,6 @@ assert.equal(daylight.sky.type, 'gradient');
 assert.equal(daylight.sky.src, undefined);
 assert.match(daylight.glsl, /int numQuadLights\(\)\{ return 2; \}/);
 assert.match(daylight.glsl, /const int N_OBJ = 1;/);
-assert.doesNotMatch(daylight.glsl, /SCENE_EXACT/);
 assert.deepEqual(daylight.knobs.map(k => [k.name,k.value]), [['daylight',4],['skyFill',0]]);
 assert.throws(() => windowRoom(), /needs table/);
 assert.throws(() => windowRoom({table: clay, size: 0}), /size must be positive/);
@@ -620,7 +622,6 @@ for(const preset of [studio(), portraitStudio(), portraitStudio({floor: -2}),
     assert.deepEqual(emit(scene({objects, environment: preset})), emit(scene({objects, ...preset})));
     const combined = emit(scene({objects, environment: preset, lights: lamps[1]}));
     assert.match(combined.glsl, /const int N_OBJ = 2;/);
-    assert.doesNotMatch(combined.glsl, /trace_Scene|SCENE_EXACT/);
     assert.match(combined.glsl, /ID_ENV1_KEY/);
 }
 const customSky = {type: 'solid', color: [0.5, 0.5, 0.5]};
@@ -655,11 +656,10 @@ const makeBall = material => generate(ball('a', {material}));
 const plainBall = makeBall(clay).glsl;
 assert.match(plainBall, /#define SCENE_MARCH\nfloat sdf_Scene/);
 assert.match(plainBall, /abs\(sdf_a\(p\)\)/);
-assert.doesNotMatch(plainBall, /SCENE_EXACT|trace_Scene|ballTrace|SCENE_ENVIRONMENT|SCENE_SPHERES/);
+assert.doesNotMatch(plainBall, /ballTrace|SCENE_ENVIRONMENT|SCENE_SPHERES/);
 assert.match(daylight.glsl, /SCENE_MARCH/);
 const marchOnly = generate(ball('a', {shape: sphere.shell(0.1)})).glsl;
 assert.match(marchOnly, /#define SCENE_MARCH\nfloat sdf_Scene/);
-assert.doesNotMatch(marchOnly, /SCENE_EXACT|trace_Scene/);
 assert.doesNotMatch(makeBall(material({surface: {emit: [1,1,1]}})).glsl, /SCENE_SPHERES/);
 assert.deepEqual(matte(), matte({diffuse:[0.5,0.5,0.5]}));
 assert.deepEqual(gloss(), gloss({diffuse:[0.5,0.5,0.5], gloss:0.06, roughness:0.22}));
@@ -796,12 +796,7 @@ assert.throws(() => ball('a', {material: branch.where(glsl`q.y > 0.0`, clay)}), 
 const curved = generate(lens(0));
 assert.ok(curved.glsl.includes('#define SCENE_HAS_MEDIA'));
 assert.ok(!curved.glsl.includes('#define SCENE_SUBSURFACE'));
-assert.ok(!('defines' in curved));
 assert.equal(prepareScene(curved.glsl, {scene: {knobs: curved.knobs}}).glsl, curved.glsl);
-const legacy = prepareScene('// older export', {scene: {defines: ['SCENE_HAS_MEDIA']}});
-for(const flag of ['SCENE_MARCH', 'SCENE_EXACT', 'SCENE_LIGHTS', 'SCENE_HAS_MEDIA']){
-    assert.ok(legacy.glsl.includes('#define ' + flag));
-}
 const cloud = ball('cloud', {at: [4, 0, 0], material: material({medium: {meanFreePath: 0.1}})});
 const mixed = generate(lens(0), cloud);
 assert.ok(mixed.glsl.includes('#define SCENE_HAS_MEDIA') && mixed.glsl.includes('#define SCENE_SUBSURFACE'));

@@ -1,8 +1,7 @@
-// The January 2024 gyroid from 96fafd7 on variableMat.
 import {scene, solid, lib, trace, varieties, glsl} from '../../../js/scenegen/index.js';
 import {subsurface, matte, light, sphereLight} from '../../../js/presets/index.js';
 
-// The original pigment depends on the direction from the world origin.
+// The pigment depends on the direction from the world origin.
 // Evaluate it at entry and keep absorption nonnegative in every channel.
 const pigment = glsl`
     vec3 pastelAbsorption(vec3 p){
@@ -30,13 +29,11 @@ export default scene({
             }),
         }),
     ],
-
     lights: [
         sphereLight({name: 'right', at: [5, 0.5, 12], radius: 1.4, power: 10, color: [1, 1, 1]}),
         sphereLight({name: 'left', at: [-10, 3, 14], radius: 1.8, power: 42, color: [1, 1, 1]}),
     ],
-
-    // Here the entire left wall is a soft light.
+    // The entire left wall is a soft light.
     environment: trace.room('room', {
         at: [-5, 6.325, 9],
         halfSize: [15, 7.675, 21],

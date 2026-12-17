@@ -1,15 +1,9 @@
-//----------------------------------------------------------------------------
-// cubicFigure: a cubic surface, its 27 lines in their three classes, and the
-// ring where the surface leaves the ball it is cut to. Five regions from one
-// call: every piece needs the same value and gradient of the cubic at the
-// same point, so they are worked out once.
-//
-// The coefficients C[] and the lines come from scene3d.glsl, which is pasted
-// in before this file.
-//----------------------------------------------------------------------------
+// A cubic surface, its 27 lines in three classes, and the ring where the
+// surface leaves the ball it is cut to. Every piece needs the value and
+// gradient of the cubic at the same point, so they are computed once.
 
-
-//the cubic and its gradient, written out
+// The cubic and its gradient, written out term by term. The coefficients
+// C[] and the lines are declared in scene3d.glsl.
 float cubicF(vec3 p){
     float x = p.x, y = p.y, z = p.z;
     float x2 = x*x, y2 = y*y, z2 = z*z;
@@ -41,57 +35,62 @@ vec3 cubicGrad(vec3 p){
     return vec3(dx, dy, dz);
 }
 
-//nearest of a line class, already tubed (lineDistance is primitives/line.glsl)
+// The nearest line of each class, as a tube of radius r.
 float cubicPairDist(vec3 p, float r){
     float d = 1.0e6;
-    for(int i = 0; i < 15; i++){ d = min(d, lineDistance(p, PAIR_LINES[i].point, PAIR_LINES[i].dir, r)); }
+    for(int i = 0; i < 15; i++){
+        d = min(d, lineDistance(p, PAIR_LINES[i].point, PAIR_LINES[i].dir, r));
+    }
     return d;
 }
+
 float cubicConicDist(vec3 p, float r){
     float d = 1.0e6;
-    for(int i = 0; i < 6; i++){ d = min(d, lineDistance(p, CONIC_LINES[i].point, CONIC_LINES[i].dir, r)); }
+    for(int i = 0; i < 6; i++){
+        d = min(d, lineDistance(p, CONIC_LINES[i].point, CONIC_LINES[i].dir, r));
+    }
     return d;
 }
+
 float cubicExceptionalDist(vec3 p, float r){
     float d = 1.0e6;
-    for(int i = 0; i < 6; i++){ d = min(d, lineDistance(p, EXCEPTIONAL_LINES[i].point, EXCEPTIONAL_LINES[i].dir, r)); }
+    for(int i = 0; i < 6; i++){
+        d = min(d, lineDistance(p, EXCEPTIONAL_LINES[i].point, EXCEPTIONAL_LINES[i].dir, r));
+    }
     return d;
 }
 
+// The radius of the ball the figure is cut to, the scale of the surface
+// inside it, and how softly the surface meets the cut.
+const float CUBIC_BALL = 2.0;
+const float CUBIC_ZOOM = 1.0;
+const float CUBIC_BLEND = 0.05;
 
-const float CUBIC_BALL   = 2.0;    //the sphere the whole figure is cut to
-const float CUBIC_ZOOM   = 1.0;    //the surface's internal scale
-const float CUBIC_BLEND  = 0.05;   //how softly the surface meets the cut
-
-
-// p is in the figure's own coordinates, with the origin at the centre of the ball
+// p is in the figure's own coordinates, with the origin at the centre of the ball.
 void cubicFigureDistance(vec3 p, float shellDepth, float lineRadius, float ringRadius,
                          out float surface, out float pairs, out float conics,
                          out float exceptional, out float ring){
     float ball = length(p) - CUBIC_BALL;
-    vec3  s    = CUBIC_ZOOM*p;
-    float val  = cubicF(s);
-    vec3  grad = cubicGrad(s)*CUBIC_ZOOM;
+    vec3 s = CUBIC_ZOOM*p;
+    float val = cubicF(s);
+    vec3 grad = cubicGrad(s)*CUBIC_ZOOM;
 
-    //the surface: a first-order distance estimate to {cubic = 0},
-    //thickened into a shell, then cut to the ball
+    // A first-order distance estimate to the surface, thickened into a shell
+    // and then cut to the ball.
     float de = val/(length(grad) + 0.001);
-    surface  = smax(abs(de + shellDepth) - shellDepth, ball, CUBIC_BLEND);
+    surface = smax(abs(de + shellDepth) - shellDepth, ball, CUBIC_BLEND);
 
-    //the 27 lines, by class, each cut to the same ball
-    pairs       = max(cubicPairDist(p, lineRadius), ball);
-    conics      = max(cubicConicDist(p, lineRadius), ball);
+    pairs = max(cubicPairDist(p, lineRadius), ball);
+    conics = max(cubicConicDist(p, lineRadius), ball);
     exceptional = max(cubicExceptionalDist(p, lineRadius), ball);
 
-    //the ring where the surface leaves the ball: a tube around the
-    //curve {cubic = 0} ∩ {ball = 0}. The sphere's gradient is just
-    //its radial direction (ops/curve.glsl).
+    // The ring is a tube around the curve where the surface meets the sphere.
+    // The gradient of the sphere is its radial direction.
     ring = opCurveTube(val, grad, ball, normalize(p), ringRadius);
 }
 
-
-// everything is cut to the radius-2 ball except the ring, which straddles it.
-// 2.5 clears the tube with room to spare.
+// Everything is cut to the radius-2 ball except the ring, which straddles it.
+// Radius 2.5 clears the tube.
 float cubicFigureBound(vec3 p){
     return length(p) - 2.5;
 }

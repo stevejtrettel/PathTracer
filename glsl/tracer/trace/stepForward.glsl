@@ -35,8 +35,3 @@ void stepForward(inout Path path, bool primary){
 #endif
     else landOnSurface(path, dist, GEO_EPS);
 }
-
-// Standalone path queries, like standalone raytrace calls, include lamps.
-void stepForward(inout Path path){
-    stepForward(path, false);
-}

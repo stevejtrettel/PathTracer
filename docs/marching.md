@@ -42,7 +42,7 @@ one gets silently dropped (a glass resting on the floor loses its whole bottom b
 at grazing camera angles — found July 2026 in the cocktail/bottle scenes). The
 marcher therefore exits on `t + radius > stopDist` (radius is a true lower bound,
 so nothing marched can precede the stop), and a relaxed step that would cross the
-stop is clamped back to the plain full step. `dbgMarch` calls the same marcher.
+stop is clamped back to the plain full step. `measureMarch` calls the same marcher.
 
 ## The marcher
 

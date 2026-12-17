@@ -28,9 +28,13 @@ export function measureTransport(){
         tracer.shader = `#define main tracerMain
 ${tracer.shader}
 #undef main
+float raytrace(Ray ray){
+    int environment;
+    return raytrace(ray, environment, false);
+}
 void main(){
     seed = 123u;
-    waveLength = 0.5;
+    wavelength = 0.5;
     ${body}
 }`;
         const pass = new ComputeShader(tracer, gl, size);
@@ -70,7 +74,7 @@ void main(){
                 Path path = initializePath(Ray(vec3(${x}.0, 0, 0), vec3(1, 0, 0)));
                 path.region = 0;
                 path.medium = mediumOf(0, path.ray.pos);
-                stepForward(path);
+                stepForward(path, false);
                 fragColor = vec4(float(path.hit.isSky), path.distance, path.ray.pos.x, float(path.hit.objectID));
             `);
         }

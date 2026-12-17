@@ -1,7 +1,10 @@
+// Surface views draw the first surface the camera ray meets.
+
+// Focus peaking tints the surface by its distance from the sharp plane.
 vec3 focusPreview(vec3 lit, vec3 pos){
     Camera camera = buildCamFromUniforms();
     vec3 point = toCameraFrame(camera.pose, pos);
-    float error = focusError(camera.lens, point) / max(dbgFocusBand, 0.0002);
+    float error = focusError(camera.lens, point) / max(focusBand, 0.0002);
     vec3 gray = vec3(dot(lit, vec3(0.299, 0.587, 0.114)));
 
     if(error < 1.) return mix(gray, vec3(0.1, 1., 1.), 0.75);

@@ -58,4 +58,5 @@
 #include trace/marchView.glsl
 
 // --- one pixel of one frame ----------------------------------------------
+#include ../accumulate/accumulate.glsl
 #include main.glsl

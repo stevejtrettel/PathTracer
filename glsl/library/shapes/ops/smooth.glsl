@@ -43,8 +43,3 @@ float opExtrusion(float sdf2d, float pz, float h, float rounding){
     vec2 w = vec2(sdf2d, abs(pz) - h) + rounding;
     return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - rounding;
 }
-
-// The original three-argument form has slightly rounded edges.
-float opExtrusion(float sdf2d, float pz, float h){
-    return opExtrusion(sdf2d, pz, h, 0.028);
-}

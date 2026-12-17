@@ -404,7 +404,7 @@ function checkScene(objects, regions, fields){
     }
     // Field names are literal GLSL identifiers. Knobs have a private prefix.
     const globals = new Set(['ID_NONE', 'N_OBJ', 'gSDF', 'sdfAll', 'sdfOf', 'isSheet', 'materialOf',
-                             'sdf_Scene', 'trace_Scene', 'trace_Lights', 'trace_Environment', 'environmentSurface', 'numLights', 'numSphereLights', 'lightSphere', 'numQuadLights', 'lightQuad']);
+                             'sdf_Scene', 'trace_Lights', 'trace_Environment', 'environmentSurface', 'numLights', 'numSphereLights', 'lightSphere', 'numQuadLights', 'lightQuad']);
     for(const r of regions){
         globals.add(`ID_${r.NAME}`);
         globals.add(`material_${r.name}`);
@@ -512,15 +512,15 @@ function writeEnvironment(lights, backdrops){
         n = ${normal};
         return material_${r.name}(p, n).surface;
     }`);
-    const sections = ['#define SCENE_ENVIRONMENT'];
-    if(lights.length) sections.push('#define SCENE_LIGHT_TRACE', writeTrace('trace_Lights', lights));
-    sections.push(writeTrace('trace_Environment', backdrops));
+    const sections = [];
+    if(lights.length) sections.push('#define SCENE_LIGHT_TRACE\n' + writeTrace('trace_Lights', lights));
+    sections.push('#define SCENE_ENVIRONMENT\n' + writeTrace('trace_Environment', backdrops));
     sections.push(`Surface environmentSurface(int id, vec3 p, out vec3 n){
 ${surfaces.join('\n')}
-    n = vec3(0.);
+    n = vec3(0.0);
     return defaultSurface();
 }`);
-    return sections.join('\n');
+    return sections.join('\n\n');
 }
 
 // Each kind supplies just its own count and zero-based lookup.
@@ -618,8 +618,9 @@ export function emit(description){
     }
 
     out.push(writeLists(objects, regions, walk, media, ambient));
+    out.push(banner('Scene intersections'));
     if(environment.length) out.push(writeEnvironment(lights, backdrops));
-    out.push(banner('Scene intersections'), marchScene(objects), writeLights(lights));
+    out.push(marchScene(objects), writeLights(lights));
 
     //Orbit around the average of the subjects with known positions.
     const subjects = subjectList.filter(o => Array.isArray(o.at) && o.at.every(x => typeof x === 'number'));

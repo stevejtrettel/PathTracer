@@ -1,48 +1,47 @@
-//=====================================================================
-// PRISM — a glass triangular prism splitting light into a spectrum.
-//
-// The dispersion scene. A single colourless glass prism (the `triangle` shape,
-// tilted 12°); all the colour comes from SPECTRAL rendering — settings ship with
-// spectral ON and a dispersion strength, so the IOR shifts per wavelength and the
-// refracted light fans into a rainbow caustic on the pale floor. Higher ior =
-// stronger bending AND stronger dispersion.
-//=====================================================================
-
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, glass} from '../../../js/presets/index.js';
 
-
-const ior        = knob('ior',        {label: 'Index of Refraction', min: 1.0, max: 2.5,  step: 0.001, value: 1.52});
-const lightPower = knob('lightPower', {label: 'Light Power',         min: 0,   max: 2500, step: 5,     value: 320});
-
+// A colourless glass prism splitting white light into a spectrum on the floor.
+// The colour comes from dispersion: the index of refraction varies with wavelength.
+const ior = knob('ior', {
+    label: 'Index of Refraction',
+    min: 1,
+    max: 2.5,
+    step: 0.001,
+    value: 1.52,
+});
+const lightPower = knob('lightPower', {
+    label: 'Light Power',
+    min: 0,
+    max: 2500,
+    step: 5,
+    value: 320,
+});
 
 export default scene({
     objects: [
-
-        //near-colourless, highly refractive glass; the tilt aims the fan at the floor
+        // The tilt aims the fan of colour at the floor.
         solid('prism', {
-            at:       [0.0, 2.0, 0.0],
-            rotate:   {axis: [0.0, 0.0, 1.0], angle: 12},
-            shape:    lib.triangle({radius: 4.0, halfDepth: 2.5}),
+            at: [0, 2, 0],
+            rotate: {axis: [0, 0, 1], angle: 12},
+            shape: lib.triangle({radius: 4, halfDepth: 2.5}),
             material: glass({absorb: glsl`vec3(0.0)`, ior}),
         }),
     ],
-
     lights: [
-        //small + very bright + BEHIND the prism (from the camera): a tight source
-        //keeps the spectral bands crisp
-        sphereLight({at: [9.0, 4.0, -12.0], radius: 1.5, color: [1.0, 1.0, 1.0], power: lightPower}),
+        // A small bright light behind the prism keeps the spectral bands crisp.
+        sphereLight({at: [9, 4, -12], radius: 1.5, color: [1, 1, 1], power: lightPower}),
     ],
-
-    //a big dark room with a pale floor to catch the rainbow caustic
+    // A dark room with a pale floor to catch the spectrum.
     environment: room({
-        center: [0.0, 12.0, 1.5], half: [30.0, 14.0, 31.5],
+        center: [0, 12, 1.5],
+        half: [30, 14, 31.5],
         knobs: {
-            roomLight:  {value: 0.0},
+            roomLight: {value: 0},
             floorColor: {value: [0.55, 0.55, 0.55]},
-            wallColor:  {value: [0.012, 0.012, 0.012]},
-            warmColor:  {value: [0.012, 0.012, 0.012]},
-            coolColor:  {value: [0.012, 0.012, 0.012]},
+            wallColor: {value: [0.012, 0.012, 0.012]},
+            warmColor: {value: [0.012, 0.012, 0.012]},
+            coolColor: {value: [0.012, 0.012, 0.012]},
         },
     }),
 });

@@ -1,9 +1,5 @@
-// Include complexDynamics in scene.glsl when using these expressions.
-// A juliaStack shape already includes it.
-import complexDynamics from '../../glsl/library/shapes/sdf/fractals/dynamics.glsl?raw';
+// Expressions and shapes built on glsl/library/shapes/sdf/fractals/dynamics.glsl.
 import {glsl, lit, lib, fail, take, REQUIRED} from '../scenegen/index.js';
-
-export {complexDynamics};
 
 function budget(n){
     if(n?.__knob ? n.type !== 'int' || n.min < 1 : !Number.isInteger(n) || n < 1){

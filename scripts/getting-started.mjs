@@ -141,7 +141,7 @@ export const chapters = [
             {
                 name: 'lensFocus', title: 'Choose what stays sharp', showSettings: true,
                 summary: 'Keep the framing and open the aperture.',
-                idea: 'Aperture is the radius of the lens opening. At zero, every distance stays sharp. A wider opening blurs points away from the focus plane. The Camera panel calls its distance Focus Distance. In settings.js the same control is named focalLength.',
+                idea: 'Aperture is the radius of the lens opening. At zero, every distance stays sharp. A wider opening blurs points away from the focus plane. The Camera panel calls its distance Focus Distance. In settings.js the same control is named focusDistance.',
                 experiment: 'Double-click the front bead and then the back one. Switch on Focus Peaking to see sharp areas in cyan. Turn it off and reduce Aperture to zero to recover the previous lesson’s pinhole view.',
             },
             {

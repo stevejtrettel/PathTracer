@@ -237,7 +237,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
         const row = control(k, wire(k));
         tab.append(row);
         //Alt-click or double-click focuses the camera at the picked point.
-        if(k.name === 'focalLength'){
+        if(k.name === 'focusDistance'){
             pathtracer.controls.onFocus = dist => {
                 row.change(Math.min(k.max, Math.max(k.min, Math.round(dist * 100) / 100)));
             };
@@ -245,7 +245,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
     }
 
     // Focus peaking marks the sharp regions of the image.
-    const focusBandKnob = knobs.debug.find((k) => k.name === 'dbgFocusBand');
+    const focusBandKnob = knobs.view.find((k) => k.name === 'focusBand');
     tab.append(section('Focus Aid'), peaking);
     tab.append(control(focusBandKnob, wire(focusBandKnob, View.FOCUS)));
 
@@ -300,7 +300,7 @@ function cameraTab(tab, {pathtracer, knobs, wire}, peaking){
 function viewsTab(tab, {pathtracer: pt, knobs, wire, selectView}, peaking){
     const choices = new Map();
     const note = el('p', 'gui-note');
-    const heat = knobs.debug.find(k => k.name === 'dbgHeatScale');
+    const heat = knobs.view.find(k => k.name === 'heatScale');
     const scale = control(heat, wire(heat, View.HEATMAP));
 
     function group(title, views, columns = 2){

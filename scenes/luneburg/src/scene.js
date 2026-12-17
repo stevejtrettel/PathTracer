@@ -1,62 +1,51 @@
-//=====================================================================
-// LUNEBURG — a graded-index lens.
-//
-// n(r) = √(2 − (r/R)²): √2 at the centre, exactly 1 at the rim. Because the field
-// reaches 1 at the boundary, the wall is index-matched (no edge refraction) and
-// ALL the bending is the curved geodesic through the graded interior — a Luneburg
-// lens focuses parallel rays to the point on the far surface.
-//
-// A medium is just an object with a field-valued interior IOR: the lens sphere's
-// `ior` is the field. The emitter reads that one fact, makes it a curved medium
-// (isMedium + indexFieldOf), force-marches it so odeMarch finds the wall by an sdf
-// sign change, and wires the wall's own Snell IOR to the SAME field — which here
-// equals 1 at the rim, so the exit is seamless (docs/curved-light-scenegen.md).
-//
-// The field must stay smooth PAST the rim (it is real out to r = R√2): the max()
-// floor keeps it real, and the region's sdf, not a clamp, confines the curving.
-//=====================================================================
-
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {room, sphereLight, gradedIndex} from '../../../js/presets/index.js';
 
+// A Luneburg lens: a ball whose index is n(r) = sqrt(2 - (r/R)^2), from sqrt(2) at the
+// center to 1 at the rim. Nothing refracts at the surface. Light bends inside the ball,
+// and parallel rays focus to a point on the far side.
+const lightPower = knob('lightPower', {
+    label: 'Light Power',
+    min: 0,
+    max: 400,
+    step: 1,
+    value: 22,
+});
 
-const lightPower = knob('lightPower', {label: 'Light Power', min: 0, max: 400, step: 1, value: 22});
-
-const lensAt = [0.0, 3.0, 0.0];
-const lensR  = 3.0;
-
+const lensAt = [0, 3, 0];
+const lensR = 3;
 
 export default scene({
     objects: [
-
-        //the lens: interior IOR = √(2 − (r/R)²), r = |q| in the lens's own frame.
-        //R² = 9. Field-valued ior ⇒ this is the medium; the wall IOR is the field
-        //at the rim (= 1), so the boundary is seamless.
         solid('lens', {
-            at:    lensAt,
+            at: lensAt,
             shape: lib.ball({radius: lensR}),
+            // Here R^2 = 9. The index stays smooth past the rim, and the max keeps the root real.
             material: gradedIndex({
                 ior: glsl`sqrt(max(2.0 - dot(q, q)/9.0, 0.0))`,
             }),
         }),
     ],
-
     lights: [
-        //back-lit: a bright sphere behind the lens makes its bending legible; the
-        //pale floor catches the focused caustic
-        sphereLight({name: 'backlight', at: [6.0, 4.0, -14.0], radius: 6.0,
-                     color: [1.0, 1.0, 1.0], power: lightPower}),
+        // A bright sphere behind the lens shows the bending. The pale floor catches the caustic.
+        sphereLight({
+            name: 'backlight',
+            at: [6, 4, -14],
+            radius: 6,
+            color: [1, 1, 1],
+            power: lightPower,
+        }),
     ],
-
-    //a big dark room, pale floor, no ceiling light — isolates the lens
+    // A large dark room with a pale floor and no ceiling light.
     environment: room({
-        center: [0.0, 13.0, -6.0], half: [30.0, 15.0, 24.0],
+        center: [0, 13, -6],
+        half: [30, 15, 24],
         knobs: {
-            roomLight:  {value: 0.0},
+            roomLight: {value: 0},
             floorColor: {value: [0.55, 0.55, 0.55]},
-            wallColor:  {value: [0.015, 0.015, 0.015]},
-            warmColor:  {value: [0.015, 0.015, 0.015]},
-            coolColor:  {value: [0.015, 0.015, 0.015]},
+            wallColor: {value: [0.015, 0.015, 0.015]},
+            warmColor: {value: [0.015, 0.015, 0.015]},
+            coolColor: {value: [0.015, 0.015, 0.015]},
         },
     }),
 });

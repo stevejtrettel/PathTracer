@@ -11,13 +11,13 @@ export default scene({
     objects: [
         solid('shell', {
             shape: shell({seed: tetrahedralCaps, steps, width}),
-            material: gloss({diffuse: [0.8,0.73,0.6], gloss: 0.085, roughness: 0.23}),
+            material: gloss({diffuse: [0.8, 0.73, 0.6], gloss: 0.085, roughness: 0.23}),
         }),
     ],
-    environment: studio({floor: -3, color: [0.035,0.087,0.16]}).environment,
+    environment: studio({floor: -3, color: [0.035, 0.087, 0.16]}).environment,
     lights: [
-        sphereLight({name: 'key', at: [-3,-0.9,2], radius: 1.6, power: 4, color: [1,0.87,0.71]}),
-        sphereLight({name: 'rim', at: [3,1,2], radius: 1.1, power: 7, color: [0.58,0.79,1]}),
+        sphereLight({name: 'key', at: [-3, -0.9, 2], radius: 1.6, power: 4, color: [1, 0.87, 0.71]}),
+        sphereLight({name: 'rim', at: [3, 1, 2], radius: 1.1, power: 7, color: [0.58, 0.79, 1]}),
     ],
     march: {epsilon: 0.000006, normalEpsilon: 0.000012, maxSteps: 600},
 });

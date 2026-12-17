@@ -6,6 +6,6 @@ export default {
     }),
     aspect: 1.4,
     uiParams: {
-        fov: 40, focalLength: 7.8, aperture: 0.04, exposure: 1, maxBounces: 6,
+        fov: 40, focusDistance: 7.8, aperture: 0.04, exposure: 1, maxBounces: 6,
     },
 };

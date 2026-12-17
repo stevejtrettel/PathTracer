@@ -3,7 +3,13 @@ import {glass, metal, gloss, quadLight} from '../../../js/presets/index.js';
 import source from './glass.glsl?raw';
 
 const {castPage} = shapes(source);
-const width = knob('wall', {label: 'Glass thickness (half-width in F)', min: 0.018, max: 0.1, step: 0.001, value: 0.082});
+const width = knob('wall', {
+    label: 'Glass thickness (half-width in F)',
+    min: 0.018,
+    max: 0.1,
+    step: 0.001,
+    value: 0.082,
+});
 const ior = knob('indexGlass', {label: 'Glass index', min: 1, max: 1.7, value: 1.47, step: 0.01});
 
 const offset = glsl`q.xy - vec2(3.9, -2.5)`;

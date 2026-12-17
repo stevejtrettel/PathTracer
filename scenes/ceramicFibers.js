@@ -5,14 +5,17 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
     // The distance between fibers on S³ is half the angle on S².
     // Leave a small gap between the tubes even at the largest radius.
     let separation = Math.PI;
-    points.forEach(([x,y,z], i) => {
-        for(const [a,b,c] of points.slice(0, i)){
+    points.forEach(([x, y, z], i) => {
+        for(const [a, b, c] of points.slice(0, i)){
             separation = Math.min(separation, Math.acos(x*a + y*b + z*c));
         }
     });
     const radius = knob('fiberRadius', {
-        label: 'Radius in S³ (radians)', min: 0.018, max: Math.floor(240*separation)/1000,
-        step: 0.001, value: thickness,
+        label: 'Radius in S³ (radians)',
+        min: 0.018,
+        max: Math.floor(240*separation)/1000,
+        step: 0.001,
+        value: thickness,
     });
     const crackle = knob('crackle', {label: 'Glaze crackle', value: 0.58});
     // Equal radii make the nearest circle the one whose base point
@@ -23,11 +26,11 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
         );
 
         int nearestFiber(vec3 p){
-            float r2 = dot(p,p);
-            vec3 h = hopfFiber_map(vec4(2.0*p, r2-1.0)/(1.0+r2));
+            float r2 = dot(p, p);
+            vec3 h = hopfFiber_map(vec4(2.0*p, r2 - 1.0)/(1.0 + r2));
             int nearest = 0;
             float best = dot(h, basePoints[0]);
-            for(int i=1; i<${points.length}; i++){
+            for(int i = 1; i < ${points.length}; i++){
                 float score = dot(h, basePoints[i]);
                 if(score > best){
                     nearest = i;
@@ -49,11 +52,19 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
         }
     `);
     return scene({
-        objects: [solid('fibers', {
-            shape: bundle({radius}),
-            rotate: {axis: [1, 0, 0], angle: tilt},
-            material: celadon({pigment: glsl`tintData`, cells: 8, crackle, roughness: 0.15, gloss: 0.11}),
-        })],
+        objects: [
+            solid('fibers', {
+                shape: bundle({radius}),
+                rotate: {axis: [1, 0, 0], angle: tilt},
+                material: celadon({
+                    pigment: glsl`tintData`,
+                    cells: 8,
+                    crackle,
+                    roughness: 0.15,
+                    gloss: 0.11,
+                }),
+            }),
+        ],
         environment: portraitStudio({size: 2, ...studio}),
         march: {epsilon: 0.000065, maxSteps: 460},
     });

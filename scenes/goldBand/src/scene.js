@@ -1,4 +1,4 @@
-// December 27, 2020 · 189bd8a1. A polished comfort-fit wedding band.
+// A polished comfort-fit wedding band.
 import {scene, solid, lib, profile, knob} from '../../../js/scenegen/index.js';
 import {metal, metals, walnut, quadLight} from '../../../js/presets/index.js';
 
@@ -10,18 +10,31 @@ const band = crown.intersect(bore)
     .intersect(profile.box({halfSize: [1.2, 0.28]}), {blend: 0.035})
     .revolve();
 
-const roughness = knob('satin', {label: 'Gold roughness', min: 0, max: 0.35, step: 0.001, value: 0.016});
+const roughness = knob('satin', {
+    label: 'Gold roughness',
+    min: 0,
+    max: 0.35,
+    step: 0.001,
+    value: 0.016,
+});
 
 export default scene({
     objects: [
         solid('band', {
-            at: [0, 0.2802, 0], shape: band,
+            at: [0, 0.2802, 0],
+            shape: band,
             material: metal({specular: metals.gold, gloss: 1, roughness}),
         }),
         solid('table', {
             shape: lib.halfSpace({normal: [0, 1, 0]}),
-            material: walnut({scale: 0.92, figure: 0.56, ringsPerUnit: 14,
-                pigment: [0.62, 0.72, 0.83], gloss: 0.055, roughness: 0.32}),
+            material: walnut({
+                scale: 0.92,
+                figure: 0.56,
+                ringsPerUnit: 14,
+                pigment: [0.62, 0.72, 0.83],
+                gloss: 0.055,
+                roughness: 0.32,
+            }),
         }),
     ],
     lights: [
@@ -30,6 +43,6 @@ export default scene({
         quadLight({name: 'strip', at: [3, 1.4, 1], u: [0, 1.35, 0], v: [0, 0, 0.36], power: 3}),
         quadLight({name: 'edge', at: [-2.2, 1.5, 2.6], u: [0.19, 0, 0.19], v: [0, 1.45, 0], power: 3}),
     ],
-    sky: {type: 'gradient', top: [0.64,0.68,0.75], bottom: [0.012,0.01,0.008]},
+    sky: {type: 'gradient', top: [0.64, 0.68, 0.75], bottom: [0.012, 0.01, 0.008]},
     march: {epsilon: 0.00006},
 });

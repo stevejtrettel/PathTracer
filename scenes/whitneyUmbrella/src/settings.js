@@ -8,6 +8,6 @@ export default {
         ],
     },
     aspect: 320/359,
-    uiParams: {fov: 28.6, focalLength: 7.6, aperture: 0, exposure: 0.61},
+    uiParams: {fov: 28.6, focusDistance: 7.6, aperture: 0, exposure: 0.61},
     values: {studioKey: 2.5, studioRim: 13, studioFill: 1.7},
 };

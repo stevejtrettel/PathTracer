@@ -29,7 +29,7 @@
 //-------------------------------------------------
 
 import {scene, solid, surface, lib, trace, glsl, material, variety} from '../../js/scenegen/index.js';
-import {complexDynamics, julia, mandelbrot, newtonCubic, curvature, matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
+import {julia, mandelbrot, newtonCubic, curvature, matte, glass, gradedIndex, metal, gloss, subsurface, fog} from '../../js/presets/index.js';
 
 const WHITE = [1.0, 1.0, 1.0];
 const CLEAR = [0.0, 0.0, 0.0];
@@ -46,12 +46,12 @@ const ball  = () => lib.ellipsoid({radii: [1.0, 1.0, 1.0]});
 
 //a scene of `objects` (a function: nodes are built when the case loads) under
 //the white sky, the camera framing the unit ball to fill most of the image
-function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, helpers = [], lights = []} = {}){
+function furnace(objects, {ui = {}, ambient, sky = WHITE, noisy = false, lights = []} = {}){
     return () => ({
         noisy,
-        description: scene({objects: objects(), lights, glsl: helpers, ambient, sky: {type: 'solid', color: sky}}),
+        description: scene({objects: objects(), lights, ambient, sky: {type: 'solid', color: sky}}),
         settings: {
-            uiParams: {aperture: 0, focalLength: 6, exposure: 1, fov: 20, maxBounces: 100, ...ui},
+            uiParams: {aperture: 0, focusDistance: 6, exposure: 1, fov: 20, maxBounces: 100, ...ui},
             //camera at (0, 0, 6), looking down -z
             camera: {position: [0, 0, 6], facing: [1, 0, 0, 0, 1, 0, 0, 0, 1]},
         },
@@ -155,7 +155,7 @@ export default {
             m.surface.emit = vec3(ok ? 1. : 0.);
             return m;
         `,
-    })], {sky: CLEAR, ui: {fov: 10}, helpers: [complexDynamics]}),
+    })], {sky: CLEAR, ui: {fov: 10}}),
 
     // w = 0 in inverse stereographic coordinates is a sphere. Evaluate
     // the reference at the actual hit radius, including march tolerance.
@@ -212,16 +212,20 @@ export default {
         return m;
     `),
 
-    //Force a rare survivor instead of waiting for one. The ball should be
-    //white: a dim gray path that survives is restored to unit weight.
+    //Draw until a half-weight path survives. The ball should be white: a
+    //survivor is restored to unit weight, and a black path never survives.
     roulette: one(ball, () => glsl`
-        Path test = initializePath(Ray(p, n));
-        test.throughput = vec3(0.0005);
-        roulette(test, 1.0, 0.00025);
+        Path test;
+        for(int i = 0; i < 64; i++){
+            test = initializePath(Ray(p, n));
+            test.throughput = vec3(0.5);
+            roulette(test);
+            if(test.keepGoing) break;
+        }
 
         Path dark = initializePath(Ray(p, n));
         dark.throughput = vec3(0.0);
-        roulette(dark, 1.0, 0.0);
+        roulette(dark);
 
         Material m = defaultMaterial();
         m.surface.diffuse = test.keepGoing && !dark.keepGoing ? test.throughput : vec3(0.0);
@@ -371,7 +375,7 @@ export default {
     //---- thin lens with open aperture ------------------------------------
     //camera-independent by construction (every direction sees 1), so this
     //checks the aperture-disc rays are all valid: no NaN, none lost
-    thinLensCamera: one(ball, () => matte({diffuse: WHITE}), {ui: {aperture: 0.2, focalLength: 5}}),
+    thinLensCamera: one(ball, () => matte({diffuse: WHITE}), {ui: {aperture: 0.2, focusDistance: 5}}),
 
     //---- light aiming ------------------------------------------------------
     //a lamp of radiance exactly 1 (it emits 1 and reflects nothing) beside the

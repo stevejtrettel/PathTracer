@@ -241,13 +241,11 @@ function through `sdfOf`.
   | `SCENE_AMBIENT_MEDIUM` | `ambientMedium` |
 
 - **Routing.** Every subject has an SDF and is marched. Lamps and backdrops
-  require an exact hit and normal. Older GLSL exports using `SCENE_EXACT`
-  retain their compatibility path. The generator never emits it.
+  require an exact hit and normal.
 - **Lights.** The sampler picks uniformly among the emitting spheres,
   quads and room panels in `lights`. The first indices select spheres, the remaining ones quads.
   Each lookup function receives an index local to its own table.
-  The tracer adds the counts. `sceneDefaults.glsl` adapts older exports
-  that used `SCENE_LIGHTS`, a combined count and two output parameters.
+  The tracer adds the counts.
 
 ### 2.6 How the text is laid out
 

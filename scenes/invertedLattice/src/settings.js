@@ -1,11 +1,7 @@
-const yaw = Math.PI/4, pitch = Math.asin(1/Math.sqrt(3));
-const s = Math.sin(yaw), c = Math.cos(yaw);
-const u = Math.sin(pitch), v = Math.cos(pitch);
+import {orbitView} from '../../../js/Camera.js';
+
 export default {
-    camera: {
-        position: [3*s*v, 3*u, 3*c*v],
-        facing: [c,-s*u,s*v, 0,v,u, -s,-c*u,c*v],
-    },
+    camera: orbitView({distance: 3, azimuth: 45, elevation: 35.26439}),
     aspect: 1,
-    uiParams: {fov: 33, aperture: 0, focalLength: 3, exposure: 1, maxBounces: 5},
+    uiParams: {fov: 33, aperture: 0, focusDistance: 3, exposure: 1, maxBounces: 5},
 };

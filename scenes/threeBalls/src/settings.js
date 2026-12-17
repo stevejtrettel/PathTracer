@@ -8,7 +8,7 @@ export default {
             0, -0.2873, 0.9578,
         ],
     },
-    uiParams: {fov: 40, focalLength: 10.44, exposure: 1},
+    uiParams: {fov: 40, focusDistance: 10.44, exposure: 1},
     scene: {
         sky: {type: 'gradient', top: [0.94, 0.97, 1], bottom: [0.38, 0.29, 0.24]},
     },

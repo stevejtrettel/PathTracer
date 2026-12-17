@@ -105,8 +105,7 @@ with their declarations.
 
 ## shaderData/engineKnobs.js
 
-The thin lens focuses on a plane. Its distance is saved as `focalLength`
-and shown as Focus Distance. Marching parameters are constants supplied
+The thin lens focuses on a plane at `focusDistance`. Marching parameters are constants supplied
 by the scene when the shader is built.
 
 ## createScene.js

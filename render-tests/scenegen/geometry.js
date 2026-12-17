@@ -30,6 +30,10 @@ export function checkGeometry(){
         tracer.shader = `#define main tracerMain
 ${tracer.shader}
 #undef main
+float raytrace(Ray ray){
+    int environment;
+    return raytrace(ray, environment, false);
+}
 void main(){
     ${body}
 }`;
@@ -136,7 +140,7 @@ void main(){
     // Near the long axis the first step must still fit inside the short axis.
     check('ellipsoid interior and exit', one(lib.ellipsoid({radii: [3,1,1]})), `
         Path path = initializePath(Ray(vec3(0.01,0,0), vec3(0,1,0)));
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(sdfOf(ID_A, vec3(0)), float(regionAt(vec3(0)) == ID_A),
                          float(path.hit.objectID == ID_A), float(abs(path.distance - 1.) < HIT_TOLERANCE));
     `, [-1,1,1,1]);
@@ -150,7 +154,7 @@ void main(){
         Path path = initializePath(Ray(LENS_P, vec3(1,0,0)));
         path.region = ID_LENS;
         path.medium = mediumOf(ID_LENS, LENS_P);
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(float(path.hit.isSky), float(path.hit.objectID == ID_LENS),
                          float(abs(path.distance - 1.) < HIT_TOLERANCE), path.hit.front.ior);
     `, [0,1,1,1.5]);
@@ -175,7 +179,7 @@ void main(){
     // the shade just below the bulb, looking up through its centre.
     check('switch the Opal Lamp bulb in place', bulbSampling, `
         Path path = initializePath(Ray(BULB_P - vec3(0,.55,0), vec3(0,1,0)));
-        stepForward(path);
+        stepForward(path, false);
         emitFromSurface(path);
         sdfAll(BULB_P);
         fragColor = vec4(float(numLights()), float(path.hit.objectID == ID_LAMP),
@@ -296,9 +300,9 @@ void main(){
     check('ceiling is a single aimed quad on the far wall', studioRoom, `
         QuadLight ceiling = lightQuad(0);
         Path up = initializePath(Ray(vec3(2,3,4), vec3(0,1,0)));
-        stepForward(up);
+        stepForward(up, false);
         Path down = initializePath(Ray(vec3(2,9,4), vec3(0,-1,0)));
-        stepForward(down);
+        stepForward(down, false);
         fragColor = vec4(float(numLights()), length(ceiling.centre-vec3(2,5,4))
             + length(abs(ceiling.u)+abs(ceiling.v)-vec3(5,0,7)),
             up.hit.surface.emit.r, down.distance);
@@ -316,7 +320,7 @@ void main(){
             lights: aimed ? [lamp] : [],
         }), `
             Path path = initializePath(Ray(vec3(0,0,0.75), vec3(0,0,-1)));
-            stepForward(path);
+            stepForward(path, false);
             emitFromSurface(path);
             fragColor = vec4(path.radiance, float(numLights()));
         `, [3,2,1,Number(aimed)]);
@@ -354,8 +358,8 @@ void main(){
             vec3 d = vec3(sqrt(1.-z*z)*vec2(cos(a),sin(a)),z);
             vec3 p = vec3(1.55,-1.42,1.64);
             int env;
-            float t = traceStop(Ray(p,d),env);
-            float outside = traceStop(Ray(p-8.*d,d),env);
+            float t = traceStop(Ray(p,d),env,false);
+            float outside = traceStop(Ray(p-8.*d,d),env,false);
             vec3 hit = p+t*d;
             float radius = distance(hit, clamp(hit, vec3(-1.), vec3(1.)));
             error = max(error, abs(radius - 1.));
@@ -368,7 +372,7 @@ void main(){
     }), `
         vec3 p = vec3(0,10,6);
         Path floorRay = initializePath(Ray(p, vec3(0,-1,0)));
-        stepForward(floorRay);
+        stepForward(floorRay, false);
         fragColor = vec4(floorRay.distance, raytrace(Ray(p, vec3(0,0,1))),
                          length(floorRay.hit.normal - vec3(0,1,0)), float(numLights()));
     `, [12,22,0,4]);
@@ -381,10 +385,10 @@ void main(){
     }), `
         Ray ray = Ray(vec3(0,0,4), vec3(0,0,-1));
         int id;
-        float stop = traceStop(ray, id);
-        float nearHit = raytrace(ray, id);
+        float stop = traceStop(ray, id, false);
+        float nearHit = raytrace(ray, id, false);
         int lamp;
-        float reverseHit = raytrace(Ray(vec3(0,0,-4), vec3(0,0,1)), lamp);
+        float reverseHit = raytrace(Ray(vec3(0,0,-4), vec3(0,0,1)), lamp, false);
         fragColor = vec4(stop, nearHit, reverseHit, float(id == ID_NONE && lamp != ID_NONE));
     `, [6, 3, 2, 1]);
 
@@ -394,16 +398,16 @@ void main(){
     check('lamp and backdrop normals', stage, `
         vec3 p = vec3(0,6,3);
         Path lamp = initializePath(Ray(p,vec3(-1,0,0)));
-        stepForward(lamp);
+        stepForward(lamp, false);
         vec3 d = normalize(vec3(1));
         Path corner = initializePath(Ray(p+vec3(7,3,8),d));
-        stepForward(corner);
+        stepForward(corner, false);
         fragColor = vec4(float(lamp.hit.objectID-ID_KEY), length(lamp.hit.normal-vec3(1,0,0)),
                          float(corner.hit.objectID-ID_BACKDROP), length(corner.hit.normal+d));
     `, [0,0,0,0]);
     check('a nearer marched subject supersedes the backdrop', stage, `
         Path path = initializePath(Ray(vec3(0,0,4),vec3(0,0,-1)));
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(float(path.hit.objectID-ID_A), path.distance,
                          float(path.hit.frontID-ID_NONE), float(path.hit.backID-ID_A));
     `, [0,3,0,0]);
@@ -414,7 +418,7 @@ void main(){
         Path path = initializePath(Ray(vec3(0), vec3(1,0,0)));
         path.region = ID_CORE;
         path.medium = mediumOf(path.region, path.ray.pos);
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(float(path.hit.frontID - ID_CORE), path.hit.front.ior,
                          float(path.hit.backID - ID_SHELL), path.hit.back.ior);
     `, [0,1.7,0,1.4]);
@@ -425,7 +429,7 @@ void main(){
         object('shell', lib.ball({radius: 2}), {material: glass({absorb: glsl`vec3(abs(q.x))`})}),
     ]}), `
         seed = 123u;
-        waveLength = 0.5;
+        wavelength = 0.5;
         Path path = initializePath(Ray(vec3(1,0,0), vec3(-1,0,0)));
         path.region = ID_SHELL;
         path.medium = mediumOf(ID_SHELL, vec3(2,0,0));
@@ -449,7 +453,7 @@ void main(){
     }), `
         Path path = initializePath(Ray(vec3(0),vec3(0,-1,0)));
         path.medium.absorb = vec3(0.25);
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(float(path.hit.objectID-ID_PANEL), path.ray.pos.y,
                          path.hit.normal.y, path.hit.front.absorb.r);
     `, [0,-2,1,0.25]);
@@ -474,7 +478,7 @@ void main(){
     check('skew quad footprint, back face, parallel miss', panelScene, `
         vec3 d = vec3(0,0,1);
         Path path = initializePath(Ray(vec3(1.25,0.75,0), d));
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(path.distance, path.hit.normal.z,
             raytrace(Ray(vec3(-1,0.75,0),d))-maxDist,
             raytrace(Ray(vec3(0),vec3(0,1,0)))-maxDist);
@@ -493,16 +497,6 @@ void main(){
         fragColor = vec4(float(numLights()),float(numQuadLights()),
             lightPDF(p,n,n,1./PI,-1), lightPDF(p,-n,-n,1./PI,-1));
     `, [2,1,(1+1/(2*Math.PI*(1-Math.sqrt(0.75))))/2,1/Math.PI]);
-    check('older sphere table with a quad', scene({
-        objects:[away], lights:panelLight, glsl:[glsl`
-            #define SCENE_LIGHTS
-            int numLights(){ return 2; }
-            void lightSphere(int i, out vec3 c, out float r){ c = vec3(0,0,4); r = 2.; }
-        `],
-    }), `
-        SphereLight lamp = lightSphere(0);
-        fragColor = vec4(float(numSphereLights()), float(numQuadLights()), lamp.centre.z, lamp.radius);
-    `, [1,1,4,2]);
     check('unavailable lights preserve the cosine draw and random stream', stage, `
         seed = 123u;
         vec3 n = vec3(0,-1,0);
@@ -515,7 +509,7 @@ void main(){
         objects:[away], ...studio({size:2, floor:-1}),
     }), `
         Path path = initializePath(Ray(vec3(0,1.1,6),vec3(1,0,0)));
-        stepForward(path);
+        stepForward(path, false);
         fragColor = vec4(path.distance, path.hit.normal.x,
             float(path.hit.objectID - ID_RIGHTFILL), float(numQuadLights()));
     `, [18.2,-1,0,2]);

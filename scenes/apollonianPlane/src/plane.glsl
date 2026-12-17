@@ -1,7 +1,7 @@
 // All four projected circles have positive bends. Each replacement
 // inherits its slot's colour, so tangent tiles have different colours.
 PackingCircle mosaicDiskData(vec3 q, mat4 seed, int steps){
-    return descartesNearest(vec3(q.xy,0), seed, steps, 1.0);
+    return descartesNearest(vec3(q.xy, 0), seed, steps, 1.0);
 }
 
 float mosaicHeight(float radius, float rise){

@@ -37,17 +37,17 @@ the finite escape-time approximation.
 
 The [presets](../js/presets/dynamics.js) generate GLSL expressions. Each
 complex argument accepts a pair of numbers, a vec2 knob or a GLSL vec2.
-Add `complexDynamics` once to the scene's GLSL list, before functions
-that use its types. A Julia stack includes the same code automatically.
+Their types, such as `QuadraticOrbit`, are part of the shared library, so a
+scene's own GLSL can use them directly.
 
 ```js
 import {scene, surface, lib, glsl} from '../../../js/scenegen/index.js';
-import {complexDynamics, julia, light} from '../../../js/presets/index.js';
+import {julia, light} from '../../../js/presets/index.js';
 
 const orbit = julia(glsl`q.xy`, [-0.8, 0.156], 180);
 const ink = light({emit: glsl`shadeOrbit(${orbit})`});
 export default scene({
-    glsl: [complexDynamics, glsl`
+    glsl: [glsl`
         vec3 shadeOrbit(QuadraticOrbit o){
             if(!o.escaped) return vec3(0.005);
             return 0.5 + 0.5*cos(0.6*o.smoothSteps + vec3(0.,2.,4.));

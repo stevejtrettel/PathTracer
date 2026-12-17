@@ -4,5 +4,5 @@ import {adeStudy} from '../../adeStudy.js';
 export default adeStudy([
     {type: 'A1', tilt: 68, yaw: 0},
     {type: 'A2', tilt: 70, yaw: 0, height: 0.34},
-    {type: 'A3', signs: [-1,1], tilt: 84, yaw: 72},
-], [0.013,0.29,0.32]);
+    {type: 'A3', signs: [-1, 1], tilt: 84, yaw: 72},
+], [0.013, 0.29, 0.32]);

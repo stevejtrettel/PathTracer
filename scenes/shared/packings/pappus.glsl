@@ -8,18 +8,18 @@ void pappusDistance(vec3 p, mat4 seed, int steps, float bendScale, bool infill, 
     descartesNext(walk, circle); // The sapphire is the first inner circle.
     sapphire = circle.gap;
     float wire = macro ? 0.004 : 0.013;
-    gold = length(vec2(length(p.xy)-1.0-wire,p.z))-wire;
+    gold = length(vec2(length(p.xy) - 1.0 - wire, p.z)) - wire;
     jade = 10.0;
     ivory = 10.0;
     while(descartesNext(walk, circle)){
-        // b(1-x) is 21 on the chain and integral throughout this packing.
+        // b(1 - x) is 21 on the chain and integral throughout this packing.
         // The first two families of infill have values 75 and 93.
         float band = circle.curvature*(1.0 - circle.centre.x);
-        if(abs(band - 21.0) < 0.25) gold = min(gold,circle.gap);
+        if(abs(band - 21.0) < 0.25) gold = min(gold, circle.gap);
         else if(infill){
-            if(!macro || band < 100.0) ivory = min(ivory,circle.gap);
-            else if(band < 390.0 || band > 1550.0) jade = min(jade,circle.gap);
-            else gold = min(gold,circle.gap);
+            if(!macro || band < 100.0) ivory = min(ivory, circle.gap);
+            else if(band < 390.0 || band > 1550.0) jade = min(jade, circle.gap);
+            else gold = min(gold, circle.gap);
         }
     }
     gold *= 0.52;
