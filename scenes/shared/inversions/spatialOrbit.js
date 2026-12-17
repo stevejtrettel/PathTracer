@@ -56,7 +56,7 @@ export function spatialOrbit({
     if(ringSize){
         mark = `i == depth && index >= ${mainCount}`;
     } else if(necklace){
-        mark = 'prev >= 0 && abs(index - prev) != 1 && abs(index - prev) != countMirrors - 1';
+        mark = 'prev >= 0 && abs(index - prev) != 1 && abs(index - prev) != ' + (balls.length - 1);
     } else if(band){
         mark = 'i == depth && mirrors3D[index].w > 0.1 && mirrors3D[index].w < 0.2';
     }
@@ -67,6 +67,7 @@ export function spatialOrbit({
         .replaceAll('RING_ARG', ringSize ? ', int rings' : '')
         .replaceAll('RING_PASS', ringSize ? ', rings' : '')
         .replaceAll('RING_SIZE', 0)
+        .replace('// RING_DATA\n\n', '')
         .replace('MIRROR_DATA', data)
         .replace('MARK_LETTER', mark));
     const steps = knob('steps', {

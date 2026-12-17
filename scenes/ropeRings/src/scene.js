@@ -30,7 +30,7 @@ const depth = knob('grooveDepth', {
 function ring(hand){
     const R = 0.49;
     return lib.torus({ringRadius: R, tubeRadius: 0.195})
-        .modify(glsl`ropeCut(q, d, ${R}, ${ribs}, int(${hand})*${twist}, ${depth})`);
+        .modify(glsl`ropeCut(q, d, ${R}, ${ribs}, ${hand > 0 ? twist : glsl`-${twist}`}, ${depth})`);
 }
 
 export default scene({

@@ -11,12 +11,9 @@ export function mosaicFloor(model){
         max: 2,
         value: model === 1 ? 0.69 : 1,
     });
-    const pentagons = model === 1
-        ? knob('pentagons', {label: 'Pentagons', type: 'bool', value: true})
-        : glsl`false`;
-    const divide = model === 1
-        ? knob('subdivide', {label: 'Triangular tiles', type: 'bool', value: true})
-        : glsl`false`;
+    // Only the band offers a choice of tile.
+    const pentagons = knob('pentagons', {label: 'Pentagons', type: 'bool', value: true});
+    const divide = knob('subdivide', {label: 'Triangular tiles', type: 'bool', value: true});
     const polish = knob('polish', {
         label: 'Roughness',
         min: 0.05,
@@ -25,56 +22,62 @@ export function mosaicFloor(model){
     });
     const arch = concrete({scale: 0.6, pores: 0.1, aggregate: 0.1});
 
+    // Carry the floor point to the hyperbolic plane, in the chosen model.
+    const lift = [
+        glsl`
+            vec2 v = u/2.5;
+            float r = length(v);
+            if(r > 0.991){
+                if(r < 1.006 || abs(r - 1.077) < 0.006) return brass;
+                return marbleColor(vec3(u, 0.0), 0.045, 0.55)
+                    *(r < 1.077 ? green : vec3(0.78, 0.65, 0.49));
+            }
+            p = h2Disk(v);`,
+        glsl`
+            vec2 v = u/1.05;
+            float strip = floor((v.y + 1.0)*0.5);
+            v.y = (v.y - 2.0*strip)*(1.0 - 2.0*mod(strip, 2.0));
+            if(abs(v.y) > 0.985) return brass;
+            if(${pentagons}){
+                // Align the axis with a tile edge. At valence four, the
+                // edges through its endpoints are perpendicular mirrors.
+                float span = 4.0*h2PointDistance(t.B, t.C)/PI;
+                row = floor(v.x/span + 0.5);
+                v.x = (v.x - span*row)*(1.0 - 2.0*mod(row, 2.0));
+                p = h2TranslateX(h2Band(v).yxz, h2LineDistance(t.A, t.a));
+            } else {
+                // Opposite sides of a hexagon are perpendicular to the axis.
+                float period = 4.0*h2LineDistance(t.A, t.a)/PI;
+                row = floor(v.x/period + 0.5);
+                v.x -= period*row;
+                p = h2Band(v);
+            }`,
+        glsl`
+            // Inverse Cayley lift, with height measured from the boundary.
+            vec2 v = vec2(u.x, 1.39 - u.y)/0.36;
+            if(v.y < 0.016) return v.y > -0.02 ? brass : green*marbleColor(vec3(u, 0), 0.045, 0.5);
+            float r2 = dot(v, v);
+            p = vec3(2.0*v.x, r2 - 1.0, r2 + 1.0)/(2.0*v.y);`,
+    ][model];
+    const sides = model === 1 ? glsl`${pentagons} ? 5 : 6` : glsl`6`;
+    const extraEdge = model === 1
+        ? glsl`if(${divide}) edge = min(edge, h2LineDistance(p, t.c));`
+        : glsl``;
+
     // The color of the inlay at a point of the floor.
     const mosaicStone = glsl`
         vec3 mosaicStone(vec2 floorPoint){
-            H2Triangle t = h2Triangle(${pentagons} ? 5 : 6, 4, 2);
+            H2Triangle t = h2Triangle(${sides}, 4, 2);
             vec2 u = floorPoint/${size};
             vec3 p;
             float row = 0.0;
             vec3 brass = vec3(0.88, 0.52, 0.16);
             vec3 green = vec3(0.012, 0.081, 0.062);
-            if(${model} == 0.0){
-                vec2 v = u/2.5;
-                float r = length(v);
-                if(r > 0.991){
-                    if(r < 1.006 || abs(r - 1.077) < 0.006) return brass;
-                    return marbleColor(vec3(u, 0.0), 0.045, 0.55)
-                        *(r < 1.077 ? green : vec3(0.78, 0.65, 0.49));
-                }
-                p = h2Disk(v);
-            } else if(${model} == 1.0){
-                vec2 v = u/1.05;
-                float strip = floor((v.y + 1.0)*0.5);
-                v.y = (v.y - 2.0*strip)*(1.0 - 2.0*mod(strip, 2.0));
-                if(abs(v.y) > 0.985) return brass;
-                if(${pentagons}){
-                    // Align the axis with a tile edge. At valence four, the
-                    // edges through its endpoints are perpendicular mirrors.
-                    float span = 4.0*h2PointDistance(t.B, t.C)/PI;
-                    row = floor(v.x/span + 0.5);
-                    v.x = (v.x - span*row)*(1.0 - 2.0*mod(row, 2.0));
-                    p = h2TranslateX(h2Band(v).yxz, h2LineDistance(t.A, t.a));
-                } else {
-                    // Opposite sides of a hexagon are perpendicular to the axis.
-                    float period = 4.0*h2LineDistance(t.A, t.a)/PI;
-                    row = floor(v.x/period + 0.5);
-                    v.x -= period*row;
-                    p = h2Band(v);
-                }
-            } else {
-                // Inverse Cayley lift, with height measured from the boundary.
-                vec2 v = vec2(u.x, 1.39 - u.y)/0.36;
-                if(v.y < 0.016) return v.y > -0.02 ? brass : green*marbleColor(vec3(u, 0), 0.045, 0.5);
-                float r2 = dot(v, v);
-                p = vec3(2.0*v.x, r2 - 1.0, r2 + 1.0)/(2.0*v.y);
-            }
+            ${lift}
             float parity, crossings, radius;
             p = h2Fold(p, t, parity, crossings, radius);
             float edge = h2LineDistance(p, t.a);
-            if(${divide}){
-                edge = min(edge, h2LineDistance(p, t.c));
-            }
+            ${extraEdge}
             if(edge < 0.019 || h2PointDistance(p, t.B) < 0.062) return brass;
             if(edge < 0.032) return vec3(0.037, 0.022, 0.012);
             float seed = fract(3.95*radius + 0.37*row);

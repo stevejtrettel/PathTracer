@@ -23,7 +23,7 @@ The first five photographs appear under Minimal surfaces and the last five under
 The last five scenes use Fourier approximations. The remaining ideas below are
 alternatives for refinement.
 
-The archived [catenoid and helicoid](../scenes/catenoidHelicoid/src/scene.js),
+The archived [catenoid and helicoid](../scenes/catenoidHelicoidStudy/src/scene.js),
 [Scherk surfaces](../scenes/scherk/src/scene.js), [three periodic fields](../scenes/periodicSurfaces/src/scene.js)
 and [four more](../scenes/periodicLace/src/scene.js) share a
 [comparison layout](../scenes/shared/minimalSurfaces/minimalStudy.js). It cuts every surface with
@@ -125,7 +125,7 @@ checked numerically in double precision. It has no GPU render yet.
 
 ## 3. Enneper surface
 
-The [portrait](../scenes/enneper/src/scene.js) and the [glass marble](../scenes/variety-glassMarble/src/scene.js)
+The [portrait](../scenes/enneper/src/scene.js) and the [glass marble](../scenes/enneperMarble/src/scene.js)
 use [`lib.enneper({size: 1})`](../glsl/library/shapes/sdf/topology/enneper.glsl)
 with different scales and spherical clips. The unit surface has parameters
 

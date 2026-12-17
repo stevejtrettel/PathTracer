@@ -1,6 +1,5 @@
 // The mirror spheres as (center, radius). The names in capitals are filled
 // in by spatialOrbit.js.
-const int countMirrors = MIRROR_COUNT;
 const vec4 mirrors3D[MIRROR_COUNT] = vec4[MIRROR_COUNT](MIRROR_DATA);
 
 // RING_DATA

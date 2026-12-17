@@ -149,4 +149,4 @@ Run `npm run gen -- rock` to see the GLSL for the rock scene.
 | [subsurface](../scenes/subsurface/src/scene.js) | A random walk inside a scattering core enclosed in glass |
 | [transform](../scenes/transform/src/scene.js) | Nonuniform scaling and a lattice of beads in one region |
 | [sheet](../scenes/sheet/src/scene.js) | A sheet tints the grid without bending it. A solid glass ball bends it. |
-| [variety-barth](../scenes/variety-barth/src/scene.js) | A polynomial defines a sheet clipped to a ball |
+| [barthSextic](../scenes/barthSextic/src/scene.js) | A polynomial defines a sheet clipped to a ball |

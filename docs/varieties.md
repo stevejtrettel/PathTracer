@@ -332,7 +332,7 @@ The [classical equations](../glsl/library/shapes/varieties/minimal.glsl) give mi
 surfaces at level zero. Keep a finite clip around the examples with
 exponential growth. Large scaled coordinates can overflow GPU floats.
 
-- [Catenoid and helicoid](../scenes/catenoidHelicoid/src/scene.js) share
+- [Catenoid and helicoid](../scenes/catenoidHelicoidStudy/src/scene.js) share
   the z axis before rotation. At scale s the catenoid waist radius is s
   and the helicoid rises 2πs per turn.
 - [Scherk's surfaces](../scenes/scherk/src/scene.js) compare the doubly

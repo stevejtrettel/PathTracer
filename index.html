@@ -33,28 +33,6 @@
   <script type="module">
     // The same pages can live at / or in a GitHub Pages project directory.
     const home = document.querySelector('h1 a').pathname;
-    // Keep bookmarks made before the collections had their own URLs.
-    function openBookmark(){
-      const hash = location.hash.slice(1);
-      if(hash.startsWith('chapter-')) location.replace(home + 'getting-started/#' + hash);
-      else if(hash === 'examples') location.replace(home + 'materials/');
-      else if(hash === 'mathematics') location.replace(home + 'math/');
-      else if([...document.querySelectorAll('.directory nav a')].some(a => a.pathname === home + hash + '/')){
-        location.replace(home + hash + '/');
-      }
-    }
-    if(location.pathname === home){
-      window.addEventListener('hashchange', openBookmark);
-      openBookmark();
-    }
-    if(location.pathname.startsWith(home + 'examples/')){
-      const hash = location.hash.slice(1);
-      const groups = {presets:'basic', samples:'properties', optics:'properties',
-        families:'procedural', detail:'procedural', combinations:'composition', finishes:'composition'};
-      if(hash === 'lighting' || hash === 'shaders') location.replace(home + 'archive/');
-      else if(Object.hasOwn(groups, hash)) location.replace(home + 'materials/#' + groups[hash]);
-    }
-
     const search = document.querySelector('input');
     const collection = document.querySelector('#collection');
     const results = document.querySelector('#results');

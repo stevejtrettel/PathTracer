@@ -3,7 +3,7 @@ import {lib, glsl, material, scene, solid, surface, varieties} from '../../js/sc
 import {apollonianPacking} from '../../js/presets/packings.js';
 import mosaic from '../../scenes/apollonianPlane/src/scene.js';
 import shell from '../../scenes/apollonianShell/src/scene.js';
-import marble from '../../scenes/variety-glassMarble/src/scene.js';
+import marble from '../../scenes/enneperMarble/src/scene.js';
 import star from '../../scenes/enneperStar/src/scene.js';
 
 export function checkMathematics(check, one){

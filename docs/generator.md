@@ -191,7 +191,7 @@ noise.
 An unclipped sheet uses `abs(sdf_name(p))` for both marching and hit
 lookup. A clipped sheet also tests its clip. When the clip itself serves
 as the bound, the marcher can use the value it already computed.
-For example, [the Barth sextic](../scenes/variety-barth/src/scene.js)
+For example, [the Barth sextic](../scenes/barthSextic/src/scene.js)
 limits the sheet to a ball of radius 1.9.
 
 ```glsl

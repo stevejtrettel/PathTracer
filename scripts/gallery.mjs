@@ -428,10 +428,9 @@ function galleryPage(url = '/'){
     const archive = names.filter(name => !taught.has(name));
     const index = names.map(name => [name, previewPath(name), keywords.get(name) ?? '']);
     const pathName = url.split('?')[0].replace(/\/index\.html$/, '/').replace(/^\/|\/$/g, '');
-    const collection = pathName === 'examples' ? 'materials' : pathName === 'mathematics' ? 'math' : pathName;
     const page = pathName === 'archive'
         ? {id: 'archive', label: 'Archive', title: 'Scene archive'}
-        : categories.find(c => c.id === collection);
+        : categories.find(c => c.id === pathName);
     const link = ({id, label}) =>
         `<a href="/${id}/"${page?.id === id ? ' aria-current="page"' : ''}>${label}</a>`;
     const nav = `<nav aria-label="Collections"><a href="/">← Home</a>${categories.map(link).join('')}</nav>`;
@@ -447,8 +446,7 @@ function galleryPage(url = '/'){
     };
 }
 
-// The examples and mathematics routes serve the materials and math collections.
-export const galleryRoutes = ['', ...categories.map(c => c.id), 'archive', 'examples', 'mathematics'];
+export const galleryRoutes = ['', ...categories.map(c => c.id), 'archive'];
 
 export function galleryHtml(template, url){
     const page = galleryPage(url);

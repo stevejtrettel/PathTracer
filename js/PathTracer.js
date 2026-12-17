@@ -13,11 +13,12 @@ import {sceneName} from './saveSettings.js';
 const MOTION_SETTLE_MS = 200;
 const PREVIEW_STORE    = 'pt-preview-moving';
 
+// The view shown while the camera moves: 'none', 'lit' or 'optical'.
 function loadPreviewPref(){
     try {
         const saved = localStorage.getItem(PREVIEW_STORE);
-        if(saved === '0') return null;
-        if(saved === '1') return View.PREVIEW;
+        if(saved === 'none') return null;
+        if(saved === 'lit') return View.PREVIEW;
     } catch { /* storage unavailable */ }
     return View.OPTICAL_PREVIEW;
 }
@@ -401,7 +402,7 @@ export default class PathTracer{
     setMotionView(view){
         this.motionView = view;
         if(!view) this.moving = false;
-        const value = view === View.OPTICAL_PREVIEW ? 'optics' : view ? '1' : '0';
+        const value = view === View.OPTICAL_PREVIEW ? 'optical' : view ? 'lit' : 'none';
         try { localStorage.setItem(PREVIEW_STORE, value); }
         catch { /* storage unavailable */ }
     }

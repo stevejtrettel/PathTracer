@@ -74,8 +74,8 @@ have different mathematical status. Keep that distinction in the captions.
 
 | Subject | What to render | Support |
 | --- | --- | --- |
-| Catenoid | x² + y² = cosh² z. Bound the ends by two parallel planes. | Existing [catenoid and helicoid](../scenes/catenoidHelicoid/src/scene.js). |
-| Helicoid | x sin z − y cos z = 0. Retain the axis and both halves of each ruling. | Existing [helicoid](../scenes/catenoidHelicoid/src/scene.js). |
+| Catenoid | x² + y² = cosh² z. Bound the ends by two parallel planes. | Existing [catenoid and helicoid](../scenes/catenoidHelicoidStudy/src/scene.js). |
+| Helicoid | x sin z − y cos z = 0. Retain the axis and both halves of each ruling. | Existing [helicoid](../scenes/catenoidHelicoidStudy/src/scene.js). |
 | Scherk's first surface | exp(z) cos y = cos x. Include several periods and the vertical lines where both cosines vanish. | Existing [Scherk pair](../scenes/scherk/src/scene.js). Replace the spherical clip with a finite box for an interior view. |
 | Scherk's second surface | sin z = sinh x sinh y. Show several periods along the intersection of the two asymptotic planes. | Existing [Scherk pair](../scenes/scherk/src/scene.js). Bound the hyperbolic functions. |
 | Costa surface | Follow the conformal grid around the handle and out to three ends. | [Costa primitive and portrait](minimal-surfaces.md#costa-surface). |
