@@ -10,3 +10,4 @@ render-tests/*
 
 # scratch output from reviews/experiments (comparison images, one-off scripts)
 audit/
+/renders/

@@ -24,6 +24,23 @@ Drag to orbit and double-click the sphere to focus. Press **P** to pause
 and **X** to save a PNG. Run `npm run dev` to browse all scenes at the
 server's root URL.
 
+## Render to a file
+
+Write a picture without opening a window. The command uses the scene's saved
+camera, your installed Chrome and this machine's GPU.
+
+```sh
+npm run render -- glassball
+npm run render -- honeyAgate --size 1600x1200 --samples 400 --denoise --out honey.png
+```
+
+The default is 1200x800 at 200 samples per pixel, written to
+`renders/<scene>.png`, which Git ignores. A scene with its own aspect ratio
+fills as much of the size as fits. `--denoise` needs WebGPU.
+
+If you work with an AI assistant, point it at [AGENTS.md](AGENTS.md): a
+one-page map of the scene format, the commands and the house rules.
+
 ## Compare a render with its denoised image
 
 With WebGPU available, click **Denoise**. Render pauses at its

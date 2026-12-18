@@ -52,10 +52,9 @@
 // There are no dependencies. The script drives the installed Chrome over the
 // DevTools protocol with Node's built-in WebSocket (CHROME_BIN overrides the
 // path) and serves the scenes with the project's own Vite config.
+import {chrome, launchChrome, evaluate, sleep} from './chrome.mjs';
 import {contactSheet} from './contact-sheet.mjs';
-import {spawn} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {root, listScenes} from './scenes.mjs';
 import path from 'node:path';
 import {createServer} from 'vite';
@@ -63,10 +62,6 @@ import {createServer} from 'vite';
 const baseDir = path.join(root, 'render-tests', 'baselines');
 const diffDir = path.join(root, 'render-tests', 'diff');
 const machineFile = path.join(baseDir, 'machine.txt');
-
-const chrome =
-    process.env.CHROME_BIN ??
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 // Arguments.
 const args = process.argv.slice(2);
@@ -248,75 +243,6 @@ function energyStats(){
 }
 
 
-// A minimal client for the DevTools protocol.
-async function launchChrome(){
-    const profile = mkdtempSync(path.join(tmpdir(), 'render-diff-'));
-    const flags = [
-        '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-        '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
-        '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader',
-        ...(software ? ['--use-angle=swiftshader'] : process.platform === 'darwin' ? ['--use-angle=metal'] : []),
-        // GitHub's Ubuntu runners restrict the user namespaces that Chrome's
-        // sandbox needs. CI only loads the project's own pages from localhost.
-        ...(process.env.CI ? ['--no-sandbox'] : []),
-        'about:blank',
-    ];
-    const proc = spawn(chrome, flags, {stdio: ['ignore', 'ignore', 'pipe']});
-    const wsUrl = await new Promise((resolve, reject) => {
-        let err = '';
-        const t = setTimeout(() => reject(new Error('Chrome did not start: ' + err.slice(-500))), 20000);
-        proc.stderr.on('data', (d) => {
-            err += d;
-            const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
-            if(m){
-                clearTimeout(t);
-                resolve(m[1]);
-            }
-        });
-        proc.on('exit', (code) => reject(new Error(`Chrome exited (${code}): ` + err.slice(-500))));
-    });
-    const ws = new WebSocket(wsUrl);
-    await new Promise((res, rej) => {
-        ws.onopen = res;
-        ws.onerror = () => rej(new Error('DevTools connection failed'));
-    });
-    let nextId = 1;
-    const waiting = new Map(), listeners = [];
-    ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data);
-        if(msg.id && waiting.has(msg.id)){
-            const {resolve, reject} = waiting.get(msg.id);
-            waiting.delete(msg.id);
-            msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
-        }else if(msg.method){
-            for(const fn of listeners) fn(msg);
-        }
-    };
-    const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-        const id = nextId++;
-        waiting.set(id, {resolve, reject});
-        ws.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));
-    });
-    const close = () => {
-        try{
-            ws.close();
-        }catch{}
-        proc.kill();
-        try{
-            rmSync(profile, {recursive: true, force: true});
-        }catch{}
-    };
-    return {send, listeners, close};
-}
-
-// Evaluate an expression in a page session and return its value.
-async function evaluate(cdp, sessionId, expression){
-    const r = await cdp.send('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true}, sessionId);
-    if(r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
-    return r.result.value;
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const png = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
 const dataUrl = (file) => 'data:image/png;base64,' + readFileSync(file).toString('base64');
 
@@ -333,7 +259,7 @@ if(energy){
     const cases = (await server.ssrLoadModule('/render-tests/energy/cases.js')).default;
     scenes = pickScenes(Object.keys(cases), 'Energy case');
 }
-const cdp = await launchChrome();
+const cdp = await launchChrome({software});
 
 let failed = 0, changed = 0, unstable = 0, machine = null;
 if(thumbnails) mkdirSync(galleryDir, {recursive: true});

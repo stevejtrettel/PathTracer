@@ -12,6 +12,7 @@
     "preview": "node scripts/run-scene.mjs preview",
     "test": "node scripts/gen.mjs --checks && node scripts/gen.mjs --equations",
     "gen": "node scripts/gen.mjs",
+    "render": "node scripts/render.mjs",
     "render-diff": "node scripts/render-diff.mjs"
   },
   "devDependencies": {
