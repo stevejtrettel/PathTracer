@@ -1,6 +1,7 @@
 {
   "name": "pathtracer",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/oidn-weights.mjs",

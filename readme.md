@@ -373,4 +373,13 @@ side by side. Run `--bake` again when you want to replace the references.
 
 See [third-party notices](public/third-party-notices.txt) for math code,
 the WebGPU adapter and model weights. Each standalone build includes the full shared GLSL
-library. Review the library before distribution.
+library.
+
+## License
+
+Copyright (C) 2020-2026 Steve Trettel.
+
+PathTracer is free software: you can redistribute it and modify it under the
+terms of the GNU General Public License, version 3 or any later version. It
+comes with no warranty. See [LICENSE](LICENSE) for the full terms. Pictures
+and other output you make with it are your own.
