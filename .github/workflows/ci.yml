@@ -1,18 +1,22 @@
-# CI: runs on every push to main (and on pull requests into it).
+# CI: runs on every push to main and on pull requests into it. The runner has
+# no GPU, so Chrome renders with SwiftShader, which takes seconds to draw a
+# scene for the first time. Only a few scenes are drawn on a push.
 #
-#   generator  Scene construction, formula values and gradients.
+#   generator  Scene inputs, formula values and gradients, and every scene
+#              generated in Node.
 #
-#   scenes     Geometry samples at known points, then every scene compiled
-#              and rendered for two samples per pixel in headless
-#              Chrome (SwiftShader: the runner has no GPU). Fails on a shader
-#              compile error, a JS error, or a blank canvas. No pixel comparison:
-#              render-diff's references are only meaningful on the machine that
-#              baked them, so that stays a local check (npm run render-diff).
-#              Then the white-sky energy test (render-tests/energy/): lossless
-#              objects under a white sky must render exactly 1 — a pixel check
-#              that DOES run here, because its answer is exact, not a reference.
+#   scenes     Geometry samples at known points. Every scene's shader compiled
+#              and linked without drawing, which catches a scene that throws
+#              or no longer matches the library. A fixed set of scenes drawn
+#              for two samples per pixel, one for each kind of light
+#              transport, which catches a black picture. Then the white-sky
+#              energy test: lossless objects under a white sky must render
+#              exactly 1. There is no pixel comparison, because render-diff's
+#              references only mean something on the machine that baked them.
 #
-# Results show as a check mark / cross next to each commit on GitHub.
+#   sweep      Every scene drawn, in eight parts. Runs only when started by
+#              hand from the Actions tab. Use it before a release or after a
+#              change to the tracer, the library or the generator.
 
 name: CI
 
@@ -39,6 +43,8 @@ jobs:
   scenes:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -46,15 +52,40 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Geometry at known points (SwiftShader)
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
+      - name: Geometry at known points
         run: node scripts/render-diff.mjs --geometry --software
-      - name: Every scene compiles and renders (SwiftShader)
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
-        run: node scripts/render-diff.mjs --smoke --software
-      - name: White-sky energy test (SwiftShader)
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
+      - name: Every scene's shader compiles
+        run: node scripts/render-diff.mjs --compile --software
+      # The four lessons, then one scene each for clear glass, subsurface, an
+      # algebraic surface, a fractal, a carved solid, fog, dispersion, a
+      # honeycomb, a procedural finish, handwritten GLSL and curved light.
+      - name: A fixed set of scenes draws
+        run: >
+          node scripts/render-diff.mjs --smoke --software
+          firstSphere firstKnob porcelainTeacup buildStudio
+          glassball subsurface barthSextic kleinianCoral carve fog prism
+          honeycombBall honeyAgate handwritten blackhole
+      - name: White-sky energy test
         run: node scripts/render-diff.mjs --energy --software
+
+  sweep:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Draw one eighth of the scenes
+        run: |
+          scenes=$(node -e "import('./scripts/scenes.mjs').then(m => console.log(m.listScenes().filter((name, i) => i % 8 === ${{ matrix.part }}).join(' ')))")
+          node scripts/render-diff.mjs --smoke --software $scenes

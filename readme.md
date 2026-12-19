@@ -349,20 +349,26 @@ and scene descriptions the generator rejects.
 ```sh
 npm test
 npm run render-diff -- --geometry --software
+npm run render-diff -- --compile --software
 npm run render-diff -- --smoke --software
 npm run render-diff -- --energy --software
 ```
 
-The first command checks scene descriptions, formula values and gradients. Run
-`npm run gen glassball` to inspect one shader.
+The first command checks scene descriptions, formula values and gradients, and
+that every scene generates. Run `npm run gen glassball` to inspect one shader.
 
 The browser tests need Chrome or Chromium. Set `CHROME_BIN` to its
 executable if necessary. The geometry test runs the generated GLSL at known
 points and reads back distances, region membership and material values.
-The smoke test renders every scene at two samples
-per pixel. The energy test compares small scenes with known radiance,
-including clear glass under a white sky and a glowing sheet under a black
-sky. All three run in [CI](.github/workflows/ci.yml).
+The compile test checks that every scene's shader compiles and links, without
+drawing. The smoke test renders every scene at two samples per pixel, or only
+the scenes named after it. The energy test compares small scenes with known
+radiance, including clear glass under a white sky and a glowing sheet under a
+black sky.
+
+[CI](.github/workflows/ci.yml) runs all of these on every push, but draws only
+a fixed set of fifteen scenes: without a GPU the first draw of a scene takes
+seconds. Drawing every scene is a job started by hand from the Actions tab.
 
 On a machine with WebGPU, run `npm run render-diff -- --denoise` to
 exercise both quality settings, guide reuse, interleaved sampling,

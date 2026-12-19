@@ -88,14 +88,6 @@ write a scene, see `readme.md`; per-system design docs live in `docs/`.
 Things we have decided to do, or to come back to, and have not done. Add to
 this list when something is set aside; take an entry out when it is finished.
 
-- **Clean up Git history after the renderer work lands.** Old copies of
-  `node_modules/` and `render-tests/baselines/` account for roughly 52 MiB
-  in main's history as of December 2026. Both paths are already ignored.
-  Preserve local reference images and unfinished work. Back up the repository,
-  review affected branches and tags, then try removing just those two paths
-  with `git filter-repo` in a separate clone. Verify the current tree is
-  identical and measure the savings. Coordinate any remote rewrite and the
-  transition for existing clones and worktrees before publishing it.
 - **Render menu usability.** Revisit the flow from framing to locking a
   render, comparing a denoised result and saving. Keep the existing samples
   when the resolution stays the same.

@@ -10,10 +10,11 @@
 //   node scripts/gen.mjs --equations               check each variety formula's translation
 //                                                  (render-tests/equations/check.mjs)
 //   node scripts/gen.mjs --checks                  check scene inputs and renderer options
+//   node scripts/gen.mjs --all                     check that every scene generates
 import {createServer} from 'vite';
 import {readFileSync, writeFileSync, existsSync, mkdirSync} from 'node:fs';
 import {settingsText} from '../js/saveSettings.js';
-import {root, hasScene, sceneSource, validSceneName} from './scenes.mjs';
+import {root, hasScene, listScenes, sceneSource, validSceneName} from './scenes.mjs';
 import path from 'node:path';
 
 
@@ -34,6 +35,7 @@ const wantCatalogue = flag('--catalogue');
 const wantMaterials = flag('--materials');
 const wantEquations = flag('--equations');
 const wantChecks    = flag('--checks');
+const wantAll       = flag('--all');
 const exportName    = opt('--export');
 const outFile       = opt('--out');
 if(exportName !== null && (!validSceneName(exportName) || outFile || args.length !== 1)){
@@ -42,8 +44,8 @@ if(exportName !== null && (!validSceneName(exportName) || outFile || args.length
 }
 const sceneName     = args[0];
 
-if(!wantCatalogue && !wantMaterials && !wantEquations && !wantChecks && !sceneName){
-    console.error('usage: node scripts/gen.mjs <scene> [--out <file> | --export <new-name>]  |  --catalogue  |  --materials  |  --equations  |  --checks');
+if(!wantCatalogue && !wantMaterials && !wantEquations && !wantChecks && !wantAll && !sceneName){
+    console.error('usage: node scripts/gen.mjs <scene> [--out <file> | --export <new-name>]  |  --catalogue  |  --materials  |  --equations  |  --checks  |  --all');
     process.exit(1);
 }
 
@@ -107,6 +109,22 @@ try{
         await import('../render-tests/scenegen/source.mjs');
         await server.ssrLoadModule('/render-tests/scenegen/checks.mjs');
         console.log('Scene API checks passed');
+    }
+    else if(wantAll){
+        // Generate each scene with its own settings, as the page does.
+        const failures = [];
+        const names = listScenes().filter(name => sceneSource(name) === 'scene.js');
+        for(const name of names){
+            try{
+                const settings = (await server.ssrLoadModule(`/scenes/${name}/src/settings.js`)).default;
+                await emitScene(name, settings);
+            }
+            catch(error){
+                failures.push(`${name}: ${error.message.split('\n')[0]}`);
+            }
+        }
+        if(failures.length) throw new Error(`${failures.length} of ${names.length} scenes failed to generate\n  ` + failures.join('\n  '));
+        console.log(`${names.length} scenes generate`);
     }
     else{
         if(!hasScene(sceneName)) throw new Error(`Unknown scene '${sceneName}'`);

@@ -7,6 +7,7 @@
 //   node scripts/render-diff.mjs --thumbnails [...]  render gallery previews, kept apart from the references
 //   node scripts/render-diff.mjs --bake [...]        write the references from the current code
 //   node scripts/render-diff.mjs --smoke [...]       check only that every scene runs, with no comparison (CI)
+//   node scripts/render-diff.mjs --compile [...]     check only that every scene's shader compiles, without drawing (CI)
 //   node scripts/render-diff.mjs --denoise           manual filter, guides and checkpoint tests (WebGPU)
 //   node scripts/render-diff.mjs --geometry          sample generated geometry in WebGL
 //   node scripts/render-diff.mjs --transport-audit   print diagnostic ray measurements
@@ -31,10 +32,14 @@
 //   FAILED      a shader or JavaScript error, or a timeout
 //   BLANK       with --smoke, the canvas came out all black
 //
-// CI runs --smoke (.github/workflows/ci.yml). A CI machine has no GPU, so its
-// pixels cannot match references baked elsewhere, but it still catches a
-// scene that fails to compile or throws. Every scene gets `ok`, FAILED or
-// BLANK, and nothing is written.
+// CI runs --compile on every scene and --smoke on a few
+// (.github/workflows/ci.yml). A CI machine has no GPU, so its pixels cannot
+// match references baked elsewhere, and its software renderer takes seconds
+// to draw a scene for the first time. Checking that a shader compiles and
+// links takes milliseconds, so every scene gets that, and it catches a scene
+// that throws or no longer matches the library. --smoke also draws, which
+// catches a black picture. Every scene gets `ok`, FAILED or BLANK, and
+// nothing is written.
 //
 // --energy runs the cases in render-tests/energy/cases.js instead of the
 // scenes: lossless objects under a white sky, where every pixel must average
@@ -69,12 +74,13 @@ const thumbnails = args.includes('--thumbnails');
 const denoise = args.includes('--denoise');
 const transportAudit = args.includes('--transport-audit');
 const galleryDir = path.join(root, 'render-tests', 'thumbnails');
-let bake = false, smoke = false, energy = false, geometry = false, software = false, frames = null, W = null, H = null;
+let bake = false, smoke = false, compile = false, energy = false, geometry = false, software = false, frames = null, W = null, H = null;
 const wanted = [];
 for(let i = 0; i < args.length; i++){
     if(args[i] === '--thumbnails' || args[i] === '--denoise' || args[i] === '--transport-audit') continue;
     if(args[i] === '--bake') bake = true;
     else if(args[i] === '--smoke') smoke = true;
+    else if(args[i] === '--compile') compile = true;
     else if(args[i] === '--geometry') geometry = true;
     else if(args[i] === '--energy') energy = true;
     else if(args[i] === '--software') software = true;
@@ -82,13 +88,15 @@ for(let i = 0; i < args.length; i++){
     else if(args[i] === '--size') [W, H] = args[++i].split('x').map((n) => parseInt(n, 10));
     else wanted.push(args[i]);
 }
+// The page compiles and links its shaders before the first sample is asked for.
+if(compile) frames = 0;
 frames ??= denoise ? 4 : smoke ? 2 : energy ? 64 : 32;
 W ??= energy ? 128 : 160;
 H ??= energy ? 128 : 120;
 const probes = geometry || transportAudit;
-const modes = [denoise, thumbnails, bake, smoke, energy, geometry, transportAudit];
-if(!(frames > 0) || !(W > 0) || !(H > 0) || (probes && wanted.length) || modes.filter(Boolean).length > 1){
-    console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --energy | --geometry | --transport-audit | --denoise] [--software] [--frames N] [--size WxH] [scene...]');
+const modes = [denoise, thumbnails, bake, smoke, compile, energy, geometry, transportAudit];
+if(!(frames > 0 || compile) || !(W > 0) || !(H > 0) || (probes && wanted.length) || modes.filter(Boolean).length > 1){
+    console.error('usage: node scripts/render-diff.mjs [--thumbnails | --bake | --smoke | --compile | --energy | --geometry | --transport-audit | --denoise] [--software] [--frames N] [--size WxH] [scene...]');
     process.exit(1);
 }
 
@@ -304,6 +312,7 @@ async function renderScene(scene){
             const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
             return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown GPU';
         })()`);
+        if(compile) return null;
         if(denoise){
             const result = await evaluate(cdp, sessionId, "import('/render-tests/denoise/check.js').then(m => m.check(window.testScene))");
             if(errors.length) throw new Error(errors[0]);
@@ -365,6 +374,8 @@ try{
                 detail = `mean ${r.mean.toFixed(4)}, ${(100 * r.off).toFixed(2)}% of pixels off by > 5% `
                        + `(range ${r.lo.toFixed(3)}..${r.hi.toFixed(3)})${r.noisy ? ', noisy: mean only' : ''}`;
                 if(verdict === 'FAILED') failed++;
+            }else if(compile){
+                verdict = 'ok';
             }else if(smoke){
                 const m = await evaluate(cdp, cmpSession, `(${maxChannel.toString()})(${JSON.stringify(now)})`);
                 if(m > 0){
@@ -438,7 +449,7 @@ try{
         writeFileSync(path.join(galleryDir, 'contact.jpg'), png(sheet));
         console.log(`${entries.length} previews in render-tests/thumbnails/contact.jpg`);
     }
-    if(denoise || smoke || energy || thumbnails){
+    if(denoise || smoke || compile || energy || thumbnails){
         if(machine) console.log(`\n(rendered with ${machine})`);
     }else if(bake && machine){
         writeFileSync(machineFile, `${machine}\n${W}x${H}, ${frames} samples per pixel\n`);
@@ -455,6 +466,8 @@ try{
 
 if(energy){
     console.log(`${scenes.length} energy cases: ${scenes.length - failed} ok, ${failed} failed`);
+}else if(compile){
+    console.log(`${scenes.length} scenes: ${scenes.length - failed} compiled, ${failed} failed`);
 }else if(smoke){
     console.log(`${scenes.length} scenes: ${scenes.length - failed} ran, ${failed} failed`);
 }else if(comparing){
