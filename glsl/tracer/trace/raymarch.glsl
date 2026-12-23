@@ -1,38 +1,42 @@
-// March the scene's distance field up to the nearest exact hit or the sky.
-// The debug views also use the step count and the distance we reached.
+const int MARCH_HIT = 0;        // Found a surface in the distance field.
+const int MARCH_CLEAR = 1;      // Reached the analytic stop or sky.
+const int MARCH_EXHAUSTED = 2;  // Visibility beyond the last sample is unknown.
+
+struct MarchResult {
+    float distance;
+    int status;
+    int steps;
+};
+
+// About two float32 machine epsilons for the position update.
+const float MARCH_POSITION_ERROR = 2.4e-7;
+
 // See docs/marching.md for the overlap test and the growing hit tolerance.
-float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float marched){
+MarchResult raymarch(Ray ray, float stopDist){
     float t = 0.;
     float previousRadius = 0.;
     float stepLength = 0.;
-    steps = 0;
-    hit = false;
 
     for(int i = 0; i < maxMarchSteps; i++){
-        steps = i + 1;
+        int steps = i + 1;
         float radius = sdf_Scene(ray.pos);
 
         // If consecutive spheres don't overlap, the last step may have
         // skipped a surface. Back up to the edge of the previous sphere.
-        // Tangent spheres can touch right on a sheet. Allow for roundoff.
+        // Adding a short step to a large coordinate can round across a sheet.
+        // Allow for position error as well as rounding of the step itself.
+        float positionError = MARCH_POSITION_ERROR * dot(abs(ray.pos), abs(ray.dir));
         bool overshot = stepLength > previousRadius &&
-                        previousRadius + radius <= stepLength * 1.000001;
+                        previousRadius + radius <= stepLength * 1.000001 + positionError;
         if(overshot){
             stepLength = previousRadius - stepLength;
         }
         else{
-            float tolerance = EPSILON * (1. + MARCH_CONE * t);
-            if(radius < tolerance){
-                marched = clamp(t + radius, 0., stopDist);
-                hit = marched < stopDist;
-                return marched;
-            }
-
             // Only the safe radius can rule out a closer surface.
-            if(t + radius > stopDist){
-                marched = stopDist;
-                return stopDist;
-            }
+            if(t + radius >= stopDist) return MarchResult(stopDist, MARCH_CLEAR, steps);
+
+            float tolerance = EPSILON * (1. + MARCH_CONE * t);
+            if(radius < tolerance) return MarchResult(t + radius, MARCH_HIT, steps);
             stepLength = radius * MARCH_RELAX;
         }
         previousRadius = radius;
@@ -41,21 +45,9 @@ float raymarch(Ray ray, float stopDist, out int steps, out bool hit, out float m
         if(t + stepLength > stopDist) stepLength = radius;
 
         t += stepLength;
-        if(t > stopDist){
-            marched = stopDist;
-            return stopDist;
-        }
         flow(ray, stepLength);
     }
 
-    // Out of steps. Keep the actual distance for the debug heatmap.
-    marched = t;
-    return stopDist;
-}
-
-float raymarch(Ray ray, float stopDist){
-    int steps;
-    bool hit;
-    float marched;
-    return raymarch(ray, stopDist, steps, hit, marched);
+    // The last step is still speculative. Keep the distance for diagnostics.
+    return MarchResult(t, MARCH_EXHAUSTED, maxMarchSteps);
 }

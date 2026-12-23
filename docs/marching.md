@@ -40,9 +40,32 @@ sample. Exiting "analytic surface first" because the relaxed step crossed the st
 skips that validation, and a marched surface sitting just in front of an analytic
 one gets silently dropped (a glass resting on the floor loses its whole bottom band
 at grazing camera angles — found July 2026 in the cocktail/bottle scenes). The
-marcher therefore exits on `t + radius > stopDist` (radius is a true lower bound,
+marcher therefore exits on `t + radius >= stopDist` (radius is a true lower bound,
 so nothing marched can precede the stop), and a relaxed step that would cross the
-stop is clamped back to the plain full step. `measureMarch` calls the same marcher.
+stop is clamped back to the plain full step.
+
+## Reading a march result
+
+Both `raymarch` and `raytrace` return a `MarchResult`. Its `steps` field
+counts distance-field evaluations. Read `status` before using `distance`.
+
+| Status | Meaning of `distance` | What the renderer does |
+|---|---|---|
+| `MARCH_HIT` | Estimated distance to a surface in the field | Look up the surface at the hit |
+| `MARCH_CLEAR` | Distance to the nearest analytic stop or the sky | Use the lamp, backdrop or sky |
+| `MARCH_EXHAUSTED` | Distance reached by the last, unverified step | End the path and keep the radiance already collected |
+
+Two rays can report the same distance and step count with different
+outcomes. Imagine a single step with a stop at 1.2. A safe radius of 2
+proves the ray clear. A safe radius of 1 permits a speculative step to
+1.2, but the marcher needs another sample to check for a crossing.
+Treating that second ray as clear could expose a lamp behind a blocker.
+
+Each new straight flight after a scattering event in fog gets its own
+result. Only a clear flight can keep the analytic stop's environment ID.
+Ending a path early can darken a scene with a very small step budget.
+Use the cost heatmap to locate these rays and increase `march.maxSteps`
+or improve the distance estimate if they are common.
 
 ## The marcher
 
@@ -79,9 +102,17 @@ unbounding radius `r`, step by `ω·r`:
   > An over-step from a sphere of radius `r_prev` is valid only if the new
   > unbounding sphere reaches back far enough to **overlap** it, i.e.
   > `step < r_prev + radius`. A sheet can lie exactly where two spheres
-  > touch. Allow a relative margin of 1e-6 for rounding and back up to the
-  > previous sphere's edge if the overlap is too small. This argument depends
-  > on both radii being conservative distance estimates.
+  > touch. If the overlap is within the rounding margin, back up to the
+  > previous sphere's edge. This argument depends on both radii being
+  > conservative distance estimates.
+
+  The margin includes `1e-6 * step` for step arithmetic and
+  `2.4e-7 * dot(abs(ray.pos), abs(ray.dir))` for updating the position.
+  The second term allows about two float32 machine epsilons per coordinate,
+  weighted by the ray direction. For example, a short step from
+  $z=4.99976015$ across a sheet at $z=5$ can round forward by more than
+  the entire step-relative margin. The measured radii then suggest an
+  overlap even though the ray crossed the sheet.
 
 - `ω < 1` — **under-relaxes**: the safe direction for DE fields that overestimate
   distance (varieties, fractals). At `ω = 0.9, MARCH_CONE = 0` the marcher
@@ -110,8 +141,8 @@ Two views use the step count and hit position from the same `raymarch()`
 that traces the image.
 
 - **Cost heatmap (mode 3)** shows brighter colors where the ray took more
-  steps. Magenta marks a ray that stopped well short of the sky without
-  finding a surface.
+  steps. Magenta marks every exhausted primary march, even if its last
+  step reached the sky cutoff.
 - **Distance estimate quality (mode 4)** shows green where the gradient
   magnitude is close to one. Red means it is far from one in either
   direction. Exact intersections are green.

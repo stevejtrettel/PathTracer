@@ -31,7 +31,7 @@ ${tracer.shader}
 #undef main
 float raytrace(Ray ray){
     int environment;
-    return raytrace(ray, environment, false);
+    return raytrace(ray, environment, false).distance;
 }
 void main(){
     seed = 123u;

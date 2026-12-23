@@ -69,11 +69,15 @@ For a straight ray, `trace_Lights` and `trace_Environment` find the nearest
 lamp or backdrop. Camera rays skip the lamp list when `cameraVisibleLights`
 is off. Each view explicitly identifies the first ray. Rays after a surface
 bounce or a scattering event in fog always test the lamp list.
-The marcher checks `sdf_Scene` for a closer subject.
+The marcher checks `sdf_Scene` for a closer subject. Its
+[`MarchResult`](../../docs/marching.md#reading-a-march-result) records the
+distance, status and step count.
 
-- If the ray reaches the lamp or backdrop, `environmentSurface` supplies
-  its normal and finish directly.
-- If a subject is closer, the marcher clears the environment ID.
+- `MARCH_CLEAR` means the ray reached the lamp, backdrop or sky.
+  For a lamp or backdrop, `environmentSurface` supplies its normal and finish.
+- `MARCH_HIT` means a subject is closer. The tracer clears the environment ID.
   `readSurface` calls `sdfAll(p)` to identify the surface and the regions
   on either side. `sdfOf(id, p)` samples one region for the normal, and
   `materialOf` returns its surface and interior.
+- `MARCH_EXHAUSTED` ends the path. The final step is unverified, so using
+  its distance for shading could let light through a blocker.

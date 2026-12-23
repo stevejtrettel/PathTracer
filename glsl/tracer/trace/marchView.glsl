@@ -16,36 +16,22 @@ vec3 heatColor(float t){
     return clamp(vec3(3.*t, 3.*t - 1., 3.*t - 2.), 0., 1.);
 }
 
-// The first hit of a ray, found with the same raymarch() the render uses.
-bool measureMarch(Ray ray, out vec3 hitPos, out int steps, out float total, out bool analytic){
-    int environment;
-    float stop = traceStop(ray, environment, true);
-    bool marchedHit;
-    raymarch(ray, stop, steps, marchedHit, total);
-    analytic = !marchedHit && stop < maxDist && total >= stop;
-    if(analytic) total = stop;
-    hitPos = ray.pos + total*ray.dir;
-    return marchedHit || analytic;
-}
-
 vec3 marchView(int view, Ray primaryRay, out float firstHit){
-    firstHit = 0.;
-    vec3 hitPos;
-    int steps;
-    float total;
-    bool analytic;
-    bool hit = measureMarch(primaryRay, hitPos, steps, total, analytic);
-    if(hit){ firstHit = total; }
+    int environment;
+    MarchResult result = raytrace(primaryRay, environment, true);
+    bool analytic = result.status == MARCH_CLEAR && result.distance < maxDist;
+    bool hit = result.status == MARCH_HIT || analytic;
+    firstHit = hit ? result.distance : 0.;
 
     if(view == VIEW_HEATMAP){
-        // Magenta flags rays that ran out of steps.
-        if(!hit && total < maxDist*0.99){ return vec3(1.0, 0.1, 0.85); }
-        return heatColor(float(steps) / max(heatScale, 1.));
+        if(result.status == MARCH_EXHAUSTED) return vec3(1.0, 0.1, 0.85);
+        return heatColor(float(result.steps) / max(heatScale, 1.));
     }
 
     // DE quality: green where the gradient length is 1, toward red as it strays.
     if(!hit){ return vec3(0.02); }
     if(analytic){ return vec3(0.1, 0.9, 0.2); }
+    vec3 hitPos = primaryRay.pos + result.distance*primaryRay.dir;
     sdfAll(hitPos);
     int id = surfaceID();
     if(id == ID_NONE) return vec3(1., 0., 1.);

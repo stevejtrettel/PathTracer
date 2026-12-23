@@ -32,7 +32,7 @@ ${tracer.shader}
 #undef main
 float raytrace(Ray ray){
     int environment;
-    return raytrace(ray, environment, false);
+    return raytrace(ray, environment, false).distance;
 }
 void main(){
     ${body}
@@ -64,7 +64,7 @@ void main(){
     check('first trefoil across a row boundary', trefoils, `
         vec3 p = vec3(0.86, 0.335, -0.859);
         Ray ray = Ray(p, vec3(0,0,-1));
-        float t = raymarch(ray, 0.1);
+        float t = raymarch(ray, 0.1).distance;
         fragColor = vec4(float(sdf_Scene(p) <= 0.046), float(abs(t - 0.046) < 0.003),
                          sdf_Scene(vec3(p.xy, -0.905)), 0.);
     `, [1,1,0,0]);
@@ -377,6 +377,58 @@ void main(){
                          length(floorRay.hit.normal - vec3(0,1,0)), float(numLights()));
     `, [12,22,0,4]);
 
+    // A nearly perpendicular relaxed step can round past the far edge of
+    // the previous safe sphere. The two spheres only appear to overlap.
+    check('short step across a translated sheet', scene({
+        objects: [surface('sheet', {
+            at: [0, 0, 5],
+            shape: lib.halfSpace({normal: [0, 0, 1]}),
+            front: clay,
+            back: clay,
+        })],
+        march: {epsilon: 0.000025},
+    }), `
+        Ray ray = Ray(vec3(0, 0, 4.99976015), vec3(0, 0, 1));
+        MarchResult result = raymarch(ray, 1.);
+        fragColor = vec4(result.distance, float(result.status == MARCH_HIT), 0., 0.);
+    `, [0.00023985, 1, 0, 0]);
+
+    // A speculative step and a proven clear ray can both end at maxDist.
+    const oneStep = scene({
+        objects: [object('ball', sphere)],
+        march: {maxSteps: 1, maxDist: 1.2},
+    });
+    check('same distance, different visibility', oneStep, `
+        vec3 d = vec3(0, 0, -1);
+        MarchResult pending = raymarch(Ray(vec3(0, 0, 2), d), maxDist);
+        MarchResult clear = raymarch(Ray(vec3(0, 0, 3), d), maxDist);
+        fragColor = vec4(float(pending.status == MARCH_EXHAUSTED && pending.steps == 1),
+                         float(clear.status == MARCH_CLEAR && clear.steps == 1),
+                         pending.distance, clear.distance);
+    `, [1, 1, 1.2, 1.2]);
+
+    check('heatmap flags exhaustion at the sky cutoff', oneStep, `
+        Ray ray = Ray(vec3(0, 0, 2), vec3(0, 0, -1));
+        float depth;
+        vec3 color = marchView(VIEW_HEATMAP, ray, depth);
+        fragColor = vec4(color, depth);
+    `, [1, 0.1, 0.85, 0]);
+
+    // With one sample the marcher can certify an unobstructed lamp, but
+    // it cannot finish the step toward the intervening ball.
+    check('unfinished marches cannot see through a blocker', scene({
+        objects: [object('blocker', sphere)],
+        lights: quadLight({name: 'lamp', at: [0, 0, -2], u: [6, 0, 0], v: [0, 6, 0]}),
+        march: {maxSteps: 1},
+    }), `
+        vec3 d = vec3(0, 0, -1);
+        Path blocked = initializePath(Ray(vec3(0, 0, 2), d));
+        Path clear = initializePath(Ray(vec3(4, 0, -1), d));
+        stepForward(blocked, false);
+        stepForward(clear, false);
+        fragColor = vec4(float(blocked.keepGoing), float(clear.keepGoing), clear.distance, 0.);
+    `, [0, 1, 1, 0]);
+
     // The nearer ball is absent from traceStop, even with a light's name.
     // An exact panel must clip the march when viewed from the other side.
     check('trace lamps first, then march subjects', scene({
@@ -386,9 +438,9 @@ void main(){
         Ray ray = Ray(vec3(0,0,4), vec3(0,0,-1));
         int id;
         float stop = traceStop(ray, id, false);
-        float nearHit = raytrace(ray, id, false);
+        float nearHit = raytrace(ray, id, false).distance;
         int lamp;
-        float reverseHit = raytrace(Ray(vec3(0,0,-4), vec3(0,0,1)), lamp, false);
+        float reverseHit = raytrace(Ray(vec3(0,0,-4), vec3(0,0,1)), lamp, false).distance;
         fragColor = vec4(stop, nearHit, reverseHit, float(id == ID_NONE && lamp != ID_NONE));
     `, [6, 3, 2, 1]);
 

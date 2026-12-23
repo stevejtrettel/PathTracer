@@ -257,7 +257,7 @@ function checkPackings(check, example){
         float r = 1.0/(1.0 + 3.0*sqrt(1.5));
         float x = r/sqrt(2.0);
         Ray ray = Ray(vec3(x,x,0), vec3(0,0,-1));
-        float t = raymarch(ray,1.0);
+        float t = raymarch(ray,1.0).distance;
         float front = 5.0*x - r;
         fragColor = vec4(float(abs(t - front) < 0.0001), sdf_foam(vec3(x,x,-front)), 0, 0);
     `, [1,0,0,0]);

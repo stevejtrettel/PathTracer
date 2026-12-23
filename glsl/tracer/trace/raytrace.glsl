@@ -12,9 +12,9 @@ float traceStop(Ray ray, out int environment, bool primary){
     return stop;
 }
 
-float raytrace(Ray ray, out int environment, bool primary){
+MarchResult raytrace(Ray ray, out int environment, bool primary){
     float stop = traceStop(ray, environment, primary);
-    float dist = raymarch(ray, stop);
-    if(dist < stop) environment = ID_NONE;
-    return dist;
+    MarchResult result = raymarch(ray, stop);
+    if(result.status != MARCH_CLEAR) environment = ID_NONE;
+    return result;
 }

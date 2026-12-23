@@ -22,10 +22,12 @@ void stepForward(inout Path path, bool primary){
 
     // Straight rays may scatter in fog. Finish the last leg here.
     int environment;
-    float dist = raytrace(path.ray, environment, primary);
-    dist = ambientTransport(path, dist, environment);
+    MarchResult result = raytrace(path.ray, environment, primary);
+    ambientTransport(path, result, environment);
+    if(result.status == MARCH_EXHAUSTED) path.keepGoing = false;
     if(!path.keepGoing) return;
 
+    float dist = result.distance;
     path.distance = dist;
     path.hit.isSky = dist >= maxDist;
     applyMedium(path, dist);
