@@ -10,7 +10,15 @@ contract (what a `scene.js` writes and what is generated from it).
 
 Use `glass` for a uniform index. A knob can change the index between
 frames while keeping it constant throughout the object. Use `gradedIndex`
-for a function of local position `q`, as in this Luneburg lens.
+for a function of local position `q`. In [the two cubes](../scenes/indexCubes/src/scene.js),
+the left index is 1.5 everywhere. The right cube uses the same black hole
+profile as [blackholeCube](../scenes/blackholeCube/src/scene.js). For
+distance `r` from the center, the index is `(1 + mass / r)²`. The code
+limits the denominator to a minimum of 0.0001 to avoid division by zero.
+At zero mass the right cube matches the surrounding air. Raise **Mass**
+to see the gold stripe wrap around the central shadow.
+
+A Luneburg lens uses another radial profile.
 
 ```js
 solid('lens', {

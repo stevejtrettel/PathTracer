@@ -1,8 +1,7 @@
 import {scene, solid, profile, lib, trace, glsl, knob} from '../../../js/scenegen/index.js';
-import {metal, metals, glass, gloss, slate, quadLight} from '../../../js/presets/index.js';
-import {graduations} from './graduations.js';
+import {metal, metals, glass, slate, quadLight} from '../../../js/presets/index.js';
 
-// A tinned copper pan and a graduated glass jug on the kitchen counter.
+// A tinned copper pan and a glass jug on the kitchen counter.
 
 const beating = knob('beating', {
     label: 'Hammer depth',
@@ -78,7 +77,6 @@ const jug = jugBlank(0)
     .intersect(lib.halfSpace({normal: [0, 1, 0]}).translate([0, 1.56, 0]), {blend: 0.043})
     .union(ear, {blend: 0.072})
     .subtract(jugBlank(0.061), {blend: 0.043});
-const ink = gloss({diffuse: [0.71, 0.012, 0.006], gloss: 0.045, roughness: 0.27});
 
 export default scene({
     objects: [
@@ -96,8 +94,7 @@ export default scene({
             at: [1.48, 0.001, 0.68],
             rotate: {axis: [0, 1, 0], angle: -12},
             shape: jug,
-            material: glass({ior: 1.51, absorb: [0.14, 0.035, 0.072]})
-                .where(glsl`graduated(q)`, ink),
+            material: glass({ior: 1.51, absorb: [0.14, 0.035, 0.072]}),
         }),
     ],
     lights: [
@@ -123,7 +120,6 @@ export default scene({
         normal: [0, 1, 0],
         material: slate({point: glsl`q.xzy`, scale: 3, contrast: 0.62, gloss: 0.07, roughness: 0.27}),
     }),
-    glsl: [graduations],
     sky: {type: 'gradient', top: [0.46, 0.52, 0.61], bottom: [0.045, 0.035, 0.032]},
     march: {epsilon: 0.0001},
 });

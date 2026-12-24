@@ -53,15 +53,19 @@ only when the material or a predicate such as `.where()` reads its result.
 | [honeycombPartData](../glsl/library/shapes/sdf/tilings/honeycomb.glsl) | `int partData` | The nearest honeycomb feature |
 | [juliaStackParameterData](../glsl/library/shapes/sdf/fractals/dynamics.glsl) | `vec2 parameterData` | The Julia parameter at this slice |
 
-For example, the [Kleinian scene](../scenes/kleinian/src/scene.js) uses
-one component of the orbit trap to pick a color from a palette.
+[Kleinian Dawn](../scenes/kleinianDawn/src/scene.js) uses the minimum
+folded y-coordinate to vary the color of its enamel.
 
 ```js
-material: gloss({
-    diffuse: cosinePalette(glsl`clamp(0.5 + 0.5*orbitTrapData.y, 0.0, 1.0)`),
-    gloss: 0.15,
-    roughness: 0.01,
-}),
+const enamel = gloss({
+    diffuse: glsl`mix(
+        vec3(0.005, 0.047, 0.084),
+        vec3(0.022, 0.55, 0.51),
+        smoothstep(0.02, 0.39, orbitTrapData.y)
+    )`,
+    gloss: 0.11,
+    roughness: 0.137,
+});
 ```
 
 ## Which point does the shape see?

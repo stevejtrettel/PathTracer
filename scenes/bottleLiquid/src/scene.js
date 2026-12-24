@@ -1,33 +1,27 @@
-import {scene, solid, lib, glsl} from '../../../js/scenegen/index.js';
-import {room, sphereLight, glass} from '../../../js/presets/index.js';
+import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
+import {studio, glass} from '../../../js/presets/index.js';
 
-// A liquor bottle with gin in it. The filled bottle gives the glass and the
-// liquid as two regions of one object. The glass is listed first, so it sets
-// the finish of the wall they share.
+const fill = knob('fill', {label: 'Liquid level', min: -0.85, max: 1, value: 0.38});
+const bottle = {
+    baseRadius: 0.78, baseHeight: 0.82,
+    neckRadius: 0.26, neckHeight: 0.49,
+    thickness: 0.045, rounded: 0.12, smoothJoin: 0.28, bump: 0,
+};
+const clear = glass({ior: 1.5});
+const juice = glass({ior: 1.33, tint: [1, 0.45, 0.08], depth: 1});
+
 export default scene({
     objects: [
+        solid('empty', {
+            at: [-1.03, 0.985, 0],
+            shape: lib.bottle(bottle),
+            material: clear,
+        }),
         solid('bottle', {
-            at: [1, 0.48, 2],
-            // The liquid fills the body to about 80% of its height.
-            shape: lib.filledBottle({
-                baseRadius: 1.25,
-                baseHeight: 1.5,
-                neckRadius: 0.3,
-                neckHeight: 1,
-                thickness: 0.1,
-                rounded: 0.1,
-                smoothJoin: 0.3,
-                bump: 1,
-                fill: 0.6,
-            }),
-            materials: {
-                glass: glass({absorb: glsl`0.5*vec3(0.3, 0.05, 0.08)`}),
-                liquid: glass({absorb: glsl`vec3(0.1, 0.05, 0.0)`, ior: 1.3}),
-            },
+            at: [1.03, 0.985, 0],
+            shape: lib.filledBottle({...bottle, fill}),
+            materials: {glass: clear, liquid: juice},
         }),
     ],
-    lights: [
-        sphereLight({at: [-6, 3, 0], radius: 1, power: 150}),
-    ],
-    environment: room({center: [-5.75, 6.5, -5], half: [14.25, 7.5, 15]}),
+    environment: studio({color: [0.14, 0.21, 0.28]}),
 });

@@ -189,7 +189,7 @@ in each scene.
 work independently of any tiling. The [Coxeter calculations](../glsl/library/math/coxeter.glsl)
 fold a point, recover the inverse isometry and measure the chamber sides.
 The [honeycomb](../glsl/library/shapes/sdf/tilings/honeycomb.glsl) chooses
-rib widths and the visible cut. [Twin Cities](../scenes/shared/tilings/cities.glsl)
+rib widths and the visible cut. [Twin Cities](../scenes/twinCities/src/cities.glsl)
 uses the same mirrors to build walls on the polar planes.
 
 **Tangent packings.** [Descartes replacement](../glsl/library/math/descartes.glsl)

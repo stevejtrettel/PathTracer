@@ -7,18 +7,18 @@ experiment. A material can mark an exact locus, distinguish components or
 reveal a cut. Keep controls close to the mathematics. Check the default
 camera, both ends of each control and the small gallery preview.
 
-The goal is roughly 25–35 algebraic scenes over time. The gallery includes thirteen portraits. Six related geometry studies are in the Archive. The remaining lists are ideas to choose from together. The same surface
-can return for a different mathematical question. Keep existing scene URLs.
-Cassini stays in the Archive. Repetition and Boolean operations belong to Shapes.
+The same surface can appear in several photographs. The two Steiner portraits
+show how the setting changes the image, from a glass sphere on a stand to a
+pink sheet whose singular lines run out of the frame.
 
 ## Algebraic surfaces
 
 ### Classical portraits
 
-**Complete.** The original twelve portraits were reviewed on December 15, 2026.
+Twelve portraits run from the Clebsch cubic to the Sarti dodecic.
 
 Clebsch, Cayley and Togliatti stand on slate, walnut and marble respectively.
-Goursat and Dupin sit directly on window-lit tables. Steiner is enclosed in
+Goursat sits on a window-lit table. Steiner is enclosed in
 glass on a gold ring. The remaining surfaces float, with the camera inside the Barth
 sextic and Sarti dodecic. Keep this mix when adding new portraits.
 
@@ -30,7 +30,6 @@ sextic and Sarti dodecic. Keep this mix when adding new portraits.
 | 4 | [Steiner](../scenes/romanJade/src/scene.js) | Follow three gold lines through the triple point to the glass. |
 | 4 | [Kummer](../scenes/kummerNodes/src/scene.js) | Find the 16 pearl markers from both sides. |
 | 4 | [Goursat](../scenes/porcelainQuartic/src/scene.js) | Pierce six openings in glazed porcelain. |
-| 4 | [Dupin cyclide](../scenes/cyclide/src/scene.js) | Follow the two families of principal circles. |
 | 5 | [Togliatti](../scenes/togliattiWood/src/scene.js) | Trace the 31 nodes of the solid walnut Dervish with grained pewter markers. |
 | 6 | [Barth](../scenes/barthCloseup/src/scene.js) | Study five of the 50 finite nodes up close in lapis and walnut. |
 | 7 | [Labs](../scenes/labsSeptic/src/scene.js) | Turn the celadon through one seventh of a revolution. Vary the scale inside the spherical cut. |
@@ -41,6 +40,23 @@ sextic and Sarti dodecic. Keep this mix when adding new portraits.
 Possible further studies include translucent jade for Steiner, a gem enclosing
 Kummer, frosted glass for Endrass, and a degree-nine
 Escudero portrait. Keep the mathematics legible through the material.
+
+### Discriminants in enamel
+
+A moving gold section ties these four prints together. The cuspidal edge
+and swallowtail open the sequence. The elliptic and hyperbolic umbilics
+form a pair. All four use the [same studio and section controls](../scenes/shared/studies/discriminantStudy.js).
+
+### The A, D and E families
+
+Three triptychs set the jade, vermilion and cobalt surfaces inside crystal spheres.
+
+### Singularities in pink
+
+The Whitney umbrella, double pinch and Roman surface follow a line of
+crossings through one, two and six pinch points. The cubic discriminant
+has a curved cusp. Ding Dong and the five fibers close the sequence
+with a node on a surface and a node on a curve.
 
 ### Archived studies of cubics
 
@@ -103,19 +119,44 @@ a projective transformation with a slider.
 - A pencil of cubics and a degeneration into simpler surfaces.
 - A comparison of quadrics and a moving level through a cone.
 
+## Curvature
+
+The seven photographs in [Curvature](../scripts/gallery.mjs) begin with a
+straight section of a saddle and end with the folds of a parallel surface.
+
+| Photograph | Experiment |
+| --- | --- |
+| [Normal sections](../scenes/normalSections/src/scene.js) | Turn the disk from 0° to 90°. At 45° the section is straight. |
+| [Asymptotic lines](../scenes/asymptoticLines/src/scene.js) | Hide each family of straight rulings in turn. |
+| [Gaussian curvature](../scenes/curvatureGlaze/src/scene.js) | Follow a contour of constant Gaussian curvature as the two handles swell. |
+| [The Gauss map](../scenes/gaussMap/src/scene.js) | Tilt the grid on the sphere and find both copies of its north pole on the torus. |
+| [Dupin cyclide](../scenes/cyclide/src/scene.js) | Follow the two families of principal circles. |
+| [An umbilic](../scenes/umbilicDetail/src/scene.js) | Reveal the second family of principal curves near the point where the two principal curvatures agree. |
+| [Parallel surfaces](../scenes/parallelSurfaces/src/scene.js) | Follow the gilded edges of four nested hourglass shells. Increase Normal offset from 0.9 to 2.75 and watch the outer sheet fold back on itself. |
+
+Keep [the torus geodesic](../scenes/torusGeodesic/src/scene.js) provisionally.
+
+The hourglass comes from revolving a parabola about an axis parallel to its
+directrix. The four shells are equally spaced along the original normals.
+At offset 1 the red sheet first becomes singular at the waist. Above 1 two
+cusps separate in each cut edge and the sheet crosses itself. At 2 the
+ivory sheet reaches the same transition.
+
+Set [focal surfaces](../scenes/focalSurfaces/src/scene.js) aside. The photograph
+leaves the connection between the two sheets and the original ellipsoid unclear.
+
 ## Other Math groups
 
 | Group | Experiments to develop |
 | --- | --- |
-| Singularities and topology change | Node smoothings, Whitney umbrella, cross-cap, cuspidal edge, swallowtail, elliptic and hyperbolic umbilics, ADE families, links and Milnor fibers. |
-| Curvature and minimal surfaces | Three signs of curvature, painted torus, principal circles, paired Gauss map, catenoid and helicoid, Scherk, cutaways of periodic Fourier approximations. |
+| Minimal surfaces | Catenoid and helicoid, Scherk, cutaways of periodic Fourier approximations. |
 | Knots, links and fibrations | [Three glass portraits](milnor-pages.md), [two ceramic Hopf fiber studies](milnor-pages.md#hopf-fiber-studies) and the trefoil open book are in Math. Further subjects include cables, ribbons and Hopf fibers paired with base points. |
-| Symmetry and the fourth dimension | Duality, Wythoff chambers, the six regular 4-polytopes, stereographic rotation, the 24-cell and inversion. |
-| Hyperbolic geometry | Matched disk and band tilings, ideal vertices, translation, honeycomb layers and paired ball and half-space models. |
-| Circle and sphere packings | Ford spheres, Gaussian Ford horoballs, [the Pappus chain](gallery/pappusLace.jpg) and Soddy spheres. |
-| Kleinian groups | Cyclic spirals, a rank-two Schottky group and [Kleinian Dawn](gallery/kleinianDawn.jpg). Tetrahedral, octahedral and icosahedral inversions, the 24-cell, a trefoil necklace and two views of the 243-mirror trefoil. The section closes with [a wild trefoil](gallery/trefoilPearlDetail.jpg) at generation 4. See [generators and constructions](schottky-inversions.md). |
+| Hyperbolic plane | [Disk and band tilings](hyperbolic-gallery.md), dual tilings, a wire weave, Indigo Cuff, a glazed upper half-plane wall, Farey arches, a porcelain hyperboloid, Lagoon Glass, a bronze screen, a [stereographic lantern](gallery/tilingLantern.jpg) and [Poincaré and Klein disks](gallery/modelShadows.jpg). |
+| Hyperbolic 3-space | An ideal octahedron, [an icosahedron in gold and amber](gallery/amberIcosahedron.jpg), a right-angled dodecahedron, a porcelain helicoid, loxodromic orbits in glass, a horospherical lattice, [Honeycomb Ball](gallery/honeycombBall.jpg), honeycomb interiors, [Dodecahedral Section](gallery/dodecahedralSection.jpg), vaults and rose windows. |
+| Limit sets | Intersecting and tangent mirrors, then Kleinian groups. Cyclic spirals, a rank-two Schottky group and [Kleinian Dawn](gallery/kleinianDawn.jpg). Tetrahedral, octahedral and icosahedral inversions, the 24-cell, a trefoil necklace and two views of the 243-mirror trefoil. The section closes with [a wild trefoil](gallery/trefoilPearlDetail.jpg) at generation 4. See [generators and constructions](schottky-inversions.md). |
+| Circle and sphere packings | Ford spheres, Gaussian Ford horoballs, [the Pappus chain](gallery/pappusLace.jpg), the [Apollonian puzzle](gallery/apollonianPuzzle.jpg), [enamel](gallery/apollonianEnamel.jpg) and [shell](gallery/apollonianShell.jpg), Soddy spheres, [a Soddy packing in slate](gallery/soddyLimit.jpg) and [a porcelain lantern](gallery/packingLantern.jpg). |
 | Riemann surfaces | [The logarithm of a ratio](gallery/logarithm.jpg) and [one turn at its zero](gallery/logarithmDetail.jpg) share a gold coordinate grid. The other four views show the [square root](gallery/squareRoot.jpg), [cube root](gallery/cubeRoot.jpg), and elliptic curves with [two sheets](gallery/ellipticRoot.jpg) and [three sheets](gallery/threefoldWide.jpg). |
-| Complex dynamics | Mandelbrot relief, linked Julia parameter plane, Julia stacks, Newton basins and a pierced lantern. |
+| Black holes | [Afternoon light](gallery/blackholeWindow.jpg) and [Eclipse](gallery/blackholeEclipse.jpg) use the same [curved light model](curved-light-blackhole.md). Compare the pool of light in [A single lamp](gallery/blackholeRoom.jpg) with the overlapping caustics in [Red and green](gallery/blackholeSpectrum.jpg). In [Negroni for Two](gallery/blackholeBar.jpg), two overlapping lens fields bend the rims of the glasses. In [Event Horizon](gallery/graphInfall.jpg), the camera sits just above a [flat wire lattice](../scenes/graphInfall/src/scene.js). Light from the far side curves around the black hole and passes through gaps in the foreground. The wires run to the center. Their warm glow peaks at radius 0.92 and fades inward with `smoothstep`. The [Singularity paperweight](gallery/blackholeCrystal.jpg) and [Captured accretion disk](gallery/blackholeEmbers.jpg) confine the field to a glass sphere. [Three paperweights](gallery/blackholeTrio.jpg) compares ordinary glass with [two equal-mass black holes](curved-light-blackhole.md#three-paperweights). Set Mass to zero to give all three spheres the same optical properties. |
 
 Showcase ideas include a dyed wood packing puzzle, brass projection instrument,
 enamel cuff, glass 120-cell paperweight and a wooden singularity with removable sections.

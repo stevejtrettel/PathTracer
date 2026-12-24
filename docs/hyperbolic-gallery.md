@@ -11,21 +11,42 @@ models of hyperbolic geometry, including the views from inside.
 ## Tiling review
 
 Read the [photographic brief](math-photography.md#before-making-another-photograph)
-first. The Math gallery includes the walnut disk, glass checkerboard, the
-fundamental triangle for the weave, Ford spheres and the right-angled dodecahedron.
-Four honeycomb views and four architectural photographs share a section on hyperbolic 3-space. The review notes also cover
-studies outside that selection. Run `npm run dev castGlass` or substitute any scene
+first. The Hyperbolic plane collection opens with the walnut disk, glass
+checkerboard, dual tilings and wire weave. Mosaic bands and Indigo Cuff lead to the
+upper half-plane wall and Farey arches. A porcelain hyperboloid, Lagoon Glass,
+a bronze screen and the [stereographic lantern](../scenes/tilingLantern/src/scene.js)
+lead to a [comparison of the Poincaré and Klein disks](tiling-lantern.md#two-shadows-of-the-same-tiling).
+
+Brass tubes trace the edges of a regular tiling on the lower hemisphere.
+Enamel beads mark the vertices. Both shrink toward the rim because their
+hyperbolic radii stay constant. See [How the lantern gets its wires](tiling-lantern.md)
+for the distance calculation.
+Adjust **Wire radius** to see the shadows widen. A ray from the
+north pole through $(x,y,z)$ meets the floor at $3.05(x,y)/(1-z)$. The equator
+would project to a circle of radius 3.05. A brass rim cuts off the smallest
+tiles just inside that circle. Lower **Light height** to move the source off
+the pole, or increase **Source radius** to soften the shadows.
+
+Hyperbolic 3-space begins with an ideal octahedron, an [amber icosahedron](../scenes/amberIcosahedron/src/scene.js)
+and a right-angled dodecahedron. A [porcelain helicoid](gallery/screwPorcelain.jpg),
+[loxodromic orbits in glass](gallery/glassOrbitPair.jpg) and a [lattice on a horosphere](gallery/horosphereLace.jpg) lead into ten
+honeycomb and architectural views. Limit sets brings the
+spherical mirror studies and Kleinian groups together. Ford spheres and Gaussian
+horoballs belong to Circle and sphere packings.
+
+The review notes also cover studies outside the selection. Run `npm run dev castGlass` or substitute any scene
 name below. Local comparisons are in `render-tests/tilings/` when available.
 
 | Scene | Review and open questions |
 | --- | --- |
 | [mosaicBands](../scenes/mosaicBands/src/scene.js) | Reflected strips fit the floor better than the disk or upper half-plane. Smaller tiles requested. Compare {5,4} with {6,4} and switch off the triangular subdivisions to judge the polygons alone. [mosaicDisk](../scenes/mosaicDisk/src/scene.js) and [mosaicHalfPlane](../scenes/mosaicHalfPlane/src/scene.js) are comparison studies. |
-| [walnutTiling](../scenes/walnutTiling/src/scene.js) | Preferred over [limestoneTiling](../scenes/limestoneTiling/src/scene.js). Brass follows geodesics in {5,4}. Keep the whole carving in frame and the grain visible on the recesses and front edge. |
-| [bronzeScreen](../scenes/bronzeScreen/src/scene.js) | Provisional. The (2,3,7) shadow is promising. Keep the raised opening, plain plaster and slate. The wood panelling distracted from the geometry. |
-| [stainedGlass](../scenes/stainedGlass/src/scene.js) | Keep the {8,3} geometry. Check how much of the ornament and color is necessary to read the octagons at gallery size. |
+| [walnutTiling](../scenes/walnutTiling/src/scene.js) | Brass follows geodesics in {5,4}. Keep the whole carving in frame and the grain visible on the recesses and front edge. |
+| [bronzeScreen](../scenes/bronzeScreen/src/scene.js) | The raised opening casts the (2,3,7) pattern onto slate. Plain plaster keeps the shadow in focus. |
+| [lagoonGlass](../scenes/lagoonGlass/src/scene.js) | Eight petals fill each octagon of the {8,3} tiling. |
+| [indigoCuff](../scenes/indigoCuff/src/scene.js) | The {6,4} tiling wraps around the bracelet in the band model. Raised gold wires taper toward the rims, where the enamel reaches 99.6% of the distance to the ideal boundary. |
 | [castGlass](../scenes/castGlass/src/scene.js) | Default is the upright {4,6} checkerboard in teal and amber, with caustics on tan stoneware. Keep the whole disk visible. The earlier {4,5} single tint is still available. |
 | [fordSpheres](../scenes/fordSpheres/src/scene.js) | Porcelain Ford spheres on the open unit interval. The denominator cutoff defaults to 22. Toggle the endpoint spheres for the closed interval. |
-| [interwovenCircles](../scenes/interwovenCircles/src/scene.js) | Open with [weaveDomain](../scenes/weaveDomain/src/scene.js). Two glass reflection triangles at 1.5× show a complete crossing with rounded wire ends. Disable “Reflect across curved side” for a single chamber. Follow with the full disk and crossing detail. |
+| [weaveDomain](../scenes/weaveDomain/src/scene.js) | Two glass reflection triangles at 1.5× show a complete crossing with rounded wire ends. Disable “Reflect across curved side” for a single chamber. Follow with the full disk and crossing detail. |
 | [convexMirrors](../scenes/convexMirrors/src/scene.js) | Study of {7,3} in silver. Each heptagon clips a convex paraboloid. Follow the narrowing reflections across the rows toward the rim. |
 
 For {4,5} the angle of each square is 72 degrees. The conformal disk
@@ -47,16 +68,19 @@ notes](history/light-sampling-deferred.md) explain why these converge slowly.
 Compare the original studio lighting and the caustics with the same
 criterion. Can you still follow the squares around the central vertex?
 
+[Dual tilings](../scenes/dualTiling/src/scene.js) pairs a heptagonal tiling
+with gold wires joining neighboring centers. [Farey arches](../scenes/fareyArches/src/scene.js)
+uses the mediant of each pair of endpoints to subdivide the interval.
+The detail view allows up to 160 generations by default, stopping sooner
+where the semicircles fall below the radius threshold.
+
 ### Further tiling proposals
 
 Choose the next subject together. A useful first test for each is whether
 the mathematics still reads with a single neutral finish.
 
 - **{6,4} circles**. Test rendered with real interlacing.
-- **{7,3} and {3,7}**. Test the dual networks with one common fold.
-- **Farey tessellation and Ford circles**. New work. Use an ideal
-  triangle fold or a finite set of geodesic arcs with a resolution limit.
-  The finite-order triangle preset cannot represent an ideal corner.
+- **Ford circles**. Place tangent circles along the baseline of the Farey arches.
 - **Circle packings**. Start with incircles of regular polygons. Test
   tangencies across mirrors before adding a material.
 - **The punctured disk**. Needs a parabolic period of an upper half-plane
@@ -144,10 +168,7 @@ index to every tile.
 
 - **The {5,3,4} dodecahedral honeycomb** · [Interior test](../scenes/dodecahedralHoneycomb/src/scene.js). Keep the pale ceramic ribs against dark blue. The camera looks directly
   through a pentagon. The Poincaré ball is cut at radius 0.994.
-- **{4,4,3} in upper half-space** · [Test](../scenes/squareHoneycomb/src/scene.js).
-  Look across the square grid toward the horizon. For the [lower view](../scenes/belowArches/src/settings.js)
-  use target (0, 0.565, 0.68), elevation 2°, distance 3.1, field of view
-  80° and aperture 0.003. The ideal boundary is at world height zero.
+- **[Honeycomb Ball](../scenes/honeycombBall/src/scene.js)** · The exterior view of {5,3,4} uses 860 vertices at a cutoff of 0.937. The [atlas key](reflections-and-poincare.md#examples-to-try) lists the other honeycombs by row.
 - **Cubic honeycomb {4,3,5}** · [Test](../scenes/cubicVertex/src/scene.js).
   Copper edges and porcelain vertices. Offset the camera slightly from
   the body diagonal so the edges separate in projection.
@@ -168,8 +189,8 @@ index to every tile.
   Do a plain ring test first to verify the local frame. The half-space
   cutoff is a minimum height. Matching a particular finite patch in
   both photographs would require transforming its clipping surface too.
-- **[Marble section](../scenes/dodecahedralSection/src/scene.js) {5,3,5}**.
-  Center the ball on a dodecahedral cell. Remove a right-angled wedge to reveal the hollow center. Keep the marble veining faint and gild the cuts.
+- **[Dodecahedral section](../scenes/dodecahedralSection/src/scene.js) {5,3,5}**.
+  Center the ball on a dodecahedron. A right-angled wedge opens the central chamber. Gold follows the cut faces and a teal glaze covers the outer layer.
 - **[Dual honeycombs](../scenes/dualHoneycombs/src/dual.glsl) {5,3,4} and {4,3,5}**.
   The porcelain and gold edges are the intersections of mirror pairs
   (2,3) and (0,1) in one chamber. The interior view uses porcelain and gold radii 0.137 and 0.099.
@@ -190,12 +211,11 @@ folds and disappearing struts before increasing the visible extent.
 
 ## Architecture from reflection groups
 
-Keep the original Twin Cities. The other three studies share geometry
-with their archive scenes and have separate camera, material and lighting settings.
+The gallery includes four upper half-space views.
 
 | Upper half-space study | Composition |
 | --- | --- |
-| [Twin Cities](../scenes/twinCities/src/scene.js) | Original archive view with copper and gold against blue. Preferred over the darker stone study. |
+| [Twin Cities](../scenes/twinCities/src/scene.js) | Copper and gold bridges span the space between the two cities. |
 | [Honeycomb Vault](../scenes/vaultCeramic/src/scene.js) | Selected the overhead view with ivory ceramic vaults, a turquoise and navy mosaic, and gold lines. Keep the violet toggle off for the gallery render. |
 | [Hexagonal Pavilion](../scenes/pavilionBronze/src/scene.js) | A higher view through ivory roofs and bronze rails. Terracotta supports stand out against the jade floor. |
 | [Rose Window](../scenes/roseWindowPorcelain/src/scene.js) | Look vertically down through one opening to see a ring of smaller windows. |
@@ -203,24 +223,24 @@ with their archive scenes and have separate camera, material and lighting settin
 ### Other viewpoints to try
 
 - **Horospheres in {3,6,4}** · Archive. In the
-  [hexagonal pavilion](../scenes/shared/honeycombs/pavilion.glsl)
+  [hexagonal pavilion](../scenes/pavilionBronze/src/pavilion.glsl)
   the roofs lie on horospheres. The current high view shows an almost
   regular hexagonal grid. Get underneath one roof, where the curved
   geodesic supports are visible. Try pale cast concrete, dark soffits
   and one shaft of warm daylight crossing several nested courts.
 - **Mirror planes in {4,4,5}** · Archive. In the
-  [rose window](../scenes/shared/honeycombs/rose.glsl) center the opening
+  [rose window](../scenes/roseWindowPorcelain/src/rose.glsl) center the opening
   of one petal. Move close enough that only a crescent of the near
   window remains. Try a translucent white rim in deep shade, framing
   a much smaller sunlit window. Look for three distinct scales.
 - **Polar planes in {5,4,5}** · Archive. In
-  [Twin Cities](../scenes/shared/tilings/cities.glsl) the two families
+  [Twin Cities](../scenes/twinCities/src/cities.glsl) the two families
   carry square and pentagonal ramparts. Start at one end of a bridge,
   with a single destination in view. Keep the two stones distinct.
   Reduce the shine on the bridges so the openings in the walls survive
   at thumbnail size.
 - **The ideal boundary of {4,4,5}** · Shader. Use the
-  [chamber floor](../scenes/chamber/src/scene.js) with the square inlay
+  `space.floor()` with the square inlay
   disabled. Its hyperideal vertices give disks tiled by {4,5}. Lift
   only the geodesic polygon edges into shallow relief, leaving the gaps
   as a continuous dark plane. Start with a material test. Real relief

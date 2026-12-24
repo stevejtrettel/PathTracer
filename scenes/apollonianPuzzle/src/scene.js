@@ -18,16 +18,16 @@ const depth = knob('fullDepth', {
 });
 const bends = [-2, 3, 6, 7];
 const assembledPaint = tileFinish([
-    ['Raspberry', [0.74, 0.105, 0.245]],
-    ['Cornflower', [0.078, 0.23, 0.66]],
-    ['Apricot', [0.92, 0.43, 0.18]],
-    ['Iris', [0.28, 0.12, 0.58]],
+    ['Celadon', [0.042, 0.34, 0.295], 'Raspberry'],
+    ['Midnight', [0.008, 0.042, 0.092], 'Cornflower'],
+    ['Ivory', [0.84, 0.72, 0.49], 'Apricot'],
+    ['Ochre', [0.56, 0.23, 0.043], 'Iris'],
 ]);
 const tilePaint = tileFinish([
-    ['Amber', [0.87, 0.35, 0.044]],
-    ['Rose', [0.51, 0.15, 0.18]],
-    ['Sodalite', [0.024, 0.079, 0.32]],
-    ['Pearl', [0.71, 0.76, 0.85]],
+    ['Amber', [0.72, 0.28, 0.047]],
+    ['Rose', [0.49, 0.064, 0.025]],
+    ['Sodalite', [0.013, 0.082, 0.126]],
+    ['Pearl', [0.84, 0.71, 0.52]],
 ]);
 const pieces = missingPieces(descartesSeed(bends), 3);
 const placed = scatter(pieces, [complete, starting]);
@@ -53,10 +53,10 @@ export default scene({
         tabletop,
     ],
     lights: [
-        sphereLight({name: 'key', at: [-4, 0.6, 4.5], radius: 2.1, power: 4.3, color: [1, 0.88, 0.73]}),
+        sphereLight({name: 'key', at: [-4, 0.6, 4.5], radius: 1.7, power: 6.5, color: [1, 0.88, 0.73]}),
         sphereLight({name: 'rim', at: [2, 4, 2.8], radius: 1.05, power: 4, color: [1, 0.79, 0.57]}),
-        sphereLight({name: 'fill', at: [4.5, -3, 2.4], radius: 1.8, power: 1.9, color: [0.78, 0.87, 1]}),
+        sphereLight({name: 'fill', at: [4.5, -3, 2.4], radius: 1.8, power: 1.2, color: [0.78, 0.87, 1]}),
     ],
-    sky: studio.sky,
+    sky: {type: 'gradient', top: [0.23, 0.28, 0.36], bottom: [0.045, 0.03, 0.024]},
     march: studio.march,
 });

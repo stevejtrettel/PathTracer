@@ -1,8 +1,6 @@
 import {scene, solid, profile, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, maple, windowRoom} from '../../../js/presets/index.js';
 
-// Three painted wooden tops: one spinning, two fallen over.
-
 // Each drawing is [radius, height] with the steel tip at the origin.
 const block = (r, y, h, rounding = 0) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
 const bead = (r, y, t) => profile.circle({radius: t}).translate([r, y]);
@@ -17,8 +15,10 @@ const top = profile.triangle({a: [0, 0.03], b: rim, c: [0, 1.2]})
     .union(bead(0, 0.035, 0.035))
     .revolve();
 
-// A top at rest lies along its cone, on the tip and the rim.
-const fallen = 90 - Math.atan(rim[0]/rim[1])*180/Math.PI;
+// At this tilt the rounded steel point and the blended shoulder touch
+// the same plane. The tip is a sphere centered one radius up the axis.
+const tilt = 53.11744;
+const lift = 0.035*(1 - Math.cos(tilt*Math.PI/180));
 
 // Lacquer over maple. Each band of paint is a range of heights, and the
 // tip is a steel pin.
@@ -33,11 +33,6 @@ const green = paint([0.04, 0.38, 0.16]);
 const cream = paint([0.85, 0.8, 0.68]);
 
 const finishes = {
-    spinning: wood
-        .where(band(0.3, 0.5), red)
-        .where(band(0.56, 0.62), cream)
-        .where(band(0.68, 0.9), blue)
-        .where(band(1.9, 2.2), red),
     left: wood
         .where(band(0.22, 0.86), yellow)
         .where(band(0.4, 0.46), green)
@@ -48,16 +43,15 @@ const finishes = {
         .where(band(0.7, 0.76), cream)
         .where(band(1.9, 2.2), blue),
 };
-const toy = name => solid(name, {
+const toy = (name, size, turn, x, z) => solid(name, {
     shape: top,
     material: finishes[name].where(glsl`q.y < 0.075`, steel),
-});
+}).scale(size).rotateZ(tilt).rotateY(turn).translate([x, size*lift + 0.001, z]);
 
 export default scene({
     objects: [
-        toy('spinning').rotateZ(4).translate([0.1, 0.001, -0.4]),
-        toy('left').scale(0.85).rotateZ(fallen).rotateY(155).translate([-1.9, 0.001, 0.9]),
-        toy('right').scale(1.1).rotateZ(fallen).rotateY(-40).translate([1.55, 0.001, 1.0]),
+        toy('left', 0.95, 143, -1.78, -0.54),
+        toy('right', 1.06, -37, 1.74, 0.8),
     ],
     environment: windowRoom({
         table: gloss({diffuse: [0.62, 0.6, 0.55], gloss: 0.03, roughness: 0.4}),

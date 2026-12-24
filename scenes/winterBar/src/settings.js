@@ -1,8 +1,7 @@
 import {orbitView} from '../../../js/Camera.js';
 
-// Standing at the bar, looking down its length. The Negroni is nearest.
 export default {
-    camera: orbitView({target: [1.3, 3.7, -7], distance: 13.8, azimuth: -6, elevation: 6}),
+    camera: orbitView({target: [-0.42, 1.03, 0], distance: 8, azimuth: -6, elevation: 6}),
     aspect: 1.4,
-    uiParams: {fov: 68, focusDistance: 9.3, aperture: 0.13, exposure: 1, maxBounces: 32},
+    uiParams: {fov: 36, focusDistance: 7.5, aperture: 0.115, exposure: 1, maxBounces: 24},
 };

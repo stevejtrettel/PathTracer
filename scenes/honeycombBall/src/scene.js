@@ -1,40 +1,50 @@
-// Three honeycombs in the Poincaré ball.
-import {scene, solid, honeycomb, lib, glsl, knob} from '../../../js/scenegen/index.js';
-import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
+import {scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
+import {gloss, sphereLight} from '../../../js/presets/index.js';
+import source from './ballNet.glsl?raw';
 
-const cut = knob('cut', {label: 'Ball radius', min: 0.55, max: 0.93, value: 0.84, step: 0.005});
-const dodeca = honeycomb([5, 3, 4], {cut});
-const cubes = honeycomb([4, 3, 5], {cut});
-const icosa = honeycomb([3, 5, 3], {cut});
+const {ballNet} = shapes(source);
+const family = knob('family', {
+    label: 'Honeycomb', type: 'int', min: 1, max: 4, value: 2,
+    choices: ['Hexagons {6,3,3}', 'Dodecahedra {5,3,4}', 'Dodecahedra {5,3,5}', 'Cubes {4,3,5}'],
+});
+const symbol = glsl`${family} == 1 ? vec3(6,3,3) : ${family} == 2 ? vec3(5,3,4)
+    : ${family} == 3 ? vec3(5,3,5) : vec3(4,3,5)`;
+const automatic = knob('automatic', {label: 'Use preset radius', type: 'bool', value: true});
+const radius = knob('cut', {
+    label: 'Vertex cutoff', min: 0.74, max: 0.955, step: 0.001, value: 0.937,
+});
+const cut = glsl`${automatic} ? (${family} == 1 ? 0.891 : ${family} == 2 ? 0.937
+    : ${family} == 3 ? 0.943 : 0.893) : ${radius}`;
+const edges = knob('edges', {
+    label: 'Edge radius', min: 0.012, max: 0.052, step: 0.001, value: 0.024,
+});
+const vertices = knob('vertices', {
+    label: 'Vertex radius', min: 0.115, max: 0.22, step: 0.001, value: 0.116,
+});
 
-// Rotate the model before repeating it. The same ring fits every cell.
-const ring = lib.torus({ringRadius: 0.65, tubeRadius: 0.14}).rotate([1, 0, 0], 35);
-
-const pearl = gloss({diffuse: [0.84, 0.72, 0.55], gloss: 0.14, roughness: 0.12});
-const jade = gloss({diffuse: [0.025, 0.32, 0.35], gloss: 0.10, roughness: 0.13});
-const gold = metal({specular: [0.94, 0.61, 0.23], roughness: 0.22, gloss: 0.78});
+// Darken the far side so the front pentagon stays distinct at crossings.
+const depth = glsl`smoothstep(-0.55, 0.45, q.z)`;
+const coral = gloss({
+    diffuse: glsl`mix(vec3(0.19, 0.018, 0.012), vec3(0.92, 0.115, 0.031), ${depth})`,
+    gloss: 0.06, roughness: 0.29,
+});
+const ivory = gloss({
+    diffuse: glsl`mix(vec3(0.26, 0.22, 0.17), vec3(0.96, 0.86, 0.70), ${depth})`,
+    gloss: 0.11, roughness: 0.22,
+});
 
 export default scene({
     objects: [
-        solid('wires', {
-            at: [-2, 0, 0], shape: dodeca.skeleton({edges: 0.038, vertices: 0.078}),
-            material: gold.where(glsl`partData == HONEYCOMB_VERTEX`, pearl),
-        }),
         solid('cells', {
-            shape: cubes.repeat(ring, {at: 'cell'}),
-            material: jade,
-        }),
-        solid('beads', {
-            at: [2, 0, 0], shape: icosa.skeleton({vertices: 0.22, edges: 0.026}),
-            material: pearl.where(glsl`partData == HONEYCOMB_VERTEX`, jade),
+            shape: ballNet({symbol, cut, edges, vertices}),
+            material: coral.where(glsl`partData == 1`, ivory),
         }),
     ],
-    sky: {type: 'gradient', top: [0.162, 0.201, 0.26], bottom: [0.046, 0.054, 0.076]},
     lights: [
-        sphereLight({name: 'key', at: [-3.4, 6, 4.8], radius: 3.8, power: 4.6, color: [1, 0.93, 0.80]}),
-        sphereLight({name: 'rim', at: [3.3, 5.6, -4.7], radius: 3.2, power: 7.7, color: [0.68, 0.83, 1]}),
-        sphereLight({name: 'fill', at: [3, -4, 4], radius: 2.4, power: 1.35, color: [0.72, 0.89, 1]}),
-        sphereLight({name: 'side', at: [-7, 0.15, -1.8], radius: 1.4, power: 4, color: [1, 0.82, 0.54]}),
+        sphereLight({name: 'key', at: [-4, 4, 4], radius: 2.1, power: 7, color: [1, 0.92, 0.82]}),
+        sphereLight({name: 'rim', at: [4, 3, -3], radius: 1.5, power: 8, color: [0.82, 0.89, 1]}),
+        sphereLight({name: 'fill', at: [3.5, -3, 2], radius: 1.4, power: 2}),
     ],
-    march: {epsilon: 0.00009, maxSteps: 360},
+    sky: {type: 'gradient', top: [0.12, 0.17, 0.23], bottom: [0.018, 0.025, 0.046]},
+    march: {epsilon: 0.000014, maxSteps: 640},
 });

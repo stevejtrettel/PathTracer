@@ -13,7 +13,7 @@ The first five photographs appear under Minimal surfaces and the last five under
 | Both Scherk surfaces | [scherkPair](../scenes/scherkPair/src/scene.js) | A common period length in two fixed balls. Turn off Trim ends to see the full spherical cuts. |
 | Scherk's second surface | [scherkSecond](../scenes/scherkSecond/src/scene.js) | Two openings in a translucent porcelain shell with a gold border. |
 | Costa surface | [costa](../scenes/costa/src/scene.js) | Blue-green porcelain with the conformal grid in gold. Vary the middle disk radius, outer ends radius and grid density. |
-| Enneper surface | [enneper](../scenes/enneper/src/scene.js) | Red and white sheet with a variable spherical cut. |
+| Enneper surface | [enneper](../scenes/enneper/src/scene.js) | Red and ivory sheet with a curvature-line grid and a variable spherical cut. |
 | Schwarz P | [schwarzP](../scenes/schwarzP/src/scene.js) | A low view through a junction of concrete passages. Warm and cool lights in adjacent cells reflect in the polished floor. |
 | Schwarz P cutaway | [schwarzPCutaway](../scenes/schwarzPCutaway/src/scene.js) | Move a diagonal plane through a marble block three periods wide. |
 | Schwarz D | [schwarzD](../scenes/schwarzD/src/scene.js) | One region cut from a walnut cube two periods wide. |
@@ -143,6 +143,13 @@ t(1+t/3)² = x²+y²+4z²/3. The left side increases on t ≥ 0, so there is
 a unique nonnegative solution. Subtracting the squares then gives
 x²−y² = z((1+t/3)(1−t)+4z²/9). This field has a unit gradient at the
 origin. The shader differentiates the cubic implicitly to evaluate the gradient.
+
+The grid uses |u| = √((t+z)/2) and |v| = √((t−z)/2). The lines are
+symmetric about each axis, so the signs are unnecessary even at a double
+curve. The first fundamental form is (1+t)²(du²+dv²) and the second is
+2(du²−dv²) up to orientation. Thus the grid is conformal and its lines
+follow the principal directions. **Grid spacing** is measured in the
+parameter plane. **Line width** gives the half-width as a fraction of a cell.
 
 The portrait’s radius control fits larger regions into the same ball. In the surface's
 own coordinates, the double curves begin at (0,0,±3). At |z| ≥ 3 they

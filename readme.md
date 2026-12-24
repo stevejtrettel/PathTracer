@@ -72,31 +72,35 @@ to read `scene.js` (or `scene.glsl`) and `settings.js`. Press **Esc** to
 return to the render. Other tabs show the local and shared JS and GLSL files
 used by the scene. Standalone builds include the same sources and comments.
 
-The [22 lessons](docs/gallery/lessons.jpg) use JavaScript and the public
+The [23 lessons](scripts/getting-started.mjs) use JavaScript and the public
 library. Each folder runs independently with `npm run dev <name>`.
 
 | Lessons | Chapter | Start here |
 | --- | --- | --- |
 | 01–04 | Your first scene | [Place a sphere](scenes/firstSphere/src/scene.js) and build up to a collection. |
-| 05–09 | Working with geometry | [Measure four shapes](scenes/basicShapes/src/scene.js), then build a fluted vase. |
-| 10–14 | Working with materials | [Paint a pebble](scenes/paintFinish/src/scene.js) and compare metal, glass, wood and stone. |
-| 15–18 | Building a world | [Start with a sky](scenes/skyLight/src/scene.js), add a floor and light a studio. |
-| 19–21 | Taking a photograph | [Frame the shot](scenes/cameraFrame/src/settings.js), set focus and save a render. |
-| 22 | Putting it together | [Make a still life](scenes/windowStillLife/src/scene.js) by a window. |
+| 05–09 | Working with geometry | [Measure four shapes](scenes/basicShapes/src/scene.js), [hinge a book cover](scenes/hingedBook/src/scene.js) and build a [fluted vase](scenes/flutedVase/src/scene.js). |
+| 10–14 | Working with materials | [Paint a pebble](scenes/paintFinish/src/scene.js) and compare metal, glass, wood and stone. [Reuse a glaze](scenes/vaseGlazes/src/scene.js) on two vases. |
+| 15–19 | Building a world | [Choose an environment](scenes/chooseEnvironment/src/scene.js), then build a studio from a sky, floor and lights. Try the optional [beam in fog](scenes/fogBeam/src/scene.js). |
+| 20–22 | Taking a photograph | [Frame the shot](scenes/cameraFrame/src/settings.js), set focus and save both the settings and the image. |
+| 23 | Putting it together | [Photograph your vase](scenes/vaseStillLife/src/scene.js) in a [window-lit still life](docs/gallery/vaseStillLife.jpg). |
 
 The other collections let you pick a topic directly.
 
 | Collection | What to try |
 | --- | --- |
-| Shapes | Cut a hole through a block in the shape workshop. |
-| Materials | Compare basic finishes, vary one property, explore procedural patterns and combine materials. |
-| Math | Explore [thirteen classical surfaces and thirteen more groups](docs/math-gallery.md), from singularities to complex dynamics. |
+| Shapes | Compare [solids and surfaces](scenes/sheet/src/scene.js) or cut a hole through a block. |
+| Materials | Choose a finish, vary its properties with [material fields](docs/material-fields.md), combine finishes and write a custom preset. Explore optics with [a prism](scenes/prismSpectrum/src/scene.js) and [a variable index](scenes/indexCubes/src/scene.js). |
+| Math | Explore the [Math gallery](docs/math-gallery.md), from algebraic surfaces to Riemann surfaces. |
 | Showcase | Explore selected finished renders. |
 
-**Archive** keeps the existing collection and any new scenes outside the lessons.
-Search finds scenes across all collections. Add lessons to the
+**Archive** lists scenes outside the five collections. It skips
+[earlier versions](scripts/gallery-predecessors.mjs) while their replacements
+are featured. Search and direct links still reach every scene. Add lessons to the
 [course outline](scripts/getting-started.mjs) and other selections to
 the [gallery list](scripts/gallery.mjs). Scene folders and CLI names stay the same.
+
+The [gallery review](docs/gallery-review.md) records the planned collections
+and recommendations for scenes in the archive.
 
 Lesson and showcase previews ship with the source. To add local thumbnails
 and a contact sheet (`contact.jpg`), run the

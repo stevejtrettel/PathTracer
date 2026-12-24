@@ -97,9 +97,9 @@ See the [photograph proposals and archive review](hyperbolic-gallery.md).
 | Regular tilings of H² | The same {p,q} tiling in the Poincaré disk and band, with a shared hyperbolic translation. Start with {5,4}. | Existing [disk](../scenes/poincareDisk/src/scene.js), [band](../scenes/poincareBand/src/scene.js) and [shared controls](../scenes/shared/tilings/tilingStudy.js). A unique marker for a corresponding tile needs a separate check. |
 | Hyperbolic polyhedra | Vary the inradius of the five regular polyhedra. Compare geodesic edges and faces in the ball. | Existing [five polyhedra](../scenes/hyperbolicPolyhedra/src/scene.js). |
 | Ideal octahedron and horoballs | Translate the octahedron while keeping the hyperbolic tube radius fixed. Vary the six horoball neighborhoods. | Already in Math [ideal octahedron](../scenes/poincare/src/scene.js). |
-| Regular honeycombs in H³ | Isolate {5,3,4}, {4,3,5} and {3,5,3}. Compare an edge skeleton with a repeated object at cell centers. | Existing [ball models](../scenes/honeycombBall/src/scene.js). |
-| Ball and upper half-space models | Use the same {4,4,5} symbol and the same repeated shape in both. Compare how cells accumulate at the boundary. | Library [honeycomb](../js/scenegen/honeycomb.js) and existing [half-space example](../scenes/honeycombHalfSpace/src/scene.js). The two cut parameters have different meanings. |
-| Coxeter reflections in {4,4,5} | Repeat a joint, geodesic rays and a panel, or a perforated disk in a mirror plane. | Existing [vault](../scenes/shared/honeycombs/vault.glsl) and [rose window](../scenes/shared/honeycombs/rose.glsl). Two applications of the same group. |
+| Regular honeycombs in H³ | Look through a hexagon, pentagon or square. Mark the vertices and keep the edges between them whole. | [Atlas](../scenes/honeycombAtlas/src/scene.js) and [exterior ball](../scenes/honeycombBall/src/scene.js). |
+| Ball and upper half-space models | Use the same {4,4,5} symbol and the same repeated shape in both. Compare how cells accumulate at the boundary. | Library [honeycomb](../js/scenegen/honeycomb.js) and existing [half-space example](../scenes/roseWindowPorcelain/src/scene.js). The two cut parameters have different meanings. |
+| Coxeter reflections in {4,4,5} | Repeat a joint, geodesic rays and a panel, or a perforated disk in a mirror plane. | Existing [vault](../scenes/vaultCeramic/src/vault.glsl) and [rose window](../scenes/roseWindowPorcelain/src/rose.glsl). Two applications of the same group. |
 
 A moving radial cut exposes progressively more cells. Counting layers by
 adjacency would require extra cell data. Keep that distinction explicit.
@@ -193,34 +193,31 @@ uses the same grid as the full view. Set **Grid width** to zero to hide it.
 
 ## 5. Kleinian groups and limit sets
 
-The cyclic spiral, the rank-two group and Kleinian Dawn are in Math. Schottky Tides and Inside a Schottky disk remain available as separate studies. See the [rank-two and spatial inversion studies](schottky-inversions.md). Run `npm run dev` with the scene name.
+The Limit sets gallery includes the cyclic spiral, the rank-two group, Kleinian Dawn, Kleinian Porcelain and Kleinian Jade. See the [rank-two and spatial inversion studies](schottky-inversions.md). Run `npm run dev` with the scene name.
 
-- [schottkyTide](../scenes/schottkyTide/src/tide.glsl) pairs four disjoint disks centered at ±½ and ±3/2 with common radius r < ½. The map at c is z ↦ −c + r² exp(iθ)/(z − c). Use θ for the outer pair and −θ for the inner pair. The map at −c is the inverse. The two colors track the images of the planes y = ±r under nonempty reduced words. Try **Twist** near π and reduce **Word length** to watch the tips recede. The photograph shows two ends of the sphere orbit. Its accumulation points belong to the limit set.
 - [Schottky spirals](../scenes/shared/schottky/spiral.glsl) and [selected two-spiral view](../scenes/schottkySpiralDetail/src/settings.js) show the two sphere orbits of a cyclic group. Conjugate w ↦ 0.917 exp(0.375i) w by M(w) = (w − 1)/(w + 1). Before conjugation the seed spheres are centered at ±i. After conjugation the fixed points are ±1. The two spirals trace the orbits, while the limit set consists of just the two fixed points.
-- [kleinianDawn](../scenes/kleinianDawn/src/scene.js) uses the original [seahorse](../scenes/kleinianSeahorse/src/scene.js) fold and slice. In the [wide shot](../scenes/kleinianDawn/src/settings.js) the lens moves slightly left and up. The near curl is in focus at 1.566 units. The same orbit recedes behind it. Gold marks points whose minimum folded y falls below 0.014. Teal enamel varies continuously over the remaining surface.
-- [kleinianOpal](../scenes/kleinianOpal/src/scene.js) is an unlisted study of the spiral box with Klein R = 1.965295 and Klein I = 0.0182628. The [camera](../scenes/kleinianOpal/src/settings.js) looks across successive turns close to the inversion center. The whole orbit is scaled by 20 for the marcher. The teal surface is opaque with a faint emissive tint, and the gold follows the orbit trap. **Warm backlight** changes only the background light.
+- [kleinianDawn](../scenes/kleinianDawn/src/scene.js) uses the seahorse fold and slice. In the [wide shot](../scenes/kleinianDawn/src/settings.js) the lens moves slightly left and up. The near curl is in focus at 1.566 units. The same orbit recedes behind it. Gold marks points whose minimum folded y falls below 0.014. Teal enamel varies continuously over the remaining surface.
+- [Kleinian Porcelain](../scenes/kleinianPorcelain/src/scene.js) shows the standard box at μ = −1.8 + 1.8i. Warm light catches the small curls between the larger spheres. A single ivory glaze covers the entire orbit.
 
-The earlier Kleinian scenes share **one family of distance estimators**. It renders a finite
+The Kleinian scenes share **one family of distance estimators**. It renders a finite
 approximation to a sphere orbit. The limit set is where the orbit accumulates.
 See the [group, generators and numerical assumptions](kleinian-limit-sets.md).
 
 | Subject | What to render | Support |
 | --- | --- | --- |
-| Orbit of a generalized circle | Start with the real line and its image under B(z) = μ + 1/z. Inspect successive reflected spheres and their tangencies. | Existing [standard box](../scenes/kleinian/src/scene.js). Iteration depth limits the fold calculation. |
-| Deformation of the group | Vary μ = −kleinI + i kleinR while holding the box, inversion, iteration budget and camera fixed. | Existing [controls](../scenes/kleinian/src/scene.js). Verify stability at smaller march steps. Image noise alone says nothing conclusive about discreteness. |
-| Inversion of a periodic orbit | Compare the periodic arrangement with its image under an outer inversion. Move the center off the invariant plane to map the plane to a sphere. | Existing [spiral](../scenes/kleinianSpiral/src/scene.js) and [presets](../js/presets/fractals.js). |
+| Orbit of a generalized circle | Start with the real line and its image under B(z) = μ + 1/z. Inspect successive reflected spheres and their tangencies. | Existing [standard box](../scenes/kleinianPorcelain/src/scene.js). Iteration depth limits the fold calculation. |
+| Deformation of the group | Vary μ = −kleinI + i kleinR while holding the box, inversion, iteration budget and camera fixed. | Existing [controls](../scenes/kleinianPorcelain/src/scene.js). Verify stability at smaller march steps. Image noise alone says nothing conclusive about discreteness. |
+| Inversion of a periodic orbit | Compare the periodic arrangement with its image under an outer inversion. Move the center off the invariant plane to map the plane to a sphere. | Existing [presets](../js/presets/fractals.js). |
 | Planar section of the sphere orbit | Restrict to the invariant plane before the outer inversion. Compare the resulting circles with the three-dimensional orbit. | New thin slab intersection. Check the plane in the local coordinates of the chosen preset. |
 
-[Coral](../scenes/kleinianCoral/src/scene.js), [blue glass](../scenes/kleinianLimit/src/scene.js)
-and the [seahorse detail](../scenes/kleinianSeahorse/src/scene.js) are alternative
-views of the same example. **Unresolved** — a general evaluator for arbitrary
+**Unresolved** — a general evaluator for arbitrary
 Schottky generators. The existing heuristic fold cannot be assumed to work for them.
 
 ## 6. Apollonian circle and sphere packings
 
 | Subject | What to render | Support |
 | --- | --- | --- |
-| Descartes configurations | For three fixed tangent circles, show the two fourth circles related by b₄′ = 2(b₁+b₂+b₃) − b₄. | Existing [Descartes seed](../scenes/descartes/src/scene.js). New selection of one replacement to isolate the pair. |
+| Descartes configurations | For three fixed tangent circles, show the two fourth circles related by b₄′ = 2(b₁+b₂+b₃) − b₄. | Library [descartesSeed](../js/presets/packings.js). New selection of one replacement to isolate the pair. |
 | Pappus chain | The gold spheres follow both halves of the chain between the enclosing rim and the sapphire. The packing starts at (−3,4,12,13). Turn off **Fill the gaps** to isolate the chain. | In Math [Along the Pappus chain](../scenes/pappusLace/src/scene.js). Studies [full portrait](../scenes/pappusChain/src/scene.js) and [detail](../scenes/pappusDetail/src/scene.js). See the [geometry](apollonian-packings.md#pappus-chain). |
 | Apollonian gasket | Start with (−1,2,2,3). Follow successive generations in a disk and distinguish the circle boundaries from the filled disks. | Library [packing API](apollonian-packings.md) and [circle outlines](../scenes/packingRelief/src/scene.js). |
 | Integral packings | Use (−3,5,8,8). Select disks by prime curvature or residue class. | Existing [prime height rule](../scenes/packingRelief/src/scene.js). New residue mask. Check visible bends against integer arithmetic before float precision is lost. |

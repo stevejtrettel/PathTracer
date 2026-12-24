@@ -1,7 +1,7 @@
 import {orbitView} from '../../../js/Camera.js';
 
 export default {
-    camera: orbitView({target: [0, 0.68, 0], distance: 10, elevation: 22}),
+    camera: orbitView({target: [0, 0.46, 0], distance: 10, elevation: 28}),
     aspect: 2,
     uiParams: {fov: 41, focusDistance: 10, aperture: 0, exposure: 1},
 };

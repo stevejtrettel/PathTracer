@@ -6,7 +6,7 @@ scenes exercise it: `scenes/blackhole` (a black hole inside a large sphere of gr
 index) and `scenes/blackholeCube` (a black hole's optics packed into a real block of
 glass). `scenes/luneburg` is the same contract at lower strength.
 
-## The physics: n = U²
+## Majumdar–Papapetrou
 
 A Majumdar–Papapetrou black hole (extremal, charge = mass — the case where several
 holes sit in static equilibrium) has metric
@@ -28,6 +28,63 @@ Properties we rely on:
 (The reference repo `charged-blackholes` integrates the ray-direction directly with
 `U = M/R` and no `+1`; that is a different parametrization. Our Fermat/Hamiltonian
 path *needs* the `+1` so that `n → 1` at infinity. Don't copy the `+1`-less `U`.)
+
+## Schwarzschild and the photon sphere
+
+The [Schwarzschild scene](../scenes/schwarzschild/src/scene.js) uses the same
+camera and chart as [blackhole](../scenes/blackhole/src/scene.js). Compare them
+at equal mass. At zero mass the grid looks the same in both.
+
+The [Schwarzschild helper](../scenes/shared/optics/schwarzschild.js) returns
+a graded-index material. In isotropic coordinates with G = c = 1, write
+`u = M/(2r)`. Outside the horizon at `r = M/2`, the optical index is
+
+    n(r) = (1 + u)³ / (1 − u)
+
+The helper caps u at 0.95 to keep gradient samples finite. The marcher
+already captures rays at n > 50, well before they reach this cap.
+
+For a spherical index the impact parameter `b = n(r) r sin(θ)` stays constant
+along a ray, with θ measured from the radial direction. The minimum of
+`r n(r)` gives the critical impact parameter `3√3 M`. It occurs at
+`r = (1 + √3/2) M`, which corresponds to the familiar areal radius
+`R = r(1 + u)² = 3M`. The shadow's angular radius for a static camera at
+isotropic distance d is `asin(3√3 M / (d n(d)))`.
+
+In [Photon sphere](../scenes/photonSphere/src/scene.js) the radius control
+is a multiple of this isotropic orbit radius. The shell and surrounding
+space have identical indices, so there is no reflection at the shell.
+Rays near the critical orbit can spend longer in the emitting volume.
+Even captured rays collect light on the near side before falling in.
+[Nested shells](../scenes/photonShells/src/scene.js) separates the contributions
+of two volumes by color.
+
+These scenes use uniform emission per unit of curved coordinate distance.
+They model the light paths without gravitational redshift or a plasma model.
+The finite march budget limits the number of turns close to the orbit.
+
+### Three paperweights
+
+The [map comparison](../scenes/blackholeTrio/src/scene.js) puts uniform glass,
+a single Majumdar–Papapetrou hole and a Schwarzschild hole side by side, in
+that order. The two holes share the Mass control. Each unit sphere uses
+`1.5 n(r)/n(1)` so the air meets the same glass index at every rim. A constant
+factor leaves the interior ray curves unchanged.
+
+For isolated holes of equal mass seen from the same large distance D, the
+angular radius is approximately `b_crit/D`. In areal radius R the critical
+impact parameter is the exterior minimum of `R/sqrt(1 - 2M/R + Q²/R²)`.
+This gives `4M` for a single MP hole (extremal Reissner–Nordström, |Q| = M)
+and `3√3 M` for Schwarzschild (Q = 0). The ratio is 1.299. This compares
+angles on the observer's sky, independent of the choice of radial coordinate.
+See [Perlick and Tsupko, equation (36)](https://arxiv.org/abs/2105.07101).
+
+In the paperweights each critical impact parameter picks up its own factor
+`1.5/n(1)` at the glass boundary, giving a ratio of 1.293 at the default mass.
+At the default mass of 0.078, the critical impact parameters in air are
+about 0.403 and 0.521 sphere radii. To compare them in the picture, measure
+the vertical shadow diameters through their centers. Set Mass to zero to
+give all three spheres a uniform index of 1.5.
 
 ## Two things that will bite, and their fixes
 
@@ -68,10 +125,11 @@ better accuracy (float32 emulation: 99% of exit directions within 1.2 px vs
 
 ### 2. Capture
 
-`n > ODE_CAPTURE` (⇔ `r < M/√ODE_CAPTURE ≈ M/7` for a single hole) means the ray has
-essentially reached the singular point — kill it, it renders black. That black disk
-is the shadow (pure dynamics, not a drawn sphere). The capture only *fires reliably*
-once the adaptive step above stops the ray leaping over the capture shell.
+When `n > ODE_CAPTURE`, the marcher terminates the ray and retains any light
+already collected. For a single MP hole this occurs at
+`r < M/(√ODE_CAPTURE − 1)`. In the grid scenes these rays never reach the
+bright walls, so the shadow is black. Adaptive steps keep rays from leaping
+over the capture region.
 
 ## The bounded-medium contract
 

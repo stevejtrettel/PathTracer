@@ -148,5 +148,5 @@ Run `npm run gen -- rock` to see the GLSL for the rock scene.
 | [rock](../scenes/rock/src/scene.js) | One height field controls displacement and color |
 | [subsurface](../scenes/subsurface/src/scene.js) | A random walk inside a scattering core enclosed in glass |
 | [transform](../scenes/transform/src/scene.js) | Nonuniform scaling and a lattice of beads in one region |
-| [sheet](../scenes/sheet/src/scene.js) | A sheet tints the grid without bending it. A solid glass ball bends it. |
+| [sheet](../scenes/sheet/src/scene.js) | A straight line stays straight through the sheet and bends through the solid glass ball. |
 | [barthSextic](../scenes/barthSextic/src/scene.js) | A polynomial defines a sheet clipped to a ball |

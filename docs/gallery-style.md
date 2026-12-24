@@ -64,8 +64,8 @@ export default scene({
   construction, put the common JS and GLSL together under `scenes/shared/<family>/`.
   A scene owns its settings and never imports from another scene folder.
   **View source** follows static imports in the scenes tree, including shared
-  helpers. For example, compare [the jade view](../scenes/kleinianJade/src/scene.js)
-  with [its shared construction](../scenes/shared/kleinian/print.js).
+  helpers. For example, compare [the trefoil detail](../scenes/trefoilPearlDetail/src/scene.js)
+  with [its shared construction](../scenes/shared/trefoils/pearls.js).
 - In the card text, name what to look at and suggest one change. Leave
   construction steps to Getting Started.
 
@@ -97,12 +97,12 @@ const gilded = porcelain.where(glsl`q.y > 1.025`, gilding);
   gives `depth` with no `tint`, so the band color at the boundary also sets the
   absorption. The ray carries that absorption during its flight. The tracer does not sample
   new mineral bands along that flight.
-- [Frosted crystal](../scenes/frostedCrystal/src/scene.js) borrows the agate
-  bands solely for roughness. The knot in [Light and glow](../scenes/emissionStudy/src/scene.js)
+- [Frosted crystal](../scenes/frostedCrystal/src/scene.js) uses horizontal bands
+  to vary roughness while keeping the tint fixed. The knot in [Light and glow](../scenes/emissionStudy/src/scene.js)
   sets `glow` on glass for emission per unit distance. `light({emit})` emits
   at the surface.
 
-### Finish studies in the Archive
+### Finish studies
 
 Start with the complete finish. When a scene also needs a piece of that
 finish, read it from the finish itself so every part shares one cut. In

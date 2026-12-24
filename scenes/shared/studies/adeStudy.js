@@ -1,8 +1,8 @@
-import {scene, surface, lib, knob, glsl} from '../../../js/scenegen/index.js';
-import {ade, metal, metals, gloss, sphereLight} from '../../../js/presets/index.js';
+import {scene, surface, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
+import {ade, metal, metals, gloss, sphereLight, studio, glass} from '../../../js/presets/index.js';
 
 // A common spherical window and two-sided glaze for each comparison.
-export function adeStudy(examples, pigment){
+export function adeStudy(examples, pigment, {plinths = false, stripes = false} = {}){
     const level = knob('levelShift', {
         label: examples[0].fixedLevel == null ? 'Level' : 'Middle level',
         min: -0.25,
@@ -29,21 +29,54 @@ export function adeStudy(examples, pigment){
         inward: glsl`(${links} ? ${width} : 2.0*${radius})`,
         outward: 0,
     });
+    // On the E surfaces, follow constant z and trace the fold at x = 0.
+    const coordinate = stripes ? glsl`q.z` : glsl`length(q)`;
+    const seam = stripes ? glsl`abs(q.x) < 0.016*min(1.0, 2.5*length(q))` : glsl`false`;
     const gold = metal({specular: metals.gold, gloss: 0.63, roughness: 0.2});
-    const face = diffuse => gloss({diffuse, gloss: 0.12, roughness: 0.145})
-        .where(glsl`${links} || length(q) >= ${radius} - ${width}`, gold);
+    const face = diffuse => gloss({
+        diffuse: plinths ? glsl`vec3(${diffuse[0]}, ${diffuse[1]}, ${diffuse[2]})*
+            (0.38 + 0.62*smoothstep(0.0, 0.135, abs(fract(8.0*${coordinate} + 0.5) - 0.5)))` : diffuse,
+        gloss: plinths ? 0.05 : 0.12,
+        roughness: plinths ? 0.25 : 0.145,
+    }).where(glsl`${links} || (${seam}) || length(q) >= ${radius} - ${width}`, gold);
+
+    const spacing = plinths ? 2.35 : 2.26;
+    const lift = i => plinths && i === 1 ? 0.92 : 0;
+    const objects = examples.map(({type, signs, fixedLevel, tilt, yaw, roll = 0, height = 0}, i) =>
+        surface('study' + i, {
+            shape: ade(type, {signs, level: fixedLevel ?? level}),
+            clip: window,
+            bound: glsl`length(q) - ${radius}`,
+            front: face(pigment),
+            back: face([0.89, 0.73, 0.51]),
+        }).rotateZ(yaw).rotateX(tilt).rotateZ(roll)
+            .translate([spacing*(i - 1), height + lift(i), 0]));
+
+    const march = {epsilon: 0.00005, maxSteps: 580};
+    if(plinths){
+        const index = knob('index', {label: 'Crystal index', min: 1, max: 1.5, value: 1.145});
+        const stone = gloss({diffuse: [0.017, 0.021, 0.028], roughness: 0.22});
+        for(let i = 0; i < examples.length; ++i){
+            objects.push(solid('crystal' + i, {
+                at: [spacing*(i - 1), lift(i), 0],
+                shape: lib.ball({radius: 1.1}),
+                material: glass({ior: index, roughness: 0.003}),
+            }));
+            objects.push(solid('plinth' + i, {
+                at: [spacing*(i - 1), -1.195 + lift(i)/2, 0],
+                shape: lib.cylinder({radius: 1.12, halfHeight: 0.095 + lift(i)/2, rounding: 0.03}),
+                material: stone.where(glsl`abs(abs(q.y) - ${0.035 + lift(i)/2}) < 0.009`, gold),
+            }));
+        }
+        return scene({
+            objects,
+            environment: studio({floor: -1.29, size: 2, color: [0.31, 0.278, 0.246]}),
+            march,
+        });
+    }
 
     return scene({
-        objects: examples.map(({type, signs, fixedLevel, tilt, yaw, height = 0}, i) =>
-            surface('study' + i, {
-                at: [2.26*(i - 1), height, 0],
-                shape: ade(type, {signs, level: fixedLevel ?? level})
-                    .rotate([0, 0, 1], yaw).rotate([1, 0, 0], tilt),
-                clip: window,
-                bound: glsl`length(q) - ${radius}`,
-                front: face(pigment),
-                back: face([0.89, 0.73, 0.51]),
-            })),
+        objects,
         lights: [
             sphereLight({
                 name: 'key',
@@ -67,6 +100,6 @@ export function adeStudy(examples, pigment){
             }),
         ],
         sky: {type: 'gradient', top: [0.14, 0.22, 0.31], bottom: [0.016, 0.024, 0.054]},
-        march: {epsilon: 0.00005, maxSteps: 580},
+        march,
     });
 }

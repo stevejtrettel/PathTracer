@@ -88,11 +88,9 @@ const tenmoku = gloss({
     gloss: 0.09,
     roughness: sheen,
 });
-// Copper red, which fires pale wherever it is thin.
-const oxblood = gloss({
-    diffuse: glsl`mix(vec3(0.3, 0.014, 0.02), vec3(0.075, 0.006, 0.012), fbm(4.*q))`,
-    gloss: 0.1,
-    roughness: sheen,
+// A thin ash glaze picks up the blue of the square bottle.
+const ash = stoneware({
+    scale: 0.55, pigment: [0.47, 0.54, 0.51], iron: 0.09, roughness: sheen, gloss: 0.06,
 });
 const paleRim = gloss({diffuse: [0.62, 0.6, 0.5], roughness: sheen});
 
@@ -106,7 +104,7 @@ export default scene({
         vessel('tall', [-0.62, 0, -0.1], tall, fired(paleCeladon, {rim: 2.47})),
         vessel('flask', [0.8, 0, -0.25], flask, fired(oatmeal, {rim: 1.9})),
         vessel('jar', [0.2, 0, 0.3], jar, fired(honey, {rim: 1.2})),
-        vessel('cup', [-0.85, 0, 0.68], cup, fired(oxblood, {rim: 0.73, edge: paleRim, foot: 0.09})),
+        vessel('cup', [-0.85, 0, 0.68], cup, fired(ash, {rim: 0.73, edge: paleRim, foot: 0.09})),
         solid('canister', {
             at: [-1.5, 0.515, -0.05],
             rotate: {axis: [0, 1, 0], angle: 9},

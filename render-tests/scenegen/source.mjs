@@ -6,13 +6,13 @@ import {wrapGLSL} from '../../js/scenegen/wrapGLSL.js';
 
 for(const name of listScenes()) sceneFiles(name);
 
-const jade = sceneFiles('kleinianFoamJade');
-assert.deepEqual(jade.slice(0, 2), [
-    'kleinianFoamJade/src/scene.js',
-    'kleinianFoamJade/src/settings.js',
+const pearls = sceneFiles('trefoilPearlDetail');
+assert.deepEqual(pearls.slice(0, 2), [
+    'trefoilPearlDetail/src/scene.js',
+    'trefoilPearlDetail/src/settings.js',
 ]);
-assert.ok(jade.includes('shared/kleinian/foam.js'));
-assert.ok(jade.includes('shared/kleinian/print.glsl'));
+assert.ok(pearls.includes('shared/trefoils/pearls.js'));
+assert.ok(pearls.includes('shared/trefoils/levels.glsl'));
 
 const vector = 'vec4(1.0, -1.0, 2.0e-8, 0.0)';
 const matrix = 'mat4(' + Array(4).fill(vector).join(', ') + ')';

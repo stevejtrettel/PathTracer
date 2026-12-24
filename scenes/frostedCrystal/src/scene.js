@@ -1,23 +1,13 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {isolines, glass, studio} from '../../../js/presets/index.js';
 
-const frost = knob('frostAmount', {
-    label: 'Frost',
-    min: 0,
-    max: 0.8,
-    value: 0.54,
-});
-const bands = knob('frostBands', {
-    label: 'Bands',
-    min: 2,
-    max: 16,
-    value: 5,
-});
+const frost = knob('frostAmount', {label: 'Frost', min: 0, max: 0.8, value: 0.54});
+const bands = knob('frostBands', {label: 'Bands', min: 2, max: 16, value: 5});
 
 // Frosted rings scatter reflections. The glass tint stays uniform.
-const rings = isolines(glsl`0.5*${bands}*q.y`, {width: 0.25});
+const rings = isolines(glsl`0.5 * ${bands} * q.y`, {width: 0.25});
 const roughness = glsl`${rings} ? ${frost} : 0.0`;
-const crystal = {ior: 1.48, tint: [0.18, 0.77, 0.91], depth: 1.4};
+const crystal = glass({ior: 1.48, tint: [0.18, 0.77, 0.91], depth: 1.4});
 const shape = lib.ball({radius: 1});
 
 export default scene({
@@ -25,12 +15,12 @@ export default scene({
         solid('clear', {
             at: [-1.1, 1, 0],
             shape,
-            material: glass(crystal),
+            material: crystal,
         }),
         solid('etched', {
             at: [1.1, 1, 0],
             shape,
-            material: glass({...crystal, roughness}),
+            material: crystal.with({roughness}),
         }),
     ],
     environment: studio({color: [0.34, 0.3, 0.26]}),

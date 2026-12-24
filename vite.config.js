@@ -109,7 +109,7 @@ function scenesPlugin(gallery){
                 this.emitFile({type: 'asset', fileName: 'gallery-style/' + file,
                     source: readFileSync(path.join(styles, file))});
             }
-            for(const route of galleryRoutes){
+            for(const route of [...galleryRoutes, 'light-and-optics']){
                 const dir = route ? route + '/' : '';
                 const prefix = route ? '../' : './';
                 const html = galleryHtml(template, '/' + dir)

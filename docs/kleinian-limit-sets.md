@@ -131,56 +131,14 @@ line y = a/2 (0 = flat).
 
 ## 5 · Views of the orbit
 
-The standard and limit scenes draw the same construction. They differ in the normalization, in where μ
-sits, and — most visibly — in **viewpoint**, which is what the pre-inversion is:
-a Möbius change of coordinates whose center is the point everything infinitely
-far away gets crushed onto.
+[Porcelain](../scenes/kleinianPorcelain/src/scene.js) uses the standard
+box with μ = −1.8 + 1.8i. Change **Klein R** and **Klein I** to vary
+the group while keeping the camera fixed. All spheres have the same ivory glaze.
 
-**[`scenes/kleinian`](../scenes/kleinian/src/scene.js)** — L = 2 (textbook),
-μ = −1.8 + 1.8i. Well inside the discreteness region, so Λ is a mild
-quasicircle: fat round pearls, fractal beading only where they kiss, tiling off
-to infinity in x and w. The inversion center `(1, 0.96, 0)` lies *on* the
-invariant plane, so the plane stays a plane and the picture stays unbounded.
-Sweeping (R, I) walks the Maskit slice toward its fractal boundary — the pearls
-shrink and the lace fines as you approach, and past it discreteness fails and
-the image turns to noise.
-
-**[`scenes/kleinianLimit`](../scenes/kleinianLimit/src/scene.js)** —
-L = 1.6178 ≈ φ, μ = −0.1 + 1.89i: Jos Leys' seahorse, just off the real axis and
-right up against the boundary, where the limit-set curve **spirals** into the
-seahorse tails. And the inversion center `(0, 1, 1)` is *off* the invariant
-plane, so the plane w = 0 — the one carrying the classical curve — inverts into
-a **sphere of radius 0.32 centered at (0, 1, 0.68)** in the fractal's own frame.
-The infinite tiling is wrapped into a compact blob whose densest point is the
-inversion center itself, local (0,1,1) = world (0, 1, −2). That is what "the
-compact limit set" means in the legacy scene.
-
-
-[Kleinian Coral](../scenes/kleinianCoral/src/scene.js) revisits the first
-working Kleinian from September 2, 2023 (`60b276a`). The 80-step seahorse
-sits at (−2, −1, −3). The first shader used a red-brown pigment,
-fixed flights of 0.2, a 50° field of view and a white ceiling. Its
-scatter dial was squared, giving a default weight of 0.25.
-
-**Completed.** The default glass uses the 2023 absorption formula
-`3 * (brown + 0.25 * red)`. The room has a cream left wall, blue back
-wall, dark gray floor and remaining walls, and a white ceiling at 1.5.
-The Jade toggle remains off by default. This color restoration keeps
-the current SDF, 37° camera and modern scattering settings.
-
-**Next.** Compare the portrait with a saved 2023 image if one is available.
-
-The blue absorption appeared later in `0781877` on May 23, 2024.
-The [blue portrait](../scenes/kleinianLimit/src/scene.js) uses the camera
-and lighting saved in `f5cedb6`.
-
-[Kleinian Seahorse](../scenes/kleinianSeahorse/src/scene.js) moves the
-origin into a detail of the same seahorse box.
-
-[Kleinian Spiral](../scenes/kleinianSpiral/src/scene.js) clips a block of
-the periodic pattern. Turn off **Invert view** to pass radius zero and
-evaluate `kleinian_orbit` directly. The unit inversions inside the orbit
-still run. Both views use the same stopping rule and distance clamps.
+[Kleinian Dawn](../scenes/kleinianDawn/src/scene.js) takes a close view of
+the seahorse fold. Gold picks out minimum folded y below 0.014.
+[The jade print](../scenes/kleinianJadePrint/src/scene.js) uses a
+[local shader](../scenes/kleinianJadePrint/src/print.glsl) and translucent stone.
 
 ## 6 · Reading
 

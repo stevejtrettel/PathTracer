@@ -1,5 +1,5 @@
 import {scene, solid, knob, lib, glsl} from '../../../js/scenegen/index.js';
-import {gloss, metal, sphereLight} from '../../../js/presets/index.js';
+import {metal, slate, studio} from '../../../js/presets/index.js';
 
 const steps = knob('steps', {
     label: 'Replacements',
@@ -16,24 +16,25 @@ const cut = knob('cut', {
 });
 
 const gold = metal({specular: [1, 0.61, 0.24], gloss: 0.45, roughness: 0.25});
-const porcelain = gloss({diffuse: [0.027, 0.15, 0.23], gloss: 0.09, roughness: 0.22});
-const ink = gloss({diffuse: [0.008, 0.018, 0.036], gloss: 0.008, roughness: 0.4});
+const stone = slate({scale: 1.7, contrast: 1.3, roughness: 0.32, gloss: 0.056});
+
+// Seat the cut sphere on the inner edge of a gold ring.
+const height = 0.055 + Math.sqrt(1.055**2 - 0.42**2);
 
 export default scene({
     objects: [
         solid('section', {
+            at: [0, height, 0],
+            rotate: {axis: [1, 0, 0], angle: -90},
             shape: lib.soddyLimit({steps, cut}),
-            material: porcelain.where(glsl`q.z > ${cut} - 0.0001`, gold),
+            material: stone.where(glsl`q.z > ${cut} - 0.0001`, gold),
         }),
-        solid('wall', {
-            at: [0, 0, -1.12],
-            shape: lib.halfSpace({normal: [0, 0, 1]}),
-            material: ink,
+        solid('stand', {
+            at: [0, 0.055, 0],
+            shape: lib.torus({ringRadius: 0.42, tubeRadius: 0.055}),
+            material: gold,
         }),
     ],
-    lights: [
-        sphereLight({at: [-2, 2, 3.8], radius: 1.95, power: 2.8}),
-    ],
-    sky: {type: 'gradient', top: [0.9, 0.94, 1], bottom: [0.18, 0.23, 0.32]},
-    march: {epsilon: 0.00002, normalEpsilon: 0.00004, maxSteps: 360},
+    environment: studio({size: 1.2, color: [0.2, 0.155, 0.115]}),
+    march: {epsilon: 0.00002, normalEpsilon: 0.00004, maxSteps: 480},
 });

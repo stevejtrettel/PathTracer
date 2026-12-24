@@ -1,12 +1,11 @@
 # Cubic inversion groups
 
-Open /scenes/coxeter4/ through /scenes/coxeter7/. Each scene has the same
-angle, thickness and section controls. Set section depth to 0 for the
-exterior or 0.65 for the comparison section. The first scene opens on
-the section because its exterior is a complete sphere. All four views use
-the same camera and material.
-The sections retain 57.75% of the reference radius, then enlarge to
-match the original frame. Width is measured in the displayed coordinates.
+Open [Coxeter angles](../scenes/coxeterAngles/src/scene.js) and change
+**Mirror angle** between π/5, π/6 and π/7 to compare the openings.
+**Section depth** runs from the exterior to the deepest cut. At π/4 the
+exterior is a complete sphere, so the slider starts at a cut retaining
+57.75% of the reference radius. The camera stays fixed and each cut is
+enlarged to fill the frame. Thickness uses displayed coordinates.
 
 ## Geometry
 
@@ -25,13 +24,10 @@ to coordinate signs, which do not affect the symmetric cavity test.
 
 ## Measuring depth in a corner ball
 
-The [Coxeter family](../scenes/shared/coxeter/family.glsl),
-[unit cubic packing](../scenes/cubicPacking/src/cubic.glsl) and
-[order-five limit](../scenes/gasketLimit/src/gasket.glsl) share
+The [Coxeter family](../scenes/coxeterAngles/src/gasket.glsl) and
+[unit cubic packing](../scenes/cubicPacking/src/cubic.glsl) share
 [`cubicCavityDepth`](../glsl/library/math/cubicInversion.glsl).
-They choose the mirror radius, initial inversion, search depth and
-resolution. In the unit packing L = 1 and m = 2. The order-five
-limit uses L = 3 and m = 6 − 2√5.
+In the unit packing L = 1 and m = 2.
 
 At each fold choose the nearest corner z. Invert q in the central
 sphere when |q|² < m, then wrap again. The search ends on reaching

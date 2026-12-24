@@ -441,8 +441,7 @@ to what the code does. By file:
   The bound was added in the port.
 - **`fractals/kleinian.glsl`.** The correction for the sphere inversion used R
   where R² belongs. That is safe for R < 1, which all the presets use (0.8),
-  but for R > 1 it overstepped by up to a factor R and left holes
-  (kleinianSpiral's knob reaches 3). It is now `max(R, R²)`: the old value at
+  but for R > 1 it overstepped by up to a factor R and left holes. It is now `max(R, R²)`: the old value at
   R <= 1 and the true one above.
 - **`fractals/menger.glsl`.** The old file divided
   p by `size` and did not scale the distance back, so for size < 1 the march
@@ -456,7 +455,7 @@ to what the code does. By file:
   The legacy name and formula are preserved for existing scenes.
 - **`hyperbolic/hypDod.glsl`.** The old file normalized with 1.618 in place of phi,
   tilting each face by about 8e-6. The port uses exact phi.
-  For the full honeycomb, [honeycombMarble](../scenes/honeycombMarble/src/scene.js)
+  For the full honeycomb, [dodecahedralHoneycomb](../scenes/dodecahedralHoneycomb/src/scene.js)
   uses `honeycomb([5, 3, 4], {cut: cutRadius}).skeleton({edges: tubeRadius})`.
   The tube radius is hyperbolic and the cutoff is Euclidean.
 - **`polytopes/polytope4D.glsl`.** The old file had two materials and a custom

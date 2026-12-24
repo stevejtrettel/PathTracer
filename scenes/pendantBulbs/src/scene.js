@@ -152,36 +152,6 @@ const cube = (seed, lean, yaw, y) => blank
     .translate([0, y, 0]);
 const ice = cube(0.4, 9, 28, level - 0.36);
 
-// A wheel of orange sits on the rim. A slot lets the wall of the glass through.
-const slice = 0.6;          // radius of the wheel
-function orangeWheel(radius, height){
-    return lib.cylinder({radius: slice, halfHeight: 0.045, rounding: 0.02})
-        .rotateX(90)
-        .subtract(lib.box({halfSize: [wall + 0.02, slice, 0.2]}).translate([0, -slice, 0]))
-        .translate([radius - wall/2, height + 0.14, 0]);
-}
-// Rind, a ring of pith, and ten segments divided by pith. Here q is
-// measured from the glass, so step back to the middle of the wheel.
-function orangeFlesh(radius, height){
-    const fromCenter = glsl`(q - vec3(${radius - wall/2}, ${height + 0.14}, 0.))`;
-    const r = glsl`length(${fromCenter}.xy)`;
-    const angle = glsl`atan(${fromCenter}.y, ${fromCenter}.x)`;
-    const pith = gloss({diffuse: [0.9, 0.82, 0.6], gloss: 0.03, roughness: 0.5});
-    const rind = gloss({
-        diffuse: glsl`vec3(0.85, 0.3, 0.02)*(0.85 + 0.3*fbm(40.*q))`,
-        gloss: 0.06,
-        roughness: 0.3,
-    });
-    return gloss({
-        diffuse: glsl`vec3(0.9, 0.42, 0.03)*(0.8 + 0.4*fbm(vec3(30.*${r}, 6.*${angle}, 0.)))`,
-        gloss: 0.1,
-        roughness: 0.18,
-    })
-        .where(glsl`abs(sin(5.*${angle})) < 0.07 || ${r} < 0.05`, pith)
-        .where(glsl`${r} > ${slice - 0.09}`, pith)
-        .where(glsl`${r} > ${slice - 0.05}`, rind);
-}
-
 // The glass is listed before what it holds, so it owns the wall they share.
 function negroni(name, x, z){
     const radius = 1.0, height = 2.2;
@@ -198,12 +168,6 @@ function negroni(name, x, z){
             at,
             shape: tumbler.pour(level).subtract(ice),
             material: glass({ior: 1.36, absorb: glsl`${strength}*vec3(${negroniColor})`}),
-        }),
-        solid(name + 'Orange', {
-            at,
-            rotate: {axis: [0, 1, 0], angle: 115},
-            shape: orangeWheel(radius, height),
-            material: orangeFlesh(radius, height),
         }),
     ];
 }

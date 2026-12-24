@@ -1,4 +1,4 @@
-import {scene, solid, lib, trace, knob} from '../../../js/scenegen/index.js';
+import {scene, solid, lib, trace, knob, glsl} from '../../../js/scenegen/index.js';
 import {
     metal,
     metals,
@@ -14,11 +14,14 @@ const radius = knob('lightSize', {
     max: 1.6,
     value: 0.88,
 });
-const power = knob('panelPower', {
+const panelPower = knob('panelPower', {
     label: 'Panel power',
     max: 14,
     value: 3,
 });
+
+// Double the radius and the emitting area quadruples.
+const power = glsl`13.16 / (${radius} * ${radius})`;
 
 export default scene({
     objects: [
@@ -41,15 +44,14 @@ export default scene({
     // Dim the sky so that the shadows and highlights come from the two lights.
     sky: {type: 'solid', color: [0.13, 0.15, 0.2]},
     lights: [
-        // Increasing radius also increases the emitting area and total light.
-        sphereLight({name: 'key', at: [-3.5, 5, 2], radius, power: 17}),
+        sphereLight({name: 'key', at: [-3.5, 5, 2], radius, power}),
         // Each vector runs from the center to the midpoint of an edge.
         quadLight({
             name: 'panel',
             at: [4, 2.6, 0],
             u: [0, 1.8, 0],
             v: [0, 0, 1],
-            power,
+            power: panelPower,
         }),
     ],
 });

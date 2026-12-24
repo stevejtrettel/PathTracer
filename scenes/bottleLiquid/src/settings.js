@@ -1,17 +1,7 @@
-export default {
-    camera: {
-        position: [-2.310866, 5.33614, 12.324101],
-        facing: [
-            0.833369, 0.149596, -0.532087,
-            0.066464, 0.928567, 0.365164,
-            0.548706, -0.339682, 0.763897,
-        ],
-    },
+import {orbitView} from '../../../js/Camera.js';
 
-    uiParams: {
-        aperture: 0,
-        focusDistance: 10,
-        exposure: 1,
-        fov: 62,
-    },
+export default {
+    camera: orbitView({target: [0, 1.2, 0], distance: 10, azimuth: 0, elevation: 9}),
+    aspect: 2,
+    uiParams: {fov: 33, focusDistance: 10, aperture: 0, exposure: 1, maxBounces: 24},
 };

@@ -4,14 +4,12 @@
 
 ## Math gallery selection
 
-The [Kleinian groups section](../scripts/gallery.mjs) opens with four Schottky views and closes with the wild trefoil.
+The [Limit sets collection](../scripts/gallery.mjs) opens with two mirror families and closes with the wild trefoil. The table covers the Schottky studies and inversion spheres.
 
 | Photograph | Scene | Selection |
 | --- | --- | --- |
 | Spirals of a cyclic Schottky group | `schottkySpiralDetail` | Keep |
-| Schottky Tides | `schottkyTide` | Keep |
 | A rank-two Schottky group | `schottkyRankTwo` | Keep |
-| Inside a Schottky disk | `schottkyRankTwoDetail` | Keep |
 | Tetrahedral inversions | `tetrahedralInversions` | Keep |
 | Octahedral inversions | `octahedralInversions` | Keep |
 | Icosahedral inversions | `icosahedralInversions` | Keep |
@@ -24,11 +22,11 @@ The [Kleinian groups section](../scripts/gallery.mjs) opens with four Schottky v
 The trefoil with separated mirrors has a Cantor limit set. Closing the
 gaps between consecutive pearls in the original 27-sphere necklace gives
 the wild knot construction. Use the same detail camera for exploring
-generations 2, 4 and 10 with the slider. Keep the whole pearl necklace, both silver views and both glass studies in reserve.
+generations 2, 4 and 10 with the slider. Both glass studies remain in reserve.
 
 ## A rank-two Schottky group
 
-[Whole spiral](../scenes/schottkyRankTwo/src/settings.js) · [Inside one branch](../scenes/schottkyRankTwoDetail/src/settings.js) · [Distance calculation](../scenes/shared/schottky/group.glsl)
+[Whole spiral](../scenes/schottkyRankTwo/src/settings.js) · [Distance calculation](../scenes/shared/schottky/group.glsl)
 
 The two generators on the Riemann sphere are
 
@@ -194,34 +192,29 @@ positive-clearance check above only covers the slider range.
 
 ## A wild knot from tangent pearls
 
-[Starting necklace](../scenes/trefoilPearls/src/settings.js) · [Silver strand](../scenes/shared/trefoils/wild.glsl) · [Detail](../scenes/wildTrefoilDetail/src/settings.js)
+[Necklace geometry](../scenes/shared/trefoils/necklace.js) · [Pearl shader](../scenes/shared/trefoils/pearls.glsl)
 
 Use the 27 original centers and the unscaled solution of the cyclic
 tangency equations, with no extra rings. Each pearl touches precisely
 two neighbors. Straighten the path through its center to a chord joining
 the two contacts. Inversion in each pearl replaces that chord with a chain
 of 26 chords. Recompute each straight chord from the transformed contact
-points. The resulting polygon and the individual pearls can both be
-viewed at generations 0 through 3.
+points. The chords describe the centerline of each finite necklace.
 
 The filled necklaces are nested. Their infinite intersection is the wild
 knot described by Hinojosa and Verjovsky in
 [Homogeneity of dynamically defined wild knots, Definition 1.2 and Figures 2–5](https://revistas.ucm.es/index.php/REMA/es/article/download/REMA0606120101A/15778).
-The slider shows finite approximations. The shader displays a tapered
-tube around the polygon, limiting the radius at each contact to half
-the smaller adjacent pearl radius. The node labels on either side of a
-contact exchange their alternating suffix. This gives both chords the
-same endpoint thickness. Very thin subarcs can fall below pixel size.
+The slider shows finite approximations. The detail view draws the pearls themselves.
 
 Run `node scripts/check-wild-trefoil.mjs` to check separation of the
 non-neighbors, numerical tangency, the alternating trefoil diagram and
 one closed cycle of transformed chords at each generation. This checks
 the centerline in double precision. It does not certify the topology of
-the thickened tube or the floating-point rendering.
+a thickened tube or the floating-point rendering.
 
 ### Convergence of the opaque necklaces
 
-[Whole knot](../scenes/trefoilPearls/src/scene.js) · [Detail](../scenes/trefoilPearlDetail/src/settings.js)
+[Pearl scene](../scenes/trefoilPearlDetail/src/scene.js) · [Detail](../scenes/trefoilPearlDetail/src/settings.js)
 
 The Generation slider gives a maximum depth from 0 to 16. Set Stop below
 radius to zero for fixed generations up to the numerical resolution of the

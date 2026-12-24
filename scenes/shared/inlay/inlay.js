@@ -31,8 +31,8 @@ const rule = knob('arithmetic', {
     value: 0,
     choices: ['GCD with 6', 'Modulo 5', 'Prime brass'],
 });
-const stone = (label, value) => {
-    const dye = knob(label, {group: 'Materials', type: 'color', label, value});
+const stone = (label, value, key = label) => {
+    const dye = knob(key, {group: 'Materials', type: 'color', label, value});
     return gloss({diffuse: glsl`mineral(q, tileData, ${dye})`, gloss: 0.075, roughness: 0.23});
 };
 const brass = metal({specular: metals.brass, gloss: 0.66, roughness: 0.24});
@@ -41,7 +41,7 @@ const kind = glsl`tileClass(tileData.curvature, ${rule})`;
 
 export function tileFinish(colors){
     // Declare the color controls in palette order before layering the masks.
-    const [one, two, three, extra] = colors.map(([label, value]) => stone(label, value));
+    const [one, two, three, extra] = colors.map(([label, value, key]) => stone(label, value, key));
     return extra
         .where(glsl`${kind} == 3`, brass)
         .where(glsl`${kind} == 2`, three)

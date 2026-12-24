@@ -224,7 +224,7 @@ const net = honeycomb([5, 3, 4], {model: 'halfSpace', cut: 0.05});
   the origin. Otherwise the origin is an edge midpoint.
 - `halfSpace` uses z as height above the ideal plane. The cutoff is
   a minimum height, default 0.025. Lower it to reveal finer copies.
-  The [half-space scene](../scenes/honeycombHalfSpace/src/settings.js)
+  The [Twin Cities scene](../scenes/twinCities/src/settings.js)
   includes a camera with z up. The floor is a separate object.
 - In either view the camera rays are Euclidean. The repetitions are
   computed in 3D before shading, so each copy can reflect and occlude
@@ -268,17 +268,27 @@ even when the sites stay fixed.
 
 - `npm run dev honeycombAtlas` has [15 symbols](../scenes/honeycombAtlas/src/scene.js).
   Read each row from left to right. The four compact ones are first.
-- `npm run dev honeycombBall` compares [wires, rings and beads](../scenes/honeycombBall/src/scene.js).
-- `npm run dev honeycombHalfSpace` puts [dodecahedra at face centers](../scenes/honeycombHalfSpace/src/scene.js)
-  in [4,4,5], where neither cells nor vertices have a finite center.
+- `npm run dev honeycombBall` shows [complete edges and their vertices](../scenes/honeycombBall/src/ballNet.glsl).
+  The default view looks through a pentagon of {5,3,4}. Its radius of 0.937
+  includes 860 vertices. Select {6,3,3}, {5,3,5} or {4,3,5} under Honeycomb
+  to compare. The {6,3,3} view centers a hexagon because its cell center is
+  ideal. The others center a finite cell.
+  Switch off Use preset radius to adjust Vertex cutoff. A vertex stays
+  if its center is inside the cutoff. An edge stays if both ends do.
+  For {5,3,4}, compare cutoffs 0.910, 0.937 and 0.948 to see 380, 860
+  and 1,280 vertices respectively.
 
-| Atlas row | 1 | 2 | 3 | 4 | 5 |
-| --- | --- | --- | --- | --- | --- |
-| Gold | 435 | 534 | 535 | 353 | 336 |
-| Teal | 436 | 536 | 633 | 634 | 635 |
-| Violet | 344 | 443 | 636 | 444 | 363 |
+| Atlas row | Sites at infinity | Symbols from left to right |
+| --- | --- | --- |
+| Ivory | None | {4,3,5} · {5,3,4} · {5,3,5} · {3,5,3} |
+| Teal | Vertices | {3,3,6} · {4,3,6} · {5,3,6} · {3,4,4} |
+| Copper | Cell centers | {6,3,3} · {6,3,4} · {6,3,5} · {4,4,3} |
+| Violet | Both | {6,3,6} · {4,4,4} · {3,6,3} |
 
-For example, 435 means [4,3,5]. Try exchanging p and r to see the dual.
+Each copper figure is dual to the teal figure above it. Exchange p and r
+in {p,q,r} to pass from one to the other. The ball clips the edges, so
+some arcs end at the cut. Move Ball radius to see where they extend.
+
 A finite cell center needs 1/p + 1/q > 1/2. A finite vertex needs
 1/q + 1/r > 1/2. At equality that site lies at infinity. The builder
 rejects unavailable sites, but edges and face centers still work.
@@ -288,38 +298,11 @@ points very near the boundary can exceed the precision or iteration
 budget. Start with the supplied cuts. The square grid in [4,4,r] uses
 translation symmetry to shorten long half-space folds.
 
-### Drawing inside one chamber
-
-Run `npm run dev chamber`. In [chamber.glsl](../scenes/chamber/src/chamber.glsl)
-the drawing is one joint, four bars and a quarter of a tile. The
-[scene](../scenes/chamber/src/scene.js) supplies the sliders and materials.
-
-1. **Slice** moves from the edge midpoint towards the face center.
-   In the Klein ball the mirrors are flat, so a constant-z slice cuts
-   out a rectangle. **Across** and **Along** pick a point in it.
-   The limits keep that point inside the ball for {4,4,5}. Check them
-   again if you change the symbol.
-2. Reflect the point in each mirror. Draw a geodesic segment to each
-   image. Each segment meets its mirror perpendicularly, so the next
-   chamber continues the same curve.
-3. The x and y reflections give four corners at the same Klein height.
-   Thicken that plane and trim it at the bars to make the enamel.
-   Set **Enamel depth** to zero for open metalwork.
-
-**Bend view** applies two hemisphere inversions with a translation
-between them. Zero restores the straight grid. Use the original sample
-height in `hypHalfSpaceStep(p,d)` because the ray marches in the original view.
-
-For a second composition try Slice 0.35, Across 0.28, Along 0.80,
-Bead radius 0.078, Bar radius 0.028, Enamel depth 0, Bend view −0.35
-and Lowest height 0.085.
-
 ### Tiling the ideal boundary
 
 In half-space, `space.floor()` gives the plane z = 0 with an exact ray
 intersection. The material can read `tileData` at the hit. For a bent
-view pass the same horizontal vector to the floor and to `hypHalfSpaceBend`
-as in [chamber](../scenes/chamber/src/scene.js).
+view pass the same horizontal vector to the floor and to `hypHalfSpaceBend`.
 
 - `tileData.x` is reflection parity, 0 or 1. A negative value means
   no disk or an unresolved fold. Use a plain base material there.
@@ -338,13 +321,12 @@ The two distances are now in that square's units. Use `tileData.x` for
 the terracotta and teal checker and `tileData.y` for gold lines along all
 the mirrors. A width of 0.003345 matches the original scene.
 
-In Chamber, switch off **Floor → Original mosaic** to return to the
-hyperbolic inlay. Both styles follow **Bend view**.
+See [Rose windows](../scenes/roseWindowPorcelain/src/scene.js) for a floor beneath a {4,4,5} honeycomb.
 
 ### Rebuilding the original honeycomb
 
-Run `npm run dev honeycombVault` for the [vault](../scenes/shared/honeycombs/vault.glsl)
-with the original camera, light and palette. Set **Panel thickness** to zero
+Run `npm run dev vaultCeramic` for the [vault](../scenes/vaultCeramic/src/vault.glsl)
+in ivory ceramic. Set **Panel thickness** to zero
 to see how the four struts meet. Each radius can go to zero independently.
 **Joint height** moves their common endpoint up the vertical line above
 (0,1) in the folded square.
@@ -356,24 +338,24 @@ in x instead to preserve the alternating floor colors.
 After folding, put the joint at the origin of the hyperboloid. The four
 rays are directions there. Project the spatial part of the sample onto
 each ray. The remaining perpendicular length is the hyperbolic sine of
-the distance to the ray. Directions B and D also span the violet panel.
+the distance to the ray. Directions B and D also span the ceramic panel.
 Their cross product supplies its plane normal, so the panel follows the
 struts as the joint moves.
 
 ### Three chamber studies
 
-Run `npm run dev roseWindow` to see the [perforated face](../scenes/shared/honeycombs/rose.glsl)
+Run `npm run dev roseWindowPorcelain` to see the [perforated face](../scenes/roseWindowPorcelain/src/rose.glsl)
 of {4,4,5}. The first boost centers the face. A rotation brings the nearest
 petal into view, then a second boost centers its circular opening. Try 4,
 8 or 12 petals and watch the smaller windows through the center.
 
-Run `npm run dev hexagonalPavilion` for the [triangular fold](../scenes/shared/honeycombs/pavilion.glsl)
+Run `npm run dev pavilionBronze` for the [triangular fold](../scenes/pavilionBronze/src/pavilion.glsl)
 of {3,6,4}. Pick the nearest hexagon center from the two offsets of a
 rectangular grid. Fold into a 30 degree wedge and invert in a hemisphere
 at the threefold corner. The roof is part of a horosphere. Set Bend view
 to zero to see the straight grid, then try −0.15 to look into the courtyards.
 
-Run `npm run dev twinCities` to explore [both polar planes](../scenes/shared/tilings/cities.glsl)
+Run `npm run dev twinCities` to explore [both polar planes](../scenes/twinCities/src/cities.glsl)
 of {5,4,5}. The walls follow the duals of the two disk tilings. Slate
 pentagons surround the hyperideal vertices, and ivory squares surround
 the hyperideal cell centers. Vary the two rampart heights independently.

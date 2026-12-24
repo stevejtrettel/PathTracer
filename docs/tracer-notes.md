@@ -153,7 +153,7 @@ material model in [material-system.md](material-system.md) and curved light in
   Every surface bounce now starts `7 * GEO_EPS` along the outgoing normal,
   including bounces after a subsurface walk. Smaller pushes gave more
   immediate repeat hits in the glass gyroid. Larger pushes can skip thin
-  features, especially in fractals like `kleinianLimit`.
+  features, especially in fractals like `kleinianDawn`.
 - The chances of the three events are their shares of the light, so dividing
   by a chance here would count that light twice.
 

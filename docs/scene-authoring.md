@@ -933,8 +933,8 @@ const tinted = clear.with({tint: [0.08, 0.73, 0.65], depth: 1});
 const frosted = tinted.with({roughness: 0.38});
 ```
 
-[Gloss strength](../scenes/lacquerGloss/src/scene.js) builds a lacquer with
-`material()` and varies one property. [One marble, three finishes](../scenes/marbleFinishes/src/scene.js)
+[Reuse a glaze](../scenes/vaseGlazes/src/scene.js) builds a glaze with
+`material()` and changes its color with `.with()`. [One marble, three finishes](../scenes/marbleFinishes/src/scene.js)
 uses `.with()` to polish a marble preset and shows two edits side by side.
 [Gold-rimmed porcelain](../scenes/porcelainTeacup/src/scene.js) adds a second
 material at the lip of the cup.
@@ -1589,7 +1589,7 @@ together. The studio extends 14 sizes toward positive z. Like the box room,
 the [rounded backdrop](../glsl/library/shapes/trace/cove.glsl)
 uses the far ray intersection, so an outside camera sees through the near wall.
 The normal points from the hit to the nearest point of the inner box. See [studio](../scenes/studio/src/scene.js) and
-[honeycombMarble](../scenes/honeycombMarble/src/scene.js).
+[dodecahedralSection](../scenes/dodecahedralSection/src/scene.js).
 
 ### Photographing a sculpture
 

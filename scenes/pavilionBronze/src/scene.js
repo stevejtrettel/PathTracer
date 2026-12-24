@@ -1,6 +1,6 @@
 import {scene, solid, shapes, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {sphereLight, gloss, metal} from '../../../js/presets/index.js';
-import source from '../../shared/honeycombs/pavilion.glsl?raw';
+import source from './pavilion.glsl?raw';
 
 const {pavilion} = shapes(source);
 

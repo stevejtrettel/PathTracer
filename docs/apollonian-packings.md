@@ -1,14 +1,13 @@
 # Apollonian packings
 
-In [Descartes](../scenes/descartes/src/scene.js), turn **Replacements**
-down to zero. Three circles touch each other and the unit circle. At one
-replacement each of the four gaps receives a new circle. Toggle **Three
-equal circles** for the symmetric seed and **Lift to spheres** to put a
-sphere at each center with the corresponding radius.
+In [Apollonian enamel](../scenes/apollonianEnamel/src/scene.js), turn
+**Replacements** down to zero. Three disks sit inside the rim. Raise
+the control to one to add a disk in each of the four gaps. Reduce
+**Gap** to see how closely the tiles fit.
 
 ## From four signed bends
 
-[The Descartes scene](../scenes/descartes/src/scene.js) takes the four
+The [inlay](../scenes/shared/inlay/inlay.js) starts with four signed
 curvatures in `bends`. A bend is 1/r for a circle, −1/R for the outer
 circle and 0 for a line. The four bends must satisfy
 (sum of bends)² = 2 × (sum of squared bends), with positive total bend.
@@ -180,7 +179,7 @@ individual columns visible.
 ### Two puzzles
 
 Run `npm run dev apollonianPuzzle`. The left tray uses the original
-quadruple with raspberry, cornflower, apricot and brass for GCDs
+quadruple with celadon, midnight, ivory and brass for GCDs
 1, 2, 3 and 6. **Left generations** starts at ten. On the right the rim
 and three seed disks represent `[-2, 3, 6, 7]`. The 4 + 12 + 36 pieces
 from its first three generations lie on the table. Under **GCD with 6**,
@@ -274,14 +273,11 @@ with a shifted fold and a unit-ball clip. These distance estimators
 work on a point's orbit. Use the Descartes constructor when you need
 individual circle centers, radii or bends.
 
-The [shared study](../scenes/shared/packings/gasket.js) takes the squared
-inversion radius from each scene. At zero shift the mirror sphere meets a
-cube face at angle π/n when r² = 1/cos²(π/n). This gives [6−2√5](../scenes/gasketFive/src/scene.js)
-and [4/3](../scenes/gasketSix/src/scene.js) for n = 5 and 6. Compare
-[the open view](../scenes/gasketSphere/src/scene.js) and [the spherical cut](../scenes/gasketPortrait/src/scene.js)
-at the same r² = 1.5.
+In [Coxeter angles](../scenes/coxeterAngles/src/scene.js) the mirror sphere
+meets each cube face at angle π/n when r² = 1/cos²(π/n). This gives
+6−2√5 and 4/3 for n = 5 and 6. See the [cavity calculation](coxeter-gaskets.md).
 
-One step of the orbit wraps a point into the cube $[-1,1]^3$ and
+One step of the Apollonian orbit wraps a point into the cube $[-1,1]^3$ and
 inverts it in a sphere. With no shift the two maps are
 
 $$

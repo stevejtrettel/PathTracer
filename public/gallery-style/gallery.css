@@ -100,9 +100,11 @@ pre {padding:1rem; background:var(--panel); border-radius:6px; overflow:auto; wh
 .directory input {margin-left:2vw; width:clamp(175px,17vw,240px)}
 .covers {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2rem 1.4rem; padding-top:2rem}
 .cover {grid-column:span 2}
-.cover:nth-child(n+4) {grid-column:span 3}
+@media(min-width:841px){
+  .cover:nth-child(n+4) {grid-column:span 3}
+  .cover:nth-child(n+4) img {aspect-ratio:2.15}
+}
 .cover img {object-fit:cover; margin-bottom:1rem}
-.cover:nth-child(n+4) img {aspect-ratio:2.15}
 .cover h2 {display:flex; align-items:center; justify-content:space-between; margin:0 0 .45rem; font-size:1.5rem}
 .cover p {color:var(--secondary)}
 .cover:hover,.cover:focus-visible {text-decoration:none}
@@ -114,6 +116,10 @@ pre {padding:1rem; background:var(--panel); border-radius:6px; overflow:auto; wh
 #page-showcase ul {grid-template-columns:repeat(2,minmax(0,1fr))}
 #page-getting-started > h2 {margin-bottom:12px}
 .intro p {max-width:74ch}
+.setup {max-width:74ch}
+.setup summary {width:fit-content}
+.setup a {display:inline}
+.setup code {overflow-wrap:anywhere}
 .chapters {display:grid; grid-template-columns:repeat(3,1fr); gap:9px 20px; margin:24px 0 8px}
 .group-links {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px}
 .group-links img {aspect-ratio:2; object-fit:cover; margin-bottom:8px}
@@ -127,6 +133,13 @@ article:has(> p) h2 {margin-bottom:5px}
 article > p {margin-bottom:22px; max-width:85ch}
 #page-materials li img {aspect-ratio:2}
 #page-math li img {aspect-ratio:auto}
+#algebraic-surfaces section {margin-top:2rem}
+@media(min-width:841px){
+  #algebraic-surfaces ul:has(> li:nth-child(4):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1080px){
+  #algebraic-surfaces ul:has(> li:nth-child(4):last-child) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 article li {display:flex; flex-direction:column}
 [hidden] {display:none !important}
 button {border:0; color:var(--accent); background:none; cursor:pointer; padding:0}
@@ -153,12 +166,9 @@ dialog::backdrop {background:rgba(3,5,8,.8)}
 @media(min-width:841px){
   #page-math .group-links {grid-template-columns:repeat(5,minmax(0,1fr))}
   #page-materials li > details {margin-top:auto}
-  #page-materials li:nth-child(3n+1):last-child {grid-column:1/-1; display:flow-root}
-  #page-materials li:nth-child(3n+1):last-child img {float:left; width:32%; aspect-ratio:auto; margin-right:4%}
-  #page-materials li:nth-child(3n+1):last-child p {display:flow-root}
-  #page-materials li:nth-child(3n+1):last-child summary {width:auto}
+  #page-materials :is(#custom-materials, #optics) ul {grid-template-columns:repeat(2,minmax(0,1fr))}
   #page-shapes .chapters {display:flex; flex-wrap:wrap; gap:9px 32px}
-  #page-shapes :is(#primitives, #modifiers) ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-shapes :is(#construction, #repetition, #modifiers, #custom-shapes) ul {grid-template-columns:repeat(2,minmax(0,1fr))}
   li[data-name]:is(:only-child, .wide) {grid-column:1/-1; display:flow-root}
   li[data-name]:is(:only-child, .wide) img {float:left; width:53%; margin-right:4%}
   li[data-name]:is(:only-child, .wide) p {max-width:none}
@@ -168,7 +178,7 @@ dialog::backdrop {background:rgba(3,5,8,.8)}
 @media(min-width:78.01rem){
   .feature {mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
 }
-@media(max-width:900px){
+@media(max-width:1080px){
   .directory nav {display:grid; grid-template-columns:repeat(3,1fr); gap:2px 18px}
 }
 @media(max-width:840px){
@@ -176,9 +186,6 @@ dialog::backdrop {background:rgba(3,5,8,.8)}
   header {gap:12px}
   .cover {grid-column:span 3}
   .cover:first-child {grid-column:span 6}
-  .cover:first-child img {aspect-ratio:2}
-  .cover:last-child img {aspect-ratio:1.5}
-  .cover:nth-child(4) img {aspect-ratio:1.5; object-fit:contain}
   ul,#page-showcase ul {grid-template-columns:1fr}
   .thumbnails {grid-template-columns:repeat(2,minmax(0,1fr))}
   .group-links {grid-template-columns:repeat(2,minmax(0,1fr)); font-size:14px}
@@ -201,6 +208,4 @@ dialog::backdrop {background:rgba(3,5,8,.8)}
 @media(max-width:600px){
   input {width:100%}
   .covers {display:flex; flex-direction:column; gap:28px}
-  .cover:first-child img {aspect-ratio:1.5}
-  .cover:nth-child(4) img {aspect-ratio:2}
 }

@@ -2,7 +2,7 @@
 import {adeStudy} from '../../shared/studies/adeStudy.js';
 
 export default adeStudy([
-    {type: 'D4', signs: [1, 1], tilt: 64, yaw: 49},
-    {type: 'D4', signs: [1, -1], tilt: 64, yaw: 49},
-    {type: 'D5', signs: [1, -1], tilt: 64, yaw: 49},
-], [0.58, 0.068, 0.036]);
+    {type: 'D4', signs: [1, 1], tilt: 66, yaw: -19},
+    {type: 'D4', signs: [1, -1], tilt: 75, yaw: 20},
+    {type: 'D5', signs: [1, -1], tilt: 84, yaw: 20},
+], [0.55, 0.045, 0.015], {plinths: true});

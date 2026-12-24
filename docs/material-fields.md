@@ -236,6 +236,13 @@ The scene defines both finishes locally.
 
 ### Make a scene's own recipe
 
+[Procedural color](../scenes/customColor/src/scene.js) uses `proceduralColor()`
+to supply the color of a glossy finish. [A reusable finish](../scenes/customRecipe/src/scene.js)
+uses `recipe()` with the same [wave pattern](../scenes/customRecipe/src/waves.glsl).
+Call the resulting preset with no arguments for its defaults or supply
+`ink` and `bend` to change the pattern on a single tile.
+
+
 Put one color function in a GLSL file beside the scene. Give it a unique
 name, a `vec3` point, then any number of named `float` or `vec3` parameters.
 Here is a stripe pattern with an optional groove.
@@ -311,7 +318,22 @@ const stone = gloss({
 });
 ```
 
+## Writing a custom material
+
+Getting Started [lesson 14](../scenes/vaseGlazes/src/scene.js) sets a diffuse color, gloss and roughness with `material()` and changes the color with `.with()`.
+
+1. [Make the color an argument](../scenes/enamelColors/src/scene.js). JavaScript calls `enamel(color)` once per bowl as it builds the scene. Change the roughness inside that function and all three bowls change together.
+2. [Compute color at each surface point](../scenes/colorGradient/src/scene.js). The shader evaluates a GLSL expression using the local position `q`. A single object can now have many colors.
+3. [Write a speckled glaze](../scenes/speckledGlaze/src/scene.js). Use the distance to the nearest random point as the input to `smoothstep`. Below 0.20 the speckle is dark, above 0.24 the glaze is ivory, and between those distances the colors blend.
+4. [Turn the glaze into a preset](../scenes/glazeRecipe/src/scene.js). Move the calculation into [speckle.glsl](../scenes/glazeRecipe/src/speckle.glsl). The arguments after `q` become options with defaults in `recipe()`. Set **Right frequency** to 10 to match the speckle size on the left.
+
+For a mathematical surface, [map a scalar to color](../scenes/heightColors/src/scene.js) or [mark particular levels](../scenes/contourLines/src/scene.js). Both examples use the height of the same saddle.
+
 ## The one idea
+
+[Color gradient](../scenes/colorGradient/src/scene.js) varies pigment along a capsule.
+[Frosted crystal](../scenes/frostedCrystal/src/scene.js) varies the roughness of glass.
+The [pattern examples](#reusable-patterns) apply the same idea to a mathematical surface.
 
 A material is defined in JS, as a bundle of values for the model's fields
 (`diffuse`, `roughness`, `absorb`, ...). **A value does not have to be a
@@ -409,7 +431,7 @@ amplitude and frequency, then add the bounds.
   - a `field()` for a `float` of `q` (the rock's `rockTone`, read by both its
     color and its roughness)
   - a function in the scene's `glsl:` block for anything else (a color, or
-    a function of shape data such as the mosaic in `chamber`)
+    a function of shape data such as the mosaic in `vaultCeramic`)
 - **The shape's own data** (`faceData`, `partData`, `orbitTrapData`, ...). A
   value or condition that names one gets it supplied, with the object's own
   parameters filled in. See [shape-data.md](shape-data.md).
@@ -454,6 +476,13 @@ different medium at exit than it sampled on entry.
 
 ## Reusable patterns
 
+[Coordinate grid](../scenes/coordinateGrid/src/scene.js) draws on a saddle
+using `q.xz / spacing`. To fill alternate squares, import `checker` in place
+of `grid` and use `checker(uv)` for the mask.
+[Height contours](../scenes/contourLines/src/scene.js)
+uses only `q.y`. The last `.where()` lets the selected orange level cover
+an ivory contour when they coincide.
+
 Import [patterns](../js/presets/patterns.js) from `js/presets/index.js`.
 The scene supplies a scalar or coordinate pair. It can come from the local
 point, a field, or the shape's data. Masks plug into `.where()`, so a
@@ -493,7 +522,7 @@ const ink = cosinePalette(glsl`orbitTrapData.y`);
 `colorRamp` interpolates with smoothstep. Keep min below max, including
 when using knobs. They default to 0 and 1. `cosinePalette(t, options)`
 evaluates `base + amplitude*cos(2π*(frequency*t + phase))` per RGB channel.
-Phase is in turns. See [Kleinian Seahorse](../scenes/kleinianSeahorse/src/scene.js)
+Phase is in turns. See [Julia stack](../scenes/juliaStack/src/scene.js)
 for a custom palette. Both return a color for a material slot such as
 `diffuse`.
 
@@ -508,6 +537,39 @@ The optional third argument `{count}` selects a prefix. An integer knob
 or GLSL integer expression is clamped to 1 through the list length.
 The search is linear in count. The [Vieta scene](../scenes/vietaOrbit/src/scene.js)
 uses it only when shading a hit, so marching pays no search cost.
+
+## Coloring a sphere by Newton iteration
+
+Run `npm run dev newtonBasins` and turn off **Shade by step count**.
+Each pigment marks the starting points that reached the same root of
+$z^3-1$. Lower **Iterations** until dark patches appear. These are seeds
+for which the shader could not identify a root.
+
+In [the scene](../scenes/newtonBasins/src/scene.js), follow the pattern
+from the local point `q` to the diffuse color of the glaze.
+
+```js
+const seed = glsl`${zoom}*q.xz/max(1.e-7, length(q) - q.y)`;
+const orbit = newtonCubic(seed, limit);
+const glaze = gloss({
+    diffuse: glsl`basinColor(${orbit})`,
+    gloss: 0.055,
+    roughness: 0.27,
+});
+```
+
+The first line gives stereographic coordinates on the sphere. To reuse
+the pattern on a horizontal plane, replace the seed with
+`` glsl`${zoom}*q.xz` ``. The same `basinColor` function works for either shape.
+
+Restore **Iterations** to 42 and enable **Shade by step count**.
+In `basinColor`, `orbit.root` selects the pigment and `orbit.steps` varies
+its brightness. Try returning `pigment*brightness` to remove the stripes
+while keeping the shading from slow convergence. The gloss and roughness
+stay fixed throughout.
+
+The three basin switches act separately through `keep`. Hiding a basin
+opens holes through which you see the gold back face of the same sheet.
 
 ## Three polished stones
 
