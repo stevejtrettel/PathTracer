@@ -3,7 +3,7 @@ import {celadon, portraitStudio} from '../../../js/presets/index.js';
 
 export function ceramicFibers({points, palette, thickness, tilt, studio}){
     // The distance between fibers on S³ is half the angle on S².
-    // Leave a small gap between the tubes even at the largest radius.
+    // Two tubes touch at a quarter of that angle. A factor of 0.24 leaves a gap.
     let separation = Math.PI;
     points.forEach(([x, y, z], i) => {
         for(const [a, b, c] of points.slice(0, i)){
@@ -17,7 +17,10 @@ export function ceramicFibers({points, palette, thickness, tilt, studio}){
         step: 0.001,
         value: thickness,
     });
-    const crackle = knob('crackle', {label: 'Glaze crackle', value: 0.58});
+    const crackle = knob('crackle', {
+        label: 'Glaze crackle',
+        value: 0.58,
+    });
     // Equal radii make the nearest circle the one whose base point
     // maximizes the dot product with the Hopf image of the sample.
     const {bundle} = shapes(`

@@ -17,7 +17,7 @@ export default scene({
             shape: block,
             material: wood,
         }),
-        // Rotate the whole object. Its local x axis now points up.
+        // Turning the whole block carries the grain with it.
         solid('upright', {
             at: [0, 0.72, 0],
             shape: block,

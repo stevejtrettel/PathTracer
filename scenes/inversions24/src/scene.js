@@ -23,6 +23,7 @@ export default scene({
     objects: [
         spatialOrbit({
             balls,
+            radiusScale: 0.976,
             depth: 4,
             band: true,
             base: gloss({diffuse: [0.67, 0.67, 0.61], gloss: 0.09, roughness: 0.18}),
@@ -30,8 +31,18 @@ export default scene({
         }),
     ],
     lights: [
-        sphereLight({at: [-0.035, 0.034, 0.02], radius: 0.014, power: 28, color: [1, 0.84, 0.65]}),
-        sphereLight({at: [0.054, 0.012, 0.015], radius: 0.013, power: 19, color: [0.48, 0.74, 1]}),
+        sphereLight({
+            at: [-0.035, 0.034, 0.02],
+            radius: 0.014,
+            power: 28,
+            color: [1, 0.84, 0.65],
+        }),
+        sphereLight({
+            at: [0.054, 0.012, 0.015],
+            radius: 0.013,
+            power: 19,
+            color: [0.48, 0.74, 1],
+        }),
     ],
     sky: {type: 'gradient', top: [0.058, 0.093, 0.155], bottom: [0.012, 0.022, 0.045]},
     march: {epsilon: 0.000004, normalEpsilon: 0.000009, maxSteps: 800},

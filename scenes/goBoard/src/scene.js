@@ -1,9 +1,6 @@
 import {scene, solid, group, profile, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gloss, maple, walnut, windowRoom} from '../../../js/presets/index.js';
 
-// A corner opening on a kaya board. Black's bowl stands beside it with
-// its lid turned over to hold two captured stones.
-
 const polish = knob('polish', {
     label: 'Board roughness',
     min: 0.1,
@@ -23,10 +20,7 @@ const top = 0.36;           // thickness of the board
 const stoneRadius = 0.236;
 const stoneHeight = 0.088;  // half the thickness of a stone
 
-
-// --- board ---
-
-// The 19 lines each way, and the nine star points six lines apart.
+// The origin is the center of the 19 × 19 grid. Star points are six lines apart.
 const ruling = glsl`
     bool onGrid(vec2 p, float spacing){
         vec2 toLine = abs(fract(p/spacing + 0.5) - 0.5)*spacing;
@@ -56,11 +50,7 @@ const board = solid('board', {
     material: kaya.where(glsl`q.y > ${top/2 - 0.001} && onGrid(q.xz, ${spacing})`, lacquer),
 });
 
-
-// --- stones ---
-
-// A stone is a flattened ball. Columns and rows count from the near left
-// corner, and each stone sits a little off its point, as if set by hand.
+// Count from the near left corner. A small offset keeps the stones slightly off grid.
 const stone = lib.ellipsoid({radii: [stoneRadius, stoneHeight, stoneRadius]});
 const join = shapes => shapes.reduce((a, b) => a.union(b));
 const played = points => join(points.map(([column, row], i) => stone.translate([
@@ -91,29 +81,27 @@ const shell = gloss({
     roughness: 0.16,
 });
 
-
-// --- bowl and lid ---
-
-// Each drawing is [radius, height]. The bowl is a ball with the top and
-// bottom cut flat, hollowed by a smaller ball that leaves a thick floor.
-const slice = (low, high) => profile.box({halfSize: [2, (high - low)/2]}).translate([0, (low + high)/2]);
+// Clip the inner circle higher than the outer one to leave a thick floor.
+const slice = (low, high) => profile.box({halfSize: [2, (high - low)/2]})
+    .translate([0, (low + high)/2]);
 const round = (radius, y) => profile.circle({radius}).translate([0, y]);
 const mouth = 1.0;
 const bowl = round(0.9, 0.62).intersect(slice(0.03, mouth))
     .subtract(round(0.815, 0.66).intersect(slice(0.13, 2)), {blend: 0.03})
     .revolve();
 
-// The stones in the bowl: a full layer below, and a ring of loose ones
-// lying on it, each tipped toward the middle.
+// Six stones lean inward around a seventh on top of the pile.
 const level = 0.66;
 const heap = round(0.813, 0.66).intersect(slice(0.13, level)).revolve();
-const loose = join([0, 1, 2, 3, 4, 5].map(k => stone
+const ring = [0, 1, 2, 3, 4, 5].map(k => stone
     .rotateZ(14)
     .translate([0.46, level + 0.07, 0])
-    .rotateY(60*k + 20))
-    .concat(stone.rotateX(-9).translate([0.03, level + 0.13, 0.02])));
+    .rotateY(60 * k + 20)
+);
+const center = stone.rotateX(-9).translate([0.03, level + 0.13, 0.02]);
+const loose = join([...ring, center]);
 
-// The lid is a shallow dish when turned over: a thick arc, like a saucer.
+// The upturned lid holds the two captured stones.
 const dish = profile.arc({radius: 1.5, halfAngle: 33})
     .rotate(-90)
     .translate([0, 1.5 + 0.045])
@@ -136,15 +124,36 @@ const chestnut = walnut({
 const bowlAt = [-6.4, 0, 0.6];
 const lidAt = [-6.1, 0, 3.0];
 
-
 const game = group('game', [
     board,
-    solid('black', {shape: black, material: slate}),
-    solid('white', {shape: white, material: shell}),
-    solid('bowl', {at: bowlAt, shape: bowl, material: chestnut}),
-    solid('spare', {at: bowlAt, shape: heap.union(loose), material: slate}),
-    solid('lid', {at: lidAt, shape: dish, material: chestnut}),
-    solid('captured', {at: lidAt, shape: captured, material: shell}),
+    solid('black', {
+        shape: black,
+        material: slate,
+    }),
+    solid('white', {
+        shape: white,
+        material: shell,
+    }),
+    solid('bowl', {
+        at: bowlAt,
+        shape: bowl,
+        material: chestnut,
+    }),
+    solid('spare', {
+        at: bowlAt,
+        shape: heap.union(loose),
+        material: slate,
+    }),
+    solid('lid', {
+        at: lidAt,
+        shape: dish,
+        material: chestnut,
+    }),
+    solid('captured', {
+        at: lidAt,
+        shape: captured,
+        material: shell,
+    }),
 ]);
 
 export default scene({

@@ -1,9 +1,9 @@
-// Two drinks at the front, framed against the gin, vermouth and Campari.
 import {scene, solid, lib, trace, glsl, knob} from '../../../js/scenegen/index.js';
 import {glass, gloss, walnut, quadLight, pointCloudDistance} from '../../../js/presets/index.js';
 import {rocksGlass, pour} from './rocksGlass.js';
 import {barRoom, bottle, polish} from '../../shared/bar/bar.js';
 
+// Two drinks at the front, framed against the gin, vermouth and Campari.
 const cut = knob('facetDepth', {
     label: 'Crystal cuts',
     min: 0,

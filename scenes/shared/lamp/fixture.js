@@ -1,5 +1,7 @@
 import {solid, profile, lib, trace, knob} from '../../../js/scenegen/index.js';
-import {subsurface, metal, gloss, marble, walnut, slate, quadLight} from '../../../js/presets/index.js';
+import {
+    subsurface, metal, gloss, marble, walnut, slate, quadLight,
+} from '../../../js/presets/index.js';
 
 // An opal reading lamp with a turned marble base and a brass pull chain.
 const power = knob('bulbPower', {
@@ -19,7 +21,10 @@ const brass = metal({specular: [0.86, 0.559, 0.208], roughness: 0.2});
 const dark = gloss({diffuse: [0.022, 0.012, 0.008], roughness: 0.42});
 const axis = -0.34;
 const at = [axis, 0, 0];
-const collar = (r, y, h, rounding) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const collar = (r, y, h, rounding) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 const bead = (r, y, radius) => profile.circle({radius}).translate([r, y]);
 
 const base = collar(0.797, 0.141, 0.116, 0.064)
@@ -88,7 +93,11 @@ export const fixture = {
                 roughness: 0.21,
             }),
         }),
-        solid('standard', {at, shape: stem, material: brass}),
+        solid('standard', {
+            at,
+            shape: stem,
+            material: brass,
+        }),
         solid('shade', {
             at: [axis, height, 0],
             shape: shade,
@@ -100,9 +109,21 @@ export const fixture = {
                 roughness: 0.19,
             }),
         }),
-        solid('trim', {at, shape: hardware.union(braces), material: brass}),
-        solid('pull', {at: [axis + 0.724, 1.479, 0], shape: chain, material: brass}),
-        solid('lead', {at, shape: cord, material: dark}),
+        solid('trim', {
+            at,
+            shape: hardware.union(braces),
+            material: brass,
+        }),
+        solid('pull', {
+            at: [axis + 0.724, 1.479, 0],
+            shape: chain,
+            material: brass,
+        }),
+        solid('lead', {
+            at,
+            shape: cord,
+            material: dark,
+        }),
         solid('wall', {
             at: [0, 0, -3.6],
             shape: lib.halfSpace({normal: [0, 0, 1]}),

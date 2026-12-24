@@ -24,14 +24,27 @@ const nib = tube(0.2, -0.05, 0.73, 0).shell({inward: 0.016})
     .translate([0, -0.09, 0])
     .intersect(outline)
     .subtract(lib.halfSpace({normal: [0, 1, 0]}).translate([0, -0.09, 0]))
-    .subtract(lib.cylinder({radius: 0.034, halfHeight: 0.3, rounding: 0}).translate([0.42, 0, 0]))
+    .subtract(lib.cylinder({
+        radius: 0.034,
+        halfHeight: 0.3,
+        rounding: 0,
+    }).translate([0.42, 0, 0]))
     .subtract(lib.box({halfSize: [0.42, 0.3, 0.007]}))
     .union(lib.ball({radius: 0.019}).translate([0, 0.1, 0]));
 
 const pen = group('pen', [
-    solid('barrel', {shape: barrel, material: trim}),
-    solid('nib', {shape: nib, material: gold}),
-    solid('feed', {shape: tube(0.075, 0.29, 0.73, 0.025), material: lacquer}),
+    solid('barrel', {
+        shape: barrel,
+        material: trim,
+    }),
+    solid('nib', {
+        shape: nib,
+        material: gold,
+    }),
+    solid('feed', {
+        shape: tube(0.075, 0.29, 0.73, 0.025),
+        material: lacquer,
+    }),
 ]);
 
 const cap = tube(0.223, 0, 1.78, 0.065)
@@ -43,7 +56,10 @@ const lid = group('lid', [
         shape: cap,
         material: lacquer.where(glsl`abs(q.x - 0.15) < 0.055 || q.x > 1.6`, gold),
     }),
-    solid('clip', {shape: clip, material: gold}),
+    solid('clip', {
+        shape: clip,
+        material: gold,
+    }),
 ]);
 
 const block = lib.box({halfSize: [0.47, 0.32, 0.47]}).round(0.105);

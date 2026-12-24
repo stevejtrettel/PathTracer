@@ -1,5 +1,7 @@
 import {scene, surface, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
-import {ade, metal, metals, gloss, sphereLight, studio, glass} from '../../../js/presets/index.js';
+import {
+    ade, metal, metals, gloss, sphereLight, studio, glass,
+} from '../../../js/presets/index.js';
 
 // A common spherical window and two-sided glaze for each comparison.
 export function adeStudy(examples, pigment, {plinths = false, stripes = false} = {}){
@@ -24,7 +26,13 @@ export function adeStudy(examples, pigment, {plinths = false, stripes = false} =
         step: 0.001,
         value: 0.035,
     });
-    const links = knob('linksOnly', {label: 'Links only', type: 'bool', value: false});
+    const links = knob('linksOnly', {
+        label: 'Links only',
+        type: 'bool',
+        value: false,
+    });
+
+    // A thin spherical shell isolates the link of each singularity.
     const window = lib.ball({radius}).shell({
         inward: glsl`(${links} ? ${width} : 2.0*${radius})`,
         outward: 0,
@@ -42,30 +50,47 @@ export function adeStudy(examples, pigment, {plinths = false, stripes = false} =
 
     const spacing = plinths ? 2.35 : 2.26;
     const lift = i => plinths && i === 1 ? 0.92 : 0;
-    const objects = examples.map(({type, signs, fixedLevel, tilt, yaw, roll = 0, height = 0}, i) =>
-        surface('study' + i, {
+    const objects = examples.map((example, i) => {
+        const {type, signs, fixedLevel, tilt, yaw, roll = 0, height = 0} = example;
+        return surface('study' + i, {
             shape: ade(type, {signs, level: fixedLevel ?? level}),
             clip: window,
             bound: glsl`length(q) - ${radius}`,
             front: face(pigment),
             back: face([0.89, 0.73, 0.51]),
-        }).rotateZ(yaw).rotateX(tilt).rotateZ(roll)
-            .translate([spacing*(i - 1), height + lift(i), 0]));
+        })
+            .rotateZ(yaw)
+            .rotateX(tilt)
+            .rotateZ(roll)
+            .translate([spacing * (i - 1), height + lift(i), 0]);
+    });
 
     const march = {epsilon: 0.00005, maxSteps: 580};
     if(plinths){
-        const index = knob('index', {label: 'Crystal index', min: 1, max: 1.5, value: 1.145});
+        const index = knob('index', {
+            label: 'Crystal index',
+            min: 1,
+            max: 1.5,
+            value: 1.145,
+        });
         const stone = gloss({diffuse: [0.017, 0.021, 0.028], roughness: 0.22});
         for(let i = 0; i < examples.length; ++i){
+            // Raising the center by h adds h/2 to the plinth's center and half-height.
+            const x = spacing * (i - 1);
+            const h = lift(i);
             objects.push(solid('crystal' + i, {
-                at: [spacing*(i - 1), lift(i), 0],
+                at: [x, h, 0],
                 shape: lib.ball({radius: 1.1}),
                 material: glass({ior: index, roughness: 0.003}),
             }));
             objects.push(solid('plinth' + i, {
-                at: [spacing*(i - 1), -1.195 + lift(i)/2, 0],
-                shape: lib.cylinder({radius: 1.12, halfHeight: 0.095 + lift(i)/2, rounding: 0.03}),
-                material: stone.where(glsl`abs(abs(q.y) - ${0.035 + lift(i)/2}) < 0.009`, gold),
+                at: [x, -1.195 + h / 2, 0],
+                shape: lib.cylinder({
+                    radius: 1.12,
+                    halfHeight: 0.095 + h / 2,
+                    rounding: 0.03,
+                }),
+                material: stone.where(glsl`abs(abs(q.y) - ${0.035 + h / 2}) < 0.009`, gold),
             }));
         }
         return scene({

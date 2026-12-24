@@ -4,13 +4,24 @@ import source from './ford.glsl?raw';
 
 const {ford} = shapes(source);
 const order = knob('order', {
-    label: 'Maximum denominator', type: 'int', min: 2, max: 48, value: 22,
+    label: 'Maximum denominator',
+    type: 'int',
+    min: 2,
+    max: 48,
+    value: 22,
 });
-const endpoints = knob('endpoints', {label: 'Include 0 and 1', type: 'bool', value: false});
+const endpoints = knob('endpoints', {
+    label: 'Include 0 and 1',
+    type: 'bool',
+    value: false,
+});
 const porcelain = gloss({diffuse: [0.84, 0.78, 0.67], gloss: 0.09, roughness: 0.045});
 
 export default scene({
-    objects: [solid('spheres', {shape: ford({order, endpoints}), material: porcelain})],
+    objects: [solid('spheres', {
+        shape: ford({order, endpoints}),
+        material: porcelain,
+    })],
     environment: [
         trace.halfSpace('table', {
             at: [0, 0, 0], normal: [0, 1, 0],

@@ -1,6 +1,6 @@
 import {orbitView} from '../../../js/Camera.js';
 
-// Horizontal coordinates x,y. The ideal boundary is z=0.
+// The ideal boundary is the plane z = 0.
 export default {
     camera: orbitView({position: [0, 0, 0.423], elevation: 25.5, up: 'z'}),
     aspect: 1.6,

@@ -1,7 +1,12 @@
 import {orbitView} from '../../../js/Camera.js';
 
 export default {
-    camera: orbitView({target: [-0.15, 0.56, 0.1], distance: 7.6, azimuth: 33, elevation: 13}),
+    camera: orbitView({
+        target: [-0.15, 0.56, 0.1],
+        distance: 7.6,
+        azimuth: 33,
+        elevation: 13,
+    }),
     aspect: 4/3,
     uiParams: {
         cameraVisibleLights: false,

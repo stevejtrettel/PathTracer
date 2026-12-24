@@ -1,9 +1,7 @@
 import {scene, solid, group, profile, lib} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, matte, walnut, windowRoom} from '../../../js/presets/index.js';
 
-// Newton's cradle at rest: five steel balls hanging in a row, just touching.
-
-const radius = 0.4;      // of a ball
+const radius = 0.4;
 const rail = 3.9;        // height of the two rails
 const drop = 3.1;        // from the rails down to a ball's center
 const apart = 0.85;      // each rail's distance from the middle
@@ -16,8 +14,7 @@ const arch = profile.box({halfSize: [2.45, 2.1], rounding: 0.55})
     .round(0.055)
     .translate([0, rail - 2.1, 0]);
 
-// A pendulum hangs from the origin: two threads run from the rails to an
-// eyelet on top of the ball. Turning it about z swings the ball.
+// The pivot sits midway between the two threads at rail height.
 const eye = [0, -drop + radius + 0.03, 0];
 const thread = z => lib.capsule({a: [0, 0, z], b: eye, radius: 0.009});
 const pendulum = group('pendulum', [

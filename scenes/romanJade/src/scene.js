@@ -2,7 +2,11 @@ import {scene, solid, surface, lib, varieties, knob} from '../../../js/scenegen/
 import {gloss, windowRoom, metal, metals, glass, walnut} from '../../../js/presets/index.js';
 
 const width = knob('seamWidth', {
-    label: 'Gold radius', min: 0, max: 0.035, step: 0.001, value: 0.015,
+    label: 'Gold radius',
+    min: 0,
+    max: 0.035,
+    step: 0.001,
+    value: 0.015,
 });
 
 // The three singular lines continue beyond the pinch points to the glass.

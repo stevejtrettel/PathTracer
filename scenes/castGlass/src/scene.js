@@ -5,16 +5,27 @@ import source from './tiles.glsl?raw';
 const {castTile} = shapes(source);
 
 const valence = knob('valence', {
-    label: 'Squares per vertex', type: 'int', min: 5, max: 6, value: 6,
+    label: 'Squares per vertex',
+    type: 'int',
+    min: 5,
+    max: 6,
+    value: 6,
 });
 const twoTints = knob('twoTints', {
-    label: 'Two glass colors', type: 'bool', value: true,
+    label: 'Two glass colors',
+    type: 'bool',
+    value: true,
 });
 const second = knob('secondTint', {
-    label: 'Second tint', type: 'color', value: [0.79, 0.44, 0.14],
+    label: 'Second tint',
+    type: 'color',
+    value: [0.79, 0.44, 0.14],
 });
 const offset = knob('shift', {
-    label: 'Translation from vertex', min: -1.2, max: 1.2, value: 0,
+    label: 'Translation from vertex',
+    min: -1.2,
+    max: 1.2,
+    value: 0,
 });
 
 // Put a vertex at the origin for either square tiling.
@@ -27,14 +38,23 @@ const tint = glsl`(${twoTints} && secondGlass(q, ${shift}, ${valence})
     ? ${second} : vec3(0.19, 0.55, 0.61))`;
 
 const crown = knob('crown', {
-    label: 'Crown height', min: 0.02, max: 0.32, value: 0.145,
+    label: 'Crown height',
+    min: 0.02,
+    max: 0.32,
+    value: 0.145,
 });
 const joint = knob('joint', {
-    label: 'Gap half-width', min: 0.005, max: 0.08, value: 0.012,
+    label: 'Gap half-width',
+    min: 0.005,
+    max: 0.08,
+    value: 0.012,
 });
 
 const distance = knob('wallDistance', {
-    label: 'Wall distance', min: 0.1, max: 0.95, value: 0.74,
+    label: 'Wall distance',
+    min: 0.1,
+    max: 0.95,
+    value: 0.74,
 });
 
 export default scene({

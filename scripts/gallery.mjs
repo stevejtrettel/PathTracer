@@ -251,9 +251,8 @@ const categories = [
                     ['octahedralInversions', 'Octahedral inversions', 'Six mirrors sit at the vertices of an octahedron. Switch off Central inversion to see which branches depend on the seventh mirror. Those branches are gold.'],
                     ['icosahedralInversions', 'Icosahedral inversions', 'Look down a fivefold axis of the icosahedron. The blue branches pass through the central mirror, and the gold ones use only the twelve outer mirrors.'],
                     ['inversions24', 'Inversions from the 24-cell', 'Stereographic projection turns caps around the vertices of the 24-cell into spherical mirrors. The camera looks out from the central gap. Lower Inversions to three for a faster preview.'],
-                    ['trefoilInversions', 'A trefoil necklace', 'Twenty-seven spheres follow a trefoil knot. At the first inversion, each sphere holds two blue images of its neighbors and gold images of the other twenty-four spheres.'],
-                    ['trefoilLimit', 'A trefoil with 243 inversion spheres', 'Eight smaller mirrors form a ring at each of the 27 joins. Set Mirrors per join to zero to recover the original necklace.'],
-                    ['trefoilLimitDetail', 'Between two rings of inversion spheres', 'Look between the two rings to find a smaller copy of the trefoil. Gold marks images of the small mirrors in the rings.'],
+                    ['trefoilInversions', 'A trefoil necklace', 'Set Inversions to zero to see the 18 tangent spheres. After one inversion, each sphere holds blue images of its two neighbors and gold images of the other 15 spheres.'],
+                    ['trefoilLimitDetail', 'Between two rings of inversion spheres', 'Look between the gold rings for a smaller copy of the trefoil. Lower Mirrors per join to see how each ring contributes to the pattern.'],
                     ['trefoilPearlDetail', 'A wild trefoil, detail', 'At generation 4, smaller knots appear along each loop. Set Generation to zero and step forward to see each ball replaced by a chain of 26 tangent balls. The nested necklaces converge to a wild knot.'],
                 ]},
             {id: 'packings', title: 'Circle and sphere packings', entries: [

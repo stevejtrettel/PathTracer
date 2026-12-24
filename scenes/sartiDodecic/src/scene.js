@@ -2,7 +2,11 @@ import {scene, surface, lib, varieties, knob} from '../../../js/scenegen/index.j
 import {gloss, marble, sphereLight} from '../../../js/presets/index.js';
 
 const radius = knob('radius', {
-    label: 'Outer radius', min: 1.5, max: 9, step: 0.05, value: 5,
+    label: 'Outer radius',
+    min: 1.5,
+    max: 9,
+    step: 0.05,
+    value: 5,
 });
 const stone = marble({scale: 0.38, roughness: 0.22});
 const ink = gloss({diffuse: [0.014, 0.16, 0.22], gloss: 0.12, roughness: 0.19});

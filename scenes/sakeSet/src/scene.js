@@ -1,5 +1,7 @@
 import {scene, solid, profile, knob, glsl} from '../../../js/scenegen/index.js';
-import {celadon, stoneware, glass, walnut, slate, windowRoom} from '../../../js/presets/index.js';
+import {
+    celadon, stoneware, glass, walnut, slate, windowRoom,
+} from '../../../js/presets/index.js';
 
 // A tokkuri and two ochoko on a carved walnut tray.
 const crackle = knob('crackle', {
@@ -40,7 +42,10 @@ const glaze = (color, offset) => celadon({
 const blue = glaze(indigo, [0, 0, 0]);
 const jade = glaze([1.16, 1.04, 1.08], [1, 0, 0]);
 
-const block = (r, low, high, rounding) => profile.box({halfSize: [r, (high - low)/2], rounding})
+const block = (r, low, high, rounding) => profile.box({
+    halfSize: [r, (high - low)/2],
+    rounding,
+})
     .translate([0, (low + high)/2]);
 const foot = (r, width, h) => profile.box({halfSize: [width, h/2], rounding: 0.012})
     .translate([r, h/2]).revolve();

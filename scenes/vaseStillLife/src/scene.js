@@ -1,12 +1,6 @@
 import {scene, solid, lib, knob, material} from '../../../js/scenegen/index.js';
 import {metal, metals, glass, walnut, windowRoom} from '../../../js/presets/index.js';
 
-const glaze = material({
-    diffuse: [0.025, 0.24, 0.27],
-    gloss: 0.09,
-    roughness: 0.14,
-});
-
 const depth = knob('fluteDepth', {
     label: 'Groove depth',
     max: 0.04,
@@ -14,19 +8,22 @@ const depth = knob('fluteDepth', {
     value: 0.022,
 });
 
+const glaze = material({
+    diffuse: [0.025, 0.24, 0.27],
+    gloss: 0.09,
+    roughness: 0.14,
+});
+
 // Trim the bottom of the sphere to make a flat foot at y = -0.8.
-const body = lib
-    .ball({radius: 1})
+const body = lib.ball({radius: 1})
     .intersect(lib.box({halfSize: [1.2, 1, 1.2]}).translate([0, 0.2, 0]));
-const neck = lib
-    .cylinder({radius: 0.34, halfHeight: 0.55, rounding: 0.03})
+const neck = lib.cylinder({radius: 0.34, halfHeight: 0.55, rounding: 0.03})
     .translate([0, 1.04, 0]);
 
-// Join the outside, cut horizontal grooves, then hollow the vessel.
-// Cutting the cavity last leaves the inside smooth.
-const cavity = lib
-    .ball({radius: 0.69})
+const cavity = lib.ball({radius: 0.69})
     .union(lib.cylinder({radius: 0.23, halfHeight: 1, rounding: 0}).translate([0, 1, 0]));
+
+// Cut the cavity after fluting so the inside stays smooth.
 const vase = body
     .union(neck, {blend: 0.25})
     .flute({direction: [0, 1, 0], spacing: 0.1, depth})

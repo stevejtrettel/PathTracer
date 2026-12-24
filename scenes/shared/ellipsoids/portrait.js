@@ -24,7 +24,11 @@ export function ellipsoidPortrait(count, cross, angle, inverted = false){
         max: 42,
         value: count,
     });
-    const weave = knob('weave', {label: 'Second family', type: 'bool', value: cross});
+    const weave = knob('weave', {
+        label: 'Second family',
+        type: 'bool',
+        value: cross,
+    });
     const studio = glassStudio({glow: [0.25, 0.105, 0.036], center: [-2, -1]});
     studio.lights.push(quadLight({
         name: 'fill',
@@ -71,7 +75,11 @@ export function ellipsoidPortrait(count, cross, angle, inverted = false){
             solid('porcelain', {
                 shape: inverted ? invertedOval({radii: axes}) : lib.ellipsoid({radii: axes}),
                 rotate: {axis: inverted ? [0, 1, 0] : [0, 0, 1], angle},
-                material: gloss({diffuse: glsl`dye(confocal(q))`, gloss: 0.055, roughness: 0.26})
+                material: gloss({
+                    diffuse: glsl`dye(confocal(q))`,
+                    gloss: 0.055,
+                    roughness: 0.26,
+                })
                     .where(glsl`gilt(confocal(q))`, gold),
             }),
         ],

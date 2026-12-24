@@ -1,8 +1,19 @@
 import {scene, surface, lib, varieties, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, portraitStudio} from '../../../js/presets/index.js';
 
-const pitch = knob('pitch', {label: 'Rise per radian', min: 0.13, max: 0.38, value: 0.21, step: 0.001});
-const turn = knob('turn', {label: 'Turn helicoid (°)', min: 0, max: 360, value: 115});
+const pitch = knob('pitch', {
+    label: 'Rise per radian',
+    min: 0.13,
+    max: 0.38,
+    value: 0.21,
+    step: 0.001,
+});
+const turn = knob('turn', {
+    label: 'Turn helicoid (°)',
+    min: 0,
+    max: 360,
+    value: 115,
+});
 const copper = metal({specular: metals.copper, gloss: 0.84, roughness: 0.19});
 const enamel = gloss({diffuse: [0.006, 0.15, 0.165], gloss: 0.13, roughness: 0.145});
 const cream = gloss({diffuse: [0.83, 0.67, 0.47], gloss: 0.09, roughness: 0.2});

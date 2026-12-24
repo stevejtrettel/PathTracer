@@ -1,6 +1,6 @@
-// A node, a cusp and a split A3.
 import {adeStudy} from '../../shared/studies/adeStudy.js';
 
+// A node, a cusp and a split A3.
 export default adeStudy([
     {type: 'A1', tilt: 68, yaw: 0},
     {type: 'A2', tilt: 70, yaw: 0},

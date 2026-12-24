@@ -1,15 +1,33 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
-const mass = knob('mass', {label: 'Mass', min: 0, max: 0.36, value: 0.18, step: 0.005});
+const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.36,
+    value: 0.18,
+    step: 0.005,
+});
 
 // Each boundary belongs to the same optical region, so light still
 // follows the field after bouncing off the floor or the walls.
 const room = lib.box({halfSize: [8, 3.7, 7.55]}).translate([0, 0.65, 1.95])
     .subtract(lib.ball({radius: 0.21}).translate([0, 1.88, 0]))
-    .subtract(lib.cylinder({radius: 0.115, halfHeight: 0.045, rounding: 0.018}).translate([0, 2.08, 0]))
-    .subtract(lib.cylinder({radius: 0.065, halfHeight: 0.11, rounding: 0.025}).translate([0, 2.2, 0]))
-    .subtract(lib.cylinder({radius: 0.018, halfHeight: 1.2, rounding: 0}).translate([0, 3.45, 0]));
+    .subtract(lib.cylinder({
+        radius: 0.115,
+        halfHeight: 0.045,
+        rounding: 0.018,
+    }).translate([0, 2.08, 0]))
+    .subtract(lib.cylinder({
+        radius: 0.065,
+        halfHeight: 0.11,
+        rounding: 0.025,
+    }).translate([0, 2.2, 0]))
+    .subtract(lib.cylinder({
+        radius: 0.018,
+        halfHeight: 1.2,
+        rounding: 0,
+    }).translate([0, 3.45, 0]));
 
 export default scene({
     glsl: [glsl`

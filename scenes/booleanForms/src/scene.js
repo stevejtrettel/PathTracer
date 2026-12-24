@@ -15,11 +15,9 @@ function sample(name, x, height, shape) {
 
 export default scene({
     objects: [
-        // Everything in either volume. The ball reaches below the block.
+        // The union rests on the ball. The other two pieces rest on the block.
         sample('both', -2.35, 0.86, block.union(ball)),
-        // Only the common volume.
         sample('overlap', 0, 0.65, block.intersect(ball)),
-        // The part of the block outside the ball.
         sample('scoop', 2.35, 0.65, block.subtract(ball)),
     ],
     environment: studio(),

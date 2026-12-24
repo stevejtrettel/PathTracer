@@ -1,13 +1,34 @@
 import {scene, surface, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gloss, grid, metal, metals, portraitStudio} from '../../../js/presets/index.js';
 
-const radius = knob('radius', {label: 'Cut radius', min: 1, max: 5, value: 1.94});
+const radius = knob('radius', {
+    label: 'Cut radius',
+    min: 1,
+    max: 5,
+    value: 1.94,
+});
 const style = knob('gridStyle', {
-    label: 'Grid', type: 'int', min: 0, max: 2, value: 1,
+    label: 'Grid',
+    type: 'int',
+    min: 0,
+    max: 2,
+    value: 1,
     choices: ['Off', 'Red and ivory', 'Gold'],
 });
-const spacing = knob('spacing', {label: 'Grid spacing', min: 0.08, max: 0.5, step: 0.01, value: 0.16});
-const width = knob('width', {label: 'Line width', min: 0.005, max: 0.08, step: 0.001, value: 0.022});
+const spacing = knob('spacing', {
+    label: 'Grid spacing',
+    min: 0.08,
+    max: 0.5,
+    step: 0.01,
+    value: 0.16,
+});
+const width = knob('width', {
+    label: 'Line width',
+    min: 0.005,
+    max: 0.08,
+    step: 0.001,
+    value: 0.022,
+});
 
 // Fit a variable piece of the surface inside a fixed spherical crop.
 const crop = 1.94;

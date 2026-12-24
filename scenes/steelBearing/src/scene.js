@@ -10,6 +10,7 @@ const steel = metal({
 // Cut both races with the same circular tool.
 const score = profile.circle({radius: 0.012}).translate([1.37, 0.292]);
 const groove = profile.circle({radius: 0.241}).translate([1, 0]);
+
 function race(radius){
     return profile.box({halfSize: [0.135, 0.29], rounding: 0.025})
         .translate([radius, 0])
@@ -20,8 +21,14 @@ function race(radius){
 
 const ball = lib.ball({radius: 0.235});
 const bearing = group('bearing', [
-    solid('inner', {shape: race(0.68), material: steel}),
-    solid('outer', {shape: race(1.32), material: steel}),
+    solid('inner', {
+        shape: race(0.68),
+        material: steel,
+    }),
+    solid('outer', {
+        shape: race(1.32),
+        material: steel,
+    }),
     solid('balls', {
         shape: ball.translate([1, 0, 0]).radial(13),
         material: chrome,

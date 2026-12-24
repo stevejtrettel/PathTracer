@@ -16,7 +16,11 @@ const pentagons = knob('pentagonRise', {
     max: 0.7,
     value: 0.31,
 });
-const towers = knob('cityTowers', {type: 'bool', label: 'Towers', value: false});
+const towers = knob('cityTowers', {
+    type: 'bool',
+    label: 'Towers',
+    value: false,
+});
 const wire = knob('bridgeRadius', {
     label: 'Bridge radius',
     min: 0,
@@ -54,7 +58,11 @@ export default scene({
         }),
         solid('floor', {
             shape: lib.halfSpace({normal: [0, 0, 1]}),
-            material: gloss({diffuse: glsl`cityFloor(q.xy, ${bend})`, gloss: 0.035, roughness: 0.2}),
+            material: gloss({
+                diffuse: glsl`cityFloor(q.xy, ${bend})`,
+                gloss: 0.035,
+                roughness: 0.2,
+            }),
         }),
     ],
     lights: [

@@ -87,9 +87,21 @@ export default scene({
                 .where(glsl`q.y > 1.46`, tin)
                 .where(glsl`length(q.xz) < 1.353 && q.y > 0.084`, tin),
         }),
-        solid('plate', {...pot, shape: plate.union(tang), material: brass}),
-        solid('rivets', {...pot, shape: rivets, material: brass}),
-        solid('handle', {...pot, shape: grip, material: iron}),
+        solid('plate', {
+            ...pot,
+            shape: plate.union(tang),
+            material: brass,
+        }),
+        solid('rivets', {
+            ...pot,
+            shape: rivets,
+            material: brass,
+        }),
+        solid('handle', {
+            ...pot,
+            shape: grip,
+            material: iron,
+        }),
         solid('jug', {
             at: [1.48, 0.001, 0.68],
             rotate: {axis: [0, 1, 0], angle: -12},
@@ -106,7 +118,13 @@ export default scene({
             power: 5.5,
             color: [1, 0.9, 0.78],
         }),
-        quadLight({name: 'strip', at: [5, 2.4, 2], u: [0, 2.1, 0], v: [0, 0, 0.48], power: 5}),
+        quadLight({
+            name: 'strip',
+            at: [5, 2.4, 2],
+            u: [0, 2.1, 0],
+            v: [0, 0, 0.48],
+            power: 5,
+        }),
         quadLight({
             name: 'rim',
             at: [1.5, 5, -4],
@@ -118,7 +136,13 @@ export default scene({
     ],
     environment: trace.halfSpace('counter', {
         normal: [0, 1, 0],
-        material: slate({point: glsl`q.xzy`, scale: 3, contrast: 0.62, gloss: 0.07, roughness: 0.27}),
+        material: slate({
+            point: glsl`q.xzy`,
+            scale: 3,
+            contrast: 0.62,
+            gloss: 0.07,
+            roughness: 0.27,
+        }),
     }),
     sky: {type: 'gradient', top: [0.46, 0.52, 0.61], bottom: [0.045, 0.035, 0.032]},
     march: {epsilon: 0.0001},

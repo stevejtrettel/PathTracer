@@ -63,7 +63,7 @@ int tileClass(float bend, int rule){
         for(int i = 2; i*i <= k; i++) if(k%i == 0) return 0;
         return 3;
     }
-    // gcd(k,6) = 1,2,3,6.
+    // gcd(k, 6) = 1, 2, 3, 6.
     return (k%2 == 0 ? 1 : 0) + (k%3 == 0 ? 2 : 0);
 }
 

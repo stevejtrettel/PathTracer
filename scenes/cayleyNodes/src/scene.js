@@ -2,7 +2,11 @@ import {scene, surface, lib, varieties, knob, glsl, solid} from '../../../js/sce
 import {lapis, portraitStudio, metal, metals, walnut} from '../../../js/presets/index.js';
 
 const radius = knob('nodeRadius', {
-    label: 'Gold radius', min: 0, max: 0.32, step: 0.005, value: 0.17,
+    label: 'Gold radius',
+    min: 0,
+    max: 0.32,
+    step: 0.005,
+    value: 0.17,
 });
 
 // x² + y² + z² + 2xyz = 1 is singular at the four sign triples with xyz = -1.
@@ -23,7 +27,11 @@ export default scene({
             material: walnut({scale: 1.2, roughness: 0.22})
                 .where(glsl`abs(q.y + 0.2) < 0.011`, rim),
         }),
-        solid('beads', {shape: beads, material: gold, rotate}),
+        solid('beads', {
+            shape: beads,
+            material: gold,
+            rotate,
+        }),
         surface('cayley', {
             shape: varieties.cayleyNodalCubic({view: 'affine'}),
             clip: lib.ball({radius: 2.6}),

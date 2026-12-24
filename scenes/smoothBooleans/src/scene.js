@@ -15,6 +15,7 @@ const glaze = gloss({diffuse: [0.04, 0.37, 0.36], roughness: 0.16});
 
 // Slice a flat base so even the narrowing lens stays on the table.
 const base = lib.halfSpace({normal: [0, 1, 0]}).translate([0, -0.4, 0]);
+
 function sample(name, shape, x, turn) {
     return solid(name, {
         at: [x, 0.4, 0],

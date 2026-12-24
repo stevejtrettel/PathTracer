@@ -2,11 +2,12 @@ import {scene, solid, profile, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, maple, windowRoom} from '../../../js/presets/index.js';
 
 // Each drawing is [radius, height] with the steel tip at the origin.
-const block = (r, y, h, rounding = 0) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const block = (r, y, h, rounding = 0) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 const bead = (r, y, t) => profile.circle({radius: t}).translate([r, y]);
 
-// A cone from the tip out to the rim, a rounded shoulder above it, and
-// a thin stem to spin it by.
 const rim = [0.62, 0.86];
 const top = profile.triangle({a: [0, 0.03], b: rim, c: [0, 1.2]})
     .union(bead(0.36, 0.95, 0.27), {blend: 0.12})
@@ -20,8 +21,7 @@ const top = profile.triangle({a: [0, 0.03], b: rim, c: [0, 1.2]})
 const tilt = 53.11744;
 const lift = 0.035*(1 - Math.cos(tilt*Math.PI/180));
 
-// Lacquer over maple. Each band of paint is a range of heights, and the
-// tip is a steel pin.
+// Paint the bands in local coordinates before tilting the top.
 const wood = maple({scale: 0.7, figure: 0.3, gloss: 0.09, roughness: 0.16});
 const paint = color => gloss({diffuse: color, gloss: 0.09, roughness: 0.12});
 const band = (lo, hi) => glsl`q.y > ${lo} && q.y < ${hi}`;

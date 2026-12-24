@@ -1,4 +1,4 @@
-// In {4,4,5} the outer vertex has Klein coordinates (-h/a, 0, 0).
+// In {4, 4, 5} the outer vertex has Klein coordinates (-h/a, 0, 0).
 // Its polar plane cuts the sphere in a circle. Folding gives the
 // nearest of all its copies without storing a list of disks.
 float diskGap(vec3 p){

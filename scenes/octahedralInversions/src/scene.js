@@ -11,7 +11,11 @@ const steps = knob('steps', {
     max: 7,
     value: 4,
 });
-const core = knob('core', {label: 'Central inversion', type: 'bool', value: true});
+const core = knob('core', {
+    label: 'Central inversion',
+    type: 'bool',
+    value: true,
+});
 
 const porcelain = gloss({diffuse: [0.8, 0.72, 0.58], gloss: 0.06, roughness: 0.18});
 const gold = metal({specular: metals.gold, roughness: 0.23});

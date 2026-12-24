@@ -1,9 +1,14 @@
 import {scene, solid, variety, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, studio} from '../../../js/presets/index.js';
 
-const level = knob('level', {label: 'Level', min: 0.5, max: 1.4, value: 1.18});
+const level = knob('level', {
+    label: 'Level',
+    min: 0.5,
+    max: 1.4,
+    value: 1.18,
+});
 
-// The surface is where the expression equals level.
+// At x = 0 the expression is at least 1, so levels below 1 split the surface in two.
 const shape = variety('(x^2 - 1)^2 + y^2 + z^2', {level});
 
 export default scene({

@@ -37,7 +37,11 @@ const prism = lib.triangle({radius: 0.87, halfDepth: 0.58}).rotateY(-22);
 const torus = lib.torus({ringRadius: 0.51, tubeRadius: 0.19}).rotateY(12);
 
 function sample(name, shape, material, at) {
-    return solid(name, {shape, material, at});
+    return solid(name, {
+        shape,
+        material,
+        at,
+    });
 }
 
 export default scene({

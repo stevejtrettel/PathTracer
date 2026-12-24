@@ -1,17 +1,17 @@
 import {scene, solid, profile, lib} from '../../../js/scenegen/index.js';
 import {glass, gloss, maple, windowRoom} from '../../../js/presets/index.js';
 
-// A conical flask, a round flask and a rack of test tubes on a white bench.
-
 // Each drawing is [radius, height]. A wall is a thick line, and a block is
 // a rectangle centered on the axis.
 const wall = (a, b, thickness = 0.022) => profile.segment({a, b}).round(thickness);
-const block = (r, y, h, rounding = 0) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const block = (r, y, h, rounding = 0) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 const below = level => block(3, level - 3, 3);
 const borosilicate = glass({ior: 1.47, tint: [0.93, 0.98, 0.97], depth: 1});
 const solution = (tint, depth = 0.6) => glass({ior: 1.34, tint, depth});
 
-// The conical flask: a flat bottom, a sloping wall, a neck and a rolled lip.
 const conical = wall([0, 0.03], [0.74, 0.03], 0.03)
     .union(wall([0.76, 0.07], [0.2, 1.3]), {blend: 0.05})
     .union(wall([0.2, 1.3], [0.2, 1.74]), {blend: 0.04})
@@ -20,7 +20,7 @@ const conical = wall([0, 0.03], [0.74, 0.03], 0.03)
 // axis so that shrinking it leaves no hole down the middle.
 const cone = profile.triangle({a: [-0.5, 0.062], b: [0.724, 0.062], c: [-0.5, 2.78]});
 
-// The round flask: a ball flattened underneath, with a long neck.
+// Flatten the bottom of the round flask so it sits on the bench.
 const round = profile.circle({radius: 0.72}).translate([0, 0.7])
     .intersect(block(1, 1.03, 1))
     .union(block(0.17, 1.75, 0.5), {blend: 0.12});
@@ -32,7 +32,6 @@ const tubeGlass = tube.shell({inward: 0.016}).intersect(below(1.5));
 const spacing = 0.42;
 const row = shape => shape.repeat({spacing, limit: [2, 0, 0]});
 
-// The rack: an upper shelf drilled through, a base, and two end boards.
 const drill = lib.cylinder({radius: 0.13, halfHeight: 0.2, rounding: 0});
 const shelf = lib.box({halfSize: [1.12, 0.035, 0.24]}).round(0.012);
 const rack = shelf.translate([0, 0.95, 0]).subtract(row(drill.translate([0, 0.95, 0])))

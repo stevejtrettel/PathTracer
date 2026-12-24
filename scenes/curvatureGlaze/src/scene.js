@@ -2,7 +2,12 @@ import {scene, solid, variety, knob, glsl} from '../../../js/scenegen/index.js';
 import {glaze, enamel} from '../../shared/studies/curvatureGlaze.js';
 import {glassStudio} from '../../shared/studios/glassStudio.js';
 
-const strength = knob('strength', {label: 'Bulges', min: 0, max: 1.25, value: 1});
+const strength = knob('strength', {
+    label: 'Bulges',
+    min: 0,
+    max: 1.25,
+    value: 1,
+});
 
 // Blend two rings with tilted centerlines, then swell the outer shoulders.
 const left = '((sqrt((x+0.79)^2 + y^2 + 0.0001) - 0.81)^2 + (z-0.38*y)^2)';

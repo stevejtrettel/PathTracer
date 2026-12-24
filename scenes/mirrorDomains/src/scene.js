@@ -1,18 +1,27 @@
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {gloss, studio} from '../../../js/presets/index.js';
 
-const x = knob('offsetX', {label: 'X offset', min: 0.55, max: 1.65, value: 1.12});
-const z = knob('offsetZ', {label: 'Z offset', min: 0.55, max: 1.65, value: 0.85});
+const x = knob('offsetX', {
+    label: 'X offset',
+    min: 0.55,
+    max: 1.65,
+    value: 1.12,
+});
+const z = knob('offsetZ', {
+    label: 'Z offset',
+    min: 0.55,
+    max: 1.65,
+    value: 0.85,
+});
 
 // Start in the positive x and z quadrant, then reflect the whole capsule.
 const bar = lib.capsule({a: [-0.3, 0, -0.18], b: [0.3, 0, 0.18], radius: 0.22});
-const shape = bar.translate([x, 0, z]).mirror('xz');
 
 export default scene({
     objects: [
         solid('bars', {
             at: [0, 0.22, 0],
-            shape,
+            shape: bar.translate([x, 0, z]).mirror('xz'),
             material: gloss({diffuse: [0.88, 0.33, 0.045], roughness: 0.2}),
         }),
     ],

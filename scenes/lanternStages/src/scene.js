@@ -44,7 +44,7 @@ const diamonds = profile.box({halfSize: [0.055, 0.055]})
     .rotateY(22.5);
 const pattern = column.radial(8).union(diamonds);
 
-// Turn the first flower into the same highlight on both tubes.
+// Face the same flower toward the light on both tubes.
 const single = tube.subtract(flower, {blend: 0.006}).rotateY(-112.5);
 const pierced = tube.subtract(pattern, {blend: 0.006}).rotateY(-112.5);
 

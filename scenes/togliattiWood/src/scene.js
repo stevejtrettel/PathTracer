@@ -2,13 +2,23 @@ import {scene, solid, lib, varieties, knob, glsl} from '../../../js/scenegen/ind
 import {portraitStudio, walnut, metal, marble} from '../../../js/presets/index.js';
 
 const cut = knob('cutRadius', {
-    label: 'Cut radius', min: 2.95, max: 3.28, value: 3.1,
+    label: 'Cut radius',
+    min: 2.95,
+    max: 3.28,
+    value: 3.1,
 });
 const radius = knob('nodeRadius', {
-    label: 'Node radius', min: 0, max: 0.22, step: 0.005, value: 0.075,
+    label: 'Node radius',
+    min: 0,
+    max: 0.22,
+    step: 0.005,
+    value: 0.075,
 });
 const grain = knob('grain', {
-    label: 'Metal grain', min: 0, max: 1, value: 0.72,
+    label: 'Metal grain',
+    min: 0,
+    max: 1,
+    value: 0.72,
 });
 
 // Solve F = Fx = Fz = 0 on y = 0, where symmetry gives Fy = 0.
@@ -22,6 +32,7 @@ const seeds = [
     [ 2.406003820,  0.283990228],
 ];
 const bead = lib.ball({radius});
+
 function pentagon([x, z]){
     const ring = bead.translate([Math.abs(x), 0, z]).radial(5, {axis: 'z'});
     return x < 0 ? ring.rotateZ(36) : ring;
@@ -58,8 +69,18 @@ export default scene({
             material: marble({scale: 0.8, roughness: 0.23})
                 .where(glsl`abs(q.y + 0.1) < 0.013`, pewter),
         }),
-        solid('nodes', {at, shape: nodes.scale(size), rotate, material: pewter}),
-        solid('quintic', {at, shape: carving.scale(size), rotate, material: wood}),
+        solid('nodes', {
+            at,
+            shape: nodes.scale(size),
+            rotate,
+            material: pewter,
+        }),
+        solid('quintic', {
+            at,
+            shape: carving.scale(size),
+            rotate,
+            material: wood,
+        }),
     ],
     environment: portraitStudio({
         size: 1.9, floor: top - 0.32, color: [0.095, 0.119, 0.14], key: 10,

@@ -3,7 +3,7 @@
 void cutTumblerDistance(vec3 p, float radius, float height, float base, float level,
                         float cut, out float glass, out float liquid){
     filledCocktailGlassDistance(p, radius, height, 0.1, base, level, glass, liquid);
-    float angle = dot(p.xz,p.xz) > 0.0 ? atan(p.z,p.x) : 0.0;
+    float angle = dot(p.xz, p.xz) > 0.0 ? atan(p.z, p.x) : 0.0;
     float stepAngle = 6.28318530718 / 16.0;
     float face = length(p.xz)*cos(angle - stepAngle*round(angle/stepAngle));
     float side = face - radius + cut*radius;

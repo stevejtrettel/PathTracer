@@ -1,9 +1,19 @@
 import {knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, curvature} from '../../../js/presets/index.js';
 
-const gain = knob('gain', {label: 'Curvature contrast', min: 0.02, max: 1.2, value: 0.36});
-const contours = knob('contours', {label: 'Curvature contours', type: 'bool', value: true});
+const gain = knob('gain', {
+    label: 'Curvature contrast',
+    min: 0.02,
+    max: 1.2,
+    value: 0.36,
+});
+const contours = knob('contours', {
+    label: 'Curvature contours',
+    type: 'bool',
+    value: true,
+});
 
+// Compress unbounded curvature into (-1, 1) while keeping the sign.
 const field = glsl`(2.0/PI)*atan(${gain}*${curvature.gaussian})`;
 export const glaze = gloss({diffuse: glsl`enamel(${field})`, roughness: 0.22, gloss: 0.065})
     .where(glsl`${contours} && abs(sin(6.0*PI*${field})) < 0.082`,

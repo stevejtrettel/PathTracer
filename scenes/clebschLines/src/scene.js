@@ -3,12 +3,18 @@ import {gloss, portraitStudio, metal, metals, slate} from '../../../js/presets/i
 import {lines} from './lines.js';
 
 const width = knob('lineWidth', {
-    label: 'Inlay width', min: 0, max: 0.018, step: 0.0005, value: 0.009,
+    label: 'Inlay width',
+    min: 0,
+    max: 0.018,
+    step: 0.0005,
+    value: 0.009,
 });
 
 const gold = metal({specular: metals.gold, gloss: 0.78, roughness: 0.19});
 let paint = gloss({diffuse: [0.88, 0.81, 0.68], gloss: 0.12, roughness: 0.15});
-for (const {point, dir} of lines){
+
+// With a unit direction, the cross product gives the distance to the line.
+for (const {point, dir} of lines) {
     paint = paint.where(glsl`length(cross(q - ${point}, ${dir})) < ${width}`, gold);
 }
 

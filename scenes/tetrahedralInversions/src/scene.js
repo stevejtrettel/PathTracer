@@ -15,6 +15,7 @@ export default scene({
     objects: [
         spatialOrbit({
             balls,
+            radiusScale: 0.9985,
             depth: 4,
             base: gloss({diffuse: [0.012, 0.155, 0.145], gloss: 0.086, roughness: 0.135}),
             accent: metal({specular: metals.copper, roughness: 0.24}),

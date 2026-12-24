@@ -18,7 +18,11 @@ const wall = knob('wall', {
     step: 0.0001,
     value: 0.0035,
 });
-const filled = knob('filled', {label: 'Glass panels', type: 'bool', value: true});
+const filled = knob('filled', {
+    label: 'Glass panels',
+    type: 'bool',
+    value: true,
+});
 const line = knob('line', {
     label: 'Rod radius',
     min: 0,

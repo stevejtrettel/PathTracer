@@ -1,7 +1,13 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {sphere, center, crystal, foot, study} from '../../shared/optics/paperweight.js';
 
-const power = knob('power', {label: 'Disk glow', min: 0, max: 60, value: 13, step: 0.5});
+const power = knob('power', {
+    label: 'Disk glow',
+    min: 0,
+    max: 60,
+    value: 13,
+    step: 0.5,
+});
 const disk = lib.cylinder({radius: 0.53, halfHeight: 0.019, rounding: 0.016})
     .subtract(lib.cylinder({radius: 0.28, halfHeight: 0.1, rounding: 0}))
     .rotateZ(19);

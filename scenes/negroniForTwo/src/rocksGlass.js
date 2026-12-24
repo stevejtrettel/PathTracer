@@ -1,7 +1,7 @@
-// A rocks glass drawn in [radius, height]. Keep the inside profile
-// for the liquid so it always fits, even after changing the taper.
 import {lib, profile} from '../../../js/scenegen/index.js';
 
+// A rocks glass drawn in [radius, height]. Keep the inside profile
+// for the liquid so it always fits, even after changing the taper.
 const radius = 1.02;
 const bandHeight = 0.66;
 const flare = 3; // degrees from vertical

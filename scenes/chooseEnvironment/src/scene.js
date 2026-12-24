@@ -1,7 +1,9 @@
 import {scene, solid, lib} from '../../../js/scenegen/index.js';
-import {metal, metals, gloss, matte, studio, windowRoom, backlitTable} from '../../../js/presets/index.js';
+import {
+    metal, metals, gloss, matte,
+    studio, windowRoom, backlitTable,
+} from '../../../js/presets/index.js';
 
-// Try studio() or backlitTable() in place of windowRoom({table}).
 const table = matte({diffuse: [0.35, 0.32, 0.26]});
 
 export default scene({
@@ -17,5 +19,6 @@ export default scene({
             material: gloss({diffuse: [0.025, 0.32, 0.28], roughness: 0.14}),
         }),
     ],
+    // Try studio() or backlitTable() here.
     environment: windowRoom({table}),
 });

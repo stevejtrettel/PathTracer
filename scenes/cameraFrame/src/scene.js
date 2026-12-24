@@ -17,6 +17,5 @@ export default scene({
         bead('backBead', 1.35, -1.6, gloss({diffuse: [0.025, 0.32, 0.28]})),
     ],
 
-    // A second lighting preset. Large rectangular lights imitate windows.
     environment: windowRoom({table: matte({diffuse: [0.35, 0.32, 0.26]})}),
 });

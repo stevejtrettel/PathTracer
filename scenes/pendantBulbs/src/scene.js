@@ -2,10 +2,7 @@ import {scene, solid, group, profile, lib, glsl, knob} from '../../../js/scenege
 import {glass, gloss, metal, light, quadLight, sphereLight} from '../../../js/presets/index.js';
 import {barRoom, bottle, gin, campari, vermouth} from '../../shared/bar/bar.js';
 
-// The bar of 2 January 2021, when carbon-filament bulbs were hung over it.
-// Two lamps hang on cloth flex above a Negroni and the three bottles.
-
-const glowKnob = knob('filamentPower', {
+const power = knob('filamentPower', {
     label: 'Filament glow',
     min: 0,
     max: 250,
@@ -32,16 +29,14 @@ const melt = knob('iceMelt', {
     value: 0.03,
 });
 
-
-// --- lamps ---
-
-// A lamp is drawn with the middle of its globe at the origin and its
-// socket above, so it hangs the right way up. Drawings are [radius, height].
 const wire = (a, b, radius) => lib.capsule({a, b, radius});
-const collar = (y, r, h, rounding) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const collar = (y, r, h, rounding) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 
-// A round globe flows into a tapered shoulder and a narrow neck, and
-// comes to a small pip at the bottom where the glass was sealed.
+// The globe is centered at the origin. The socket points up the y axis.
+// The small pip at the bottom is where the glass was sealed.
 const globe = profile.circle({radius: 0.87})
     .union(profile.circle({radius: 0.45}).translate([0, 0.91]), {blend: 0.43})
     .union(collar(1.23, 0.355, 0.289, 0.06), {blend: 0.19})
@@ -49,11 +44,11 @@ const globe = profile.circle({radius: 0.87})
     .revolve()
     .shell({inward: 0.018, outward: 0});
 
-// The filament zigzags between two rings of supports: one span,
-// mirrored to make a V, and the V copied five times round the stem.
+// Mirror a single span into a V, then repeat it around the stem.
 const spans = 5;
 const low = [0.31, -0.47, 0];
-const high = [0.245*Math.cos(Math.PI/spans), 0.91, 0.245*Math.sin(Math.PI/spans)];
+const halfStep = Math.PI / spans;
+const high = [0.245 * Math.cos(halfStep), 0.91, 0.245 * Math.sin(halfStep)];
 const filament = wire(low, high, 0.011).mirror('z').radial(spans);
 const supports = wire([0, -0.47, 0], low, 0.009)
     .union(wire([0, 0.91, 0], high, 0.009))
@@ -78,6 +73,7 @@ const socket = collar(1.91, 0.445, 0.39, 0.038)
     .revolve()
     .union(grip);
 const socketTop = 2.73;
+
 const ceiling = 22;
 
 const brass = metal({
@@ -91,104 +87,113 @@ const cloth = gloss({
     roughness: 0.55,
 });
 
-// The parts of one lamp, and the flex that runs from it up to the ceiling.
 const lamp = group('lamp', [
-    solid('filament', {shape: filament, material: light({emit: glsl`${glowKnob}*vec3(1., 0.3, 0.05)`})}),
-    solid('spokes', {shape: supports, material: bronze}),
-    solid('stem', {shape: stem, material: glass({ior: 1.47, absorb: [0.025, 0.12, 0.23]})}),
-    solid('bulb', {shape: globe, material: glass({ior: 1.49, absorb: [0.35, 3.6, 8.8]})}),
-    solid('socket', {shape: socket, material: brass.where(glsl`q.y > 1.7 && q.y < 2.12`, bronze)}),
+    solid('filament', {
+        shape: filament,
+        material: light({emit: glsl`${power}*vec3(1., 0.3, 0.05)`}),
+    }),
+    solid('spokes', {
+        shape: supports,
+        material: bronze,
+    }),
+    solid('stem', {
+        shape: stem,
+        material: glass({ior: 1.47, absorb: [0.025, 0.12, 0.23]}),
+    }),
+    solid('bulb', {
+        shape: globe,
+        material: glass({ior: 1.49, absorb: [0.35, 3.6, 8.8]}),
+    }),
+    solid('socket', {
+        shape: socket,
+        material: brass.where(glsl`q.y > 1.7 && q.y < 2.12`, bronze),
+    }),
 ]);
-function hang(name, [x, y, z], turn, size = 1){
+
+// Scale the lamp first, then measure the cord from the socket to the ceiling.
+function hang(name, [x, y, z], turn, size = 1) {
     const top = y + size*socketTop;
     return [
         group(name, [lamp]).scale(size).rotateY(turn).translate([x, y, z]),
         solid(name + 'Flex', {
             at: [x, (ceiling + top)/2, z],
-            shape: lib.cylinder({radius: 0.06, halfHeight: (ceiling - top)/2 + 0.05, rounding: 0}),
+            shape: lib.cylinder({
+                radius: 0.06,
+                halfHeight: (ceiling - top)/2 + 0.05,
+                rounding: 0,
+            }),
             material: cloth,
         }),
     ];
 }
 
+// Both the glass and the pour use the same inner wall.
+function tallGlass(radius, height, base) {
+    const wall = 0.07;
+    const outside = profile.box({halfSize: [radius, height / 2], rounding: 0.1})
+        .translate([0, height / 2]);
+    const inside = profile.box({halfSize: [radius - wall, height / 2], rounding: 0.12})
+        .translate([0, base + height / 2]);
+    const shape = outside.subtract(inside, {blend: 0.02}).revolve();
 
-// What the Negroni absorbs, per unit of depth: nearly all the blue and
-// most of the green, which leaves a deep orange red.
-const negroniColor = [0.22, 2.1, 3.4];
-
-
-// --- glasses ---
-
-// A straight glass drawn in [radius, height]: a tall rounded rectangle
-// with a smaller one taken out of it, leaving a heavy base.
-const wall = 0.07;
-function tallGlass(radius, height, base){
-    const outside = profile.box({halfSize: [radius, height/2], rounding: 0.1})
-        .translate([0, height/2]);
-    const inside = profile.box({halfSize: [radius - wall, height/2], rounding: 0.12})
-        .translate([0, base + height/2]);
-
-    // The drink is the inside up to its level, with a small rise where
-    // the surface meets the glass.
-    function pour(level){
-        const meniscus = profile.circle({radius: 0.04}).translate([radius - wall + 0.02, level]);
-        const fill = profile.box({halfSize: [radius, level/2]})
-            .translate([0, level/2])
+    function pour(level) {
+        // A narrow ring lifts the liquid where it meets the wall.
+        const meniscus = profile.circle({radius: 0.04})
+            .translate([radius - wall + 0.02, level]);
+        const fill = profile.box({halfSize: [radius, level / 2]})
+            .translate([0, level / 2])
             .union(meniscus, {blend: 0.045});
         return inside.intersect(fill).revolve();
     }
-    return {shape: outside.subtract(inside, {blend: 0.02}).revolve(), pour};
+
+    return {shape, pour};
 }
+
+// The bitters absorb blue and green more strongly than red.
+const negroniColor = [0.22, 2.1, 3.4];
+const tumbler = tallGlass(1, 2.2, 0.3);
+const shot = tallGlass(0.5, 1.6, 0.4);
 const crystal = glass({ior: 1.52, absorb: [0.03, 0.005, 0.02]});
 
-// One large cube of ice. Melting rounds it off, and it floats with
-// its top a little clear of the drink.
 const level = 1.5;
-const blank = lib.box({halfSize: [0.46, 0.46, 0.46]}).round(0.12);
-const cube = (seed, lean, yaw, y) => blank
-    .weather({scale: 0.36, depth: melt, layers: 0, seed})
-    .rotateZ(lean)
-    .rotateY(yaw)
-    .translate([0, y, 0]);
-const ice = cube(0.4, 9, 28, level - 0.36);
+const ice = lib.box({halfSize: [0.46, 0.46, 0.46]})
+    .round(0.12)
+    .weather({scale: 0.36, depth: melt, layers: 0, seed: 0.4})
+    .rotateZ(9)
+    .rotateY(28)
+    .translate([0, level - 0.36, 0]);
 
-// The glass is listed before what it holds, so it owns the wall they share.
-function negroni(name, x, z){
-    const radius = 1.0, height = 2.2;
-    const tumbler = tallGlass(radius, height, 0.3);
-    const at = [x, 0.001, z];
-    return [
-        solid(name + 'Glass', {at, shape: tumbler.shape, material: crystal}),
-        solid(name + 'Ice', {
-            at,
-            shape: ice,
-            material: glass({ior: 1.31, absorb: [0.04, 0.018, 0.01], roughness: 0.04}),
-        }),
-        solid(name, {
-            at,
-            shape: tumbler.pour(level).subtract(ice),
-            material: glass({ior: 1.36, absorb: glsl`${strength}*vec3(${negroniColor})`}),
-        }),
-    ];
-}
-
-function pale(name, x, z){
-    const tumbler = tallGlass(0.5, 1.6, 0.4);
-    const at = [x, 0.001, z];
-    return [
-        solid(name + 'Glass', {at, shape: tumbler.shape, material: crystal}),
-        solid(name, {
-            at,
-            shape: tumbler.pour(1.2),
-            material: glass({ior: 1.34, absorb: [0.05, 0.02, 0]}),
-        }),
-    ];
-}
+const negroniAt = [2, 0.001, -3];
+const shotAt = [10, 0.001, -3];
 
 export default scene({
     objects: [
-        ...negroni('negroni', 2, -3),
-        ...pale('shot', 10, -3),
+        // List the glass first so it owns the wall it shares with the drink.
+        solid('negroniGlass', {
+            at: negroniAt,
+            shape: tumbler.shape,
+            material: crystal,
+        }),
+        solid('negroniIce', {
+            at: negroniAt,
+            shape: ice,
+            material: glass({ior: 1.31, absorb: [0.04, 0.018, 0.01], roughness: 0.04}),
+        }),
+        solid('negroni', {
+            at: negroniAt,
+            shape: tumbler.pour(level).subtract(ice),
+            material: glass({ior: 1.36, absorb: glsl`${strength}*vec3(${negroniColor})`}),
+        }),
+        solid('shotGlass', {
+            at: shotAt,
+            shape: shot.shape,
+            material: crystal,
+        }),
+        solid('shot', {
+            at: shotAt,
+            shape: shot.pour(1.2),
+            material: glass({ior: 1.34, absorb: [0.05, 0.02, 0]}),
+        }),
         bottle('gin', 6, -4.5, gin),
         bottle('campari', 3, -9, campari),
         bottle('vermouth', 8, -8, vermouth),
@@ -204,7 +209,13 @@ export default scene({
             power: 6, color: [1, 0.53, 0.24],
         }),
         quadLight({name: 'strip', at: [-9, 5, -4], u: [0, 4.8, 0], v: [0, 0, 2], power: 3}),
-        sphereLight({name: 'overhead', at: [0, 17, -5], radius: 3, color: [1, 0.64, 0.37], power: 3}),
+        sphereLight({
+            name: 'overhead',
+            at: [0, 17, -5],
+            radius: 3,
+            color: [1, 0.64, 0.37],
+            power: 3,
+        }),
     ],
     environment: barRoom(0.3),
     march: {epsilon: 0.0001},

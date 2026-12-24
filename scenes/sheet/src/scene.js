@@ -1,7 +1,12 @@
 import {scene, solid, surface, lib, material, knob} from '../../../js/scenegen/index.js';
 import {gloss, studio} from '../../../js/presets/index.js';
 
-const index = knob('ballIOR', {label: 'Solid index', min: 1, max: 1.8, value: 1.18});
+const index = knob('ballIOR', {
+    label: 'Solid index',
+    min: 1,
+    max: 1.8,
+    value: 1.18,
+});
 const clear = material({transmit: 1, gloss: 0.024});
 const ball = lib.ball({radius: 1});
 

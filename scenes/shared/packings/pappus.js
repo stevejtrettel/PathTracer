@@ -29,15 +29,34 @@ export function chainPortrait(rotate, {macro = false} = {}){
 
     return scene({
         objects: [solid('chain', {
-            shape: packing, rotate, bound: glsl`length(q) - 1.05`,
+            shape: packing,
+            rotate,
+            bound: glsl`length(q) - 1.05`,
             materials: {
-                sapphire: glass({ior: 1.43, tint: [0.023, 0.39, 0.92], depth: 1.58, roughness: 0.012}),
-                gold: metal({specular: [1, 0.625, 0.225], gloss: macro ? 0.93 : 0.81, roughness: macro ? 0.095 : 0.14}),
+                sapphire: glass({
+                    ior: 1.43,
+                    tint: [0.023, 0.39, 0.92],
+                    depth: 1.58,
+                    roughness: 0.012,
+                }),
+                gold: metal({
+                    specular: [1, 0.625, 0.225],
+                    gloss: macro ? 0.93 : 0.81,
+                    roughness: macro ? 0.095 : 0.14,
+                }),
                 jade: gloss({diffuse: [0.012, 0.29, 0.33], gloss: 0.14, roughness: 0.15}),
-                ivory: gloss({diffuse: macro ? [0.93, 0.84, 0.71] : [0.82, 0.74, 0.6], gloss: 0.072, roughness: 0.17}),
+                ivory: gloss({
+                    diffuse: macro ? [0.93, 0.84, 0.71] : [0.82, 0.74, 0.6],
+                    gloss: 0.072,
+                    roughness: 0.17,
+                }),
             },
         })],
         environment: studio,
-        march: {epsilon: macro ? 0.000004 : 0.000012, normalEpsilon: macro ? 0.000008 : 0.000023, maxSteps: 360},
+        march: {
+            epsilon: macro ? 0.000004 : 0.000012,
+            normalEpsilon: macro ? 0.000008 : 0.000023,
+            maxSteps: 360,
+        },
     });
 }

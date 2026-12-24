@@ -2,7 +2,11 @@ import {scene, surface, lib, varieties, knob, glsl} from '../../../js/scenegen/i
 import {gloss, portraitStudio, metal, metals} from '../../../js/presets/index.js';
 
 const radius = knob('windowRadius', {
-    label: 'Window radius', min: 0.95, max: 2, step: 0.005, value: 1.73,
+    label: 'Window radius',
+    min: 0.95,
+    max: 2,
+    step: 0.005,
+    value: 1.73,
 });
 const gold = metal({specular: metals.gold, gloss: 0.76, roughness: 0.18});
 const paint = gloss({diffuse: [0.42, 0.033, 0.068], gloss: 0.14, roughness: 0.19})

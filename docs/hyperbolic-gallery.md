@@ -103,7 +103,7 @@ the mathematics still reads with a single neutral finish.
   same dark stone. Place the reflection of a long window across the disk.
   Four, six and fourteen triangles meet at the three kinds of corner.
   Try this as a close crop around a fourteenfold junction.
-- **The {6,4} circle pattern** · [Test shader](../scenes/shared/tilings/weave.glsl).
+- **The {6,4} circle pattern** · [Test shader](../scenes/weaveDomain/src/weave.glsl).
   Each hexagon carries a circle slightly larger than its incircle. It crosses
   each of six neighbors twice. The painted crossings in
   [silkRings](../scenes/silkRings/src/rings.glsl) now have physical clearance.

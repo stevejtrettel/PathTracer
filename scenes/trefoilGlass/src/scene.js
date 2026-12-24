@@ -1,6 +1,7 @@
 import {linkGlass} from '../../shared/milnor/linkGlass.js';
 import {metal} from '../../../js/presets/index.js';
 
+// On the unit 3-sphere, z² + w³ = 0 traces the trefoil along the edge of the glass.
 export default linkGlass(3, {
     seam: metal({specular: [0.96, 0.74, 0.425], gloss: 0.68, roughness: 0.18}),
     rotate: {axis: [0, 0, 1], angle: 36},

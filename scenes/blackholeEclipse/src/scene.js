@@ -1,7 +1,13 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
-const mass = knob('mass', {label: 'Mass', min: 0, max: 0.4, value: 0.23, step: 0.005});
+const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.4,
+    value: 0.23,
+    step: 0.005,
+});
 
 // The camera, hole and rear globe lie on the same line.
 const globe = lib.ball({radius: 0.92});

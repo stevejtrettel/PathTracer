@@ -42,7 +42,10 @@ const light = maple({
 
 // The lathe. Cut the cove of the stem, then turn the beads at the foot
 // and the projecting collars under the neck.
-const disk = (r, y, h, rounding) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const disk = (r, y, h, rounding) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 const bead = (r, y, t) => profile.circle({radius: t}).translate([r, y]);
 const foot = disk(0.513, 0.053, 0.053, 0.023)
     .union(disk(0.561, 0.186, 0.095, 0.094))

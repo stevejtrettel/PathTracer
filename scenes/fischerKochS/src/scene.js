@@ -2,7 +2,12 @@ import {scene, surface, lib, varieties, knob} from '../../../js/scenegen/index.j
 import {gloss, portraitStudio} from '../../../js/presets/index.js';
 
 // A shallow cut through the Fourier approximation, two periods wide.
-const cell = knob('cell', {label: 'Period length', min: 0.8, max: 3.2, value: 2.1});
+const cell = knob('cell', {
+    label: 'Period length',
+    min: 0.8,
+    max: 3.2,
+    value: 2.1,
+});
 const porcelain = gloss({diffuse: [0.83, 0.72, 0.55], gloss: 0.07, roughness: 0.23});
 
 export default scene({

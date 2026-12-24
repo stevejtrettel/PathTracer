@@ -2,11 +2,17 @@ import {scene, solid, shapes, knob} from '../../../js/scenegen/index.js';
 import {gloss, studio} from '../../../js/presets/index.js';
 import source from './link.glsl?raw';
 
+const halfSpan = knob('halfSpan', {
+    label: 'Half span',
+    min: 0,
+    max: 1,
+    value: 0.7,
+});
+
 // linkDistance becomes link(). Its arguments after p become named options.
 const {link} = shapes(source);
 const radius = 0.7;
 const thickness = 0.2;
-const halfSpan = knob('halfSpan', {label: 'Half span', min: 0, max: 1, value: 0.7});
 
 export default scene({
     objects: [

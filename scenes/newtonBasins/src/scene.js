@@ -20,9 +20,21 @@ const zoom = knob('basinScale', {
     max: 3,
     value: 2.3,
 });
-const orange = knob('showOrange', {type: 'bool', label: 'Orange basin', value: true});
-const teal = knob('showTeal', {type: 'bool', label: 'Teal basin', value: true});
-const blue = knob('showBlue', {type: 'bool', label: 'Blue basin', value: true});
+const orange = knob('showOrange', {
+    type: 'bool',
+    label: 'Orange basin',
+    value: true,
+});
+const teal = knob('showTeal', {
+    type: 'bool',
+    label: 'Teal basin',
+    value: true,
+});
+const blue = knob('showBlue', {
+    type: 'bool',
+    label: 'Blue basin',
+    value: true,
+});
 
 // Project the sphere from its +y pole. The two coordinates give a complex seed.
 const seed = glsl`${zoom}*q.xz/max(1.e-7, length(q) - q.y)`;

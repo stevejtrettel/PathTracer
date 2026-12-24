@@ -2,7 +2,11 @@ import {scene, surface, lib, varieties, knob, glsl, solid} from '../../../js/sce
 import {gloss, portraitStudio, metal, metals} from '../../../js/presets/index.js';
 
 const radius = knob('nodeRadius', {
-    label: 'Pearl radius', min: 0, max: 0.14, step: 0.002, value: 0.075,
+    label: 'Pearl radius',
+    min: 0,
+    max: 0.14,
+    step: 0.002,
+    value: 0.075,
 });
 
 // For μ² = 3/2, reflection in x and y gives eight nodes above z = 0.
@@ -20,7 +24,11 @@ const rotate = {axis: [1, 2, 0], angle: 63};
 
 export default scene({
     objects: [
-        solid('pearls', {shape: pearls, material: pearl, rotate}),
+        solid('pearls', {
+            shape: pearls,
+            material: pearl,
+            rotate,
+        }),
         surface('kummer', {
             shape: varieties.kummer({view: 'affine', params: {muSqr: 1.5}}),
             clip: lib.ball({radius: 1.83}),

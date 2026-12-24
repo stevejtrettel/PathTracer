@@ -3,8 +3,18 @@ import {celadon, metal, portraitStudio} from '../../../js/presets/index.js';
 
 // Opposite signs of the Fourier approximation. Offsetting the levels
 // opens a gap so that both networks are visible.
-const gap = knob('gap', {label: 'Level offset', min: 0.1, max: 0.95, value: 0.72});
-const cut = knob('cut', {label: 'Cut height', min: -1.6, max: 1.6, value: 0.37});
+const gap = knob('gap', {
+    label: 'Level offset',
+    min: 0.1,
+    max: 0.95,
+    value: 0.72,
+});
+const cut = knob('cut', {
+    label: 'Cut height',
+    min: -1.6,
+    max: 1.6,
+    value: 0.37,
+});
 const ball = lib.ball({radius: 1.56});
 const lower = lib.halfSpace({normal: [0, 1, 0]}).translate([0, cut, 0]);
 const negative = variety('sin(x)*cos(y)+sin(y)*cos(z)+sin(z)*cos(x)+offset', {

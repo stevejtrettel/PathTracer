@@ -3,7 +3,7 @@ import {metal, metals} from '../../../js/presets/index.js';
 import {glsl} from '../../../js/scenegen/index.js';
 
 // Distinguish z = ±iw² by the sign of Im(z conjugate(w²)).
-const first = glsl`q.z*(q.x*q.x - q.y*q.y) > (dot(q,q) - 1.0)*q.x*q.y`;
+const first = glsl`q.z*(q.x*q.x - q.y*q.y) > (dot(q, q) - 1.0)*q.x*q.y`;
 const gold = metal({specular: [0.98, 0.57, 0.21], gloss: 0.76, roughness: 0.16});
 const silver = metal({specular: metals.silver, gloss: 0.69, roughness: 0.135});
 

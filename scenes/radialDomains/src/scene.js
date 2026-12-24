@@ -9,17 +9,21 @@ const count = knob('count', {
     step: 1,
     value: 8,
 });
-const radius = knob('radius', {label: 'Ring radius', min: 1.4, max: 2.02, value: 1.65});
+const radius = knob('radius', {
+    label: 'Ring radius',
+    min: 1.4,
+    max: 2.02,
+    value: 1.65,
+});
 
 // Move one petal off the y axis before repeating it around that axis.
 const petal = lib.ellipsoid({radii: [0.62, 0.28, 0.31]});
-const shape = petal.translate([radius, 0, 0]).radial(count);
 
 export default scene({
     objects: [
         solid('petals', {
             at: [0, 0.28, 0],
-            shape,
+            shape: petal.translate([radius, 0, 0]).radial(count),
             material: gloss({diffuse: [0.88, 0.33, 0.045], roughness: 0.2}),
         }),
     ],

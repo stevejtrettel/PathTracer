@@ -11,7 +11,11 @@ const steps = knob('steps', {
     max: 12,
     value: 6,
 });
-const adaptive = knob('adaptive', {label: 'Refine large spheres', type: 'bool', value: true});
+const adaptive = knob('adaptive', {
+    label: 'Refine large spheres',
+    type: 'bool',
+    value: true,
+});
 const size = knob('size', {
     label: 'Target radius',
     min: 0.003,

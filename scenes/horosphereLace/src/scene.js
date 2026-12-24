@@ -3,7 +3,12 @@ import {metal, metals, gloss, portraitStudio} from '../../../js/presets/index.js
 import source from './lace.glsl?raw';
 
 const {lace} = shapes(source);
-const period = knob('period', {label: 'Grid spacing', min: 0.2, max: 0.84, value: 0.54});
+const period = knob('period', {
+    label: 'Grid spacing',
+    min: 0.2,
+    max: 0.84,
+    value: 0.54,
+});
 const gold = metal({specular: metals.gold, roughness: 0.21});
 const jade = gloss({diffuse: [0.015, 0.23, 0.22], gloss: 0.16, roughness: 0.14});
 

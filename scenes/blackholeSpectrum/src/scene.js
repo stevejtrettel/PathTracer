@@ -1,13 +1,36 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
-const mass = knob('mass', {label: 'Mass', min: 0, max: 0.36, value: 0.13, step: 0.005});
+const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.36,
+    value: 0.13,
+    step: 0.005,
+});
 
-const fill = knob('fill', {label: 'White panel', min: 0, max: 120, value: 0, step: 1});
-const daylight = knob('daylight', {label: 'Room light', min: 0, max: 5, value: 0.1, step: 0.05});
-const power = knob('power', {label: 'Pendants', min: 0, max: 300, value: 210, step: 1});
+const fill = knob('fill', {
+    label: 'White panel',
+    min: 0,
+    max: 120,
+    value: 0,
+    step: 1,
+});
+const daylight = knob('daylight', {
+    label: 'Room light',
+    min: 0,
+    max: 5,
+    value: 0.1,
+    step: 0.05,
+});
+const power = knob('power', {
+    label: 'Pendants',
+    min: 0,
+    max: 300,
+    value: 210,
+    step: 1,
+});
 
-// The two pendants are cut out of the same optical region as the floor.
 const offset = knob('offset', {
     label: 'Lamp offset',
     min: 1,
@@ -15,10 +38,24 @@ const offset = knob('offset', {
     step: 0.01,
     value: 1.83,
 });
+
+// The pendant lights and floor belong to the same optical region.
 const lamp = lib.ball({radius: 0.235}).translate([0, 1.86, 0])
-    .union(lib.cylinder({radius: 0.115, halfHeight: 0.045, rounding: 0.018}).translate([0, 2.08, 0]))
-    .union(lib.cylinder({radius: 0.065, halfHeight: 0.11, rounding: 0.025}).translate([0, 2.2, 0]))
-    .union(lib.cylinder({radius: 0.018, halfHeight: 1.2, rounding: 0}).translate([0, 3.45, 0]));
+    .union(lib.cylinder({
+        radius: 0.115,
+        halfHeight: 0.045,
+        rounding: 0.018,
+    }).translate([0, 2.08, 0]))
+    .union(lib.cylinder({
+        radius: 0.065,
+        halfHeight: 0.11,
+        rounding: 0.025,
+    }).translate([0, 2.2, 0]))
+    .union(lib.cylinder({
+        radius: 0.018,
+        halfHeight: 1.2,
+        rounding: 0,
+    }).translate([0, 3.45, 0]));
 const room = lib.box({halfSize: [8, 3.7, 7.55]}).translate([0, 0.65, 1.95])
     .subtract(lamp.translate([offset, 0, 0]).rotateY(180))
     .subtract(lamp.translate([offset, 0, 0]));

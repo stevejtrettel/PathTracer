@@ -7,7 +7,8 @@ const depth = knob('grainDepth', {
     step: 0.0001,
     value: 0.005,
 });
-// One cut of walnut, with the grain added a layer at a time.
+
+// A shared offset puts the same growth rings on all three boards.
 const cut = {scale: 1.6, offset: [0.4, -0.55, 1.9], gloss: 0.11, roughness: 0.08};
 
 const board = lib.box({halfSize: [0.89, 0.16, 1.5]}).round(0.035);

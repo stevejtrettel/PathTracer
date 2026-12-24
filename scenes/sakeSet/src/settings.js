@@ -8,5 +8,11 @@ export default {
             -0.247713, -0.37559, 0.893068,
         ],
     },
-    uiParams: {fov: 36.5, focusDistance: 9.854, aperture: 0.06, exposure: 1.07, maxBounces: 16},
+    uiParams: {
+        fov: 36.5,
+        focusDistance: 9.854,
+        aperture: 0.06,
+        exposure: 1.07,
+        maxBounces: 16,
+    },
 };

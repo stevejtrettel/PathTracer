@@ -1,15 +1,12 @@
 import {scene, solid, profile, lib} from '../../../js/scenegen/index.js';
 import {gloss, matte, subsurface, marble, windowRoom} from '../../../js/presets/index.js';
 
-// A bowl of dark cherries by a window, with a few on the marble.
-
 // A cherry is a slightly flattened ball with a dimple for the stem.
 const fruit = lib.ball({radius: 0.5})
     .subtract(lib.ball({radius: 0.15}).translate([0, 0.56, 0]), {blend: 0.22})
     .scale([1, 0.9, 0.95]);
 
-// The stem is an arc that leaves the dimple going straight up and leans
-// over to one side. It ends in the woody knob that held it to the branch.
+// The stalk starts vertically. Its bend determines where the two stems of a pair meet.
 const reach = 1.5;
 const sweep = 46;
 const tip = [
@@ -24,11 +21,11 @@ const stalk = profile.circle({radius: 0.022})
     .translate([-reach, 0.36, 0])
     .union(lib.ball({radius: 0.05}).translate(tip), {blend: 0.04});
 
-// Lean a cherry over about x, turn it to its heading and set it down.
-// A pair hangs from one knob: one cherry each side, the second turned round.
 const fruits = [];
 const stalks = [];
-function cherry(at, lean, heading, side = 0){
+
+// For a pair, turn one cherry halfway around and bring the two tips together.
+function cherry(at, lean, heading, side = 0) {
     const place = shape => shape
         .rotateY(side < 0 ? 180 : 0)
         .translate([-side*tip[0], 0, 0])
@@ -56,7 +53,7 @@ for(let k = 0; k < 3; k++){
     cherry([0.58*Math.cos(a), rest(0) + 0.93, 0.58*Math.sin(a)], 12 + 14*k, 100*k - 30);
 }
 
-// On the table: a pair lying on their stems and one single cherry.
+// A pair and a single cherry rest on the table.
 const table = [2.5, 0.451, 1.5];
 cherry(table, -103, 28, 1);
 cherry(table, -103, 28, -1);
@@ -67,7 +64,11 @@ const bowl = lib.ball({radius: inner + 0.1})
     .shell({inward: 0.1})
     .translate([0, inner + lift, 0])
     .intersect(rim, {blend: 0.04})
-    .union(lib.cylinder({radius: 0.95, halfHeight: 0.07, rounding: 0.03}).translate([0, 0.07, 0]),
+    .union(lib.cylinder({
+        radius: 0.95,
+        halfHeight: 0.07,
+        rounding: 0.03,
+    }).translate([0, 0.07, 0]),
         {blend: 0.05});
 
 const join = shapes => shapes.reduce((a, b) => a.union(b));

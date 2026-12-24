@@ -48,6 +48,7 @@ const bedded = jar.weather({scale: 0.31, depth, layers, direction: [0, 1, 0]});
 
 const foot = lib.cylinder({radius: 0.46, halfHeight: 0.105, rounding: 0.04})
     .translate([0, -0.94, 0]);
+
 function sample(name, shape, x) {
     return solid(name, {
         at: [x, 1.045, 0],

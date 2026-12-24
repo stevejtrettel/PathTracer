@@ -1,12 +1,23 @@
-// The winter 2020–21 bar, with the counter at y = 0. Cylinder heights
-// are half-heights. Rounded ends and the bottle shell add to the footprint.
 import {solid, lib, trace, shapes, knob, glsl} from '../../../js/scenegen/index.js';
-import {glass, metal, metals, walnut, light, matte, sphereLight, quadLight} from '../../../js/presets/index.js';
+import {
+    glass, metal, metals, walnut, light, matte, sphereLight, quadLight,
+} from '../../../js/presets/index.js';
 import source from './cutTumbler.glsl?raw';
 
 const {cutTumbler} = shapes(source);
-const cut = knob('facetDepth', {label: 'Tumbler cut', min: 0, max: 0.06, step: 0.001, value: 0.018});
-export const polish = knob('polish', {label: 'Counter roughness', min: 0.02, max: 0.5, value: 0.14});
+const cut = knob('facetDepth', {
+    label: 'Tumbler cut',
+    min: 0,
+    max: 0.06,
+    step: 0.001,
+    value: 0.018,
+});
+export const polish = knob('polish', {
+    label: 'Counter roughness',
+    min: 0.02,
+    max: 0.5,
+    value: 0.14,
+});
 
 const brownAbsorb = [1 - 204/255, 1 - 142/255, 1 - 105/255];
 const redAbsorb = [0.2, 1, 0.6];
@@ -27,6 +38,7 @@ export function tumbler(name, x, z, {radius = 1, height = 1, base = 0.3, level =
 export function bottle(name, x, z, {baseHeight, baseRadius, neckHeight, neckRadius = 0.3,
                                     thickness = 0.06, smoothJoin = 0.5, bump = 0, fill,
                                     tint = [0.03, 0.005, 0.005], absorb}){
+    // The base, rounding and glass thickness all contribute to the height above y = 0.
     const rounded = 0.1;
     // Paint only the outer neck. The cavity stays clear all the way to the lip.
     const collar = glsl`abs(q.y - ${baseHeight + neckHeight}) / ${neckHeight}`;
@@ -53,10 +65,21 @@ export const vermouth = {baseRadius: 0.6, baseHeight: 2.5, neckRadius: 0.2, neck
     smoothJoin: 1.25, fill: 0.6, absorb: brownAbsorb.map(v => 5*v)};
 export const shot = {radius: 0.5, base: 0.4, ior: 1.3, absorb: [0.05, 0.02, 0]};
 
-const counter = walnut({point: glsl`p`, scale: 3.5, gloss: 0.14, roughness: polish, pigment: [0.8,0.91,1]});
+const counter = walnut({
+    point: glsl`p`,
+    scale: 3.5,
+    gloss: 0.14,
+    roughness: polish,
+    pigment: [0.8, 0.91, 1],
+});
 
 export function barRoom(power = 0.32, floor = counter){
-    const ceiling = knob('roomLight', {label: 'Room light', min: 0, max: 2, value: power});
+    const ceiling = knob('roomLight', {
+        label: 'Room light',
+        min: 0,
+        max: 2,
+        value: power,
+    });
     const bounds = {at: [0, 11, 0], halfSize: [21, 11, 24]};
     const overhead = trace.roomPanel('ceiling', {
         ...bounds,
@@ -75,6 +98,18 @@ export function barRoom(power = 0.32, floor = counter){
 
 export const winterLights = () => [
     quadLight({name: 'strip', at: [-17, 5, -5], u: [0, 4.8, 0], v: [0, 0, 3], power: 7}),
-    sphereLight({name: 'key', at: [15, 4.7, -5], radius: 2, color: [1, 197/255, 143/255], power: 50}),
-    sphereLight({name: 'overhead', at: [0, 17, -5], radius: 3, color: [1, 147/255, 41/255], power: 3}),
+    sphereLight({
+        name: 'key',
+        at: [15, 4.7, -5],
+        radius: 2,
+        color: [1, 197/255, 143/255],
+        power: 50,
+    }),
+    sphereLight({
+        name: 'overhead',
+        at: [0, 17, -5],
+        radius: 3,
+        color: [1, 147/255, 41/255],
+        power: 3,
+    }),
 ];

@@ -20,7 +20,7 @@ const panelPower = knob('panelPower', {
     value: 3,
 });
 
-// Double the radius and the emitting area quadruples.
+// A larger sphere spreads the same light over an area proportional to r².
 const power = glsl`13.16 / (${radius} * ${radius})`;
 
 export default scene({

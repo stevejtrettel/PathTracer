@@ -1,4 +1,4 @@
-// The two outer corners of {5,4,5} have polar planes in H³.
+// The two outer corners of {5, 4, 5} have polar planes in H³.
 // Build a city on each, with positive height towards its ideal disk.
 const vec3 twinSymbol = vec3(5, 4, 5);
 
@@ -21,8 +21,8 @@ vec4 cityParts(vec3 p, float squares, float pentagons, float wire, bool towers, 
     float v = asinh(hypPolarProduct(x, coxeterSeed(m, vec3(1, 0, 0))));
     float c = asinh(hypPolarProduct(x, coxeterSeed(m, vec3(0, 1, 1))));
 
-    // Mirror products in diagram order. The pentagons use B,C,D.
-    // The squares use A,B,C. Both follow the dual tiling.
+    // Mirror products in diagram order. The pentagons use B, C, D.
+    // The squares use A, B, C. Both follow the dual tiling.
     vec4 sides = coxeterSides(x, m);
     float A = sides.x, B = sides.y, C = sides.z, D = sides.w;
     float axis = hypEdgeDistance(B, C, PI/4.0);
@@ -33,7 +33,7 @@ vec4 cityParts(vec3 p, float squares, float pentagons, float wire, bool towers, 
     float gold = max(asinh(B) - 0.066, abs(v + pentagons) - 0.036);
     float copper = max(asinh(A) - 0.066, abs(c + squares) - 0.036);
 
-    // The B,C axis joins a pentagon corner to the center of a square.
+    // The B, C axis joins a pentagon corner to the center of a square.
     if(towers){
         slate = min(slate, max(axis - 0.104, abs(v) - pentagons - 0.18));
         ivory = min(ivory, max(corner - 0.104, abs(c) - squares - 0.18));

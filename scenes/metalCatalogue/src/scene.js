@@ -7,15 +7,23 @@ const roughness = knob('bandRoughness', {
     max: 0.65,
     value: 0.16,
 });
+
 const band = profile.box({halfSize: [0.12, 0.23], rounding: 0.045}).revolve(0.62);
 
-// The front row is warm, the back row neutral.
-const objects = Object.entries(metals).map(([name, specular], i) =>
-    solid(name, {
-        at: [((i % 4) - 1.5) * 1.62, 0.23, i < 4 ? 0.84 : -0.84],
-        shape: band,
-        material: metal({specular, roughness}),
-    })
-);
+const front = ['gold', 'copper', 'brass', 'bronze'];
+const back = ['silver', 'aluminum', 'iron', 'chrome'];
 
-export default scene({objects, environment: studio({color: [0.16, 0.17, 0.2]})});
+function row(names, z) {
+    return names.map((name, i) =>
+        solid(name, {
+            at: [(i - 1.5) * 1.62, 0.23, z],
+            shape: band,
+            material: metal({specular: metals[name], roughness}),
+        })
+    );
+}
+
+export default scene({
+    objects: [...row(front, 0.84), ...row(back, -0.84)],
+    environment: studio({color: [0.16, 0.17, 0.2]}),
+});

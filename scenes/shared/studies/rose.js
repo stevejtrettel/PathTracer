@@ -3,7 +3,11 @@ import {studio, subsurface} from '../../../js/presets/index.js';
 
 export function rose(name, shape, {height, angle = 0}){
     const flight = knob('flight', {
-        label: 'Mean free path', min: 0.0008, max: 0.016, step: 0.0001, value: 0.0062,
+        label: 'Mean free path',
+        min: 0.0008,
+        max: 0.016,
+        step: 0.0001,
+        value: 0.0062,
     });
 
     return scene({

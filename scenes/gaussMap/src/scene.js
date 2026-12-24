@@ -1,18 +1,52 @@
 import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, windowRoom, walnut} from '../../../js/presets/index.js';
 
-const azimuth = knob('longitude', {label: 'Longitude', min: -180, max: 180, value: 32});
-const latitude = knob('latitude', {label: 'Latitude', min: -90, max: 90, value: 42});
-const radius = knob('capRadius', {label: 'Cap radius', min: 5, max: 45, value: 20});
+const azimuth = knob('longitude', {
+    label: 'Longitude',
+    min: -180,
+    max: 180,
+    value: 32,
+});
+const latitude = knob('latitude', {
+    label: 'Latitude',
+    min: -90,
+    max: 90,
+    value: 42,
+});
+const radius = knob('capRadius', {
+    label: 'Cap radius',
+    min: 5,
+    max: 45,
+    value: 20,
+});
 
-const tilt = knob('gridTilt', {label: 'Grid tilt', min: -90, max: 90, value: 38});
-const divisions = knob('divisions', {label: 'Latitude intervals', type: 'int', min: 4, max: 24, step: 2, value: 10});
+const tilt = knob('gridTilt', {
+    label: 'Grid tilt',
+    min: -90,
+    max: 90,
+    value: 38,
+});
+const divisions = knob('divisions', {
+    label: 'Latitude intervals',
+    type: 'int',
+    min: 4,
+    max: 24,
+    step: 2,
+    value: 10,
+});
 
-const enamel = normal => gloss({diffuse: [0.014, 0.087, 0.126], gloss: 0.075, roughness: 0.19})
+const enamel = normal => gloss({
+    diffuse: [0.014, 0.087, 0.126],
+    gloss: 0.075,
+    roughness: 0.19,
+})
     .where(glsl`net(${normal}).x < 0.085`, gloss({diffuse: [0.16, 0.49, 0.47]}))
     .where(glsl`net(${normal}).y < 0.085`, gloss({diffuse: [0.74, 0.61, 0.37]}))
     .where(glsl`cap(${normal}) > 0.0`, gloss({diffuse: [0.94, 0.19, 0.034]}))
-    .where(glsl`abs(cap(${normal})) < 0.016`, metal({specular: metals.gold, roughness: 0.22}));
+    .where(glsl`abs(cap(${normal})) < 0.016`, metal({
+        specular: metals.gold,
+        roughness: 0.22,
+    }));
 
 export default scene({
     glsl: [glsl`
@@ -34,7 +68,7 @@ export default scene({
         solid('ring', {
             at: [-1.1, 1.46, 0],
             shape: lib.torus({ringRadius: 1, tubeRadius: 0.46}),
-            // Both objects use the same world axes for the normal sphere.
+            // Subtract the nearest point on the central circle to get the tube normal.
             material: enamel(glsl`normalize(q - vec3(normalize(q.xy), 0.0))`),
         }),
         solid('sphere', {

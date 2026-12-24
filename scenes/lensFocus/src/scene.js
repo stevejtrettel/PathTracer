@@ -1,8 +1,7 @@
 import {scene, solid, lib} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, windowRoom, matte} from '../../../js/presets/index.js';
 
-// Keep the previous shot. Only the lens settings change in settings.js.
-// Double-click a bead to bring it into focus.
+// The wide aperture in settings.js leaves just one bead in focus.
 function bead(name, x, z, material) {
     return solid(name, {
         at: [x, 0.58, z],
@@ -18,6 +17,5 @@ export default scene({
         bead('backBead', 1.35, -1.6, gloss({diffuse: [0.025, 0.32, 0.28]})),
     ],
 
-    // A second lighting preset. Large rectangular lights imitate windows.
     environment: windowRoom({table: matte({diffuse: [0.35, 0.32, 0.26]})}),
 });

@@ -1,5 +1,7 @@
 import {solid, knob, lib, glsl} from '../../../js/scenegen/index.js';
-import {apollonianPacking, gloss, metal, metals, sphereLight} from '../../../js/presets/index.js';
+import {
+    apollonianPacking, gloss, metal, metals, sphereLight,
+} from '../../../js/presets/index.js';
 
 // Lift the circles out of a dark bed. The original integer bends
 // determine the material before we allow for the cut between pieces.
@@ -32,8 +34,17 @@ const rule = knob('arithmetic', {
     choices: ['GCD with 6', 'Modulo 5', 'Prime brass'],
 });
 const stone = (label, value, key = label) => {
-    const dye = knob(key, {group: 'Materials', type: 'color', label, value});
-    return gloss({diffuse: glsl`mineral(q, tileData, ${dye})`, gloss: 0.075, roughness: 0.23});
+    const dye = knob(key, {
+        group: 'Materials',
+        type: 'color',
+        label,
+        value,
+    });
+    return gloss({
+        diffuse: glsl`mineral(q, tileData, ${dye})`,
+        gloss: 0.075,
+        roughness: 0.23,
+    });
 };
 const brass = metal({specular: metals.brass, gloss: 0.66, roughness: 0.24});
 const slate = gloss({diffuse: [0.009, 0.013, 0.019], gloss: 0.026, roughness: 0.4});

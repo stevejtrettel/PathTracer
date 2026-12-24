@@ -2,7 +2,11 @@ import {scene, solid, lib, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, windowRoom, walnut} from '../../../js/presets/index.js';
 
 const cut = knob('core', {
-    label: 'Spherical cut', min: 0, max: 0.475, value: 0.438, step: 0.001,
+    label: 'Spherical cut',
+    min: 0,
+    max: 0.475,
+    value: 0.438,
+    step: 0.001,
 });
 
 // The five vertices of the lower face rest on the table. Project one

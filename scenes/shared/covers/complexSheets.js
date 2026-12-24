@@ -53,10 +53,22 @@ export function complexSheets({
         value: inlay,
         step: 0.001,
     });
-    const input = knob('inputGrid', {label: 'Use input z', type: 'bool', value: false});
-    const polar = knob('polarGrid', {label: 'Polar grid', type: 'bool', value: radial});
+    const input = knob('inputGrid', {
+        label: 'Use input z',
+        type: 'bool',
+        value: false,
+    });
+    const polar = knob('polarGrid', {
+        label: 'Polar grid',
+        type: 'bool',
+        value: radial,
+    });
     const offset = power === 5
-        ? knob('offsetGrid', {label: 'Offset rectangular grid', type: 'bool', value: false})
+        ? knob('offsetGrid', {
+            label: 'Offset rectangular grid',
+            type: 'bool',
+            value: false,
+        })
         : glsl`false`;
     const polynomial = glsl([lit('int', power)]);
     const degree = order === 2 ? glsl`2` : glsl`3`;

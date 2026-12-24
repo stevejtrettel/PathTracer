@@ -1,8 +1,8 @@
-// A Kleinian shape in translucent jade, in a dark room with one luminous wall.
 import {trace, scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import {subsurface, light, matte} from '../../../js/presets/index.js';
 import source from './print.glsl?raw';
 
+// A Kleinian shape in translucent jade, in a dark room with one luminous wall.
 const {printKlein} = shapes(source);
 const density = knob('density', {
     label: 'Pigment density',

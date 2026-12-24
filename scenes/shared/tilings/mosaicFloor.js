@@ -12,8 +12,16 @@ export function mosaicFloor(model){
         value: model === 1 ? 0.69 : 1,
     });
     // Only the band offers a choice of tile.
-    const pentagons = knob('pentagons', {label: 'Pentagons', type: 'bool', value: true});
-    const divide = knob('subdivide', {label: 'Triangular tiles', type: 'bool', value: true});
+    const pentagons = knob('pentagons', {
+        label: 'Pentagons',
+        type: 'bool',
+        value: true,
+    });
+    const divide = knob('subdivide', {
+        label: 'Triangular tiles',
+        type: 'bool',
+        value: true,
+    });
     const polish = knob('polish', {
         label: 'Roughness',
         min: 0.05,
@@ -99,12 +107,21 @@ export function mosaicFloor(model){
             }),
         ],
         lights: [
-            sphereLight({at: [-19, 13, -8], radius: 0.67, power: 2350, color: [1, 0.81, 0.57]}),
+            sphereLight({
+                at: [-19, 13, -8],
+                radius: 0.67,
+                power: 2350,
+                color: [1, 0.81, 0.57],
+            }),
         ],
         environment: [
             trace.halfSpace('floor', {
                 normal: [0, 1, 0],
-                material: gloss({diffuse: glsl`mosaicStone(q.xz)`, gloss: 0.11, roughness: polish}),
+                material: gloss({
+                    diffuse: glsl`mosaicStone(q.xz)`,
+                    gloss: 0.11,
+                    roughness: polish,
+                }),
             }),
             ...[-7, -4, -1, 2, 5].map((z, i) => trace.box('pier' + i, {
                 at: [-5.4, 3, z],

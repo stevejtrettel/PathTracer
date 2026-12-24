@@ -1,4 +1,4 @@
-// A cap (v,h) cuts the unit sphere where v·u > h. All four caps have
+// A cap (v, h) cuts the unit sphere where v·u > h. All four caps have
 // |v|² - h² = k². Keeping k = sqrt(2) for the tetrahedron lets us do
 // its replacements with integer coefficients.
 //
@@ -23,7 +23,7 @@ float sphericalPacking(vec3 p, mat4 caps, float k, int layers, float width){
             // v·u > h and stays accurate even for very small caps.
             if(axial > 0.0 && length(cross(v, u)) < k){
                 // Within the cap the nearest point lies on its rim.
-                // In axial and radial coordinates the rim is (h,k)/|v|.
+                // In axial and radial coordinates the rim is (h, k)/|v|.
                 vec2 local = vec2(dot(v, p), length(cross(v, p)));
                 return length(local - vec2(h, k))/length(v) - width;
             }
@@ -43,7 +43,7 @@ float sphericalPacking(vec3 p, mat4 caps, float k, int layers, float width){
 }
 
 float shellDistance(vec3 p, mat4 seed, int steps, float width){
-    // Aim the gap opposite (1,1,1) at the camera along +z.
+    // Aim the gap opposite (1, 1, 1) at the camera along +z.
     const vec3 x = vec3(1, -1, 0)/sqrt(2.0);
     const vec3 y = vec3(-1, -1, 2)/sqrt(6.0);
     const vec3 z = vec3(-1)/sqrt(3.0);

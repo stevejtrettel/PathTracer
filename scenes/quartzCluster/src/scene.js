@@ -1,18 +1,16 @@
 import {scene, solid, profile, lib, glsl} from '../../../js/scenegen/index.js';
 import {glass, granite, portraitStudio} from '../../../js/presets/index.js';
 
-// A cluster of quartz points growing from a piece of dark rock.
+// Tilt the normal 38° above horizontal. Six copies of the plane meet at the tip.
+const angle = 38 * Math.PI / 180;
+const normal = [Math.cos(angle), Math.sin(angle), 0];
 
-// A crystal is a six-sided column closed by six sloping faces. One face
-// is a tilted half-space through the tip, repeated round the axis.
-// On quartz those faces rise 38 degrees from the horizontal.
-const slope = [Math.cos(38*Math.PI/180), Math.sin(38*Math.PI/180), 0];
-function crystal(radius, height){
+function crystal(radius, height) {
     const column = profile.polygon({sides: 6, radius})
         .extrude(height/2)
         .rotateX(90)
         .translate([0, height/2, 0]);
-    const point = lib.halfSpace({normal: slope})
+    const point = lib.halfSpace({normal})
         .translate([0, height, 0])
         .radial(6);
     return column.intersect(point);
@@ -39,7 +37,6 @@ const cluster = points
         .translate([x, 0.2, z]))
     .reduce((a, b) => a.union(b));
 
-// Everything below the table is cut away.
 const ground = lib.halfSpace({normal: [0, 1, 0]});
 const rock = lib.ball({radius: 1})
     .scale([1.6, 0.42, 1.3])
@@ -47,7 +44,7 @@ const rock = lib.ball({radius: 1})
     .carve({scale: 0.5, depth: 0.12, erosion: 0.6})
     .subtract(ground);
 
-// Clear at the tips and cloudy toward the root, as quartz usually is.
+// Roughness fades toward the tips.
 const quartz = glass({
     ior: 1.544,
     tint: [0.93, 0.95, 0.97],

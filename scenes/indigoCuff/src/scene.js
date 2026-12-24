@@ -20,7 +20,10 @@ export default scene({
         solid('bracelet', {
             shape: cuff({repeats}),
             material: indigo
-                .where(glsl`partData == 3`, gloss({diffuse: [0.018, 0.056, 0.23], roughness: 0.16}))
+                .where(glsl`partData == 3`, gloss({
+                    diffuse: [0.018, 0.056, 0.23],
+                    roughness: 0.16,
+                }))
                 .where(glsl`partData == 2`, skyBlue)
                 .where(glsl`partData == 1`, gold),
         }),
@@ -41,9 +44,27 @@ export default scene({
         }),
     ],
     lights: [
-        quadLight({name: 'key', at: [-2, 2.6, 1.8], u: [0.44, 0, 0.49], v: [0, 1.6, 0], power: 9}),
-        quadLight({name: 'strip', at: [2, 1, 0.65], u: [0, 1.3, 0], v: [0, 0, 0.18], power: 6}),
-        quadLight({name: 'rim', at: [-0.5, 1.7, -2], u: [1.5, 0, 0], v: [0, 0.32, 0], power: 7}),
+        quadLight({
+            name: 'key',
+            at: [-2, 2.6, 1.8],
+            u: [0.44, 0, 0.49],
+            v: [0, 1.6, 0],
+            power: 9,
+        }),
+        quadLight({
+            name: 'strip',
+            at: [2, 1, 0.65],
+            u: [0, 1.3, 0],
+            v: [0, 0, 0.18],
+            power: 6,
+        }),
+        quadLight({
+            name: 'rim',
+            at: [-0.5, 1.7, -2],
+            u: [1.5, 0, 0],
+            v: [0, 0.32, 0],
+            power: 7,
+        }),
     ],
     sky: {type: 'gradient', top: [0.18, 0.21, 0.29], bottom: [0.012, 0.01, 0.02]},
     march: {epsilon: 0.000012, maxSteps: 320},

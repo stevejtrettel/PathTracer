@@ -1,6 +1,20 @@
 import {trace, scene, solid, profile, glsl, knob} from '../../../js/scenegen/index.js';
 import {marble, slate, quadLight} from '../../../js/presets/index.js';
 
+const veins = knob('veins', {
+    label: 'Vein width',
+    min: 0.004,
+    max: 0.07,
+    step: 0.001,
+    value: 0.024,
+});
+const polish = knob('polish', {
+    label: 'Polished roughness',
+    min: 0.04,
+    max: 0.45,
+    value: 0.13,
+});
+
 // A turned mortar with a polished exterior and a honed grinding surface.
 const rim = 1.5;
 const inside = 1.045;
@@ -20,9 +34,10 @@ const mortar = body.subtract(hollow, {blend: 0.065})
 const head = 0.33;
 const shaft = 0.205;
 const tilt = 50;
-const a = tilt*Math.PI/180;
-const across = inside*Math.cos(a) + 0.021 - shaft - 0.002;
-const along = Math.sqrt((inside - head - 0.001)**2 - across**2);
+const a = tilt * Math.PI / 180;
+// Allow 0.021 for the rounded lip and leave a small gap at each contact.
+const across = inside * Math.cos(a) + 0.021 - shaft - 0.002;
+const along = Math.sqrt((inside - head - 0.001) ** 2 - across ** 2);
 const seat = [
     across*Math.cos(a) - along*Math.sin(a),
     rim - across*Math.sin(a) - along*Math.cos(a),
@@ -33,19 +48,6 @@ const pestle = profile.circle({radius: head})
     .union(profile.circle({radius: 0.227}).translate([0, 2.61]), {blend: 0.06})
     .revolve();
 
-const veins = knob('veins', {
-    label: 'Vein width',
-    min: 0.004,
-    max: 0.07,
-    step: 0.001,
-    value: 0.024,
-});
-const polish = knob('polish', {
-    label: 'Polished roughness',
-    min: 0.04,
-    max: 0.45,
-    value: 0.13,
-});
 const stone = {scale: 1.58, width: veins, folding: 0.53};
 
 export default scene({
@@ -71,7 +73,13 @@ export default scene({
         }),
     ],
     lights: [
-        quadLight({name: 'fill', at: [3, 2.5, 4], u: [1.2, 0, 0], v: [0, 1.5, 0], power: 0.88}),
+        quadLight({
+            name: 'fill',
+            at: [3, 2.5, 4],
+            u: [1.2, 0, 0],
+            v: [0, 1.5, 0],
+            power: 0.88,
+        }),
         quadLight({
             name: 'window',
             at: [-3.6, 4, 0.6],

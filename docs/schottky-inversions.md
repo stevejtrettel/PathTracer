@@ -15,18 +15,17 @@ The [Limit sets collection](../scripts/gallery.mjs) opens with two mirror famili
 | Icosahedral inversions | `icosahedralInversions` | Keep |
 | Inversions from the 24-cell | `inversions24` | Keep |
 | A trefoil necklace | `trefoilInversions` | Keep |
-| A trefoil with 243 inversion spheres | `trefoilLimit` | Keep |
+| A trefoil with 243 inversion spheres | `trefoilLimit` | Archive |
 | Between two rings of inversion spheres | `trefoilLimitDetail` | Keep |
 | A wild trefoil, detail | `trefoilPearlDetail` | Keep at generation 4 |
 
-The trefoil with separated mirrors has a Cantor limit set. Closing the
-gaps between consecutive pearls in the original 27-sphere necklace gives
-the wild knot construction. Use the same detail camera for exploring
-generations 2, 4 and 10 with the slider. Both glass studies remain in reserve.
+The 18-mirror necklace shows one inversion. The close-up between rings
+and the wild trefoil both start with 27 tangent spheres. Try generations
+2, 4 and 10 in the wild trefoil detail. Both glass studies remain in reserve.
 
 ## A rank-two Schottky group
 
-[Whole spiral](../scenes/schottkyRankTwo/src/settings.js) · [Distance calculation](../scenes/shared/schottky/group.glsl)
+[Whole spiral](../scenes/schottkyRankTwo/src/settings.js) · [Distance calculation](../scenes/schottkyRankTwo/src/group.glsl)
 
 The two generators on the Riemann sphere are
 
@@ -91,11 +90,11 @@ per distance query and bounds the distance to the others.
 
 [Mirror checks and controls](../scenes/shared/inversions/spatialOrbit.js) · [Distance estimator](../scenes/shared/inversions/spatialOrbit.glsl)
 
-All four use disjoint inversion balls. The orientation-preserving subgroups
-consist of the even words. As in the octahedral study, the photographs show
-the finite nested unions at the selected depth. The control **Relative
-mirror radius** multiplies the radii after projection or placement. Its
-maximum is below 1 to keep even neighboring mirrors separated.
+The photographs show finite nested unions at the selected depth.
+**Relative mirror radius** scales the mirrors about their centers.
+The polyhedral examples leave a gap between neighbors, even at the
+slider maximum. The trefoil necklaces start at full radius, where
+neighbors touch.
 
 - [Tetrahedral inversions](../scenes/tetrahedralInversions/src/scene.js).
   Four unit vectors have pairwise dot product −1/3. The outer radius before
@@ -105,13 +104,11 @@ maximum is below 1 to keep even neighboring mirrors separated.
   Twelve vertices on the unit sphere have adjacent dot product 1/√5.
   Add a thirteenth mirror at the origin as above. Look down a fivefold axis.
   The branches through the central mirror are dark blue.
-- [Trefoil necklace](../scenes/trefoilInversions/src/scene.js). Place 27
-  centers along a trefoil and solve rᵢ + rᵢ₊₁ = |cᵢ − cᵢ₊₁| around the
-  cycle. The odd number of centers gives a unique solution. Check that
-  all radii are positive and that non-neighbors are separated. Gold
-  indicates a transition between non-neighbors. At depth one there
-  are 27 × 26 balls. The trefoil describes the placement of the mirrors.
-  With the gaps left open, the limit set is a Cantor set.
+- [Trefoil necklace](../scenes/trefoilInversions/src/scene.js). Place 18
+  tangent mirrors along a trefoil. At depth one each mirror holds two
+  blue images of its neighbors and 15 gold images of the other mirrors.
+  Lower the radius to open gaps between the beads. With the gaps open,
+  the limit set is a Cantor set.
 - [24-cell inversions](../scenes/inversions24/src/scene.js). On the unit
   three-sphere take the 24 permutations of (±1,±1,0,0)/√2. The nearest
   centers are π/3 apart, so take caps of angular radius π/6. Under
@@ -121,11 +118,25 @@ maximum is below 1 to keep even neighboring mirrors separated.
   identifies terminal balls from the twelve centers with w = 0. The
   camera is near the origin, looking along a coordinate axis.
 
+## Tangent necklaces on the three-sphere
+
+Wind twice around one circle and three times around the other on a
+product torus in S³. The circle radii satisfy a² + b² = 1. For a parameter
+step h = 2π/n, the dot product of consecutive centers is
+
+    cos(2r) = a² cos(2h) + b² cos(3h).
+
+Their angular separation is 2r, so balls of angular radius r touch.
+Project each ball from the north pole. If its spherical center is (u,w),
+its Euclidean center is u/(cos r − w) and its radius is sin r/(cos r − w).
+Stereographic projection preserves the contacts. The 18-bead picture
+uses b = 1/2. The 27-bead pictures use a = b = 1/√2.
+
 ## A trefoil with rings of inversion spheres
 
 [Whole knot](../scenes/trefoilLimit/src/scene.js) · [Detail](../scenes/trefoilLimitDetail/src/settings.js)
 
-The original 27 spheres remain in place. Around every join of two
+Start with the 27 projected spheres. Around every join of two
 neighbors of radii a and b place eight smaller spheres of radius
 r = 0.27 min(a,b). Their centers lie on the intersection of two spheres
 of radii a+r and b+r about the original centers. Along the line from the
@@ -133,8 +144,8 @@ first center to the second, the circle lies at distance
 
     a + r(a − b)/(a + b).
 
-The generator checks every pair for overlap before the common radius
-factor of 0.9985 opens small gaps. **Mirrors per join** selects a subset
+Each small mirror touches both of its neighbors on the necklace.
+**Mirrors per join** selects a subset
 of each ring. Try 0, 2, 4 and 8 for evenly spaced selections. At zero
 inversions the blue spheres trace the trefoil and the gold spheres form
 the rings. At higher levels the material identifies which seed sphere
@@ -145,8 +156,8 @@ nearest candidates.
 
 ## Discreteness of the sphere inversion groups
 
-Let B₁,…,Bₘ be pairwise disjoint closed Euclidean balls of positive
-radii. Work on the one-point compactification of three-space. Inversion
+Let B₁,…,Bₘ be closed Euclidean balls of positive radii with pairwise
+disjoint interiors. Work on the one-point compactification of three-space. Inversion
 Iᵢ in the boundary of Bᵢ exchanges its exterior and interior, and Iᵢ²
 is the identity. Put U equal to the complement of the union of the
 closed balls. This open set contains infinity.
@@ -173,29 +184,27 @@ word. Thus for 243 mirrors the orientation-preserving group has rank 242.
 Run `node scripts/check-inversion-mirrors.mjs` from the repository root.
 The check reads the actual ten-decimal mirror arrays emitted by the
 scene generator. Multiplying centers and radii by 10¹⁰ gives integer
-vectors C and integer radii R. For each pair it checks the strict inequality
+vectors C and integer radii R. For the tetrahedral, icosahedral and
+24-cell mirrors, it checks the strict inequality
 
     2000² ‖Cᵢ − Cⱼ‖² > [1999 (Rᵢ + Rⱼ) + 2000 · 300000]²
 
-using arbitrary-precision integers. Hence every surface gap is greater
-than 0.00003 at scale 1999/2000. Smaller radius factors and removing
-any subset of mirrors preserve disjointness. Both trefoil views, the
-original necklace, the tetrahedral and icosahedral scenes and the 24-cell
-pass. For the separate octahedral shader the two elementary inequalities
-in its section suffice.
+using arbitrary-precision integers. Every surface gap exceeds 0.00003
+at scale 1999/2000. Smaller radii preserve disjointness. For the
+separate octahedral shader the two inequalities in its section suffice.
 
-This certifies the exact mathematical maps defined by the emitted
-decimal parameters. It does not require the numerical ray marcher to
-compute exact inversions. At scale 1 the intended unrounded construction
-has tangencies. The same argument works for disjoint interiors, but the
-positive-clearance check above only covers the slider range.
+For the trefoils, the check allows a rounding error of 3 × 10⁻¹⁰ at
+each intended contact. It checks all 18 contacts in the necklace and
+all 459 in each ring view (27 bead contacts and two contacts for each
+of the 216 small mirrors). Every other pair must have a gap above
+0.00003. These bounds describe the emitted decimal data. The GPU
+rounds the coordinates again when it evaluates the shader.
 
 ## A wild knot from tangent pearls
 
 [Necklace geometry](../scenes/shared/trefoils/necklace.js) · [Pearl shader](../scenes/shared/trefoils/pearls.glsl)
 
-Use the 27 original centers and the unscaled solution of the cyclic
-tangency equations, with no extra rings. Each pearl touches precisely
+Use the 27 projected spheres without the extra rings. Each pearl touches precisely
 two neighbors. Straighten the path through its center to a chord joining
 the two contacts. Inversion in each pearl replaces that chord with a chain
 of 26 chords. Recompute each straight chord from the transformed contact

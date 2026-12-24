@@ -1,7 +1,12 @@
 import {scene, solid, lib, knob, glsl, material} from '../../../js/scenegen/index.js';
 import {studio} from '../../../js/presets/index.js';
 
-const frequency = knob('frequency', {label: 'Frequency', min: 1, max: 24, value: 1});
+const frequency = knob('frequency', {
+    label: 'Frequency',
+    min: 1,
+    max: 24,
+    value: 1,
+});
 
 // q.x runs along the capsule. The wave ranges from zero to one.
 const wave = glsl`0.5 + 0.5 * sin(${frequency} * q.x)`;

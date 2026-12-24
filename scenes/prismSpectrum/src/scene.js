@@ -13,7 +13,10 @@ const screen = trace.halfSpace('screen', {
 export default scene({
     objects: [
         solid('prism', {
-            shape: lib.triangle({radius: 1.5, halfDepth: 0.7}).rotateZ(-90).rotateX(90).rotateY(19),
+            shape: lib.triangle({radius: 1.5, halfDepth: 0.7})
+                .rotateZ(-90)
+                .rotateX(90)
+                .rotateY(19),
             material: glass({ior: 1.52}),
         }),
     ],

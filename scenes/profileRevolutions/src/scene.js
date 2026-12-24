@@ -20,6 +20,7 @@ const full = tube.revolve(radius);
 
 const enamel = gloss({diffuse: [0.88, 0.35, 0.045], gloss: 0.09, roughness: 0.19});
 const height = side * Math.sqrt(3) / 2 + wall;
+
 function sample(name, shape, x, z) {
     return solid(name, {
         at: [x, height, z],

@@ -3,17 +3,27 @@ import {gloss, metal, metals, sphereLight, concrete} from '../../../js/presets/i
 import source from './tiles.glsl?raw';
 
 const {azure} = shapes(source);
-const size = knob('size', {label: 'Tile scale', min: 0.2, max: 2, value: 0.63});
+const size = knob('size', {
+    label: 'Tile scale',
+    min: 0.2,
+    max: 2,
+    value: 0.63,
+});
 const glaze = gloss({
-    diffuse: glsl`azureGlaze(q,${size})`, gloss: 0.15, roughness: 0.21,
+    diffuse: glsl`azureGlaze(q, ${size})`, gloss: 0.15, roughness: 0.21,
     bump: {pattern: glsl`fbm(24.*q)`, depth: 0.0011},
-}).where(glsl`abs(wallTile(q.xy,${size}).x - 0.055) < 0.008`, metal({specular: metals.gold}));
+}).where(glsl`abs(wallTile(q.xy, ${size}).x - 0.055) < 0.008`, metal({specular: metals.gold}));
 const plaster = concrete({scale: 0.55, pigment: [0.72, 0.65, 0.53]});
+
 export default scene({
     objects: [
-        solid('tiles', {shape: azure({size}), material: glaze}),
+        solid('tiles', {
+            shape: azure({size}),
+            material: glaze,
+        }),
         solid('sill', {
-            at: [0, 0.012, 0], shape: lib.box({halfSize: [20, 0.012, 0.07]}),
+            at: [0, 0.012, 0],
+            shape: lib.box({halfSize: [20, 0.012, 0.07]}),
             material: metal({specular: metals.bronze}),
         }),
     ],

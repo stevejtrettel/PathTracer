@@ -2,7 +2,7 @@
 // at the origin. Unfold its endpoints to test them against the ball.
 vec2 ballNetParts(vec3 p, vec3 symbol, float cut, float edges, float vertices){
     CoxeterMirrors m = coxeterMirrors(symbol);
-    // {6,3,3} has ideal cell centers, so center a hexagonal face instead.
+    // {6, 3, 3} has ideal cell centers, so center a hexagonal face instead.
     vec3 k = coxeterSeed(m, vec3(0, symbol.x == 6.0 ? 0 : 1, 1));
     vec3 center = k/(1.0 + sqrt(1.0 - dot(k, k)));
     // Aim the camera through a face using its normal after the boost.

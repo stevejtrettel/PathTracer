@@ -2,13 +2,27 @@ import {scene, solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, quadLight} from '../../../js/presets/index.js';
 import {glassStudio} from '../../shared/studios/glassStudio.js';
 
-const offset = knob('offset', {label: 'Normal offset', min: 0.4, max: 3.2, step: 0.01, value: 2.75});
-const guides = knob('guides', {label: 'Original surface', type: 'bool', value: true});
+const offset = knob('offset', {
+    label: 'Normal offset',
+    min: 0.4,
+    max: 3.2,
+    step: 0.01,
+    value: 2.75,
+});
+const guides = knob('guides', {
+    label: 'Original surface',
+    type: 'bool',
+    value: true,
+});
 
-const layers = knob('layers', {label: 'Intermediate layers', type: 'bool', value: true});
+const layers = knob('layers', {
+    label: 'Intermediate layers',
+    type: 'bool',
+    value: true,
+});
 
 const {parallelFold} = shapes(`
-    // Translate the parabola (t,t²/2) along its unit normal.
+    // Translate the parabola (t, t²/2) along its unit normal.
     float toOffset(vec2 p, float t, float d){
         t = clamp(t, -3.2, 3.2);
         return length(p - vec2(t, 0.5*t*t) - d*normalize(vec2(-t, 1.0)));
@@ -49,6 +63,7 @@ const {parallelFold} = shapes(`
 `);
 
 const gold = metal({specular: metals.gold, roughness: 0.32, gloss: 0.56});
+
 function layer(name, d, color, visible){
     return solid(name, {
         shape: parallelFold({d, visible}),

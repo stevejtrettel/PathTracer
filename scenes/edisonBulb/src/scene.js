@@ -1,9 +1,6 @@
 import {scene, solid, lib, trace, profile, glsl, knob} from '../../../js/scenegen/index.js';
 import {glass, metal, gloss, light, walnut, quadLight} from '../../../js/presets/index.js';
 
-// A carbon-filament lamp on a walnut table. Local +y points from the
-// round end of the lamp through the brass socket and out along the flex.
-
 const power = knob('filamentPower', {
     label: 'Filament glow',
     min: 0,
@@ -26,30 +23,35 @@ const bronze = metal({specular: [0.49, 0.24, 0.084], roughness: 0.29});
 const clear = glass({ior: 1.47, absorb: [0.025, 0.12, 0.23]});
 
 const wire = (a, b, radius) => lib.capsule({a, b, radius});
-const collar = (y, r, h, rounding) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const collar = (y, r, h, rounding) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 
-// A round globe flows into a tapered shoulder and a narrow neck.
-const shoulder = profile.circle({radius: 0.45}).translate([0, 0.91]);
+// The globe is centered at the origin. The socket points up the y axis.
+// The small pip at the bottom is where the glass was sealed.
 const globe = profile.circle({radius: 0.87})
-    .union(shoulder, {blend: 0.43})
+    .union(profile.circle({radius: 0.45}).translate([0, 0.91]), {blend: 0.43})
     .union(collar(1.23, 0.355, 0.289, 0.06), {blend: 0.19})
     .union(profile.circle({radius: 0.057}).translate([0, -0.885]), {blend: 0.062})
     .revolve()
     .shell({inward: 0.018, outward: 0});
 
-// Five V-shaped spans between the two sets of supports.
-const n = 5;
-const top = [0.31, -0.47, 0];
-const bottom = [0.245*Math.cos(Math.PI/n), 0.91, 0.245*Math.sin(Math.PI/n)];
-const filament = wire(top, bottom, 0.009).mirror('z').radial(n);
-const supports = wire([0, -0.47, 0], top, 0.009)
-    .union(wire([0, 0.91, 0], bottom, 0.009))
+// Mirror a single span into a V, then repeat it around the stem.
+const spans = 5;
+const low = [0.31, -0.47, 0];
+const halfStep = Math.PI / spans;
+const high = [0.245 * Math.cos(halfStep), 0.91, 0.245 * Math.sin(halfStep)];
+const filament = wire(low, high, 0.009).mirror('z').radial(spans);
+const supports = wire([0, -0.47, 0], low, 0.009)
+    .union(wire([0, 0.91, 0], high, 0.009))
     .mirror('z')
-    .radial(n);
+    .radial(spans);
 const stem = wire([0, -0.48, 0], [0, 1.35, 0], 0.035)
     .union(wire([0, 0.94, 0], [0, 1.391, 0], 0.108), {blend: 0.085})
     .union(lib.ball({radius: 0.075}).translate([0, -0.47, 0]));
 
+// The brass socket is a stack of turned collars with a knurled grip.
 const grip = collar(1.91, 0.455, 0.19, 0.012)
     .revolve()
     .flute({direction: [0, 1, 0], spacing: 0.038, depth: 0.006});
@@ -63,6 +65,7 @@ const socket = collar(1.91, 0.445, 0.39, 0.038)
     .union(collar(2.63, 0.115, 0.10, 0.023))
     .revolve()
     .union(grip);
+const socketTop = 2.73;
 
 // Tangency of the globe and the far rounded corner of the socket band.
 const tilt = Math.asin((0.87 - 0.025)/Math.hypot(2.27, 0.465)) - Math.atan2(0.465, 2.27);
@@ -74,12 +77,17 @@ const pose = {
 // The last part of the cable lies flat. A semicircle turns it back
 // toward the left of the frame, then it curves away into the distance.
 const cordRadius = 0.068;
-const end = [pose.at[0] + 2.73*Math.cos(tilt), pose.at[1] - 2.73*Math.sin(tilt), 0];
+const end = [
+    pose.at[0] + socketTop * Math.cos(tilt),
+    pose.at[1] - socketTop * Math.sin(tilt),
+    0,
+];
 const y = cordRadius + 0.001;
 
 // A cubic in the vertical plane leaves the socket along its axis and
 // arrives tangent to the flat cable. Short capsules follow the curve.
 const start = [2.45, y, 0];
+
 function drape(t) {
     const u = 1 - t;
     return [

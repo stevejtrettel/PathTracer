@@ -1,7 +1,13 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
-const mass = knob('mass', {label: 'Mass', min: 0, max: 0.5, value: 0.26, step: 0.005});
+const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.5,
+    value: 0.26,
+    step: 0.005,
+});
 
 // Two perpendicular families of wire cross in a single plane. Light can
 // pass between the wires and meet the mesh again behind the shadow.
@@ -34,8 +40,7 @@ export default scene({
             // A narrow highlight runs along the top and bottom of each wire.
             float stripe = smoothstep(0.005, 0.014, abs(p.y));
             vec3 cool = vec3(0.032, 0.17, 0.29)*smoothstep(2.0, 5.0, r);
-            // Fade the warm emission to black at the center. The wires continue
-            // through it. This is an artistic choice, independent of the ray bending.
+            // The glow fades at the center even when the mass is zero.
             float fade = smoothstep(0.0, ring, r);
             return (0.25 + 1.7*stripe)*(fade*heat*hot + cool);
         }

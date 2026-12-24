@@ -1,8 +1,6 @@
 import {scene, solid, profile, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, walnut, windowRoom} from '../../../js/presets/index.js';
 
-// A double espresso in a thick porcelain demitasse.
-
 const ivory = gloss({diffuse: [0.92, 0.855, 0.71], gloss: 0.095, roughness: 0.105});
 const cobalt = gloss({diffuse: [0.014, 0.054, 0.14], gloss: 0.09, roughness: 0.12});
 const gold = metal({specular: metals.gold, roughness: 0.13});

@@ -19,7 +19,11 @@ export function discriminantStudy(formula, {azimuth, elevation, roll = 0, height
         step: 0.001,
         value: 0.015,
     });
-    const isolate = knob('sectionOnly', {label: 'Section only', type: 'bool', value: false});
+    const isolate = knob('sectionOnly', {
+        label: 'Section only',
+        type: 'bool',
+        value: false,
+    });
     const radius = knob('windowRadius', {
         label: 'Sphere radius',
         min: 0.65,

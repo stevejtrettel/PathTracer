@@ -16,8 +16,7 @@ export default scene({
     ],
     sky: {type: 'gradient', top: [0.48, 0.68, 0.95], bottom: [1, 0.81, 0.58]},
 
-    // The upward normal gives us a tabletop at y = 0.
-    // Look for the warm reflected light on the underside of the sphere.
+    // Light bouncing off the tabletop warms the underside of the sphere.
     environment: trace.halfSpace('floor', {
         normal: [0, 1, 0],
         material: matte({diffuse: [0.54, 0.48, 0.4]}),

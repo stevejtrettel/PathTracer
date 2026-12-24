@@ -1,2 +1,7 @@
 import {ellipsoidPortrait} from '../../shared/ellipsoids/portrait.js';
-export default ellipsoidPortrait(32,false,32);
+
+const curves = 32;
+const secondFamily = false;
+const angle = 32;
+
+export default ellipsoidPortrait(curves, secondFamily, angle);

@@ -1,8 +1,8 @@
 const float vaultMirror = 1.0/cos(PI/5.0);
 const float pavement = 0.001;
 
-// The {4,4,5} vault. In the folded square the joint sits
-// directly above (0,1). Put that joint at the hyperboloid origin.
+// The {4, 4, 5} vault. In the folded square the joint sits
+// directly above (0, 1). Put that joint at the hyperboloid origin.
 vec3 vaultSquare(vec3 p){
     return vec3(0, 1, 0) + vaultMirror*vec3(-p.xy, p.z);
 }

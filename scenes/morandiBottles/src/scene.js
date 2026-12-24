@@ -19,7 +19,10 @@ const iron = knob('iron', {
 
 // Each drawing is [radius, height]. A block is a rectangle centered on the
 // axis at height y, reaching r outward and h up and down.
-const block = (r, y, h, rounding = 0) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const block = (r, y, h, rounding = 0) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 const mouth = (r, y) => block(r, y, 0.14, 0.02);
 
 const tall = block(0.4, 0.78, 0.78, 0.14)
@@ -58,12 +61,20 @@ const canister = profile.polygon({sides: 10, radius: 0.4})
     .extrude(0.5)
     .rotateX(90)
     .round(0.015)
-    .union(lib.cylinder({radius: 0.3, halfHeight: 0.05, rounding: 0.02}).translate([0, 0.56, 0]))
+    .union(lib.cylinder({
+        radius: 0.3,
+        halfHeight: 0.05,
+        rounding: 0.02,
+    }).translate([0, 0.56, 0]))
     .union(lib.ball({radius: 0.07}).translate([0, 0.66, 0]));
 
 // A slab-built square bottle with a short round neck.
 const bottle = lib.box({halfSize: [0.42, 0.66, 0.27]}).round(0.03)
-    .union(lib.cylinder({radius: 0.13, halfHeight: 0.1, rounding: 0.02}).translate([0, 0.76, 0]));
+    .union(lib.cylinder({
+        radius: 0.13,
+        halfHeight: 0.1,
+        rounding: 0.02,
+    }).translate([0, 0.76, 0]));
 
 // Bare clay shows wherever the glaze stops short.
 const clay = stoneware({scale: 0.6, pigment: [0.56, 0.42, 0.34], iron, roughness: 0.55});
@@ -94,7 +105,11 @@ const ash = stoneware({
 });
 const paleRim = gloss({diffuse: [0.62, 0.6, 0.5], roughness: sheen});
 
-const vessel = (name, at, drawing, material) => solid(name, {at, shape: drawing.revolve(), material});
+const vessel = (name, at, drawing, material) => solid(name, {
+    at,
+    shape: drawing.revolve(),
+    material,
+});
 
 const plaster = matte({diffuse: glsl`vec3(0.5, 0.45, 0.37)*(0.92 + 0.16*fbm(1.3*p))`});
 

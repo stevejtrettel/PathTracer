@@ -22,7 +22,11 @@ const dome = lib
 const rim = profile
     .box({halfSize: [0.045, 0.1], rounding: 0.035})
     .revolve(1.047)
-    .union(lib.cylinder({radius: 1.04, halfHeight: 0.049, rounding: 0}).translate([0, -0.05, 0]));
+    .union(lib.cylinder({
+        radius: 1.04,
+        halfHeight: 0.049,
+        rounding: 0,
+    }).translate([0, -0.05, 0]));
 const gold = metal({specular: metals.gold, roughness: 0.14});
 
 function jewel(name, material) {

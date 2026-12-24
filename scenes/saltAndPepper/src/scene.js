@@ -1,5 +1,7 @@
 import {scene, solid, profile, lib, trace, knob} from '../../../js/scenegen/index.js';
-import {metal, gloss, walnut, maple, marble, slate, stoneware, quadLight} from '../../../js/presets/index.js';
+import {
+    metal, gloss, walnut, maple, marble, slate, stoneware, quadLight,
+} from '../../../js/presets/index.js';
 
 // A turned walnut mill and open marble salt cellar on honed slate.
 const polish = knob('polish', {
@@ -32,7 +34,10 @@ const turned = walnut({
 });
 const blond = maple({textured: true, bump: 0.0012, scale: 0.98, gloss: 0.074, roughness: 0.235});
 const brass = metal({specular: [0.92, 0.622, 0.258], roughness: 0.21});
-const block = (r, y, h, rounding) => profile.box({halfSize: [r, h], rounding}).translate([0, y]);
+const block = (r, y, h, rounding) => profile.box({
+    halfSize: [r, h],
+    rounding,
+}).translate([0, y]);
 const bead = (r, y, t) => profile.circle({radius: t}).translate([r, y]);
 
 // Cut a long concave waist between two turned mouldings.
@@ -138,7 +143,13 @@ export default scene({
             power: 4.6,
             color: [0.76, 0.85, 1],
         }),
-        quadLight({name: 'strip', at: [4.45, 2.38, 1.84], u: [0, 2.16, 0], v: [0, 0, 0.39], power: 4}),
+        quadLight({
+            name: 'strip',
+            at: [4.45, 2.38, 1.84],
+            u: [0, 2.16, 0],
+            v: [0, 0, 0.39],
+            power: 4,
+        }),
     ],
     environment: trace.halfSpace('counter', {
         normal: [0, 1, 0],

@@ -8,12 +8,24 @@ const {castPage} = shapes(source);
 // Cast the page of z² + wⁿ around a metal edge. The warm pool on the
 // backdrop is off axis so the glass can refract it into the darker folds.
 export function linkGlass(n, {seam, rotate, tint, thickness, glow, center}){
-    const width = knob('wall', {label: 'Glass half-width in F', min: 0.018, max: 0.1, step: 0.001, value: thickness});
-    const ior = knob('indexGlass', {label: 'Glass index', min: 1, max: 1.7, value: 1.47});
+    const width = knob('wall', {
+        label: 'Glass half-width in F',
+        min: 0.018,
+        max: 0.1,
+        step: 0.001,
+        value: thickness,
+    });
+    const ior = knob('indexGlass', {
+        label: 'Glass index',
+        min: 1,
+        max: 1.7,
+        value: 1.47,
+    });
     return scene({
         objects: [
             solid('casting', {
-                shape: castPage({n, width}), rotate,
+                shape: castPage({n, width}),
+                rotate,
                 // At |q| >= 3, Re F >= 2(0.8)² - 1 = 0.28.
                 bound: glsl`length(q) - 3.0`,
                 materials: {

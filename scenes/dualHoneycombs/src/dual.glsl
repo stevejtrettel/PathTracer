@@ -1,4 +1,4 @@
-// Both graphs use the same [5,3,4] orthoscheme. Mirrors 2 and 3
+// Both graphs use the same [5, 3, 4] orthoscheme. Mirrors 2 and 3
 // contain a primal edge. Mirrors 0 and 1 contain the dual edge.
 vec2 graphGaps(vec3 p, vec3 center, float porcelain, float gold){
     vec3 symbol = vec3(5, 3, 4);

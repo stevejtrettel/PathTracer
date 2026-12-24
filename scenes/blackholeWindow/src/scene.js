@@ -1,7 +1,13 @@
 import {scene, solid, lib, glsl, knob} from '../../../js/scenegen/index.js';
 import {gradedIndex} from '../../../js/presets/index.js';
 
-const mass = knob('mass', {label: 'Mass', min: 0, max: 0.35, value: 0.17, step: 0.005});
+const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.35,
+    value: 0.17,
+    step: 0.005,
+});
 
 // Open a tall window in the west wall. The bars and deep reveal cast shadows.
 const wall = lib.box({halfSize: [0.16, 5, 11]})

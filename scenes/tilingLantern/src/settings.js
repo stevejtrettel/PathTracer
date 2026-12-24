@@ -10,5 +10,12 @@ export default {
         up: 'z',
     }),
     aspect: 1.28,
-    uiParams: {fov: 30, focusDistance: 12, aperture: 0, exposure: 1, maxBounces: 5, aimLights: true},
+    uiParams: {
+        fov: 30,
+        focusDistance: 12,
+        aperture: 0,
+        exposure: 1,
+        maxBounces: 5,
+        aimLights: true,
+    },
 };

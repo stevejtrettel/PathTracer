@@ -1,6 +1,6 @@
 // A triangular lattice of hexagon centers, two per rectangular period.
 // Reflect into a 30 degree wedge of the nearest hexagon. Its corners
-// are the center (0,0), an edge midpoint (sqrt(3),0), and (sqrt(3),1).
+// are the center (0, 0), an edge midpoint (sqrt(3), 0), and (sqrt(3), 1).
 vec2 hexWedge(vec2 p){
     float h = sqrt(3.0);
     vec2 period = vec2(2.0*h, 6);
@@ -13,7 +13,7 @@ vec2 hexWedge(vec2 p){
     return q - 2.0*max(dot(q, n), 0.0)*n;
 }
 
-// Fold into one chamber of {3,6,4}. The fourth mirror is a hemisphere
+// Fold into one chamber of {3, 6, 4}. The fourth mirror is a hemisphere
 // about the threefold corner. Its squared radius is sec²(pi/4) = 2.
 vec3 pavilionFold(vec3 p){
     vec3 corner = vec3(sqrt(3.0), 1, 0);
@@ -82,7 +82,7 @@ int pavilionPartData(vec3 q, float span, float rise, float post, bool ornate, fl
 }
 
 // Inlay along the edges of a polygon tiling of the boundary plane.
-// coxeterDisk takes its origin at the edge midpoint (sqrt(3),0).
+// coxeterDisk takes its origin at the edge midpoint (sqrt(3), 0).
 bool pavilionInlay(vec2 p, float bend){
     p = hypHalfSpaceBend(vec3(p, 0), vec2(0, bend)).xy;
     vec2 u = vec2(p.x - sqrt(3.0), -p.y);

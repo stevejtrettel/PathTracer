@@ -38,7 +38,8 @@ for(const [i, a] of balls.entries()){
         if(Math.min(s, t) < 0 || Math.max(s, t) > 1) continue;
         assert(Math.min(s, t, 1 - s, 1 - t) > 0.1);
         const height = s*u[2] - t*v[2] - w[2];
-        assert(Math.abs(height) > 0.5 && height*d < 0);
+        // The projected (2, 3) curve has the same positive sign at all three crossings.
+        assert(Math.abs(height) > 0.5 && height*d > 0);
         crossings.push([i, height > 0], [j, height < 0]);
     }
 }

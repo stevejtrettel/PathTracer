@@ -1,7 +1,12 @@
 import {scene, surface, lib, variety, knob, glsl} from '../../../js/scenegen/index.js';
 import {matte, isoline, isolines, studio} from '../../../js/presets/index.js';
 
-const level = knob('level', {label: 'Height', min: -0.5, max: 0.7, value: 0});
+const level = knob('level', {
+    label: 'Height',
+    min: -0.5,
+    max: 0.7,
+    value: 0,
+});
 
 // Thin contours every 0.15 units and one movable contour at y = level.
 const mask = isolines(glsl`q.y / 0.15`, {width: 0.045});

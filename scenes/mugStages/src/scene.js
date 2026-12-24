@@ -24,6 +24,7 @@ const handle = lib.torus({ringRadius: 0.53, tubeRadius: 0.12})
 const mug = cup.union(handle, {blend: 0.09});
 
 const glaze = celadon({crackle: 0.38, roughness: 0.15});
+
 function stage(name, shape, x, height) {
     return solid(name, {
         at: [x, height, 0],

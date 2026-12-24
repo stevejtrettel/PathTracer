@@ -7,11 +7,16 @@ const thickness = knob('thickness', {
     max: 0.16,
     value: 0.048,
 });
+
 const radius = 0.968;
 const walls = honeycomb([5, 3, 5], {cut: radius}).skeleton({faces: thickness})
-    .rotateX(38).rotateY(-26);
+    .rotateX(38)
+    .rotateY(-26);
+
+// Remove the wedge z ≥ |x| and gild the two cut faces.
 const s = Math.SQRT1_2;
-const wedge = lib.halfSpace({normal: [s, 0, -s]}).intersect(lib.halfSpace({normal: [-s, 0, -s]}));
+const wedge = lib.halfSpace({normal: [s, 0, -s]})
+    .intersect(lib.halfSpace({normal: [-s, 0, -s]}));
 const stone = gloss({diffuse: [0.84, 0.79, 0.67], gloss: 0.08, roughness: 0.26});
 const glaze = gloss({diffuse: [0.025, 0.19, 0.165], gloss: 0.12, roughness: 0.26});
 const gold = metal({specular: metals.gold, roughness: 0.24});

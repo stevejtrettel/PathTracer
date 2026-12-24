@@ -2,7 +2,13 @@ import {solid, lib, glsl, knob, profile} from '../../../js/scenegen/index.js';
 import {gradedIndex, metal, metals, walnut, windowRoom} from '../../../js/presets/index.js';
 
 export const sphere = lib.ball({radius: 1});
-export const mass = knob('mass', {label: 'Mass', min: 0, max: 0.18, value: 0.078, step: 0.002});
+export const mass = knob('mass', {
+    label: 'Mass',
+    min: 0,
+    max: 0.18,
+    value: 0.078,
+    step: 0.002,
+});
 
 // Normalize at the rim. Both paperweights have the same glass-air interface
 // and the entire sphere becomes ordinary glass when the mass reaches zero.

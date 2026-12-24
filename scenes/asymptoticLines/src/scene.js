@@ -1,9 +1,23 @@
 import {scene, solid, shapes, lib, knob} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
 
-const count = knob('count', {label: 'Rods per family', type: 'int', min: 6, max: 60, value: 24});
-const left = knob('left', {label: 'Gold rulings', type: 'bool', value: true});
-const right = knob('right', {label: 'Silver rulings', type: 'bool', value: true});
+const count = knob('count', {
+    label: 'Rods per family',
+    type: 'int',
+    min: 6,
+    max: 60,
+    value: 24,
+});
+const left = knob('left', {
+    label: 'Gold rulings',
+    type: 'bool',
+    value: true,
+});
+const right = knob('right', {
+    label: 'Silver rulings',
+    type: 'bool',
+    value: true,
+});
 const {rulings} = shapes(`
     float rulingsDistance(vec3 p, int n, float hand, bool visible){
         if(!visible) return 20.0;

@@ -46,8 +46,8 @@ int weavePartData(vec3 q, float width, float overlap){
     return int(mod(crossing + float(gap.y < gap.x), 2.));
 }
 
-// Disk mirrors of (6,4,2). The third is the unit circle centered
-// at (sqrt(2),0), orthogonal to the boundary of the Poincare disk.
+// Disk mirrors of (6, 4, 2). The third is the unit circle centered
+// at (sqrt(2), 0), orthogonal to the boundary of the Poincare disk.
 float chamberEdge(vec2 u){
     return max(max(-u.y, dot(u, vec2(-0.5, 0.866025404))),
                1. - length(u - vec2(sqrt(2.), 0.)));

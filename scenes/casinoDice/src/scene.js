@@ -1,8 +1,6 @@
 import {scene, solid, group, lib, trace, glsl} from '../../../js/scenegen/index.js';
 import {glass, gloss, matte, quadLight, sphereLight} from '../../../js/presets/index.js';
 
-// Two casino dice and a few chips on green baize.
-
 // Where the spots sit on a face, in thirds of the way to the edge.
 const spots = {
     1: [[0, 0]],
@@ -47,7 +45,8 @@ const die = group('die', [
 const chip = lib.cylinder({radius: 0.62, halfHeight: 0.045, rounding: 0.012});
 const angle = glsl`atan(q.z, q.x)`;
 const rim = glsl`length(q.xz)`;
-function chips(name, color, [x, z], count, turn){
+
+function chips(name, color, [x, z], count, turn) {
     const clay = gloss({diffuse: color, gloss: 0.035, roughness: 0.42});
     const white = clay.with({diffuse: [0.82, 0.8, 0.74]});
     return Array.from({length: count}, (_, i) => solid(name + i, {

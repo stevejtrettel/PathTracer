@@ -1,5 +1,5 @@
 // A(z) = q exp(it) z. B(z) = 1 + R² exp(i angle)/(z+1).
-// For s = ±1 the disks A^n D(s,R) are pairwise disjoint.
+// For s = ±1 the disks A^n D(s, R) are pairwise disjoint.
 // Inside one such disk, undo A^n and the pairing, then exclude
 // the inverse branch. Outside, only images of the two seeds remain.
 mat2 turnBranch(float a){

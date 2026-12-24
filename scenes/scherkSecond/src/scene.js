@@ -1,10 +1,22 @@
 import {scene, solid, lib, variety, knob, glsl} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, portraitStudio} from '../../../js/presets/index.js';
 
-const angle = knob('turn', {label: 'Turn (°)', min: -30, max: 30, value: 21});
-const transmission = knob('transmission', {label: 'Transmission', value: 0.68});
+const angle = knob('turn', {
+    label: 'Turn (°)',
+    min: -30,
+    max: 30,
+    value: 21,
+});
+const transmission = knob('transmission', {
+    label: 'Transmission',
+    value: 0.68,
+});
 const rim = knob('rimWidth', {
-    label: 'Gold border', min: 0, max: 0.07, step: 0.001, value: 0.032,
+    label: 'Gold border',
+    min: 0,
+    max: 0.07,
+    step: 0.001,
+    value: 0.032,
 });
 
 // Rotate the two asymptotic planes by 45° and shift by a quarter period.

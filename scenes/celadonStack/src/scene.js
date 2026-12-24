@@ -1,5 +1,7 @@
 import {scene, solid, profile, lib, glsl} from '../../../js/scenegen/index.js';
-import {celadon, stoneware, gloss, walnut, slate, windowRoom} from '../../../js/presets/index.js';
+import {
+    celadon, stoneware, gloss, walnut, slate, windowRoom,
+} from '../../../js/presets/index.js';
 
 const wall = profile.arc({radius: 1.2, halfAngle: 69})
     .rotate(-90)
@@ -10,6 +12,7 @@ const bowl = wall.union(foot, {blend: 0.04}).revolve();
 
 // The far side of each rounded foot touches the bowl below it first.
 const inner = 1.2 - 0.045;
+
 function rise(shift){
     const reach = 0.43 + Math.abs(shift);
     return 1.32 - Math.sqrt((inner - 0.09)**2 - reach**2) - 0.09;

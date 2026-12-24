@@ -1,7 +1,12 @@
 import {scene, solid, group, lib, knob} from '../../../js/scenegen/index.js';
 import {matte, gloss, metal, metals, studio} from '../../../js/presets/index.js';
 
-const angle = knob('opening', {label: 'Opening angle', min: 0, max: 90, value: 34});
+const angle = knob('opening', {
+    label: 'Opening angle',
+    min: 0,
+    max: 90,
+    value: 34,
+});
 const binding = gloss({diffuse: [0.025, 0.14, 0.23]});
 const cover = lib.box({halfSize: [1.25, 0.04, 0.85]});
 
@@ -21,7 +26,11 @@ const front = group('front', [
 
 export default scene({
     objects: [
-        solid('bottom', {at: [0, 0.04, 0], shape: cover, material: binding}),
+        solid('bottom', {
+            at: [0, 0.04, 0],
+            shape: cover,
+            material: binding,
+        }),
         solid('spine', {
             at: [0, 0.24, -0.825],
             shape: lib.box({halfSize: [1.25, 0.16, 0.025]}),

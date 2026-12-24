@@ -7,6 +7,6 @@ float dualDistance(vec3 p, float width, float lift){
     vec3 v = h2Fold(h2Disk(p.xy), t);
     float s = 0.5*(1.0 - dot(p.xy, p.xy));
     float wire = length(vec2(h2DiskStep(p.xy, h2LineDistance(v, t.b)), p.z-lift)) - width*s;
-    float pearl = length(vec2(h2DiskStep(p.xy, h2PointDistance(v,t.A)), p.z-lift)) - 3.4*width*s;
+    float pearl = length(vec2(h2DiskStep(p.xy, h2PointDistance(v, t.A)), p.z-lift)) - 3.4*width*s;
     return max(bound, 0.8*min(wire, pearl));
 }

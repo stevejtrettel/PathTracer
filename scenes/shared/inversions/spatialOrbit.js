@@ -1,11 +1,13 @@
 import {solid, shapes, knob, glsl} from '../../../js/scenegen/index.js';
 import source from './spatialOrbit.glsl?raw';
 
-// The orbit of a set of disjoint mirror spheres under repeated inversion.
+// The input balls may touch. Scaling their radii below 1 opens a gap
+// that separates neighboring branches at every generation.
 // Each ball is [x, y, z, radius]. With ringSize, the list holds the main
 // mirrors first, then ringSize small mirrors for each main one.
 export function spatialOrbit({
     balls,
+    radiusScale,
     depth,
     base,
     accent,
@@ -27,14 +29,17 @@ export function spatialOrbit({
         .join(',\n');
     const data = vectors(balls);
     const mainCount = balls.length/(1 + ringSize);
-    let code = source, params = {};
+    let code = source;
+    const params = {};
     if(ringSize){
         // Each consecutive block of small mirrors gets a bounding ball.
         const bounds = balls.slice(0, mainCount).map((_, i) => {
             const start = mainCount + i*ringSize;
             const ring = balls.slice(start, start + ringSize);
             const c = [0, 1, 2].map(k => ring.reduce((s, p) => s + p[k], 0)/ringSize);
-            const radius = Math.max(...ring.map(p => Math.hypot(...c.map((x, k) => p[k] - x)) + p[3]));
+            const radius = Math.max(...ring.map(([x, y, z, r]) =>
+                Math.hypot(x - c[0], y - c[1], z - c[2]) + r
+            ));
             return [...c, radius + 1e-6];
         });
         const ringBounds = `const vec4 ringBounds[${mainCount}] = vec4[${mainCount}](`
@@ -56,7 +61,9 @@ export function spatialOrbit({
     if(ringSize){
         mark = `i == depth && index >= ${mainCount}`;
     } else if(necklace){
-        mark = 'prev >= 0 && abs(index - prev) != 1 && abs(index - prev) != ' + (balls.length - 1);
+        // The first and last beads are neighbors too.
+        const last = balls.length - 1;
+        mark = `prev >= 0 && abs(index - prev) != 1 && abs(index - prev) != ${last}`;
     } else if(band){
         mark = 'i == depth && mirrors3D[index].w > 0.1 && mirrors3D[index].w < 0.2';
     }
@@ -77,12 +84,13 @@ export function spatialOrbit({
         max: 7,
         value: depth,
     });
+    // Keep a gap throughout the slider range for scenes with separated mirrors.
     const radius = knob('radius', {
         label: 'Relative mirror radius',
         min: 0.84,
-        max: 0.9995,
+        max: radiusScale === 1 ? 1 : 0.9995,
         step: 0.0005,
-        value: band ? 0.976 : 0.9985,
+        value: radiusScale,
     });
     return solid('orbit', {
         shape: spatial({depth: steps, size: radius, ...params}),

@@ -3,8 +3,18 @@ import {marble, slate, windowRoom} from '../../../js/presets/index.js';
 
 // Three periods of the Schwarz P Fourier approximation along each edge.
 // The plane x + y + z = cut removes the top corner nearest the camera.
-const cut = knob('cut', {label: 'Diagonal cut', min: 0, max: 3.6, value: 1.82});
-const level = knob('level', {label: 'Level', min: -0.55, max: 0.55, value: 0});
+const cut = knob('cut', {
+    label: 'Diagonal cut',
+    min: 0,
+    max: 3.6,
+    value: 1.82,
+});
+const level = knob('level', {
+    label: 'Level',
+    min: -0.55,
+    max: 0.55,
+    value: 0,
+});
 const n = 1/Math.sqrt(3);
 const plane = lib.halfSpace({normal: [n, n, n]})
     .translate([0, cut, 0]);

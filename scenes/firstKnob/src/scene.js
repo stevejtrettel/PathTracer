@@ -1,7 +1,7 @@
 import {scene, solid, lib, knob} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
 
-// Use the same slider for the gold sphere's radius and the height of its center.
+// Matching the center height to the radius keeps the sphere on the floor.
 const radius = knob('goldRadius', {
     label: 'Gold radius',
     min: 0.1,

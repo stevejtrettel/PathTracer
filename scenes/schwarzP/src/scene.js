@@ -2,7 +2,12 @@ import {scene, surface, lib, trace, varieties, knob} from '../../../js/scenegen/
 import {concrete, sphereLight, metal} from '../../../js/presets/index.js';
 
 // Fourier approximation. Illuminate the junction through adjoining passages.
-const level = knob('level', {label: 'Level', min: -0.65, max: 0.3, value: 0});
+const level = knob('level', {
+    label: 'Level',
+    min: -0.65,
+    max: 0.3,
+    value: 0,
+});
 const stone = concrete({scale: 0.65, pores: 0.1, aggregate: 0.14, roughness: 0.38});
 const cell = 2*Math.PI;
 

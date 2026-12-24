@@ -3,7 +3,13 @@ import {gloss, matte, metal, metals, quadLight} from '../../../js/presets/index.
 import source from './packing.glsl?raw';
 
 const {gaussian} = shapes(source);
-const limit = knob('limit', {label: 'Maximum denominator norm', type: 'int', min: 2, max: 64, value: 26});
+const limit = knob('limit', {
+    label: 'Maximum denominator norm',
+    type: 'int',
+    min: 2,
+    max: 64,
+    value: 26,
+});
 const jade = gloss({diffuse: [0.019, 0.126, 0.141], gloss: 0.045, roughness: 0.176});
 const copper = metal({specular: metals.copper, roughness: 0.21});
 

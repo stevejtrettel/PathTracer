@@ -32,6 +32,7 @@ const partial = section.bend({radius: 0, angle: sweep}).rotateY(68);
 const bowl = section.revolve();
 
 const wood = oak({scale: 1.55, roughness: 0.25});
+
 function stage(name, shape, x, lift = 0) {
     return solid(name, {
         at: [x, lift, 0],

@@ -15,6 +15,7 @@ const enamel = gloss({diffuse: [0.59, 0.095, 0.058], roughness: 0.18});
 
 // Cut through the finished shells to expose the walls and leave the tops open.
 const lid = lib.halfSpace({normal: [0, -1, 0]}).translate([0, 0.32, 0]);
+
 function section(name, shape, x) {
     return solid(name, {
         at: [x, 1, 0],

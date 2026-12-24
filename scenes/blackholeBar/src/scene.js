@@ -3,7 +3,13 @@ import {gradedIndex} from '../../../js/presets/index.js';
 import {tumbler} from '../../shared/bar/bar.js';
 import {cocktailBar} from '../../shared/bar/cocktailBar.js';
 
-const companion = knob('companion', {label: 'Second mass', min: 0, max: 0.11, step: 0.001, value: 0.034});
+const companion = knob('companion', {
+    label: 'Second mass',
+    min: 0,
+    max: 0.11,
+    step: 0.001,
+    value: 0.034,
+});
 
 // Use the Majumdar–Papapetrou form n = (1 + m₁V₁ + m₂V₂)² with short-range
 // potentials. Their overlap bends a ray according to both masses at once.

@@ -57,7 +57,11 @@ export default scene({
         ring('moulding', 1.084, 0.055, 0.064, stone),
         solid('wall', {
             shape: lib.box({halfSize: [5, 5, 0.07]})
-                .subtract(lib.cylinder({radius: 1.035, halfHeight: 0.25, rounding: 0}).rotateX(90)),
+                .subtract(lib.cylinder({
+                    radius: 1.035,
+                    halfHeight: 0.25,
+                    rounding: 0,
+                }).rotateX(90)),
             material: stone,
         }),
     ],

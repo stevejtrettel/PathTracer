@@ -21,19 +21,17 @@ const knot = lib.torusKnot({
     twists: 3,
 }).rotateY(30);
 
-// The same trefoil appears in every cell. Rows run from back to front.
+// Rows run from back to front.
 const rows = [
     [walnut, maple, oak, burl],
     [marble, concrete, granite, slate],
     [agate, lapis, celadon, stoneware],
 ];
 
-// A trefoil reaches farther toward one neighbor than the other.
-// Place each knot separately so the nearest surface wins between rows.
 const spacing = 1.72;
-const objects = rows.flatMap((row, j) => row.map((finish, i) =>
-    solid(`knot_${j}_${i}`, {
-        at: [(i - 1.5)*spacing, 0.335, (j - 1)*spacing],
+const objects = rows.flatMap((row, z) => row.map((finish, x) =>
+    solid(`knot_${z}_${x}`, {
+        at: [(x - 1.5) * spacing, 0.335, (z - 1) * spacing],
         shape: knot,
         material: finish({scale}),
     })

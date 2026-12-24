@@ -5,7 +5,11 @@ import source from './limit.glsl?raw';
 
 const {sphericalLimit} = shapes(source);
 
-const clipBall = knob('clipBall', {label: 'Spherical cut', type: 'bool', value: false});
+const clipBall = knob('clipBall', {
+    label: 'Spherical cut',
+    type: 'bool',
+    value: false,
+});
 const extent = knob('extent', {
     label: 'Viewing radius',
     min: 0.2,

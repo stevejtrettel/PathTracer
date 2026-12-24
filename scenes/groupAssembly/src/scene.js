@@ -1,7 +1,12 @@
 import {scene, solid, group, lib, knob} from '../../../js/scenegen/index.js';
 import {gloss, metal, metals, studio} from '../../../js/presets/index.js';
 
-const size = knob('size', {label: 'Right piece size', min: 0.5, max: 1.4, value: 0.7});
+const size = knob('size', {
+    label: 'Right piece size',
+    min: 0.5,
+    max: 1.4,
+    value: 0.7,
+});
 
 // Put the origin at the bottom so every copy rests on the table.
 const piece = group('piece', [

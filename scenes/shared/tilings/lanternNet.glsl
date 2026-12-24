@@ -3,7 +3,7 @@ vec2 lanternNetPartData(vec3 p, int sides, float width){
     // For signed distance u to the hemisphere, normal = h sinh(u)
     // and scale = h cosh(u). On the hemisphere normal vanishes.
     float depth = -p.z;
-    float normal = 0.5*(dot(p,p) - 1.0);
+    float normal = 0.5*(dot(p, p) - 1.0);
     float scale = length(vec2(depth, normal));
 
     // Drop the normal coordinate of the hyperboloid lift and renormalize.

@@ -34,7 +34,11 @@ const panel = knob('panelDepth', {
     value: 0.028,
 });
 
-const violet = knob('violet', {label: 'Violet palette', type: 'bool', value: false});
+const violet = knob('violet', {
+    label: 'Violet palette',
+    type: 'bool',
+    value: false,
+});
 const glazed = knob('glassPanels', {
     group: 'Panels',
     label: 'Glass',
@@ -64,17 +68,29 @@ export default scene({
         solid('arcade', {
             shape: vault({bars, joint, panel, height}),
             materials: {
-                frame: gloss({diffuse: glsl`vaultColor(${paint})`, gloss: 0.006, roughness: 0.38}),
+                frame: gloss({
+                    diffuse: glsl`vaultColor(${paint})`,
+                    gloss: 0.006,
+                    roughness: 0.38,
+                }),
                 glass: gloss({
                     diffuse: glsl`${violet} ? vec3(0.23, 0.21, 0.49) : vec3(0.77, 0.71, 0.59)`,
                     gloss: 0.073,
                     roughness: 0.245,
-                }).where(glsl`${glazed}`, glass({ior, absorb: glsl`${tint} * vec3(5.0, 9.0, 0.5)`})),
+                }).where(glsl`${glazed}`, glass({
+                    ior,
+                    absorb: glsl`${tint} * vec3(5.0, 9.0, 0.5)`,
+                })),
             },
         }),
     ],
     lights: [
-        sphereLight({at: [-0.04, 0.43, 1.31], radius: 0.35, color: [0.95, 0.88, 0.77], power: 12}),
+        sphereLight({
+            at: [-0.04, 0.43, 1.31],
+            radius: 0.35,
+            color: [0.95, 0.88, 0.77],
+            power: 12,
+        }),
     ],
     sky: {type: 'gradient', top: [0.56, 0.62, 0.79], bottom: [0.22, 0.24, 0.31]},
     glsl: [glsl`
